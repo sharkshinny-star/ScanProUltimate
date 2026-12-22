@@ -27,7 +27,7 @@
     <string name="tour_rotate_chips_title">பலவற்றை ஒன்றாகச் சுழற்றுங்கள்</string>
     <string name="tour_rotate_chips_body">இங்கே “அனைத்தும்” அல்லது “ஒற்றைப் பக்கங்கள்” தேர்ந்து, ஒன்றாகச் சுழற்றுங்கள்.</string>
     <string name="tour_pick_chips_title">பல பக்கங்களை விரைவாகத் தேர்க</string>
-    <string name="tour_pick_chips_body">“அனைத்தும்”, “ஒற்றைப் பக்கங்கள்”, “தனிப்பயன் வரம்பு” உங்களுக்காகப் பக்கங்களைத் தேர்ந்தெடுக்கும்.</string>
+    <string name="tour_pick_chips_body">“அனைத்தும்” அல்லது “தனிப்பயன் வரம்பு” பக்கங்களைத் தேர்ந்தெடுக்கும்.</string>
     <string name="tour_pick_range_title">தொடர்ச்சியான பக்கங்கள்</string>
     <string name="tour_pick_range_body">முதல் பக்கத்தை அழுத்திப் பிடித்து, பிறகு கடைசியைத் தட்டவும்.</string>
     <string name="tour_compress_size_title">உங்கள் அளவைத் தேர்க</string>

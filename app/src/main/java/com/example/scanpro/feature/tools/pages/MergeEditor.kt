@@ -321,7 +321,7 @@ internal fun MergeEditor(
                         },
                         navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = {
-                            IconButton(onClick = { addFiles.launchOrExplain(context, arrayOf("application/pdf")) }) {
+                            IconButton(onClick = { addFiles.launchOrExplain(context, arrayOf("application/pdf")) }, modifier = Modifier.coachTarget("merge-plus")) {
                                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_merge_add_files))
                             }
                         }

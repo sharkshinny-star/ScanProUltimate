@@ -102,7 +102,7 @@ fun AddMoreCell(title: String, detail: String?, onClick: () -> Unit, modifier: M
 @Composable
 fun AddMoreRow(title: String, detail: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp).emptyPage(16.dp).clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).then(modifier).emptyPage(16.dp).clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 84.dp).padding(horizontal = 16.dp, vertical = 12.dp).testTag(ADD_MORE_TAG),
         verticalAlignment = Alignment.CenterVertically
     ) {

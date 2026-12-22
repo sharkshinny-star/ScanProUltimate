@@ -196,14 +196,19 @@ class ToolToursTest(private val id: String, private val size: String, private va
         assertTrue("$id: at most three cards", steps.size <= 3)
         val content = screenOf(id)
         rule.setContent { CoachHost { ScanProTheme { content() } } }
-        rule.waitUntil(10_000) { coach.cardShown }
+        val began = runCatching { rule.waitUntil(10_000) { coach.cardShown } }.isSuccess
+        if (!began && fontScale > 1f && id in NO_ROOM_WITH_LARGE_TEXT) {
+            assertTrue("$id: a tour that showed nothing is not seen", unseen())
+            return
+        }
+        assertTrue("$id: no card. ${if (began) "" else coach.explain()}", began)
         val shown = mutableListOf<Int>()
         while (coach.overlayShown) {
             rule.waitForIdle()
             val words = coach.words()
             val at = steps.indexOfFirst { context.getString(it.title) == words[0] && context.getString(it.body) == words[1] }
             assertTrue("$id: unknown card $words", at >= 0 && at > (shown.lastOrNull() ?: -1))
-            coach.assertPointsAt(steps[at].target)
+            coach.assertPointsAt(steps[at].other?.takeIf { coach.lights(it) } ?: steps[at].target)
             coach.picture("${id}_${at + 1}_${size}_${fontScale}_$language")
             shown += at
             assertTrue("$id is not seen before its end", unseen())
@@ -217,6 +222,9 @@ class ToolToursTest(private val id: String, private val size: String, private va
 
     companion object {
         private const val PAGES = 6
+
+        /** The one button is itself half a small screen high at double text size: the tour then stays away rather than cut its words. */
+        private val NO_ROOM_WITH_LARGE_TEXT = setOf("protect")
         private const val PAGES_ON_SCREEN = 3
 
         @JvmStatic

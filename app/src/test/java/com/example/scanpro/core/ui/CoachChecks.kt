@@ -127,8 +127,21 @@ class CoachChecks(private val rule: ComposeTestRule) {
             assertTrue("$key: $tag $b is not inside $card", b.left >= card.left && b.right <= card.right && b.top >= card.top && b.bottom <= card.bottom)
             assertTrue("$key: $tag $b is too small to tap", b.height >= 47 * metrics.density)
         }
+        val cut = tagged("coach-words").single().config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f
+        assertEquals("$key: words cut off, in pixels", 0f, cut, 1f)
         val words = onScreen(tagged("coach-words").single())
         assertTrue("$key: no room for the words ($words)", words.height >= 40 * metrics.density)
+    }
+
+    /** Whether the hole lies over [key], for a step that may light one of two buttons. */
+    fun lights(key: String): Boolean = rule.onAllNodes(SemanticsMatcher.expectValue(CoachTargetKey, key), useUnmergedTree = true).fetchSemanticsNodes()
+        .any { rect("coach-hole").contains(onScreen(it).center) }
+
+    /** What is on the screen, for the message of a tour that did not start. */
+    fun explain(): String {
+        val nodes = rule.onAllNodes(SemanticsMatcher("any") { true }, useUnmergedTree = true).fetchSemanticsNodes()
+        return nodes.filter { it.config.contains(CoachTargetKey) }.joinToString { "${it.config[CoachTargetKey]} ${onScreen(it)} seen ${onScreen(it, clipped = true)}" } +
+            " focus ${windows().map { it.hasWindowFocus() }} text " + nodes.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString(" | ") { it.text }
     }
 
     /** Every window drawn over each other, as on a phone, when `-Pscanpro.screenshots=true`. */

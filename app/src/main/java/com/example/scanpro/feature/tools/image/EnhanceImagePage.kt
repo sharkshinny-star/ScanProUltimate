@@ -244,7 +244,9 @@ internal fun EnhanceImagePage(
         },
         header = if (pinned) { { Box(Modifier.padding(horizontal = 16.dp)) { previewBlock() } } } else null,
     ) {
-        ToolTour("enhance_img", ready = preview != null && !chosen.changesAnything)
+        // The page opens with last time's look already on, so "nothing touched yet" is what it opened with.
+        val opened = remember { chosen }
+        ToolTour("enhance_img", ready = preview != null && chosen == opened)
         if (!pinned) previewBlock()
         ToolSection(stringResource(R.string.tools_enhance_img_section_look)) {
             Row(

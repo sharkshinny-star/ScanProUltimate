@@ -58,6 +58,8 @@ class CoachStep(
     val icon: ImageVector,
     /** What TalkBack calls the lit button; the title when null. */
     val targetName: String? = null,
+    /** A second button that does the same, lit when the first has no room (a big cell on a small screen with large text). */
+    val otherKey: String? = null,
     /** Brings the target into being first: opens the fold it is in, or scrolls a lazy list to it. */
     val reveal: (suspend () -> Unit)? = null
 )
@@ -159,8 +161,9 @@ internal const val COACH_MIN_VISIBLE = 0.9f
 private const val COACH_MIN_ROOM_DP = 132f
 
 /** Whether there is room for a card above, below or beside [rect] on a screen of [width] by [height] pixels. */
-internal fun coachHasRoom(rect: Rect, width: Float, height: Float, density: Float): Boolean {
-    val need = COACH_MIN_ROOM_DP * density
+internal fun coachHasRoom(rect: Rect, width: Float, height: Float, density: Float, fontScale: Float = 1f): Boolean {
+    // Large text needs a taller card: without the room its words would be cut.
+    val need = COACH_MIN_ROOM_DP * density * if (fontScale >= 1.5f) 1.6f else 1f
     return rect.top >= need || height - rect.bottom >= need || (width > height && maxOf(rect.left, width - rect.right) >= 2 * need)
 }
 
@@ -169,7 +172,7 @@ internal fun coachHasRoom(rect: Rect, width: Float, height: Float, density: Floa
  * a card. False when that does not happen in time: the step is then left out.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private suspend fun CoachMarksState.find(step: CoachStep): Boolean = coroutineScope {
+private suspend fun CoachMarksState.find(step: CoachStep, key: String = step.targetKey): Boolean = coroutineScope {
     val reveal: Job? = step.reveal?.let { launch { it() } }
     var scroll: Job? = null
     var scrolls = 0
@@ -180,14 +183,15 @@ private suspend fun CoachMarksState.find(step: CoachStep): Boolean = coroutineSc
     var found = false
     while (!found) {
         val now = withFrameMillis { it }
-        val target = targets[step.targetKey]
+        val target = targets[key]
         val seen = target?.measure()
         if (seen == null || seen != last) { last = seen; stillSince = now }
         if (seen != null) limit = begin + COACH_APPEAR_MS + COACH_SETTLE_MS
         if (seen != null && now - stillSince >= COACH_STILL_MS && scroll?.isActive != true) {
             val screen = target.view.resources.displayMetrics
-            val shown = seen.fraction >= COACH_MIN_VISIBLE
-            if (shown && coachHasRoom(seen.rect, screen.widthPixels.toFloat(), screen.heightPixels.toFloat(), screen.density)) {
+            // A button cut by a list's edge is scrolled in whole when it can be; 90 % is enough when it cannot.
+            val shown = seen.fraction >= if (scrolls == 0) 0.995f else COACH_MIN_VISIBLE
+            if (shown && coachHasRoom(seen.rect, screen.widthPixels.toFloat(), screen.heightPixels.toFloat(), screen.density, target.view.resources.configuration.fontScale)) {
                 found = true
             } else if (scrolls < 3) {
                 scrolls++
@@ -250,8 +254,9 @@ fun CoachMarks(
         state.owner = token
         try {
             for (i in index..latestSteps.lastIndex) {
-                if (!state.find(latestSteps[i])) continue
-                val target = state.targets[latestSteps[i].targetKey] ?: continue
+                val step = latestSteps[i]
+                val key = if (state.find(step)) step.targetKey else step.otherKey?.takeIf { state.find(step, it) } ?: continue
+                val target = state.targets[key] ?: continue
                 val rect = target.measure()?.rect ?: continue
                 if (!started) { started = true; shown() }
                 lit = Lit(i, target, rect)
@@ -302,8 +307,8 @@ fun CoachMarks(
 }
 
 /**
- * Whether the window this is in is the one in front. Asked of the window itself: Compose's own LocalWindowInfo is shared
- * between windows, so inside a dialog it can answer for the screen behind it.
+ * Whether the window this is in is the one in front: a dialog, sheet or menu over it takes the focus away. Asked of the
+ * window itself, so inside a dialog it answers for the dialog.
  */
 @Composable
 private fun windowInFront(): Boolean {

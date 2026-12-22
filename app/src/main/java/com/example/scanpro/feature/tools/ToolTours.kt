@@ -43,7 +43,9 @@ internal class TourStep(
     @StringRes val body: Int,
     val icon: ImageVector,
     /** How many pages or files the screen must hold: "drag it" means nothing with one page. */
-    val items: IntRange = 1..Int.MAX_VALUE
+    val items: IntRange = 1..Int.MAX_VALUE,
+    /** Another button for the same thing, lit when [target] has no room for its card. */
+    val other: String? = null
 )
 
 private val SEVERAL = 2..Int.MAX_VALUE
@@ -54,12 +56,12 @@ private val SEVERAL = 2..Int.MAX_VALUE
  */
 internal val TOOL_TOURS: Map<String, List<TourStep>> = linkedMapOf(
     "img2pdf" to listOf(
-        TourStep("img2pdf-add", R.string.tour_img2pdf_add_title, R.string.tour_img2pdf_add_body, Icons.Default.Add),
+        TourStep("img2pdf-add", R.string.tour_img2pdf_add_title, R.string.tour_img2pdf_add_body, Icons.Default.Add, other = "img2pdf-plus"),
         TourStep("img2pdf-page", R.string.tour_img2pdf_page_title, R.string.tour_img2pdf_page_body, Icons.Default.PanTool, SEVERAL),
         TourStep("img2pdf-page", R.string.tour_img2pdf_one_title, R.string.tour_img2pdf_one_body, Icons.Default.TouchApp, 1..1)
     ),
     "merge" to listOf(
-        TourStep("merge-add", R.string.tour_merge_add_title, R.string.tour_merge_add_body, Icons.Default.Add),
+        TourStep("merge-add", R.string.tour_merge_add_title, R.string.tour_merge_add_body, Icons.Default.Add, other = "merge-plus"),
         TourStep("merge-file", R.string.tour_merge_file_title, R.string.tour_merge_file_body, Icons.Default.TouchApp),
         TourStep("merge-preview", R.string.tour_merge_preview_title, R.string.tour_merge_preview_body, Icons.Default.Visibility)
     ),
@@ -169,7 +171,7 @@ internal fun ToolTour(id: String, ready: Boolean, reveal: Map<String, suspend ()
     remember(id) { if (due) FirstRunHints.markSeen(context, FirstRunHints.demoKey(id)); true }
     CoachTour(
         id,
-        steps.map { CoachStep(it.target, stringResource(it.title), stringResource(it.body), it.icon, reveal = reveal[it.target]) },
+        steps.map { CoachStep(it.target, stringResource(it.title), stringResource(it.body), it.icon, otherKey = it.other, reveal = reveal[it.target]) },
         ready
     )
 }

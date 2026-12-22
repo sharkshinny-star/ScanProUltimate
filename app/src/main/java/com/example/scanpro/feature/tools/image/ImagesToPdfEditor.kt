@@ -538,7 +538,7 @@ internal fun ImagesToPdfEditor(
                             IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
                         },
                         actions = {
-                            IconButton(onClick = { adding = true }, enabled = !isLoading && !isProcessing) {
+                            IconButton(onClick = { adding = true }, enabled = !isLoading && !isProcessing, modifier = Modifier.coachTarget("img2pdf-plus")) {
                                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.tools_add_more))
                             }
                             Box {
