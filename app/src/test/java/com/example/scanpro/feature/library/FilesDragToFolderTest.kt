@@ -212,11 +212,11 @@ class FilesDragToFolderTest {
         rule.onNodeWithTag(cardTag).performTouchInput { moveTo(chip.center - card.topLeft) }
         rule.waitForIdle()
         rule.onNodeWithTag(folderDropChipTag("Work")).assertIsSelected()
+        saveRender(rule, "files_drag_${if (grid) "grid" else "list"}_$fontScale")
         lift(cardTag)
         assertEquals(1, h.moved.size)
         assertEquals("Work", h.moved.single().second)
         assertTrue(!exists(FILE_DRAG_DOCK_TAG))
-        saveRender(rule, "files_drag_${if (grid) "grid" else "list"}_$fontScale")
     }
 
     @Test fun `english scale 1 list`() = sizes(1f, grid = false)
