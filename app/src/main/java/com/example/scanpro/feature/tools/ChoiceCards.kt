@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -108,7 +107,7 @@ internal fun <T> ChoiceCards(
 ) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-    BoxWithConstraints(modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup()) {
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
         val cell = with(LocalDensity.current) { ((maxWidth - CARD_GAP * (options.size - 1)) / options.size - 16.dp).roundToPx() }
         val stacked = showExamples || choiceUsesCards(options.size, LocalDensity.current.fontScale) ||
             options.any { !measurer.fitsWithin(it.label, style, cell, maxLines = 2) }
@@ -227,7 +226,7 @@ internal fun <T> PageSizeCards(options: List<PageSizeOption<T>>, selected: T, on
     val titleStyle = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
     val lineStyle = MaterialTheme.typography.bodySmall
     val lines = options.map { if (it.widthMm != null && it.heightMm != null) stringResource(R.string.choice_page_dimensions, it.widthMm, it.heightMm) else it.note }
-    BoxWithConstraints(modifier.fillMaxWidth().widthIn(max = 560.dp).selectableGroup()) {
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
         val density = LocalDensity.current
         val grid = PageSizeGrid.entries.firstOrNull { grid ->
             val card = (maxWidth - CARD_GAP * (grid.perRow - 1)) / grid.perRow

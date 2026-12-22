@@ -160,7 +160,7 @@ internal val TOOL_SCREENS: Map<String, ToolScreen> = linkedMapOf(
             onDismiss = {}, onConfirm = {}
         )
     },
-    "translate" to ToolScreen { TranslatePdfPage(pdf, onDismiss = {}) },
+    "translate" to ToolScreen { TranslatePdfPage(pdf, onDismiss = {}, onTranslate = { _, _, _ -> }) },
     "compare" to ToolScreen { ComparePdfsPage(listOf(pdf, pdf2), { "Lease" }, onPick = {}, onSwap = {}, onDismiss = {}, onConfirm = { _, _, _ -> }) },
     "greyscale" to ToolScreen { RecolourPdfPage(pdf, invert = false, onDismiss = {}, onConfirm = {}) },
     "flatten" to ToolScreen { FlattenPage(pdf, onDismiss = {}, onConfirm = {}) },

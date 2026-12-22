@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -403,7 +404,7 @@ internal fun FillScanEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     Text(
                         when {
                             fields == null -> stringResource(R.string.fill_scan_finding)

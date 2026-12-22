@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.DiscardEditsDialog
 import android.graphics.Bitmap
@@ -134,7 +135,7 @@ fun MarkupEditorDialog(
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DarkDialogBars()
         Surface(Modifier.fillMaxSize(), color = DarkChrome.backdrop) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(12.dp)) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_close), onClick = close)
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

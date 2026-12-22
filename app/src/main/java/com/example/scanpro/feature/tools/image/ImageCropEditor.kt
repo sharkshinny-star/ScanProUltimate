@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Canvas
@@ -174,7 +175,7 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
     }
 
     Dialog(onDismissRequest = requestClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Column(Modifier.fillMaxSize().background(EditorBackground).statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().background(EditorBackground).statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = requestClose) {
                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close), tint = EditorText)

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.trash
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.core.ui.rowMotion
 
 import androidx.compose.ui.semantics.contentDescription
@@ -214,7 +216,7 @@ internal fun TrashScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(padding).consumeWindowInsets(padding)
                     .padding(32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
@@ -234,7 +236,8 @@ internal fun TrashScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
+                    .padding(padding).consumeWindowInsets(padding)
+                    .centredWidth()
             ) {
                 Surface(
                     shape = MaterialTheme.shapes.medium,

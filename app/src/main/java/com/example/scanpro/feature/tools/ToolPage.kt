@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.edit.target
 import com.example.scanpro.feature.tools.pages.actions
 import androidx.compose.animation.AnimatedVisibility
@@ -153,7 +156,7 @@ internal fun ToolPage(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             LocalToolOutputName.current?.let { ToolOutputNameLine(it) }
                             if (!actionSupport.isNullOrBlank()) {
                                 Text(
@@ -187,11 +190,12 @@ internal fun ToolPage(
                 Column(
                     Modifier
                         .fillMaxSize()
-                        .padding(padding)
+                        .padding(padding).consumeWindowInsets(padding)
                         .moreBelowFade(scroll, MaterialTheme.colorScheme.background)
                         .verticalScroll(scroll)
                         // The end padding lets the last line clear the button bar and its shadow.
-                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp)
+                        .centredWidth(),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Declutter (2026-11-19): the file, the main choice and the estimate lead; the demonstration sits
@@ -212,7 +216,7 @@ internal val MoreBelowKey = SemanticsPropertyKey<Boolean>("MoreBelow")
  * reads as "scroll on" and not as a fault. Goes before `verticalScroll` in the chain. Drawn only: it takes no space
  * and no touches, and is gone at the end of the page.
  */
-internal fun Modifier.moreBelowFade(scroll: ScrollState, background: Color): Modifier = this
+internal fun Modifier.moreBelowFade(scroll: ScrollableState, background: Color): Modifier = this
     .semantics { this[MoreBelowKey] = scroll.canScrollForward }
     .drawWithContent {
         drawContent()

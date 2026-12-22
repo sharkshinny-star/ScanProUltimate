@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.centredWidth
 import com.example.scanpro.feature.tools.convert.ComparePdfsPage
 import com.example.scanpro.feature.tools.convert.CompressPdfDialog
 import com.example.scanpro.feature.tools.convert.ExtractImagesPage
@@ -53,7 +54,6 @@ import androidx.compose.runtime.produceState
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -1664,7 +1664,7 @@ fun PdfToolsScreen(
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
-                modifier = Modifier.weight(1f).fillMaxWidth().widthIn(max = 1100.dp).testTag("tools-list")
+                modifier = Modifier.weight(1f).centredWidth(1100.dp).testTag("tools-list")
             ) {
                 // PDF and Images tabs (2026-12-06). Search looks at every tool on both tabs, so the tabs stay as they are
                 // while a query is typed.

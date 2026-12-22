@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.model.PdfPageSize
 import com.example.scanpro.imaging.PdfPageFit
 import com.example.scanpro.feature.tools.saveToolChoice
@@ -357,7 +359,7 @@ internal fun MergeEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.testTag("merge_bottom_bar")) {
-                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             MergeSummary(orderNow, infos, mergedOrder?.size)
                             Button(
                                 onClick = confirm,
@@ -375,7 +377,7 @@ internal fun MergeEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     if (order.isEmpty()) {
                         Column(
                             Modifier.fillMaxSize().padding(32.dp),

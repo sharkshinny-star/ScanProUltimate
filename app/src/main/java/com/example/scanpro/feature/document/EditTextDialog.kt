@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -82,7 +83,7 @@ fun EditTextDialog(
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(12.dp)) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().imePadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
                     Text(stringResource(R.string.doc_edit_text), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 4.dp))

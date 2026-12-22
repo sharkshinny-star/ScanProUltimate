@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
@@ -225,7 +227,7 @@ internal fun StraightenPagesEditor(
                             Button(
                                 onClick = { onConfirm(chosen.associate { it.skew.page to angleOf(it.skew)!! }) },
                                 enabled = chosen.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("straighten_save")
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp).testTag("straighten_save")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
@@ -235,7 +237,7 @@ internal fun StraightenPagesEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     Row(
                         Modifier
                             .fillMaxWidth()

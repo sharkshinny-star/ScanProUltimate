@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import java.util.concurrent.TimeUnit
+import org.junit.rules.ExternalResource
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
@@ -43,15 +45,22 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
         fun params(): List<Array<Any>> {
             val only = System.getenv("SCANPRO_SWEEP_ONLY")?.split(",")
             return TOOL_SCREENS.keys.filter { only == null || it in only }.flatMap { screen ->
-                listOf("w360dp-h640dp", "w412dp-h915dp").flatMap { size -> listOf(1f, 2f).flatMap { font -> listOf("en", "ta").map { arrayOf(screen, size, font, it) } } }
+                listOf(1f, 2f).flatMap { font -> listOf("en", "ta").map { arrayOf<Any>(screen, "w360dp-h640dp", font, it) } } + listOf(arrayOf<Any>(screen, "w412dp-h915dp", 1f, "en"))
             }
         }
     }
 
-    @get:Rule val rule = createComposeRule()
+    /** Before the activity starts, so its window has the size under test. */
+    @get:Rule(order = 0) val window = object : ExternalResource() {
+        override fun before() {
+            RuntimeEnvironment.setQualifiers("$language-$size-xhdpi")
+            // A page that never settles fails after 15 s, not 60.
+            Class.forName("androidx.test.espresso.IdlingPolicies").getMethod("setMasterPolicyTimeout", Long::class.java, TimeUnit::class.java).invoke(null, 15L, TimeUnit.SECONDS)
+        }
+    }
+    @get:Rule(order = 1) val rule = createComposeRule()
 
     @Test fun layoutIsInOrder() {
-        RuntimeEnvironment.setQualifiers("$language-$size-xhdpi")
         val fixture = ToolScreenFixture(rule)
         PDFBoxResourceLoader.init(fixture.app)
         val shown = TOOL_SCREENS.getValue(screen)

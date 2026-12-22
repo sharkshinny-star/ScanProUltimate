@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.idshare
 
+import com.example.scanpro.feature.tools.moreBelowFade
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -233,8 +234,9 @@ fun IdPreviewContent(
                     maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("idPreviewTitle"),
                 )
             }
+            val scroll = rememberScrollState()
             Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                Modifier.weight(1f).fillMaxWidth().moreBelowFade(scroll, MaterialTheme.colorScheme.surface).verticalScroll(scroll).padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 IdPages(sides, state, if (shareOptions && state.watermark) watermarkText else null)

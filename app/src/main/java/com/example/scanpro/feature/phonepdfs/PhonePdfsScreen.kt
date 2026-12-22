@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.phonepdfs
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.example.scanpro.core.ui.SelectionMark
@@ -252,7 +254,7 @@ fun PhonePdfsRoute(onBack: () -> Unit, actions: PhoneFileActions, viewModel: Pho
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
             PhoneFilesPane(actions = actions, onNotNow = onBack, viewModel = viewModel)
         }
     }
@@ -297,7 +299,7 @@ fun PhoneFilesPane(
             null -> Unit
             // A build without All files access (see PhonePdfSource.available) offers what needs no permission.
             false -> if (PhonePdfSource.available) AccessExplainer(onAllow = requestAccess, onNotNow = onNotNow)
-            else Column(Modifier.fillMaxWidth().widthIn(max = 900.dp).padding(horizontal = 16.dp)) {
+            else Column(Modifier.centredWidth(900.dp).padding(horizontal = 16.dp)) {
                 StorageOverviewWithoutAccess(processed.size, openProcessed, openCloud)
             }
             true -> PhoneFilesList(
@@ -539,7 +541,7 @@ internal fun PhoneFilesList(
     val selecting = state.selected.isNotEmpty()
     // The storage overview (iLovePDF's "My storage" and "Cloud storage") sits above the plain list of every file.
     val overview = processedCount != null && !selecting && state.query.isBlank() && state.folderPath == null && state.filter == PhoneFileFilter.ALL
-    Column(Modifier.fillMaxSize().widthIn(max = 900.dp)) {
+    Column(Modifier.fillMaxSize().centredWidth(900.dp)) {
         if (selecting) {
             SelectionBar(state.selection, onClear = onClearSelection)
         }
@@ -1108,7 +1110,7 @@ private fun ImagePreviewDialog(file: PhoneFile, onDismiss: () -> Unit, onConvert
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.safeDrawingPadding().padding(16.dp).fillMaxWidth().widthIn(max = 560.dp)
+            modifier = Modifier.safeDrawingPadding().padding(16.dp).centredWidth(560.dp)
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

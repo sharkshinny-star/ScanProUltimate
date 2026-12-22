@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.edit.AnnotatePageImages
 import com.example.scanpro.feature.tools.edit.ToolDemoHelpButton
 import android.graphics.Bitmap
@@ -391,7 +393,7 @@ internal fun RedactBoxesEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     Text(
                         stringResource(R.string.tools_redact_box_hint),
                         style = MaterialTheme.typography.bodySmall,
@@ -467,7 +469,7 @@ internal fun RedactPreviewStep(
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                 Row(
-                    Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                    Modifier.navigationBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -484,7 +486,7 @@ internal fun RedactPreviewStep(
         }
     ) { padding ->
         LazyColumn(
-            Modifier.fillMaxSize().padding(padding).testTag("redact_preview_list"),
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).testTag("redact_preview_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {

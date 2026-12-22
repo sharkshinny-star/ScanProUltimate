@@ -10,6 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -195,13 +198,16 @@ internal object Sweep {
     }.getOrDefault(emptyList())
 
     /** Delivers [setup]'s bars to every window as the system would, then lets the screen lay out again. */
-    fun applyBars(rule: SweepRule, setup: BarSetup) {
+    fun applyBars(rule: SweepRule, setup: BarSetup) = applyInsets(rule, setup.statusDp, setup.navDp, cutoutTop = setup.cutoutTopDp)
+
+    /** As [applyBars] with every edge named, in dp: a phone on its side has its buttons on the right and its cut-out on the left. */
+    fun applyInsets(rule: SweepRule, status: Int, navBottom: Int, navRight: Int = 0, cutoutTop: Int = 0, cutoutLeft: Int = 0) {
         val d = app.resources.displayMetrics.density
         fun px(dp: Int) = (dp * d).toInt()
         val builder = WindowInsetsCompat.Builder()
-            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(setup.statusDp), 0, 0))
-            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, px(setup.navDp)))
-        if (setup.cutoutTopDp > 0) builder.setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(0, px(setup.cutoutTopDp), 0, 0))
+            .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(status), 0, 0))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, px(navRight), px(navBottom)))
+        if (cutoutTop > 0 || cutoutLeft > 0) builder.setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(px(cutoutLeft), px(cutoutTop), 0, 0))
         val insets = builder.build()
         rule.runOnUiThread { rootViews().forEach { ViewCompat.dispatchApplyWindowInsets(it, insets) } }
         settle(rule)
@@ -291,6 +297,9 @@ internal object Sweep {
             }
         }
     }
+
+    /** The topmost window as a picture. */
+    fun picture(rule: SweepRule): Bitmap = rule.onAllNodes(androidx.compose.ui.test.isRoot()).onLast().captureToImage().asAndroidBitmap()
 
     fun newRule(): SweepRule = createAndroidComposeRule<ComponentActivity>()
 }

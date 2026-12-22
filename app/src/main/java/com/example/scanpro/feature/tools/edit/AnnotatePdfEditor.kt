@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -412,7 +413,7 @@ internal fun AnnotatePdfEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     if (tipDue) GestureTip(onDismiss = { FirstRunHints.markSeen(context, ANNOTATE_TIP_KEY); tipDue = false })
                     ToolRow(state.tool, viewModel::setTool)
                     OptionsRow(

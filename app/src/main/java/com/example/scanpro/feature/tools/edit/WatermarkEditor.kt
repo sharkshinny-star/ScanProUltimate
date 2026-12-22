@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.feature.tools.moreBelowFade
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.LocalToolPageHeader
 import com.example.scanpro.feature.tools.ToolPageDescription
 import com.example.scanpro.feature.tools.SegmentedChoice
@@ -379,7 +381,7 @@ internal fun WatermarkEditor(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     if (onSwitchMode != null) StampModeSwitch(StampMode.EVERY_PAGE, onSwitchMode, Modifier.padding(horizontal = 16.dp))
                     // Add a watermark, or take out the one the PDF has (F295).
                     SegmentedChoice(
@@ -454,8 +456,9 @@ internal fun WatermarkEditor(
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         modifier = Modifier.fillMaxWidth().heightIn(max = maxPanel)
                     ) {
+                        val scroll = rememberScrollState()
                         Column(
-                            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+                            Modifier.moreBelowFade(scroll, MaterialTheme.colorScheme.surfaceContainerLow).verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             SegmentedChoice(

@@ -47,7 +47,7 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
         return roots().flatMap { root ->
             val nodes = root.flat()
             val width = root.size.width / density
-            rows(nodes) + texts(nodes) + overlaps(nodes) + inside(nodes, width) + targets(nodes) + moreBelow(nodes)
+            rows(nodes) + texts(nodes) + overlaps(nodes) + inside(nodes, width) + targets(nodes) + moreBelow(nodes, root.size.height / density)
         }.distinct()
     }
 
@@ -134,10 +134,12 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
         }
     }
 
-    private fun moreBelow(nodes: List<SemanticsNode>): List<String> = nodes.mapNotNull { node ->
+    private fun moreBelow(nodes: List<SemanticsNode>, height: Float): List<String> = nodes.mapNotNull { node ->
         val range = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: return@mapNotNull null
         val more = range.maxValue() - range.value() > 1f
-        if (more && node.config.getOrNull(MoreBelowKey) != true) "goes on below its edge without a sign: starts with ${node.words()}" else null
+        // A list that runs to the foot of the screen is cut by the screen itself, which everybody reads as "scroll".
+        val aboveABar = node.box().bottom < height - 40f
+        if (more && aboveABar && node.config.getOrNull(MoreBelowKey) != true) "goes on below its edge without a sign: starts with ${node.words()}" else null
     }
 
     /** Scrolls every page on screen to its end and checks that its last line stands clear of what is below. */

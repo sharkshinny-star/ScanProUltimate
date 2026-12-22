@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.feature.tools.PageAction
 import com.example.scanpro.feature.tools.PageActionsSheet
 import com.example.scanpro.feature.tools.ReorderablePageGrid
@@ -30,7 +32,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -508,12 +509,12 @@ internal fun ImagesToPdfEditor(
                             onClick = { onConfirm(order.map { Uri.fromFile(it.file) }) },
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
                         ) { Text(stringResource(R.string.common_continue), fontWeight = FontWeight.SemiBold) }
                     }
                 }
             ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.TopCenter) {
                     when {
                         isLoading -> FileLoadingAnimation(Modifier.padding(top = 80.dp), size = 96.dp)
                         order.isEmpty() -> Column(
@@ -531,7 +532,7 @@ internal fun ImagesToPdfEditor(
                                 Text(stringResource(R.string.tools_img2pdf_add_images))
                             }
                         }
-                        else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+                        else -> Column(Modifier.fillMaxSize().centredWidth(1200.dp)) {
                             ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), DragHintLayout.Grid)
                             ReorderablePageGrid(
                                 items = order,

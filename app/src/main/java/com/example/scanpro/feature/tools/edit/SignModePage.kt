@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Typeface
@@ -327,7 +328,7 @@ internal fun SignModePage(
                     }
                 }
             ) { padding ->
-                Column(Modifier.fillMaxSize().padding(padding)) {
+                Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     if (state.placements.isNotEmpty()) {
                         val onPages = state.placements.map { it.pageIndex }.distinct().size
                         Text(

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -542,7 +543,7 @@ internal fun OrganizerPageViewer(
     LaunchedEffect(removedPage) { if (removedPage != null) { delay(UNDO_SHOWN_MS); removedPage = null } }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         DarkDialogBars()
-        Column(Modifier.fillMaxSize().background(DarkChrome.backdrop).statusBarsPadding().navigationBarsPadding()) {
+        Column(Modifier.fillMaxSize().background(DarkChrome.backdrop).statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.orgp_page_of, pagerState.currentPage + 1, result.size),
@@ -748,7 +749,7 @@ internal fun ResultPreviewScreen(
     var viewerId by remember { mutableStateOf<Int?>(null) }
     Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack, modifier = Modifier.requiredSize(48.dp)) {
                         Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.orgp_back_to_edit))

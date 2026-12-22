@@ -2,6 +2,7 @@
 
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -555,7 +556,7 @@ internal fun DocumentLoadingScreen(title: String?, coverPath: String?, coverVers
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp)
         ) {
             if (unavailable) {

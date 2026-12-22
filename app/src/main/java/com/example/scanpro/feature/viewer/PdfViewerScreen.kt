@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import com.example.scanpro.core.ui.PreviewedBackHandler
@@ -930,7 +931,7 @@ fun PdfViewerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding).consumeWindowInsets(padding)
                 .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { viewportSize = it }
                 // Zoom is a pinch or a double tap, which TalkBack and a keyboard cannot make: it is an action here as well.

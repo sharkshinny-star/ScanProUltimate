@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.centredWidth
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalDensity
 import com.example.scanpro.feature.tools.PageAction
@@ -31,7 +33,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -576,13 +577,13 @@ internal fun PdfPageOrganizerSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding).consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
             when {
                 loadError != null -> Text(loadError!!, modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.error)
                 isLoading -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
-                else -> Column(Modifier.fillMaxSize().widthIn(max = 1200.dp)) {
+                else -> Column(Modifier.fillMaxSize().centredWidth(1200.dp)) {
                     // Delete pages is a tool of its own: no switch to Arrange, Rotate or Extract. The preview has the room.
                     if (onModeChange != null && mode != "delete" && view == "grid") {
                         SegmentedChoice(
