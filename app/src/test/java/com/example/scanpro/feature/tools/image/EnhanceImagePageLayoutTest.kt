@@ -62,22 +62,25 @@ class EnhanceImagePageLayoutTest {
             MaterialTheme { EnhanceImagePage(context, picture(), onDismiss = {}, onConfirm = { confirmed = it }) }
         }
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("enhance-preview").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(320.dp)
-        val targets = ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-shadows", "enhance-rotate", "enhance-mirror", "enhance-reset")
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("enhance-size-1").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(288.dp)
+        // Before the page is scrolled: performScrollTo moves only the strip of looks, not the page round it.
+        rule.onNodeWithTag("enhance-look-COLOUR").performScrollTo().performClick()
+        val targets = ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-shadows", "enhance-size-1", "enhance-size-2", "enhance-rotate", "enhance-mirror", "enhance-reset")
         targets.forEach { tag ->
             rule.onNodeWithTag(tag).performScrollTo().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
-        rule.onNodeWithTag("enhance-look-COLOUR").performScrollTo().performClick()
         rule.onNodeWithTag("enhance-shadows").performScrollTo().performClick()
+        rule.onNodeWithTag("enhance-size-2").performScrollTo().performClick()
         rule.onNodeWithTag("enhance-rotate").performScrollTo().performClick()
         rule.onNodeWithTag("enhance-mirror").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(320.dp)
+        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(288.dp)
         val save = hasText("Save photo") and isEnabled()
         rule.waitUntil(20_000) { rule.onAllNodes(save).fetchSemanticsNodes().isNotEmpty() }
         rule.onAllNodes(save)[0].performClick()
         rule.waitForIdle()
-        assertEquals(ImageEnhanceConfig(ImageLook.COLOUR, removeShadows = true, rotation = 90, flipHorizontal = true), confirmed)
+        assertEquals(ImageEnhanceConfig(ImageLook.COLOUR, removeShadows = true, rotation = 90, flipHorizontal = true, enlarge = 2), confirmed)
     }
 }
 
@@ -96,15 +99,20 @@ class EnhanceImagePageSmallScreenTest {
             MaterialTheme { EnhanceImagePage(context, Uri.fromFile(file), onDismiss = {}, onConfirm = {}, lookFn = { b, _, _, _ -> b.copy(Bitmap.Config.ARGB_8888, true) }) }
         }
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("enhance-compare").fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(256.dp)
+        rule.onNodeWithTag("enhance-preview").assertHeightIsEqualTo(230.4.dp)
         val preview = rule.onNodeWithTag("enhance-preview").getUnclippedBoundsInRoot()
         assertTrue("preview $preview inside the width", preview.left >= 0.dp && preview.right <= 360.dp + 0.5.dp)
         val chip = rule.onNodeWithTag("enhance-compare").getUnclippedBoundsInRoot()
-        assertTrue("compare chip $chip inside the preview $preview", chip.right <= preview.right && chip.left >= preview.left && chip.height >= 47.9.dp)
-        for (tag in ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-brightness", "enhance-contrast", "enhance-reset", "enhance-rotate")) {
+        assertTrue("compare $chip below the picture $preview, not over it", chip.top >= preview.bottom - 0.5.dp && chip.right <= preview.right + 0.5.dp && chip.left >= preview.left && chip.height >= 47.9.dp)
+        for (tag in ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-brightness", "enhance-contrast", "enhance-size-4", "enhance-reset", "enhance-rotate")) {
             val b = rule.onNodeWithTag(tag).performScrollTo().getUnclippedBoundsInRoot()
             assertTrue("$tag $b has a touch height", b.height >= 44.dp)
             assertTrue("$tag $b starts inside the width", b.left >= 0.dp && b.left < 360.dp)
+        }
+        // On a phone with ordinary text the picture stays put while the options scroll.
+        if (context.resources.configuration.fontScale <= 1.3f) {
+            val after = rule.onNodeWithTag("enhance-preview").getUnclippedBoundsInRoot()
+            assertTrue("preview moved from $preview to $after", after.top == preview.top)
         }
         // Thumbnails are drawn from this picture (not empty) once the strip has been worked out.
         rule.waitForIdle()

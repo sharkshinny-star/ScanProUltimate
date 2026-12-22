@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhance photo: making the picture bigger (2026-12-22). -->
+<resources>
+    <string name="tools_enhance_img_section_size">அளவு</string>
+    <string name="tools_enhance_img_same_size">அதே அளவு</string>
+    <string name="tools_enhance_img_bigger">%1$d× பெரியது (%2$d × %3$d)</string>
+    <string name="tools_enhance_img_size_note">பெரிதாக்கினாலும் அச்சிட ஓரங்களும் எழுத்துகளும் தெளிவாக இருக்கும். படத்தில் இல்லாத விவரத்தைச் சேர்க்க முடியாது.</string>
+    <string name="tools_enhance_img_enlarging">படம் பெரிதாக்கப்படுகிறது…</string>
+</resources>

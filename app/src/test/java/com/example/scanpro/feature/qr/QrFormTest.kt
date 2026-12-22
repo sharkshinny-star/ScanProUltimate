@@ -10,7 +10,7 @@ class QrFormTest {
     fun `each kind builds its payload from the shared map`() {
         val values = mapOf(
             QrForm.TEXT to "hi", QrForm.LINK to "example.com", QrForm.SSID to "Home", QrForm.SECURITY to "NONE",
-            QrForm.PHONE to "123", QrForm.SMS_NUMBER to "123", QrForm.EMAIL to "a@b.in", QrForm.NAME to "Asha",
+            QrForm.PHONE to "123", QrForm.WA_COUNTRY to "IN", QrForm.WA_NUMBER to "9845012345", QrForm.SMS_NUMBER to "123", QrForm.EMAIL to "a@b.in", QrForm.NAME to "Asha",
             QrForm.LATITUDE to "1", QrForm.LONGITUDE to "2", QrForm.EVENT_TITLE to "X", QrForm.START_DATE to "2026-01-02",
             QrForm.UPI_ADDRESS to "a@upi", QrForm.EAN to "400638133393", QrForm.CODE_128 to "ABC"
         )

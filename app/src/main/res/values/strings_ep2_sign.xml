@@ -4,7 +4,8 @@
     <string name="edit_session_mode_sign">Sign</string>
     <string name="ep2_sign_type">Type</string>
     <string name="ep2_sign_picture">Picture</string>
-    <string name="ep2_sign_hint_idle">Choose a signature, initials or the date, then tap the page where it should go.</string>
+    <string name="ep2_sign_hint_idle">Choose a signature, initials or the date. It appears on the page, ready to move.</string>
+    <string name="sign_placed_hint">Drag it where you want. Pull a corner to resize it.</string>
     <string name="ep2_sign_hint_place">Tap the page where it should go.</string>
     <string name="ep2_sign_hint_select">Tap a signature to move or resize it.</string>
 </resources>

@@ -82,6 +82,33 @@ internal object SignSpots {
         return Area(fx - w / 2f, fy - h / 2f, fx + w / 2f, fy + h / 2f)
     }
 
+    /** Where a new stamp goes when nothing on the page says so: low and to the right, where documents are signed. */
+    const val USUAL_X = 0.72f
+    const val USUAL_Y = 0.8f
+
+    /**
+     * The place a new stamp of [width] by [height] (shares of the page) takes by itself, before anyone has tapped: on the
+     * first of [spots] of its [kind] that the page's own words ask for and no stamp in [taken] covers, otherwise the blank
+     * place nearest the usual one ([USUAL_X], [USUAL_Y]) clear of the words, the ink and the other stamps.
+     */
+    fun firstPlace(
+        kind: Kind, width: Float, height: Float, spots: List<Spot>, words: List<Area>, ink: BooleanArray?, taken: List<Area>, pageAspect: Float
+    ): Area {
+        for (spot in spots) {
+            if (spot.kind != kind || spot.label == null) continue
+            val scale = min(1f, spot.maxWidth * 0.95f / width)
+            val w = width * scale
+            val h = height * scale
+            val bottom = max(spot.baseY - 0.004f, h)
+            val area = Area(spot.centreX - w / 2f, bottom - h, spot.centreX + w / 2f, bottom)
+            if (taken.none { intersection(it, area) > 0f }) return area
+        }
+        val x = USUAL_X.coerceIn(min(width / 2f, 0.5f), max(1f - width / 2f, 0.5f))
+        val y = USUAL_Y.coerceIn(min(height / 2f, 0.5f), max(1f - height / 2f, 0.5f))
+        val usual = Area(x - width / 2f, y - height / 2f, x + width / 2f, y + height / 2f)
+        return nudge(usual, words + taken, ink, pageAspect) ?: usual
+    }
+
     /**
      * Places to suggest on a page: next to (or on the line beside) each label that asks for a signature or a date, then
      * long lines with no label in the lower half of the page (where documents are signed). At most [limit], top first.

@@ -4,7 +4,8 @@
     <string name="edit_session_mode_sign">हस्ताक्षर करें</string>
     <string name="ep2_sign_type">टाइप करें</string>
     <string name="ep2_sign_picture">तस्वीर</string>
-    <string name="ep2_sign_hint_idle">हस्ताक्षर, आद्याक्षर या तारीख चुनें, फिर पेज पर जहाँ रखना है वहाँ टैप करें।</string>
+    <string name="ep2_sign_hint_idle">हस्ताक्षर, आद्याक्षर या तारीख चुनें। वह पेज पर दिखेगा, फिर उसे खिसका सकते हैं।</string>
+    <string name="sign_placed_hint">इसे जहाँ चाहें वहाँ खींचें। आकार बदलने के लिए कोना खींचें।</string>
     <string name="ep2_sign_hint_place">पेज पर जहाँ रखना है वहाँ टैप करें।</string>
     <string name="ep2_sign_hint_select">हिलाने या आकार बदलने के लिए किसी हस्ताक्षर पर टैप करें।</string>
 </resources>

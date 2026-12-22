@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_mode_short_edit_text">ಪಠ್ಯ ಬದಲಿಸಿ</string>
+    <string name="edit_mode_short_add_text">ಪಠ್ಯ ಸೇರಿಸಿ</string>
+    <string name="edit_mode_short_mark_up">ಗುರುತು</string>
+    <string name="edit_mode_short_image">ಚಿತ್ರ</string>
+    <string name="edit_mode_short_sign">ಸಹಿ</string>
+    <string name="doc_fmt_align">ಜೋಡಣೆ</string>
+    <string name="doc_fmt_list">ಪಟ್ಟಿಗಳು</string>
+    <string name="doc_fmt_paragraph">ಜೋಡಣೆ ಮತ್ತು ಪಟ್ಟಿಗಳು</string>
+    <string name="doc_fmt_other_buttons">ಉಳಿದ ಬಟನ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ</string>
+    <string name="annotate_colour_now">ಬಣ್ಣ, ಈಗ %1$s</string>
+    <string name="annotate_width_now">ಗೆರೆಯ ದಪ್ಪ, ಈಗ %1$s</string>
+    <string name="annotate_size_now">ಅಕ್ಷರದ ಗಾತ್ರ, ಈಗ %1$s</string>
+    <string name="annotate_hint_selected">ಸರಿಸಲು ಎಳೆಯಿರಿ, ಗಾತ್ರ ಬದಲಿಸಲು ಹಿಡಿಕೆ ಎಳೆಯಿರಿ</string>
+    <string name="annotate_hint_selected_words">ಹೆಚ್ಚು ಅಥವಾ ಕಡಿಮೆ ಪದಗಳನ್ನು ಗುರುತಿಸಲು ತುದಿಯನ್ನು ಎಳೆಯಿರಿ</string>
+    <string name="annotate_hint_selected_move">ಸರಿಸಲು ಎಳೆಯಿರಿ</string>
+    <string name="annotate_hint_no_words">ಇಲ್ಲಿ ಪದಗಳಿಲ್ಲ. ಈ ಜಾಗ ಗುರುತಿಸಲು ಬಾಕ್ಸ್ ಬಳಸಿ.</string>
+</resources>

@@ -355,6 +355,11 @@ object PdfAnnotateTools {
     fun handles(annotation: PageAnnotation): List<Float> {
         if (!canResize(annotation.kind) || annotation.points.size < 2) return emptyList()
         if (isLine(annotation.kind)) return annotation.points.take(4)
+        return corners(annotation)
+    }
+
+    /** The corners of [annotation]'s [bounds]: top left, top right, bottom left, bottom right, as x, y pairs. */
+    internal fun corners(annotation: PageAnnotation): List<Float> {
         val (l, t, r, b) = bounds(annotation).toList()
         return listOf(l, t, r, t, l, b, r, b)
     }
@@ -373,7 +378,13 @@ object PdfAnnotateTools {
             moved[index * 2] = px; moved[index * 2 + 1] = py
             return annotation.copy(points = moved)
         }
-        if (!canResize(annotation.kind)) return annotation
+        return if (canResize(annotation.kind)) dragCorner(annotation, index, x, y) else annotation
+    }
+
+    /** [annotation] with corner [index] (see [corners]) dragged to ([x], [y]), the opposite one kept still. */
+    internal fun dragCorner(annotation: PageAnnotation, index: Int, x: Float, y: Float): PageAnnotation {
+        val px = x.coerceIn(0f, 1f)
+        val py = y.coerceIn(0f, 1f)
         val old = bounds(annotation)
         // The corner that stays: the one across from the handle.
         val fixedX = if (index % 2 == 0) old[2] else old[0]
@@ -427,7 +438,11 @@ object PdfAnnotateTools {
         }
         val a = nearest(sx, sy) ?: return null
         val b = nearest(ex, ey) ?: return null
-        val chosen = words.subList(minOf(a, b), maxOf(a, b) + 1)
+        return markWords(words.subList(minOf(a, b), maxOf(a, b) + 1))
+    }
+
+    /** The words [chosen], next to each other in reading order, as one rectangle per line and their text. */
+    internal fun markWords(chosen: List<WordBox>): Pair<List<Float>, String> {
         val rects = ArrayList<Float>()
         var line: FloatArray? = null
         fun flush() { line?.let { rects.addAll(it.toList()) }; line = null }
@@ -647,6 +662,8 @@ object PdfAnnotateTools {
     private val OBJR = COSName.getPDFName("OBJR")
     private val STRUCT_PARENT = COSName.getPDFName("StructParent")
     private val RICH_MEDIA = COSName.getPDFName("RichMedia")
+    /** The file an attachment comment holds. */
+    private val FILE_SPEC = COSName.getPDFName("FS")
 
     /**
      * What a rewritten annotation keeps of the one it replaces: its author, date made, name, subject, pop-up, place in
@@ -717,7 +734,7 @@ object PdfAnnotateTools {
     }
 
     /** Takes [deleted] annotations' references out of the structure tree under [root] and points [rewritten] ones' at the new. */
-    private fun restructure(root: COSBase, deleted: Set<COSDictionary>, rewritten: IdentityHashMap<COSDictionary, PDAnnotationMarkup>) {
+    internal fun restructure(root: COSBase, deleted: Set<COSDictionary>, rewritten: IdentityHashMap<COSDictionary, PDAnnotationMarkup> = IdentityHashMap()) {
         val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
         fun target(objr: COSDictionary): COSDictionary? {
             if (objr.getCOSName(COSName.TYPE) != OBJR) return null
@@ -747,9 +764,9 @@ object PdfAnnotateTools {
         }
     }
 
-    /** Empties an annotation taken out of the page of its words, appearance and links, so any reference left carries nothing. */
-    private fun scrub(a: COSDictionary) {
-        for (key in listOf(COSName.CONTENTS, RC, COSName.AP, POPUP, COSName.SUBJ, COSName.T, RICH_MEDIA, IRT, COSName.PARENT)) a.removeItem(key)
+    /** Empties an annotation taken out of the page of its words, appearance, attached file and links, so any reference left carries nothing. */
+    internal fun scrub(a: COSDictionary) {
+        for (key in listOf(COSName.CONTENTS, RC, COSName.AP, POPUP, COSName.SUBJ, COSName.T, RICH_MEDIA, FILE_SPEC, IRT, COSName.PARENT)) a.removeItem(key)
     }
 
     private fun rgb(colour: Int): PDColor = PDColor(

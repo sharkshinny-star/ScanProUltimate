@@ -22,6 +22,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
@@ -39,6 +40,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 import com.example.scanpro.R
+import com.example.scanpro.core.util.FileLimits
 import android.os.Build
 import android.provider.OpenableColumns
 import com.tom_roush.pdfbox.cos.COSArray
@@ -204,6 +206,9 @@ object PdfToolsEngine {
             val keptTheirSize = PdfPageFit.apply(mergedDoc, options.pageSize)
             // The first file names the merged document (#26).
             sources.firstOrNull()?.let { PdfStructureCarry.copyInformation(mergedDoc, it) }
+            // Links and form fields on the kept pages must not carry the left-out pages into the file. After the forms
+            // are added: the sweep reads whether the merged file has one.
+            mergedDoc.dropLinksToMissingPages()
 
             onProgress(inputUris.size, inputUris.size, AppStrings.get(R.string.tools_progress_saving_merged))
             outputFile.deleteIfFails { mergedDoc.save(outputFile) }
@@ -539,6 +544,7 @@ object PdfToolsEngine {
                 // If the URI is already a local file (e.g. from the ordering staging folder), use it directly
                 // to avoid duplicating hundreds of megabytes of image bytes on disk.
                 val localFile = if (uri.scheme == "file") uri.path?.let(::File)?.takeIf { it.exists() && it.isFile && isOrderStagingFile(it, context) } else null
+                if (localFile == null) FileLimits.check(context, uri, MAX_TOOL_INPUT_BYTES)
                 val imgFile = localFile ?: File(tempDir, "img_$index").also { target ->
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(target).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, MAX_TOOL_INPUT_BYTES) }
@@ -949,12 +955,13 @@ object PdfToolsEngine {
     internal fun needsFlatten(doc: PDDocument): Boolean = runCatching {
         val form = doc.documentCatalog.acroForm
         if (form != null && form.fieldTree.any { it.widgets.isNotEmpty() }) return@runCatching true
-        doc.pages.any { page ->
-            runCatching { page.annotations }.getOrNull().orEmpty().any {
-                it !is PDAnnotationLink && it !is PDAnnotationPopup && !it.isHidden && !it.isNoView
-            }
-        }
+        doc.pages.any { shownAnnotations(it).isNotEmpty() }
     }.getOrDefault(false)
+
+    /** The annotations a reader sees on [page] that Android's renderer leaves out: stamps, comments, form fields (not links or pop-ups). */
+    internal fun shownAnnotations(page: PDPage): List<PDAnnotation> = runCatching { page.annotations }.getOrNull().orEmpty().filter {
+        it !is PDAnnotationLink && it !is PDAnnotationPopup && !it.isHidden && !it.isNoView
+    }
 
     /**
      * A copy of [source] with its form values and visible annotations drawn into the pages (the Flatten tool's own
@@ -1365,15 +1372,7 @@ object PdfToolsEngine {
 
     internal fun copyUriToTemp(context: Context, uri: Uri, fileName: String, maxBytes: Long = MAX_TOOL_INPUT_BYTES): File {
         val tempFile = File(context.cacheDir, fileName)
-        try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(tempFile).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, maxBytes) }
-            } ?: userError(R.string.tools_err_unreadable_location)
-        } catch (error: Throwable) {
-            // A copy that failed half way must not leave part of the user's file behind in the cache.
-            tempFile.delete()
-            throw error
-        }
+        FileLimits.copy(context, uri, tempFile, maxBytes, R.string.tools_err_unreadable_location)
         return tempFile
     }
 

@@ -5,12 +5,22 @@ import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.runtime.rememberCoroutineScope
 import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,16 +28,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -57,7 +62,10 @@ import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.ui.UndoStack
 import com.example.scanpro.feature.tools.edit.EditHost
+import com.example.scanpro.feature.tools.edit.EditHostBar
+import com.example.scanpro.feature.tools.edit.EditLead
 import com.example.scanpro.feature.tools.edit.EditorUndo
+import com.example.scanpro.feature.tools.edit.rememberKeyboardOpen
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.textBlock
@@ -65,17 +73,18 @@ import java.io.File
 
 internal const val DOC_SCREEN_TAG = "doc_edit_screen"
 internal const val DOC_LIST_TAG = "doc_edit_pages"
-internal const val DOC_COUNTER_TAG = "doc_page_counter"
 
 /** The pinch range: fit width (1x) to three times that. */
 internal const val DOC_MAX_ZOOM = 3f
 
 /**
- * The Word-like Edit text screen (R3, plan §3): one 56 dp bar (Back and "Page n of N" leading, then the Edit PDF modes,
- * Undo, Redo and Save), under it the pages one after another at full width on a grey desk, pinch zoom 1x to 3x, no
+ * The Word-like Edit text screen (R3, plan §3): the Edit PDF bars (Back, the title, Undo, Redo, the page and Save, then the modes,
+ * which slide away while typing), under them the pages one after another at full width on a grey desk, pinch zoom 1x to 3x, no
  * pills over the page. A tap puts the cursor in the block it touched, a long press selects a word (and offers
  * "Move or resize line…" and Delete), a tap on blank space in a column starts a new block, a tap elsewhere or Back lets
- * go. What is typed is in the model at once; Undo and Redo step through model snapshots.
+ * go. What is typed is in the model at once; Undo and Redo step through model snapshots. The screen takes the whole
+ * window and keeps clear of the status bar, the navigation bar and the keyboard itself, each once: the top bar for the
+ * first, the column's bottom padding for the other two, so the format bar sits right on the keyboard.
  */
 @Composable
 internal fun DocEditScreen(
@@ -105,7 +114,7 @@ internal fun DocEditScreen(
     val model = vm.model
     val original = vm.original
     val listState = rememberLazyListState()
-    val shown by remember { derivedStateOf { listState.firstVisibleItemIndex } }
+    val shown by remember { derivedStateOf { listState.pageShown() } }
     LaunchedEffect(shown) { host.onPage(shown) }
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
     PreviewedBackHandler(enabled = vm.focus != null) { vm.blur() }
@@ -120,29 +129,41 @@ internal fun DocEditScreen(
     val scanNote = stringResource(R.string.doc_scan_note)
     val scanNoText = stringResource(R.string.doc_scan_no_text)
 
-    val leading: @Composable () -> Unit = {
-        IconButton(onClick = { if (vm.focus != null) vm.blur() else host.onClose() }, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-        }
-        if (model != null) {
-            Text(
-                stringResource(R.string.scan_a11y_page_of, (shown + 1).coerceAtMost(model.pages.size.coerceAtLeast(1)), model.pages.size),
-                style = MaterialTheme.typography.labelLarge, maxLines = 1, modifier = Modifier.testTag(DOC_COUNTER_TAG)
-            )
+    val typing = isTyping(vm.focus != null)
+    // The tip has been followed once a block is in hand: it gives its room back to the page.
+    LaunchedEffect(vm.focus != null) {
+        if (vm.focus != null) snackbar.currentSnackbarData?.let { if (it.visuals.message == hint) it.dismiss() }
+    }
+    // While the bars slide the pages stay where they are on the screen: scrolled back by what the bar gives up, and
+    // forward again by as much when it returns (nothing at the top of the first page, which then moves up with the bar).
+    val heldBack = remember { floatArrayOf(0f) }
+    val onSlide: (Int) -> Unit = remember(listState) {
+        { change ->
+            val step = if (change < 0) change.toFloat() else minOf(change.toFloat(), heldBack[0])
+            heldBack[0] -= listState.dispatchRawDelta(step)
         }
     }
+    // How far the block being typed in reaches below its page's foot, in pixels: the list can scroll that much further.
+    var overhang by remember { mutableIntStateOf(0) }
+    LaunchedEffect(vm.focus) { if (vm.focus == null) overhang = 0 }
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    val pageCount = model?.pages?.size ?: 0
+    val lead = EditLead(
+        onBack = { if (vm.focus != null) vm.blur() else host.onClose() },
+        page = shown.coerceIn(0, (pageCount - 1).coerceAtLeast(0)), pageCount = pageCount,
+        onPage = { next -> vm.blur(); scope.launch { listState.scrollToItem(next) } }
+    )
     Surface(Modifier.fillMaxSize().testTag(DOC_SCREEN_TAG), color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxSize()) {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Column(Modifier.statusBarsPadding()) {
-                    val stack = vm.stack
-                    host.bar(
-                        if (stack != null) EditorUndo.of(stack, onChange = vm::replaceStack, leading = leading)
-                        else EditorUndo(false, false, {}, {}, leading)
-                    )
-                }
-            }
-            Column(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
+        // The keyboard or the navigation bar, whichever is higher, once for everything above it.
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+            val stack = vm.stack
+            EditHostBar(
+                host,
+                if (stack != null) EditorUndo.of(stack, onChange = vm::replaceStack, lead = lead, typing = typing, onSlide = onSlide)
+                else EditorUndo(false, false, {}, {}, lead, typing, onSlide)
+            )
+            Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 when {
                     vm.failed -> Text(stringResource(R.string.doc_edit_failed), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
                     model == null || original == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
@@ -169,7 +190,7 @@ internal fun DocEditScreen(
                             LazyColumn(
                                 Modifier.requiredWidth(viewport * zoom).fillMaxHeight().testTag(DOC_LIST_TAG),
                                 state = listState,
-                                contentPadding = PaddingValues(vertical = 8.dp),
+                                contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + with(LocalDensity.current) { overhang.toDp() }),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 items(model.pages, key = { it.index }) { page ->
@@ -193,26 +214,56 @@ internal fun DocEditScreen(
                                         onMoveLine = onMoveLine,
                                         onResetZoom = { zoom = 1f },
                                         onScanWithoutText = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNoText) } },
-                                        modifier = Modifier.fillMaxWidth()
+                                        viewportHeight = { listState.layoutInfo.viewportSize.height },
+                                        onOverhang = { overhang = it },
+                                        // The page in hand is on top: text typed past its foot shows over the next page's edge.
+                                        modifier = Modifier.fillMaxWidth().zIndex(if (vm.focus?.page == page.index) 1f else 0f)
                                     )
                                 }
                             }
                         }
                     }
                 }
+                // With no block in hand a message lies over the page's foot, so the page does not jump when it comes and goes.
+                if (vm.focus == null) SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
             }
+            // While typing it has its own room above the format bar: it must not cover the line being typed.
+            if (vm.focus != null) SnackbarHost(snackbar, Modifier.fillMaxWidth())
             val focused = vm.focus
             val focusedBlock = if (focused != null) model?.textBlock(focused.page, focused.blockId) else null
             if (focused != null && focusedBlock != null) {
                 val own = original?.textBlock(focused.page, focused.blockId)?.paragraphs?.firstOrNull()?.runs?.firstOrNull { it.text.isNotEmpty() }?.style?.colour
                 DocFormatBar(
                     state = RichFormat.stateOf(focusedBlock.paragraphs, focused.field.selection, focused.pendingAtCursor()),
-                    ownColour = own, onOp = vm::format
+                    ownColour = own, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() }
                 )
             }
-            SnackbarHost(snackbar, Modifier.fillMaxWidth())
         }
     }
+}
+
+/**
+ * The page being read: the one with the most of itself on the screen, the higher of two alike, and the last one once the
+ * end is reached (the last page is often too short to get to the top).
+ */
+private fun LazyListState.pageShown(): Int {
+    val info = layoutInfo
+    val pages = info.visibleItemsInfo
+    if (pages.isEmpty()) return firstVisibleItemIndex
+    if (!canScrollForward && canScrollBackward) return pages.last().index
+    return pages.maxBy { minOf(it.offset + it.size, info.viewportEndOffset) - maxOf(it.offset, info.viewportStartOffset) }.index
+}
+
+/**
+ * Whether something is being typed: a block is in hand ([focused]) and the keyboard has not been put away since. With a
+ * hardware or floating keyboard, which takes no room, a block in hand is enough.
+ */
+@Composable
+private fun isTyping(focused: Boolean): Boolean {
+    val keyboardOpen by rememberKeyboardOpen()
+    var seen by remember { mutableStateOf(false) }
+    LaunchedEffect(focused, keyboardOpen) { seen = focused && (seen || keyboardOpen) }
+    return focused && (keyboardOpen || !seen)
 }
 
 /** The style a new block starts in: that of the block nearest the touch on the page, or plain text. */

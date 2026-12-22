@@ -168,7 +168,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             ScanMode.DOCUMENT, ScanMode.TEXT -> context.getString(R.string.doc_title_scan, stamp)
             else -> "${context.getString(mode.labelRes)} $stamp"
         }
-        val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
+        val smart = SmartTitle.forScan(allText, mode, autoTitle)
         return ScanTitle.build(pattern, smart, context.getString(mode.labelRes), created, fallbackTitle)
     }
 

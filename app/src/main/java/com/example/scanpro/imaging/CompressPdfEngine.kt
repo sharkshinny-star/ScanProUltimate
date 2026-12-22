@@ -10,6 +10,7 @@ import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
 import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -19,12 +20,11 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext
 import com.example.scanpro.R
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.core.text.userError
-import com.example.scanpro.core.util.COPY_BUFFER
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.tom_roush.pdfbox.cos.COSBase
@@ -109,10 +109,8 @@ object CompressPdfEngine {
         }
 
         try {
-            context.contentResolver.openInputStream(inputUri)?.use { input ->
-                // Capped like every other tool: an endless or huge stream says "too large" instead of filling the phone.
-                FileOutputStream(tempInput).buffered(COPY_BUFFER).use { output -> PdfToolsEngine.copyCapped(input, output, maxInputBytes) }
-            } ?: userError(R.string.err_could_not_open_input_pdf)
+            // Capped like every other tool: an endless or huge stream says "too large" instead of filling the phone.
+            FileLimits.copy(context, inputUri, tempInput, maxInputBytes, R.string.err_could_not_open_input_pdf)
 
             val originalSize = tempInput.length()
             if (customTargetBytes != null && originalSize > 0 && customTargetBytes >= originalSize) {
@@ -257,16 +255,30 @@ object CompressPdfEngine {
     }
 
     private fun checkSearchableText(pdfFile: File): Boolean = runCatching {
-        // Stops at the first page with text; a 300-page scan with none is read at most 25 pages deep.
+        // Stops at the first page with text. After the first 25 pages only pages that have a font are read, so a 300-page
+        // scan stays quick, while typed pages at the end of one are still found and kept as text.
         PDDocument.load(pdfFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val stripper = PDFTextStripper()
-            (1..minOf(doc.numberOfPages, 25)).any { page ->
+            (1..doc.numberOfPages).any { page ->
+                if (page > TEXT_CHECK_PAGES && !hasFont(doc.getPage(page - 1).resources?.cosObject)) return@any false
                 stripper.startPage = page
                 stripper.endPage = page
                 stripper.getText(doc).isNotBlank()
             }
         }
     }.getOrDefault(false)
+
+    private const val TEXT_CHECK_PAGES = 25
+
+    /** Whether [resources], or a form listed in them at any depth, name a font: without one nothing on the page is text. */
+    private fun hasFont(resources: COSDictionary?, seen: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())): Boolean {
+        if (resources == null || !seen.add(resources)) return false
+        if (((resources.getDictionaryObject(COSName.FONT) as? COSDictionary)?.size() ?: 0) > 0) return true
+        val drawn = resources.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: return false
+        return drawn.keySet().any { name ->
+            hasFont((drawn.getDictionaryObject(name) as? COSDictionary)?.getDictionaryObject(COSName.RESOURCES) as? COSDictionary, seen)
+        }
+    }
 
     private suspend fun recompressEmbeddedImages(
         context: Context,

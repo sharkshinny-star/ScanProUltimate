@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Visibility
@@ -58,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -76,12 +79,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -89,6 +96,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.DarkChrome
@@ -96,6 +104,7 @@ import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
 import com.example.scanpro.imaging.PageSpec
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 // The "check before you save" view shared by Organise, Rotate, Extract and Delete pages (and Add scan to PDF): the
@@ -109,6 +118,14 @@ internal fun previewCapabilitiesFor(mode: String) = when (mode) {
     "organize" -> PreviewCapabilities(canMove = true, canRotate = true, canRemove = true)
     "rotate" -> PreviewCapabilities(canMove = false, canRotate = true, canRemove = false)
     else -> PreviewCapabilities(canMove = false, canRotate = false, canRemove = true) // delete, extract
+}
+
+/** The line over the preview: only what this tool can do there. */
+internal fun previewHintRes(mode: String): Int = when (mode) {
+    "delete" -> R.string.orgp_hint_delete
+    "extract" -> R.string.orgp_hint_extract
+    "rotate" -> R.string.orgp_hint_rotate
+    else -> R.string.orgp_hint
 }
 
 /** Whether [page] is in the saved PDF: Rotate keeps every page, the other tools those that are kept (ticked). */
@@ -161,7 +178,9 @@ internal class PageEdits(
     val capabilities: PreviewCapabilities,
     val onMove: (index: Int, delta: Int) -> Unit,
     val onTurn: (index: Int, quarterTurns: Int) -> Unit,
-    val onRemove: (index: Int) -> Unit
+    val onRemove: (index: Int) -> Unit,
+    /** Puts the page removed last back, unless something else was done since. */
+    val onUndoRemove: () -> Unit = {}
 )
 
 internal const val PREVIEW_LIST_TAG = "organizer_preview_list"
@@ -169,6 +188,12 @@ internal const val PREVIEW_SAVE_TAG = "organizer_preview_save"
 internal const val PREVIEW_PAGE_BAR_TAG = "organizer_preview_page_bar"
 internal const val PREVIEW_CONTROL_TAG = "organizer_preview_control"
 internal const val PREVIEW_REMOVED_TAG = "organizer_preview_removed"
+internal const val PAGE_NOT_SHOWN_TAG = "organizer_page_not_shown"
+internal const val PAGE_LOADING_TAG = "organizer_page_loading"
+internal const val VIEWER_DELETE_TAG = "organizer_viewer_delete"
+internal const val VIEWER_CONTROL_TAG = "organizer_viewer_control"
+internal const val VIEWER_UNDO_TAG = "organizer_viewer_undo"
+private const val UNDO_SHOWN_MS = 8_000L
 internal const val REVIEW_CHANGED_ONLY_TAG = "review_changed_only"
 
 private const val PREVIEW_WIDTH = 720
@@ -199,7 +224,9 @@ internal fun OrganizerPreviewPane(
     /** The line over the pages: how to use this view. */
     hint: String = stringResource(R.string.orgp_hint),
     /** A note under a page's title (Crop pages: "kept whole"), or null. */
-    noteFor: (index: Int) -> String? = { null }
+    noteFor: (index: Int) -> String? = { null },
+    /** How tall the Save area at the foot is, in pixels, so the caller's messages can stay clear of it. */
+    onSaveHeight: (Int) -> Unit = {}
 ) {
     val result = resultOf(mode, pages)
     val removed = removedOf(mode, pages)
@@ -251,7 +278,7 @@ internal fun OrganizerPreviewPane(
                 )
             }
         }
-        Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth().onSizeChanged { onSaveHeight(it.height) }) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (saveReason != null) {
                     Text(
@@ -272,13 +299,28 @@ internal fun OrganizerPreviewPane(
 
 /** A page's bitmap, drawn off the main thread when it scrolls into view; its shape is remembered so the row keeps its size. */
 @Composable
-private fun rememberPageBitmap(index: Int, width: Int, render: suspend (Int, Int) -> Bitmap?, aspects: MutableMap<Int, Float>): Bitmap? {
+private fun rememberPageBitmap(index: Int, width: Int, render: suspend (Int, Int) -> Bitmap?, aspects: MutableMap<Int, Float>): PageImage {
     val latestRender by rememberUpdatedState(render)
-    val bitmap by produceState<Bitmap?>(initialValue = null, index, width) {
-        value = withContext(BackgroundWork.thumbnails) { latestRender(index, width) }
-        value?.let { aspects[index] = it.width.toFloat() / it.height }
+    var attempt by remember(index, width) { mutableIntStateOf(0) }
+    val image by produceState(PageImage(), index, width, attempt) {
+        value = PageImage()
+        val drawn = withContext(BackgroundWork.thumbnails) { latestRender(index, width) }
+        drawn?.let { aspects[index] = it.width.toFloat() / it.height }
+        value = PageImage(drawn, failed = drawn == null, retry = { attempt++ })
     }
-    return bitmap
+    return image
+}
+
+/** A page on its way ([bitmap] null, not [failed]), drawn, or one that could not be drawn; [retry] draws it again. */
+private class PageImage(val bitmap: Bitmap? = null, val failed: Boolean = false, val retry: () -> Unit = {})
+
+/** Said in place of a page that could not be drawn, instead of a loading animation that never ends. */
+@Composable
+internal fun PageNotShown(retry: () -> Unit, colour: androidx.compose.ui.graphics.Color, action: androidx.compose.ui.graphics.Color) {
+    Column(Modifier.padding(16.dp).testTag(PAGE_NOT_SHOWN_TAG), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.orgp_page_not_shown), color = colour, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        TextButton(onClick = retry, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.tools_failure_try_again), color = action) }
+    }
 }
 
 /** The page's box shape: the page's own, or turned on its side when [rotation] is a quarter turn. */
@@ -297,7 +339,7 @@ private fun PreviewPageCard(
     edits: PageEdits,
     onOpen: () -> Unit
 ) {
-    val bitmap = rememberPageBitmap(page.index, PREVIEW_WIDTH, render, aspects)
+    val image = rememberPageBitmap(page.index, PREVIEW_WIDTH, render, aspects)
     val aspect = turnedAspect(aspects[page.index] ?: DEFAULT_ASPECT, page.rotation)
     val pageOf = stringResource(R.string.orgp_page_of, position, total)
     val up = stringResource(R.string.orgp_move_up, position)
@@ -337,10 +379,15 @@ private fun PreviewPageCard(
                         .clickable(onClickLabel = stringResource(R.string.tools_organizer_preview_page, position), onClick = onOpen),
                     contentAlignment = Alignment.Center
                 ) {
+                    val bitmap = image.bitmap
                     if (bitmap != null) {
                         TurnedPage(bitmap, page.rotation, stringResource(R.string.orgp_page_image, position), Modifier.fillMaxSize())
+                    } else if (image.failed) {
+                        PageNotShown(image.retry, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.primary)
                     } else {
+                        // The shimmer alone looked like an empty page: the app's own loading picture goes in the middle.
                         LoadingShimmer(Modifier.matchParentSize())
+                        FileLoadingAnimation(Modifier.testTag(PAGE_LOADING_TAG), size = 88.dp)
                     }
                 }
                 Column(Modifier.testTag(PREVIEW_PAGE_BAR_TAG), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -453,7 +500,7 @@ private fun RemovedStrip(
             if (open) {
                 removed.forEach { page ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val bitmap = rememberPageBitmap(page.index, 240, render, aspects)
+                        val bitmap = rememberPageBitmap(page.index, 240, render, aspects).bitmap
                         Box(Modifier.size(width = 40.dp, height = 52.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
                             if (bitmap != null) TurnedPage(bitmap, page.rotation, null, Modifier.fillMaxSize())
                         }
@@ -490,7 +537,11 @@ internal fun OrganizerPageViewer(
     val pagerState = rememberPagerState(initialPage = result.indexOfFirst { it.index == startIndex }.coerceAtLeast(0)) { result.size }
     val aspects = remember { mutableStateMapOf<Int, Float>() }
     val current = result.getOrNull(pagerState.currentPage) ?: result.last()
+    // The screen's own "removed, Undo" message is behind this dialog, so the viewer shows one itself.
+    var removedPage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(removedPage) { if (removedPage != null) { delay(UNDO_SHOWN_MS); removedPage = null } }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        DarkDialogBars()
         Column(Modifier.fillMaxSize().background(DarkChrome.backdrop).statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -506,20 +557,90 @@ internal fun OrganizerPageViewer(
             HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth(), key = { result.getOrNull(it)?.index ?: -1 }) { slot ->
                 val page = result.getOrNull(slot)
                 if (page != null) {
-                    val bitmap = rememberPageBitmap(page.index, VIEWER_WIDTH, render, aspects)
-                    ZoomablePage(bitmap, page.rotation, stringResource(R.string.orgp_page_image, slot + 1))
+                    val image = rememberPageBitmap(page.index, VIEWER_WIDTH, render, aspects)
+                    if (image.failed) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { PageNotShown(image.retry, DarkChrome.text, DarkChrome.highlight) }
+                    } else ZoomablePage(image.bitmap, page.rotation, stringResource(R.string.orgp_page_image, slot + 1))
                 }
             }
-            PageControls(
+            removedPage?.let { number ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).background(DarkChrome.panel, RoundedCornerShape(12.dp))
+                        .padding(start = 16.dp, end = 4.dp).testTag(VIEWER_UNDO_TAG),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.orgp_removed_snackbar, number), color = DarkChrome.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+                    TextButton(onClick = { removedPage = null; edits.onUndoRemove() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.common_undo), color = DarkChrome.highlight, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            ViewerControls(
                 position = pagerState.currentPage + 1,
                 total = result.size,
                 index = current.index,
-                edits = edits,
-                tint = DarkChrome.text,
-                removeTint = MaterialTheme.colorScheme.errorContainer,
-                modifier = Modifier.padding(vertical = 4.dp)
+                // Any other edit makes the Undo stale, so its message goes.
+                edits = PageEdits(
+                    edits.capabilities,
+                    onMove = { i, delta -> removedPage = null; edits.onMove(i, delta) },
+                    onTurn = { i, quarters -> removedPage = null; edits.onTurn(i, quarters) },
+                    onRemove = { i -> removedPage = pagerState.currentPage + 1; edits.onRemove(i) }
+                )
             )
         }
+    }
+}
+
+/** The dark viewer's controls, each an icon over its name, with "Delete page" as a red button of its own under them. */
+@Composable
+private fun ViewerControls(position: Int, total: Int, index: Int, edits: PageEdits) {
+    val caps = edits.capabilities
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (caps.canMove || caps.canRotate) {
+            Row(Modifier.fillMaxWidth()) {
+                if (caps.canMove) {
+                    ViewerControl(Icons.Default.KeyboardArrowUp, stringResource(R.string.a11y_move_up), position > 1) { edits.onMove(index, -1) }
+                    ViewerControl(Icons.Default.KeyboardArrowDown, stringResource(R.string.a11y_move_down), position < total) { edits.onMove(index, 1) }
+                }
+                if (caps.canRotate) {
+                    ViewerControl(Icons.AutoMirrored.Filled.RotateLeft, stringResource(R.string.prp_rotate_left)) { edits.onTurn(index, -1) }
+                    ViewerControl(Icons.AutoMirrored.Filled.RotateRight, stringResource(R.string.prp_rotate_right)) { edits.onTurn(index, 1) }
+                }
+            }
+        }
+        if (caps.canRemove) {
+            Button(
+                onClick = { edits.onRemove(index) },
+                colors = ButtonDefaults.buttonColors(containerColor = DarkChrome.danger, contentColor = DarkChrome.text),
+                modifier = Modifier.heightIn(min = 52.dp).testTag(VIEWER_DELETE_TAG)
+            ) {
+                Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(22.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.doc_delete_page), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ViewerControl(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val tint = if (enabled) DarkChrome.text else DarkChrome.disabledText
+    Column(
+        Modifier.weight(1f).heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp).testTag(VIEWER_CONTROL_TAG),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+        Text(label, color = tint, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
 }
 
@@ -625,7 +746,7 @@ internal fun ResultPreviewScreen(
     } else noteFor
     val none = remember { PageEdits(PreviewCapabilities(canMove = false, canRotate = false, canRemove = false), { _, _ -> }, { _, _ -> }, {}) }
     var viewerId by remember { mutableStateOf<Int?>(null) }
-    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {

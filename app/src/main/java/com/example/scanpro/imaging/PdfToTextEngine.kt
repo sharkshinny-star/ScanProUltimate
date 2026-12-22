@@ -321,7 +321,7 @@ object PdfToTextEngine {
     }
 
     /** Reads pages with the on-device OCR, drawing one page at a time (never all page images at once). */
-    private class PageOcr(
+    internal class PageOcr(
         private val renderSource: () -> File,
         private val script: OcrScript,
         private val ocr: OcrEngine,

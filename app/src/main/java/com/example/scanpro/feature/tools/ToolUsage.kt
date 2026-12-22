@@ -22,7 +22,7 @@ internal object MostUsed {
     val POPULAR_IMAGES = listOf("compress_img", "resize_img", "convert_img", "crop_img", "enhance_img", "img2text")
 
     /** Old or merged tool ids and the id they now count as (a merged tool keeps its old runs under the new id). */
-    val ALIASES: Map<String, String> = mapOf("image_tools" to "image_choice", "add_image" to "stamp_watermark", "watermark" to "stamp_watermark")
+    val ALIASES: Map<String, String> = mapOf("image_tools" to "compress_img", "image_choice" to "compress_img", "add_image" to "stamp_watermark", "watermark" to "stamp_watermark")
 
     /** One tool's decayed score as it was at [at] (epoch ms). */
     data class Entry(val score: Double, val at: Long)
@@ -116,7 +116,7 @@ internal class ToolUsageStore(context: Context) {
 }
 
 /** Ids of the tools on the Images tab. */
-internal val IMAGE_TOOL_IDS: Set<String> by lazy { TOOL_SECTIONS.first { it.id == IMAGE_SECTION_ID }.tools.map { it.id }.toSet() + IMAGE_SIZE_TILE.id }
+internal val IMAGE_TOOL_IDS: Set<String> by lazy { TOOL_SECTIONS.first { it.id == IMAGE_SECTION_ID }.tools.map { it.id }.toSet() }
 
 internal fun mostUsedFor(tab: ToolsTab, pins: List<String>, snapshot: ToolUsageStore.Snapshot, now: Long): List<String> {
     val images = tab == ToolsTab.IMAGES

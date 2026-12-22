@@ -26,4 +26,10 @@ class LiveGuidanceTest {
         assertEquals(R.string.scan_guidance_page_found, liveHintRes(Guidance.HOLD_STEADY, Guidance.POINT_AT_DOCUMENT.labelRes))
         assertEquals(R.string.scan_guidance_page_found, liveHintRes(Guidance.HOLD_STEADY, Guidance.MORE_LIGHT.labelRes))
     }
+
+    /** "Not sure it is a page" gives way as soon as something on the outline speaks for a page, blurred or not. */
+    @Test fun aPageThatWasInDoubtIsFound() {
+        assertEquals(R.string.scan_guidance_unsure_page, liveHintRes(Guidance.UNSURE_PAGE, Guidance.POINT_AT_DOCUMENT.labelRes))
+        assertEquals(R.string.scan_guidance_page_found, liveHintRes(Guidance.HOLD_STEADY, Guidance.UNSURE_PAGE.labelRes))
+    }
 }

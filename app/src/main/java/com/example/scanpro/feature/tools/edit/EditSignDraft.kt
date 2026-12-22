@@ -322,6 +322,31 @@ internal class EditSignDraft(
     }
 
     /**
+     * Puts the stamp just made on [page] by itself, selected, as soon as the page is shown: a signature that waited for a
+     * tap looked lost (the owner's report). See [SignSpots.firstPlace] for where; one Undo step takes it off again.
+     */
+    fun placeByItself(page: Int, pageAspect: Float, facts: SignStamps.PageFacts) {
+        val waiting = _state.value.armed ?: return
+        scope.launch(Dispatchers.Default) {
+            noteAspect(waiting.file)
+            val stampAspect = aspects[waiting.file.absolutePath] ?: 0.3f
+            val now = _state.value
+            val taken = now.placements.filter { it.pageIndex == page }.map { areaOf(it, aspects[it.imageFile.absolutePath] ?: 0.3f, pageAspect) }
+            val kind = if (SignDateStamp.of(waiting.file) != null) SignSpots.Kind.DATE else SignSpots.Kind.SIGNATURE
+            val at = SignSpots.firstPlace(
+                kind, waiting.widthFraction, waiting.widthFraction * stampAspect / pageAspect, facts.spots, facts.wordAreas, facts.ink, taken, pageAspect
+            )
+            withContext(Dispatchers.Main) {
+                // Placed by a tap, cancelled or replaced meanwhile: nothing to do.
+                if (_state.value.armed?.file != waiting.file) return@withContext
+                if (place(page, (at.left + at.right) / 2f, (at.top + at.bottom) / 2f, pageAspect, widthLimit = at.width)) {
+                    _state.update { it.copy(notice = R.string.sign_placed_hint) }
+                }
+            }
+        }
+    }
+
+    /**
      * E23: puts the waiting stamp (or moves the selected one) on a suggested [spot] of [page]: its bottom on the spot's
      * line, its middle at the spot's middle, no wider than the spot. False when nothing was waiting or selected.
      */
@@ -396,7 +421,8 @@ internal class EditSignDraft(
     fun beginChange() {
         if (gesture) return
         gesture = true
-        _state.update { s -> s.copy(undo = s.undo + listOf(s.placements), redo = emptyList()) }
+        // A note about where the stamp was is out of date once it is taken hold of.
+        _state.update { s -> s.copy(undo = s.undo + listOf(s.placements), redo = emptyList(), notice = 0) }
     }
 
     fun endChange() {
@@ -488,7 +514,7 @@ internal class EditSignDraft(
             if (index !in s.placements.indices) s
             else s.copy(
                 placements = s.placements.filterIndexed { i, _ -> i != index }, selected = -1,
-                undo = s.undo + listOf(s.placements), redo = emptyList()
+                undo = s.undo + listOf(s.placements), redo = emptyList(), notice = 0
             )
         }
         persist()
@@ -497,7 +523,7 @@ internal class EditSignDraft(
     fun undo() {
         _state.update { s ->
             val back = s.undo.lastOrNull() ?: return@update s
-            s.copy(placements = back, undo = s.undo.dropLast(1), redo = s.redo + listOf(s.placements), selected = -1, armed = null)
+            s.copy(placements = back, undo = s.undo.dropLast(1), redo = s.redo + listOf(s.placements), selected = -1, armed = null, notice = 0)
         }
         persist()
     }
@@ -505,7 +531,7 @@ internal class EditSignDraft(
     fun redo() {
         _state.update { s ->
             val forward = s.redo.lastOrNull() ?: return@update s
-            s.copy(placements = forward, redo = s.redo.dropLast(1), undo = s.undo + listOf(s.placements), selected = -1, armed = null)
+            s.copy(placements = forward, redo = s.redo.dropLast(1), undo = s.undo + listOf(s.placements), selected = -1, armed = null, notice = 0)
         }
         persist()
     }

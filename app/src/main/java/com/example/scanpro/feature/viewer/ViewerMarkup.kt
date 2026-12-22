@@ -163,7 +163,7 @@ internal class ViewerMarkup {
      * rectangles follow the stroke, so other readers show it (and Annotate edits it) like any highlight.
      * [pageSizePt] gives a page's width and height in points.
      */
-    fun toAnnotations(pageSizePt: (Int) -> Pair<Float, Float>): List<PageAnnotation> = strokes.mapNotNull { s ->
+    fun toAnnotations(pageSizePt: (Int) -> Pair<Float, Float>): List<PageAnnotation> = joinHighlights(strokes.mapNotNull { s ->
         val (w, h) = pageSizePt(s.page)
         if (s.points.size < 2) return@mapNotNull null
         if (!s.highlighter) {
@@ -173,10 +173,16 @@ internal class ViewerMarkup {
             val rects = highlightRects(s.points, s.widthPt, w, h)
             PageAnnotation(s.page, Kind.HIGHLIGHT, s.colour, 0f, rects)
         }
-    }
+    })
 
     companion object {
         const val MAX_HISTORY = 200
+
+        /**
+         * Samples up to this far apart on the page (in points) are joined by a curve. A page is shown at about half its size
+         * on a phone, so a quick stroke's samples are further apart here than in the editor, and were joined by corners.
+         */
+        const val CURVE_GAP_PT = 72f
         private const val MAX_HIGHLIGHT_RECTS = 80
 
         /** The rectangles (left, top, right, bottom per rectangle) that cover a flat-tipped stroke of [widthPt] along [points]. */
@@ -199,7 +205,46 @@ internal class ViewerMarkup {
 
         /** A finished touch as the stroke to keep: smoothed and thinned like Annotate's ink. */
         fun finish(points: List<Float>, pageWidthPt: Float, pageHeightPt: Float): List<Float> =
-            InkSmoothing.smooth(points, pageWidthPt, pageHeightPt)
+            InkSmoothing.smooth(points, pageWidthPt, pageHeightPt, curveGapPt = CURVE_GAP_PT)
+
+        /**
+         * A finished highlighter stroke: one drawn along a line of text, with the small wobble of a finger, becomes the
+         * straight band it was meant to be; anything else is kept as drawn ([finish]).
+         */
+        fun finishHighlight(points: List<Float>, widthPt: Float, pageWidthPt: Float, pageHeightPt: Float): List<Float> {
+            val smooth = finish(points, pageWidthPt, pageHeightPt)
+            val n = smooth.size / 2
+            if (n < 2) return smooth
+            val ys = (0 until n).map { smooth[it * 2 + 1] }
+            val xs = (0 until n).map { smooth[it * 2] }
+            val across = (xs.max() - xs.min()) * pageWidthPt
+            val wobble = (ys.max() - ys.min()) * pageHeightPt
+            if (across < 2f * widthPt || wobble > 0.6f * widthPt) return smooth
+            val level = (ys.max() + ys.min()) / 2f
+            return listOf(xs.min(), level, xs.max(), level)
+        }
+
+        /**
+         * Highlights of one colour on one page that lie over each other become one highlight, so the saved page has one even
+         * colour there, as on the screen, instead of a darker patch over the words. The others stay apart.
+         */
+        internal fun joinHighlights(marks: List<PageAnnotation>): List<PageAnnotation> {
+            val out = ArrayList<PageAnnotation>()
+            for (mark in marks) {
+                if (mark.kind != Kind.HIGHLIGHT) { out += mark; continue }
+                val over = out.filter { it.kind == Kind.HIGHLIGHT && it.page == mark.page && it.colour == mark.colour && touch(it.points, mark.points) }
+                out.removeAll(over)
+                out += if (over.isEmpty()) mark else mark.copy(points = over.flatMap { it.points } + mark.points)
+            }
+            return out
+        }
+
+        private fun touch(a: List<Float>, b: List<Float>): Boolean {
+            for (i in a.indices step 4) for (j in b.indices step 4) {
+                if (a[i] < b[j + 2] && b[j] < a[i + 2] && a[i + 1] < b[j + 3] && b[j + 1] < a[i + 3]) return true
+            }
+            return false
+        }
     }
 }
 

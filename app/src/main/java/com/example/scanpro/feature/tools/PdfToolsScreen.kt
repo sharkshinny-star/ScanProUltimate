@@ -1456,7 +1456,14 @@ fun PdfToolsScreen(
 
             if (ui.showTranslatePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showTranslatePage") {
-                    TranslatePdfPage(uri = uri, onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() })
+                    TranslatePdfPage(
+                        uri = uri,
+                        onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onTranslate = { target, output, script ->
+                            ui.showTranslatePage = false
+                            viewModel.translatePdf(uri, target, output, script)
+                        }
+                    )
                 }
             }
 

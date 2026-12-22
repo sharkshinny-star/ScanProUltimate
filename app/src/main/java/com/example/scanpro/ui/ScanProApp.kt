@@ -388,6 +388,15 @@ fun ScanProApp(
                     }
                 }
 
+                // One pop-up for a file over a size limit, wherever it was picked, shared or opened.
+                com.example.scanpro.feature.feedback.TooBigFileHost(
+                    toolLimit = com.example.scanpro.imaging.PdfToolsEngine.MAX_TOOL_INPUT_BYTES,
+                    onCompress = { big ->
+                        com.example.scanpro.feature.tools.ToolUseRequest.pending.value = com.example.scanpro.feature.tools.ToolOpenRequest("compress", big)
+                        navController.navigateToTopLevel(ScanProDestinations.TOOLS)
+                    }
+                )
+
                 pdfPasswordRequest?.let { request ->
                     PdfImportPasswordDialog(
                         request = request,
@@ -488,12 +497,14 @@ fun ScanProApp(
                         onAsked = { askedThisSession = true }
                     )
 
-                    // The rating ask (FeedbackSchedule: from the third scan, not on the day of install): Google Play's own
-                    // review card, on a main tab, at least a minute after a "Scan saved" sheet closed, never in a session
-                    // that already asked something, never over the welcome or lock screens.
+                    // The rating ask (FeedbackSchedule: from the second saved scan or finished tool): Google Play's own review
+                    // card, on a main tab other than Tools (a tool may be open there), at least a minute after a "Scan saved"
+                    // sheet closed, never in a session that already asked something (how the scan turned out included), never
+                    // over the welcome or lock screens.
                     val feedbackCalm = feedbackPrompt && sessionUnlocked && welcomeSeen == true && launchSettled &&
                         scanSavedPending == null && !whatsNewDue && !askedThisSession &&
-                        currentRoute in ScanProDestinations.topLevel
+                        !FeedbackPrompts.askedAboutScanThisVisit &&
+                        currentRoute in ScanProDestinations.topLevel && currentRoute != ScanProDestinations.TOOLS
                     LaunchedEffect(feedbackCalm) {
                         if (feedbackCalm) {
                             val sinceSaved = SystemClock.elapsedRealtime() - scanSavedClosedAt

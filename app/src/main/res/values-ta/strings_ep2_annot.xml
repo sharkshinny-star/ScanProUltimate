@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Edit PDF round 2, W2-B: Annotate tools (eraser, ellipse, line, text box), moving what is already there, stylus only -->
-    <string name="ep2_annot_stylus_only">எழுத்தாணி மட்டும்</string>
+    <string name="ep2_annot_stylus_only">ஸ்டைலஸால் மட்டும் வரை</string>
     <string name="ep2_annot_hint_select">ஒரு குறிப்பைத் தட்டவும், பிறகு நகர்த்த இழுக்கவும், அளவை மாற்ற கைப்பிடியை இழுக்கவும் அல்லது நிறத்தை மாற்றவும். பக்கத்தை மாற்ற ஸ்வைப் செய்யவும்</string>
     <string name="ep2_annot_hint_erase">பேனா கோட்டை அழிக்க அதன் மேல் தட்டவும் அல்லது இழுக்கவும்</string>
     <string name="ep2_annot_hint_textbox">உரைப் பெட்டியை வரைய இழுக்கவும், அல்லது வேண்டிய இடத்தில் தட்டவும்</string>
@@ -22,6 +22,6 @@
     </plurals>
     <string name="annotate_existing_explain">இந்த PDF-இல் ஏற்கெனவே உள்ள குறிகளை நகர்த்தலாம், மாற்றலாம் அல்லது நீக்கலாம். பக்கத்தில் தேர்ந்தெடுக்க ஒன்றைத் தட்டவும்.</string>
     <string name="annotate_existing_page">பக்கம் %d</string>
-    <string name="annotate_tip_gestures">குறிப்புகள்: தேர்ந்தெடு என்பதைத் தட்டி, குறியை இழுத்து நகர்த்தவும். பெரிதாக்க பிஞ்ச் செய்யவும், பக்கங்களை மாற்ற ஸ்வைப் செய்யவும். மேலே உள்ள பேனா பொத்தான் ஸ்டைலஸால் மட்டும் வரைய விடும்.</string>
+    <string name="annotate_tip_gestures">குறிப்புகள்: தேர்ந்தெடு என்பதைத் தட்டி, குறியை இழுத்து நகர்த்தவும். பெரிதாக்க பிஞ்ச் செய்யவும், பக்கங்களை மாற்ற ஸ்வைப் செய்யவும்.</string>
     <string name="annotate_tip_got_it">சரி</string>
 </resources>

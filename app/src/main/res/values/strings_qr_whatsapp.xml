@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Create QR code: WhatsApp chat, "Use my current location" and the SVG drawing (2026-12-22). -->
+<resources>
+    <string name="qrwa_type">WhatsApp chat</string>
+    <string name="qrwa_number">WhatsApp number</string>
+    <string name="qrwa_country_chosen">Country: %1$s, +%2$s</string>
+    <string name="qrwa_choose_country">Choose country</string>
+    <string name="qrwa_search_country">Search country or code</string>
+    <string name="qrwa_formatted">Number: %1$s</string>
+    <string name="qrwa_check_length">%1$s: check the number of digits</string>
+    <string name="qrwa_error_number">Enter the full phone number</string>
+    <string name="qrwa_counter">%1$d of %2$d</string>
+    <string name="qrwa_bold">Bold</string>
+    <string name="qrwa_italic">Italic</string>
+    <string name="qrwa_strike">Strikethrough</string>
+    <string name="qrwa_mono">Fixed-width letters</string>
+    <string name="qrwa_template_info">Hello! I would like to know more.</string>
+    <string name="qrwa_template_order">I want to place an order.</string>
+    <string name="qrwa_template_hours">What are your opening hours?</string>
+    <string name="qrwa_template_prices">Please send me the price list.</string>
+    <string name="qrwa_link_title">Chat link</string>
+    <string name="qrwa_copy_link">Copy link</string>
+    <string name="qrwa_share_link">Share link</string>
+    <string name="qrwa_test">Test the chat</string>
+    <string name="qrgen_share_svg">Share as SVG for printing</string>
+    <string name="scan_code_open_chat">Open chat</string>
+    <string name="qrloc_use_mine">Use my current location</string>
+    <string name="qrloc_stop">Stop</string>
+    <string name="qrloc_private">Used once to fill the boxes below. Not saved or sent.</string>
+    <string name="qrloc_finding">Finding your location…</string>
+    <string name="qrloc_found">Added. Accurate to about %1$d m.</string>
+    <string name="qrloc_found_rough">Added, but only accurate to about %1$d km. Check it on a map.</string>
+    <string name="qrloc_off">Location is turned off on this phone.</string>
+    <string name="qrloc_turn_on">Turn on location</string>
+    <string name="qrloc_denied">Location is not allowed. You can type or paste the place instead.</string>
+    <string name="qrloc_open_settings">Open app settings</string>
+    <string name="qrloc_not_found">Could not find your location. Try again near a window, or type it.</string>
+    <string name="qrloc_short_link">A short map link does not contain the place. Open it in the maps app and copy the coordinates.</string>
+    <string name="qrloc_pick_map">Find a place in the maps app</string>
+    <string name="qrloc_check_map">Check on a map</string>
+</resources>

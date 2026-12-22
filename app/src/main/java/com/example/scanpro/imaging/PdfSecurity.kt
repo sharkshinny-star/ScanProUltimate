@@ -77,8 +77,8 @@ object PdfSecurity {
         val staged = File(file.parentFile, file.name + ".protecting")
         return try {
             restrict(file, staged, permissionFlags)
-            if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
-            true
+            // A rename only: a copy that stopped half way would leave a damaged file behind.
+            staged.renameTo(file)
         } catch (error: Exception) {
             if (error is InterruptedException || error is kotlinx.coroutines.CancellationException) throw error
             false

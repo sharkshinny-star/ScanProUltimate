@@ -120,6 +120,7 @@
     <string name="doc_remove_shadows_hint">காகிதத்திலுள்ள நிழல்களையும் சீரற்ற வெளிச்சத்தையும் சமன் செய்யும்</string>
     <string name="doc_remove_fingers">விரல்களை நீக்கு</string>
     <string name="doc_remove_fingers_hint">பக்க ஓரங்களைப் பிடித்திருக்கும் விரல்களை மறைக்கும்</string>
+    <string name="doc_no_fingers_found">இந்தப் பக்கத்தில் விரல்கள் இல்லை</string>
     <string name="doc_brightness">பிரகாசம்</string>
     <string name="doc_contrast">கான்ட்ராஸ்ட்</string>
     <string name="doc_saturation">செறிவு</string>

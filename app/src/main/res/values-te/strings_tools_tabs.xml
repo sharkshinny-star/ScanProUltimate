@@ -11,8 +11,6 @@
     <string name="tools_tile_headers_numbers">హెడర్, సంఖ్యలు</string>
     <string name="tools_card_change_colours">రంగులు మార్చండి</string>
     <string name="tools_card_info_privacy">ఫైల్ సమాచారం, గోప్యత</string>
-    <string name="tools_card_compress_convert_img">చిత్రాన్ని కుదించండి, మార్చండి</string>
-    <string name="tools_tile_compress_convert_img">కుదించు, మార్చు</string>
     <string name="tools_most_used">ఎక్కువగా వాడినవి</string>
     <string name="tools_most_used_popular">ప్రసిద్ధ టూల్స్</string>
     <string name="tools_most_used_personal">మీరు వాడే వాటి ఆధారంగా</string>
