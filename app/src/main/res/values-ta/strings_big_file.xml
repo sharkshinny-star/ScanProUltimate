@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pop-up for a file over a size limit (2026-12-22). -->
+<resources>
+    <string name="big_file_title">இந்தக் கோப்பு மிகப் பெரியது</string>
+    <string name="big_file_this">இந்தக் கோப்பு</string>
+    <string name="big_file_body">%1$s அளவு %2$s. ஆப் இங்கே அதிகபட்சம் %3$s கோப்பைத் திறக்கும்.</string>
+    <string name="big_file_body_unknown">%1$s அளவு %2$s-ஐ விட அதிகம். ஆப் இங்கே இதைவிடப் பெரிய கோப்பைத் திறக்க முடியாது.</string>
+    <string name="big_file_tip">முதலில் இதைச் சிறிதாக்கவும் அல்லது பகுதிகளாகப் பிரிக்கவும், அல்லது வேறு கோப்பைத் தேர்வுசெய்யவும்.</string>
+    <string name="big_file_tip_compress">PDF சுருக்கு மூலம் இதைச் சிறிதாக்கலாம், அல்லது வேறு கோப்பைத் தேர்வுசெய்யவும்.</string>
+    <string name="big_file_compress">PDF சுருக்கு</string>
+    <string name="big_file_not_now">இப்போது வேண்டாம்</string>
+    <string name="err_file_empty">இந்தக் கோப்பு காலியாக உள்ளது. வேறு கோப்பைத் தேர்வுசெய்யவும்.</string>
+</resources>

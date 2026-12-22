@@ -39,6 +39,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 import com.example.scanpro.R
+import com.example.scanpro.core.util.FileLimits
 import android.os.Build
 import android.provider.OpenableColumns
 import com.tom_roush.pdfbox.cos.COSArray
@@ -536,6 +537,7 @@ object PdfToolsEngine {
                 // If the URI is already a local file (e.g. from the ordering staging folder), use it directly
                 // to avoid duplicating hundreds of megabytes of image bytes on disk.
                 val localFile = if (uri.scheme == "file") uri.path?.let(::File)?.takeIf { it.exists() && it.isFile && isOrderStagingFile(it, context) } else null
+                if (localFile == null) FileLimits.check(context, uri, MAX_TOOL_INPUT_BYTES)
                 val imgFile = localFile ?: File(tempDir, "img_$index").also { target ->
                     context.contentResolver.openInputStream(uri)?.use { input ->
                         FileOutputStream(target).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, MAX_TOOL_INPUT_BYTES) }
@@ -1362,15 +1364,7 @@ object PdfToolsEngine {
 
     internal fun copyUriToTemp(context: Context, uri: Uri, fileName: String, maxBytes: Long = MAX_TOOL_INPUT_BYTES): File {
         val tempFile = File(context.cacheDir, fileName)
-        try {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(tempFile).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, maxBytes) }
-            } ?: userError(R.string.tools_err_unreadable_location)
-        } catch (error: Throwable) {
-            // A copy that failed half way must not leave part of the user's file behind in the cache.
-            tempFile.delete()
-            throw error
-        }
+        FileLimits.copy(context, uri, tempFile, maxBytes, R.string.tools_err_unreadable_location)
         return tempFile
     }
 

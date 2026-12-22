@@ -37,4 +37,20 @@
     <string name="feedback_attach_failed">वह इमेज नहीं जोड़ी जा सकी</string>
     <string name="feedback_form_issue_note">डिवाइस की जानकारी और हाल के ऐप लॉग ईमेल में जोड़े जाते हैं। भेजने से पहले आप सब कुछ जाँच सकते हैं।</string>
     <string name="feedback_form_submit">भेजें</string>
+    <string name="scan_q_title">आपका स्कैन कैसा आया?</string>
+    <string name="scan_q_what_wrong">क्या गड़बड़ हुई?</string>
+    <string name="scan_q_blurry">धुंधला</string>
+    <string name="scan_q_dark">बहुत गहरा या परछाई</string>
+    <string name="scan_q_edges">किनारे गलत कटे</string>
+    <string name="scan_q_colours">रंग गलत लग रहे हैं</string>
+    <string name="scan_q_unreadable">टेक्स्ट पढ़ना मुश्किल</string>
+    <string name="scan_q_finger">उंगली या बैकग्राउंड दिख रहा है</string>
+    <string name="scan_q_slow">बहुत धीमा</string>
+    <string name="scan_q_other">कुछ और</string>
+    <string name="scan_q_fix_retake">यह पेज फिर से लें</string>
+    <string name="scan_q_fix_crop">किनारे ठीक करें</string>
+    <string name="scan_q_fix_clean_up">परछाई या उंगलियां हटाएं</string>
+    <string name="scan_q_fix_filter">दूसरा फ़िल्टर चुनें</string>
+    <string name="scan_q_send">डेवलपर को ईमेल से बताएं</string>
+    <string name="scan_q_private">ईमेल भेजने तक आपका जवाब इसी फ़ोन पर रहता है।</string>
 </resources>

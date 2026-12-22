@@ -19,12 +19,11 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext
 import com.example.scanpro.R
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.core.text.userError
-import com.example.scanpro.core.util.COPY_BUFFER
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.tom_roush.pdfbox.cos.COSBase
@@ -109,10 +108,8 @@ object CompressPdfEngine {
         }
 
         try {
-            context.contentResolver.openInputStream(inputUri)?.use { input ->
-                // Capped like every other tool: an endless or huge stream says "too large" instead of filling the phone.
-                FileOutputStream(tempInput).buffered(COPY_BUFFER).use { output -> PdfToolsEngine.copyCapped(input, output, maxInputBytes) }
-            } ?: userError(R.string.err_could_not_open_input_pdf)
+            // Capped like every other tool: an endless or huge stream says "too large" instead of filling the phone.
+            FileLimits.copy(context, inputUri, tempInput, maxInputBytes, R.string.err_could_not_open_input_pdf)
 
             val originalSize = tempInput.length()
             if (customTargetBytes != null && originalSize > 0 && customTargetBytes >= originalSize) {

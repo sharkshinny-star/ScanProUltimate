@@ -198,7 +198,7 @@ fun RatePromptContent(rating: Int, onRate: (Int) -> Unit, onNotNow: () -> Unit) 
 
 /** Five stars; tapping one fills it and those before it, one after another. A radio group for TalkBack. */
 @Composable
-private fun StarRow(rating: Int, onRate: (Int) -> Unit) {
+internal fun StarRow(rating: Int, onRate: (Int) -> Unit, modifier: Modifier = Modifier) {
     val motion = rememberMotionEnabled()
     val haptic = rememberAppHaptics()
     // A true gold on a light sheet (the theme's own star colour is a brown there, chosen for small stars beside text);
@@ -206,7 +206,7 @@ private fun StarRow(rating: Int, onRate: (Int) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val gold = if (scheme.surface.luminance() > 0.5f) androidx.compose.ui.graphics.Color(0xFFF0A202) else scheme.tertiary
     val empty = MaterialTheme.colorScheme.outline
-    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Mood.entries.forEach { mood ->
             val filled = mood.rating <= rating
             val description = stringResource(R.string.feedback_face_description, stringResource(mood.label), mood.rating)

@@ -20,8 +20,49 @@ data class ToolProgress(
     val current: Int = 0,
     val total: Int = 0,
     /** 0 while the tool works. Once it has finished: how long, in milliseconds, the card stays to play its finish. */
-    val finishMillis: Int = 0
+    val finishMillis: Int = 0,
+    /** How long the rest should take, measured from the pace so far; null while that is only a guess. */
+    val secondsLeft: Int? = null
 )
+
+/**
+ * "About 2 minutes left", from the pace of the job itself: nothing is said until [MIN_STEPS] steps and [MIN_MILLIS] have
+ * passed, and nothing once little is left. A step count that starts again (reading, then translating) starts the
+ * measuring again. The time shown moves down smoothly: a slow page raises it only when it is well out.
+ */
+internal class TimeLeft {
+    private var startedAt = 0L
+    private var firstStep = 0
+    private var lastStep = 0
+    private var total = 0
+    private var shown: Int? = null
+
+    fun reset() { total = 0; shown = null }
+
+    fun secondsLeft(now: Long, current: Int, total: Int): Int? {
+        if (total <= 0) return null
+        if (total != this.total || current < lastStep) {
+            this.total = total
+            startedAt = now
+            firstStep = current
+            shown = null
+        }
+        lastStep = current
+        val steps = current - firstStep
+        val spent = now - startedAt
+        if (steps < MIN_STEPS || spent < MIN_MILLIS) return null
+        val left = (spent.toDouble() / steps * (total - current) / 1000).toInt()
+        val before = shown
+        shown = if (before == null || left < before || left > before * 1.3) left else before
+        return shown?.takeIf { it >= MIN_SECONDS }
+    }
+
+    companion object {
+        const val MIN_STEPS = 3
+        const val MIN_MILLIS = 4_000L
+        const val MIN_SECONDS = 8
+    }
+}
 
 /**
  * How long the progress card stays once a tool has finished. Many tools take a fraction of a second, and the card

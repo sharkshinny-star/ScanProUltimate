@@ -1,5 +1,12 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.intelligence.TranslationSession
+import com.example.scanpro.intelligence.TranslationFeature
+import com.example.scanpro.intelligence.TranslationEngine
+import com.example.scanpro.imaging.TranslationOutput
+import com.example.scanpro.imaging.PdfTranslateTool
+import com.example.scanpro.core.util.FileLimits
+import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.feature.tools.edit.PasswordPurpose
 import com.example.scanpro.feature.tools.edit.SourcePasswordRequest
 import com.example.scanpro.feature.tools.edit.kind
@@ -276,7 +283,14 @@ class PdfToolsViewModel @Inject constructor(
     /** Set by a job that ends by asking the user something (and says so itself): it is then not announced as "Done". */
     private var endedWithQuestion = false
 
-    fun clearResult() { _result.value = null }
+    fun clearResult() {
+        if (_result.value != null) {
+            // A finished tool counts towards the rating ask like a saved scan; it comes later, away from the tools.
+            FeedbackPrompts.recordToolRun(context)
+            if (FeedbackPrompts.isDue(context)) operations.requestFeedbackPrompt()
+        }
+        _result.value = null
+    }
     fun clearMessage() { _message.value = null }
 
     /** Shows [text] the way the tools' own messages are shown. */
@@ -325,6 +339,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     private var lastReportAt = 0L
+    private val timeLeft = TimeLeft()
 
     /**
      * A tool reports every page (some, every few kilobytes). The overlay cannot show more than about fifteen changes a
@@ -332,9 +347,10 @@ class PdfToolsViewModel @Inject constructor(
      */
     private fun report(current: Int, total: Int, subtitle: String) {
         val now = SystemClock.uptimeMillis()
+        val left = timeLeft.secondsLeft(now, current, total)
         if (current < total && now - lastReportAt < REPORT_INTERVAL_MS) return
         lastReportAt = now
-        _progress.update { it?.copy(subtitle = subtitle, current = current, total = total) }
+        _progress.update { it?.copy(subtitle = subtitle, current = current, total = total, secondsLeft = left) }
         publishBackgroundTool()
     }
 
@@ -385,6 +401,7 @@ class PdfToolsViewModel @Inject constructor(
         _failure.value = null
         _minimised.value = false
         _progress.value = ToolProgress(title = label)
+        timeLeft.reset()
         val shownAt = SystemClock.uptimeMillis()
         endedWithQuestion = false
         job = viewModelScope.launch {
@@ -1047,6 +1064,8 @@ class PdfToolsViewModel @Inject constructor(
             // Most files are answered in milliseconds: the progress card only appears for a slow one.
             val reveal = launch { delay(400); _progress.value = ToolProgress(title = label) }
             try {
+                // Before the options, not after them: a file no tool can take is said straight away.
+                withContext(Dispatchers.IO) { FileLimits.check(context, uri, PdfToolsEngine.MAX_TOOL_INPUT_BYTES) }
                 if (PdfToolsEngine.needsOpenPassword(context, uri)) askToolPassword(tool, uri, wrongPassword = false)
                 else _toolReady.value = ToolTarget(tool, uri)
             } catch (cancelled: CancellationException) {
@@ -1143,6 +1162,52 @@ class PdfToolsViewModel @Inject constructor(
             } catch (locked: PdfPasswordNeededException) {
                 askSourcePassword(locked, PasswordPurpose.TEXT) { typed -> pdfToText(uri, format, script, typed, oneSheet, tablesOnly) }
                 null
+            }
+        }
+    }
+
+    /**
+     * Translate PDF: every step (reading, the language pack, each page) shows on the progress card, it can be left
+     * running in the background, and the result is a file like any other tool's.
+     */
+    fun translatePdf(uri: Uri, targetTag: String, output: TranslationOutput, script: OcrScript) {
+        launchTool(R.string.tools_translate_progress, R.string.doc_translation_failed) {
+            val base = PdfToolsEngine.sourceBaseName(context, uri)
+            var session: TranslationSession? = null
+            try {
+                val done = PdfTranslateTool.translate(
+                    context, uri, output, script, ocr, base, PdfToolsEngine.outputLocation(context, "${base}_$targetTag.${output.extension}"), ::report
+                ) { sample ->
+                    fun pack(text: String) = _progress.update { it?.copy(subtitle = text) }
+                    val translator = withContext(Dispatchers.Main) {
+                        TranslationFeature.translator(context) { step ->
+                            pack(
+                                when (step) {
+                                    is TranslationFeature.Progress.Preparing -> context.getString(R.string.doc_preparing_translation)
+                                    is TranslationFeature.Progress.Downloading -> context.getString(R.string.doc_downloading_translation, step.percent)
+                                    is TranslationFeature.Progress.Installing -> context.getString(R.string.doc_installing_translation)
+                                }
+                            )
+                        }
+                    }
+                    val opened = translator.open(sample, targetTag) { pack(context.getString(R.string.tools_translate_downloading_pack)) }
+                    session = opened
+                    if (opened.sourceTag == targetTag) {
+                        userError(R.string.tools_translate_same_language, TranslationEngine.labelFor(targetTag, context.resources.configuration.locales[0]))
+                    }
+                    opened::paragraph
+                }
+                val left = session?.leftInOtherLanguages ?: 0
+                val notes = done.notes + listOfNotNull(
+                    context.resources.getQuantityString(R.plurals.tools_translate_left_as_is, left, left).takeIf { left > 0 }
+                )
+                PdfToolResult(
+                    outputFile = done.file, pageCount = done.pages, originalSizeBytes = 0, outputSizeBytes = done.file.length(),
+                    message = (listOf(context.getString(R.string.tools_translate_done)) + notes).joinToString(" "),
+                    warnings = notes.joinToString(" "), copyableText = done.text
+                )
+            } finally {
+                session?.close()
             }
         }
     }
