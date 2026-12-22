@@ -13,4 +13,7 @@
     <string name="annotate_width_now">Line thickness, now %1$s</string>
     <string name="annotate_size_now">Text size, now %1$s</string>
     <string name="annotate_hint_selected">Drag to move it, or drag a handle to resize it</string>
+    <string name="annotate_hint_selected_words">Drag an end to mark more or fewer words</string>
+    <string name="annotate_hint_selected_move">Drag to move it</string>
+    <string name="annotate_hint_no_words">No words here. Use Box to mark this spot.</string>
 </resources>

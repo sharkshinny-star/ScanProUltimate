@@ -13,4 +13,7 @@
     <string name="annotate_width_now">रेखा की मोटाई, अभी %1$s</string>
     <string name="annotate_size_now">अक्षर का आकार, अभी %1$s</string>
     <string name="annotate_hint_selected">हिलाने के लिए खींचें, आकार बदलने के लिए हैंडल खींचें</string>
+    <string name="annotate_hint_selected_words">ज़्यादा या कम शब्द चिह्नित करने के लिए सिरे को खींचें</string>
+    <string name="annotate_hint_selected_move">हिलाने के लिए खींचें</string>
+    <string name="annotate_hint_no_words">यहाँ कोई शब्द नहीं है। इस जगह के लिए बॉक्स इस्तेमाल करें।</string>
 </resources>

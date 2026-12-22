@@ -13,4 +13,7 @@
     <string name="annotate_width_now">గీత మందం, ఇప్పుడు %1$s</string>
     <string name="annotate_size_now">అక్షరాల పరిమాణం, ఇప్పుడు %1$s</string>
     <string name="annotate_hint_selected">కదిలించడానికి లాగండి, పరిమాణం మార్చడానికి హ్యాండిల్ లాగండి</string>
+    <string name="annotate_hint_selected_words">ఎక్కువ లేదా తక్కువ పదాలను గుర్తించడానికి చివరను లాగండి</string>
+    <string name="annotate_hint_selected_move">కదిలించడానికి లాగండి</string>
+    <string name="annotate_hint_no_words">ఇక్కడ పదాలు లేవు. ఈ చోటును గుర్తించడానికి బాక్స్ వాడండి.</string>
 </resources>
