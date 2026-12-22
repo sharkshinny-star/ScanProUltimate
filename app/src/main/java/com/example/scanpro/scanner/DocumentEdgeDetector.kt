@@ -1028,6 +1028,18 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // The winner is a block printed on the page (a table, a framed form): the page round it is looked for with the print
+            // wiped away ([PrintedBlockPage]). Not in ID-card mode, whose cards have printed blocks and no paper round them.
+            if (ranksBySupport) best?.let { chosen ->
+                PrintedBlockPage.find(chosen.points, processed)?.let { page ->
+                    scoreOf(page.points.toTypedArray(), page.support)?.let { spec ->
+                        best = chosen.copy(points = spec.ordered, score = max(spec.score, min(chosen.score, WHOLE_FRAME_RESCUE_SCORE)), heuristicScore = spec.score,
+                            precise = false, areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
+                            edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
+                    }
+                }
+            }
+
             // 2026-11-19: the whole before its part. A card's face below its coloured header band, the lit part of a
             // shadowed page or one page of an open book is a clean rectangle that can outscore the whole object by a
             // few hundredths, and which of the two won changed from frame to frame (the outline jumped). When another
