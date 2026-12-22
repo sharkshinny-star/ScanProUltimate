@@ -12,6 +12,13 @@
          uploaded; translation itself runs on the device. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Create QR code > Location > "Use my current location" only (the owner's request of 2026-12-22): asked when that
+         button is tapped, one reading, never stored or sent; no background location. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
     <!-- Keeps OCR, compression and exports running while the app is in the background (see OperationForegroundService). -->
     <uses-permission
         android:name="android.permission.FOREGROUND_SERVICE"

@@ -86,4 +86,32 @@ class RememberPdfPreviewSessionTest {
         rule.waitUntil(5_000) { failures == 1 }
         assertNull(seen)
     }
+
+    /** Crop PDF pages, seen on a phone: the first pages were asked for before the file had opened and stayed grey for good. */
+    @Test
+    fun aPageAskedForBeforeTheFileIsOpenWaitsForIt() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var drawn: Int? = null
+        rule.setContent {
+            val session by rememberOpenedCloseable(7, {}) { key: Int -> gate.await(); Fake(key) }
+            androidx.compose.runtime.LaunchedEffect(Unit) { drawn = awaitOpened({ session }, { false })?.id }
+        }
+        rule.waitForIdle()
+        assertEquals("nothing to show yet, and no giving up", null, drawn)
+        gate.complete(Unit)
+        rule.waitUntil(5_000) { drawn == 7 }
+    }
+
+    @Test
+    fun aFileThatCannotBeOpenedEndsTheWait() {
+        var asked = false
+        var result: Fake? = Fake(0)
+        rule.setContent {
+            var failed by androidx.compose.runtime.remember { mutableStateOf(false) }
+            val session by rememberOpenedCloseable(-1, { failed = true }, open)
+            androidx.compose.runtime.LaunchedEffect(Unit) { result = awaitOpened({ session }, { failed }); asked = true }
+        }
+        rule.waitUntil(5_000) { asked }
+        assertEquals(null, result)
+    }
 }

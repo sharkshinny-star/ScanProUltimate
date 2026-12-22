@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_mode_short_edit_text">Edit text</string>
+    <string name="edit_mode_short_add_text">Add text</string>
+    <string name="edit_mode_short_mark_up">Mark up</string>
+    <string name="edit_mode_short_image">Image</string>
+    <string name="edit_mode_short_sign">Sign</string>
+    <string name="doc_fmt_align">Alignment</string>
+    <string name="doc_fmt_list">Lists</string>
+    <string name="doc_fmt_paragraph">Alignment and lists</string>
+    <string name="doc_fmt_other_buttons">Back to the other buttons</string>
+    <string name="annotate_colour_now">Colour, now %1$s</string>
+    <string name="annotate_width_now">Line thickness, now %1$s</string>
+    <string name="annotate_size_now">Text size, now %1$s</string>
+    <string name="annotate_hint_selected">Drag to move it, or drag a handle to resize it</string>
+    <string name="annotate_hint_selected_words">Drag an end to mark more or fewer words</string>
+    <string name="annotate_hint_selected_move">Drag to move it</string>
+    <string name="annotate_hint_no_words">No words here. Use Box to mark this spot.</string>
+</resources>

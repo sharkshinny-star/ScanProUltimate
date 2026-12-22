@@ -86,10 +86,12 @@ class ToolsLandingLayoutTest {
 
     private fun checkImagesTab() {
         rule.onNodeWithTag("tools-tab-images").performClick()
-        listOf("crop_img", IMAGE_SIZE_TILE.id, "resize_img", "enhance_img", "img2text").forEach { id ->
+        listOf("crop_img", "compress_img", "convert_img", "resize_img", "enhance_img", "img2text").forEach { id ->
             scrollTo("image-$id")
             rule.onNodeWithTag("image-$id").assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
         }
+        // Each tool is there once: no Most used row over a list of six (the owner's report).
+        assertEquals(0, rule.onAllNodes(hasTestTag("most-used-compress_img")).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodes(hasTestTag("advanced-merge")).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodes(hasTestTag("tools-advanced-toggle")).fetchSemanticsNodes().size)
         // Search from the Images tab still finds a PDF tool under its old name.
@@ -123,13 +125,13 @@ class ToolsLandingLayoutTest {
         rule.waitUntil(5_000) { prefs.getString("tab", null) == "pdf" && prefs.getBoolean("advanced_open", false) }
     }
 
-    /** R212: a pin or recent use of the removed Image tools tile moves to the Compress or convert images chooser. */
+    /** R212: a pin or recent use of the removed Image tools tile moves to Compress image. */
     @Test fun anOldImageToolsPinMovesToItsSuccessor() {
         val app = ApplicationProvider.getApplicationContext<Application>()
         app.getSharedPreferences("tools_ui", 0).edit().putString("pinned", "image_tools,merge").commit()
         val memory = ToolsMemory(app, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
         kotlinx.coroutines.runBlocking { memory.load() }
-        assertEquals(listOf("image_choice", "merge"), memory.pinned)
+        assertEquals(listOf("compress_img", "merge"), memory.pinned)
     }
 
     @Test fun theChooserListsBothToolsAndPicksTheExistingOne() {

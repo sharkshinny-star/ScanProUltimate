@@ -227,4 +227,12 @@ class CacheCleanerTest {
         assertTrue("only the exact pattern", hiddenOther.exists())
         assertTrue(otherHidden.exists())
     }
+
+    @Test
+    fun `the copy whose restrictions are read before sharing is swept`() {
+        val cache = temp.newFolder("cache")
+        val copy = File(cache, "share_limits_1.pdf").apply { writeText("x"); setLastModified(now - 2 * 60 * 60 * 1000) }
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
+        assertFalse(copy.exists())
+    }
 }

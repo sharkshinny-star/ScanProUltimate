@@ -82,7 +82,7 @@ data class CalendarDate(val year: Int, val month: Int, val day: Int) : Comparabl
 
 /**
  * Dates written in scanned text: 12/12/2026, 12-12-26, 12.12.2026, 2026-12-12, "12 Dec 2026", "12th December 2026",
- * "Dec 12, 2026". A numeric date with both parts up to 12 is read day first (India and the UK write it that way); one
+ * "Dec 12, 2026". A numeric date with both parts up to 12 is read day first (India and the UK write it that way) unless the caller says otherwise; one
  * with a part above 12 is read as it must be, so "12/25/2026" is 25 December. Devanagari and other digits are read too.
  * Pure text in, no clock: callers decide what counts as past or future.
  */
@@ -101,8 +101,11 @@ object TextDates {
         RegexOption.IGNORE_CASE
     )
 
-    /** Every date in [text], in order of appearance, none overlapping another. */
-    fun find(text: String): List<Found> {
+    /**
+     * Every date in [text], in order of appearance, none overlapping another. [monthFirst]: the document shows signs of the
+     * United States (its prices are in dollars), so a numeric date that could be read either way has its month first.
+     */
+    fun find(text: String, monthFirst: Boolean = false): List<Found> {
         val t = asciiDigits(text)
         val hits = ArrayList<Found>()
         numeric.findAll(t).forEach { m ->
@@ -110,7 +113,7 @@ object TextDates {
             val b = m.groupValues[2].toInt()
             val year = year(m.groupValues[3])
             val date = if (a > 12 && b <= 12) CalendarDate.of(year, b, a)
-            else if (b > 12 && a <= 12) CalendarDate.of(year, a, b)
+            else if ((b > 12 || monthFirst) && a <= 12) CalendarDate.of(year, a, b)
             else CalendarDate.of(year, b, a)
             date?.let { hits += Found(it, m.range.first, m.range.last + 1) }
         }

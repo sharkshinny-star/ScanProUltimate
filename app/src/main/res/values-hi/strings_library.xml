@@ -48,7 +48,7 @@
     <string name="lib_quick_id_card">ID कार्ड</string>
     <string name="lib_quick_pdf_tools">PDF टूल</string>
     <string name="lib_see_all">सभी देखें</string>
-    <string name="lib_privacy_line">पूरी तरह प्राइवेट: कोई अकाउंट नहीं, आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं</string>
+    <string name="lib_privacy_line">आपकी फ़ाइलें आपके फ़ोन पर ही रहती हैं। न साइन-अप, न विज्ञापन।</string>
     <string name="lib_hero_title">हर बारीकी।\nबिल्कुल साफ़।</string>
     <string name="lib_hero_start_scanning">स्कैन शुरू करें</string>
     <string name="lib_card_open">खोलें</string>
@@ -145,7 +145,7 @@
     <string name="lib_menu_add_to_favorites">पसंदीदा में जोड़ें</string>
     <string name="lib_menu_remove_from_favorites">पसंदीदा से हटाएं</string>
     <string name="lib_menu_remove_folder">फ़ोल्डर हटाएं</string>
-    <string name="lib_search_field_placeholder">टाइटल, टैग, फ़ोल्डर और टेक्स्ट</string>
+    <string name="lib_search_field_placeholder">सब कुछ खोजें</string>
     <string name="lib_empty_no_favorites_yet">अभी कोई पसंदीदा नहीं</string>
     <string name="lib_empty_folder_is_empty">यह फ़ोल्डर खाली है</string>
     <string name="lib_empty_library_is_empty">अभी कोई डॉक्यूमेंट नहीं है</string>
@@ -216,7 +216,7 @@
     <string name="settings_free_space_action">खाली करें</string>
     <string name="settings_free_space_running">जगह खाली की जा रही है…</string>
     <string name="settings_free_space_done">%1$s खाली हुई</string>
-    <string name="settings_footer_privacy">आपके दस्तावेज़ आपके फ़ोन पर ही रहते हैं।</string>
+    <string name="settings_footer_privacy">आपकी फ़ाइलें आपके फ़ोन पर ही रहती हैं।\nकोई साइन-अप नहीं। कोई विज्ञापन नहीं। कोई ट्रैकिंग नहीं।</string>
     <string name="settings_privacy_dialog_title">आपके स्कैन इसी फ़ोन पर रहते हैं</string>
     <string name="settings_privacy_dialog_ok">समझ गया</string>
     <string name="lib_menu_lock_folder">फ़ोल्डर लॉक करें</string>
@@ -241,7 +241,7 @@
     <string name="settings_backup_intro_title">अपनी लाइब्रेरी का बैकअप लें</string>
     <string name="settings_backup_intro_body">हर दस्तावेज़ आपके चुने फ़ोल्डर में अलग एन्क्रिप्टेड फ़ाइल के रूप में सेव होता है; क्लाउड ड्राइव का फ़ोल्डर भी चलेगा।\n\nअगले चरण में आप पासवर्ड सेट करेंगे। उसे वापस नहीं पाया जा सकता, इसलिए सुरक्षित रखें।</string>
     <string name="settings_backup_choose_folder">फ़ोल्डर चुनें</string>
-    <string name="settings_backup_nothing">अभी बैकअप के लिए कोई दस्तावेज़ नहीं है।</string>
+    <string name="settings_backup_nothing">अभी बैकअप के लिए कोई स्कैन नहीं है। टूल से बनी फ़ाइलें बैकअप में शामिल नहीं होतीं।</string>
     <string name="lib_restore_aside_title">पहले वाली लाइब्रेरी वापस लाएं?</string>
     <string name="lib_restore_aside_body">ऐप का पुराना वर्ज़न इंस्टॉल होने पर आपकी लाइब्रेरी अलग रख दी गई थी। यह वर्ज़न उसे फिर पढ़ सकता है। क्या उसके दस्तावेज़ वापस लाएं? उसके बाद आपने जो स्कैन किया है, वह जैसा है वैसा ही रहेगा।</string>
     <string name="lib_restore_aside_confirm">वापस लाएं</string>

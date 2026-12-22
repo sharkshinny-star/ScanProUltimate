@@ -1,5 +1,6 @@
 package com.example.scanpro.imaging
 
+import com.example.scanpro.model.ScanMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,5 +49,29 @@ class SmartTitleTest {
         val title = SmartTitle.fromOcr(text, "Fallback")
         assertTrue(title.length <= 72)
         assertFalse(title.endsWith(" "))
+    }
+
+    @Test
+    fun `an ID card without the usual words is still named by type only`() {
+        val aadhaar = "Government of India\nRavi Kumar\nDOB: 15/08/1990\nMale"
+        assertEquals("ID document", SmartTitle.fromOcr(aadhaar, "Fallback"))
+        assertEquals("ID document", SmartTitle.fromOcr("Government of India\nRavi Kumar\n2345 6789 0124", "Fallback"))
+        assertEquals("ID document", SmartTitle.fromOcr("INCOME TAX DEPARTMENT\nRAVI KUMAR\nABCPK1234F\n15/08/1990", "Fallback"))
+        // Twelve digits that are no Aadhaar number, and an ordinary letter from the government, are not taken for a card.
+        assertEquals("Government of India", SmartTitle.fromOcr("Government of India\n2345 6789 0123", "Fallback"))
+    }
+
+    @Test
+    fun `a birth date is never part of a title`() {
+        val title = SmartTitle.fromOcr("Receipt\nCity Clinic\nBorn 15/08/1990\nTotal 9.00 cash", "Fallback")
+        assertEquals("Receipt \u2013 City Clinic", title)
+    }
+
+    @Test
+    fun `a scan made as an ID card gets no title from its text`() {
+        val text = "RAVI KUMAR\n12 Mar 2026"
+        assertEquals(null, SmartTitle.forScan(text, ScanMode.ID_CARD, autoTitle = true))
+        assertEquals("RAVI KUMAR \u2013 12 Mar 2026", SmartTitle.forScan(text, ScanMode.DOCUMENT, autoTitle = true))
+        assertEquals(null, SmartTitle.forScan(text, ScanMode.DOCUMENT, autoTitle = false))
     }
 }

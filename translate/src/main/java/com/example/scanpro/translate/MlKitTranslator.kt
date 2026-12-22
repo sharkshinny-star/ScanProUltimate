@@ -1,12 +1,17 @@
 package com.example.scanpro.translate
 
-import com.example.scanpro.intelligence.TranslationEngine
+import com.example.scanpro.intelligence.TranslationRules
+import com.example.scanpro.intelligence.TranslationSession
 import com.example.scanpro.intelligence.Translator
 import com.google.mlkit.common.model.DownloadConditions
+import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentifier
 import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
+import java.util.Locale
 import kotlinx.coroutines.tasks.await
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
@@ -21,37 +26,70 @@ import com.example.scanpro.core.text.userRequire
 class MlKitTranslator : Translator {
 
     /**
-     * Translates [text] into the language of [targetTag] on the phone. The source language is detected from the
-     * text itself; when it already is the target language, [text] comes back unchanged. The language pack is
-     * downloaded once if it is missing (the only use of the network); the text itself is never uploaded. Long
-     * texts are translated in chunks cut at natural boundaries, so nothing is silently truncated.
+     * Finds the document's language from [sample] on the phone. The language pack is downloaded once if it is missing
+     * (the only use of the network); the text itself is never uploaded.
      */
-    override suspend fun translate(text: String, targetTag: String): String {
-        userRequire(text.isNotBlank(), R.string.err_translation_no_text)
-        val detected = LanguageIdentification.getClient().use { identifier ->
-            identifier.identifyLanguage(text.take(12000)).await()
-        }
-        userRequire(detected != "und", R.string.err_translation_unknown_language)
-
-        val source = TranslateLanguage.fromLanguageTag(detected)
-            ?: userError(R.string.err_translation_language_unsupported, detected)
-        val target = TranslateLanguage.fromLanguageTag(targetTag)
-            ?: userError(R.string.err_translation_target_unsupported)
-        if (source == target) return text
-
-        return Translation.getClient(
-            TranslatorOptions.Builder()
-                .setSourceLanguage(source)
-                .setTargetLanguage(target)
-                .build()
-        ).use { translator ->
-            translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
-            // Translate in chunks so long documents are not silently truncated.
-            val translatedChunks = mutableListOf<String>()
-            for (chunk in TranslationEngine.chunkAtBoundaries(text, TranslationEngine.MAX_CHUNK)) {
-                translatedChunks.add(translator.translate(chunk).await())
+    override suspend fun open(sample: String, targetTag: String, onDownload: () -> Unit): TranslationSession {
+        userRequire(sample.isNotBlank(), R.string.err_translation_no_text)
+        val identifier = LanguageIdentification.getClient()
+        try {
+            val detected = identifier.identifyLanguage(sample.take(12000)).await()
+            userRequire(detected != "und", R.string.err_translation_unknown_language)
+            val source = TranslateLanguage.fromLanguageTag(detected)
+                ?: userError(R.string.err_translation_language_unsupported, detected)
+            val target = TranslateLanguage.fromLanguageTag(targetTag)
+                ?: userError(R.string.err_translation_target_unsupported)
+            val translator = if (source == target) null else Translation.getClient(
+                TranslatorOptions.Builder().setSourceLanguage(source).setTargetLanguage(target).build()
+            )
+            try {
+                if (translator != null) {
+                    val manager = RemoteModelManager.getInstance()
+                    val missing = listOf(source, target).filter { it != TranslateLanguage.ENGLISH }
+                        .any { !manager.isModelDownloaded(TranslateRemoteModel.Builder(it).build()).await() }
+                    if (missing) onDownload()
+                    translator.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
+                }
+            } catch (error: Throwable) {
+                translator?.close()
+                throw error
             }
-            translatedChunks.joinToString("")
+            return Session(source, identifier, translator)
+        } catch (error: Throwable) {
+            identifier.close()
+            throw error
+        }
+    }
+
+    private class Session(
+        override val sourceTag: String,
+        private val identifier: LanguageIdentifier,
+        private val translator: com.google.mlkit.nl.translate.Translator?
+    ) : TranslationSession {
+        override var leftInOtherLanguages = 0
+            private set
+        private val locale = Locale.forLanguageTag(sourceTag)
+        /** Running heads and table words come again and again. */
+        private val done = HashMap<String, String>()
+
+        override suspend fun paragraph(text: String): String {
+            val engine = translator ?: return text
+            if (!TranslationRules.hasWords(text)) return text
+            done[text]?.let { return it }
+            if (text.count { it.isLetter() } >= TranslationRules.MIN_LANGUAGE_LETTERS) {
+                val own = identifier.identifyLanguage(text).await()
+                if (own != "und" && TranslateLanguage.fromLanguageTag(own) != sourceTag) {
+                    // This model would turn another language into nonsense: leave it readable.
+                    leftInOtherLanguages++
+                    return text
+                }
+            }
+            return TranslationRules.paragraph(text, locale) { engine.translate(it).await() }.also { done[text] = it }
+        }
+
+        override fun close() {
+            identifier.close()
+            translator?.close()
         }
     }
 }

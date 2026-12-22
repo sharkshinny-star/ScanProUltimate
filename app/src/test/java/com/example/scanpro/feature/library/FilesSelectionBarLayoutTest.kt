@@ -112,6 +112,37 @@ class FilesSelectionBarLayoutTest {
         rule.waitForIdle()
         assertTrue(rule.onAllNodes(hasTestTag(SELECTION_ACTION_BAR_TAG)).fetchSemanticsNodes().isEmpty())
     }
+
+    /** The export goes on after the More menu has closed, and after the selection (and so the bar) has gone. */
+    @Test
+    fun exportExpensesFinishesAfterItsMenuHasClosed() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        val exports = java.io.File(app.cacheDir, "exports").apply { deleteRecursively() }
+        val menuClosed = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val h = FolderHarness()
+        h.loadForExport = { id ->
+            menuClosed.await()
+            com.example.scanpro.model.ScanDocument(
+                id = id, title = "Tesco lunch", createdAt = 0, updatedAt = 0, pdfPath = "", sizeBytes = 1,
+                pages = listOf(com.example.scanpro.model.ScanPage("p", "Page", 0, "", "", ocrText = "TESCO EXPRESS\n12/12/2026 14:35\nTOTAL TO PAY £5.45"))
+            )
+        }
+        rule.setContent { h.Screen(h.overview(listOf("Home"))) }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(LIBRARY_FIRST_LOAD_TAG)).fetchSemanticsNodes().isEmpty() }
+        rule.selectViaSheet(rule.onNodeWithText("Receipt number 1"))
+        rule.onNodeWithTag(SELECTION_MORE_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(app.getString(R.string.r4_exp_menu)).performClick()
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.waitForIdle()
+        rule.onNodeWithText(app.getString(R.string.r4_exp_menu)).assertDoesNotExist()
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodes(hasTestTag(SELECTION_ACTION_BAR_TAG)).fetchSemanticsNodes().isEmpty())
+        menuClosed.complete(Unit)
+        rule.waitUntil(10_000) { exports.listFiles().orEmpty().any { it.name.endsWith(".xlsx") && it.length() > 0 } }
+    }
 }
 
 /** The same in Tamil, the app's longest language: the four labels still fit their quarter of the bar. */

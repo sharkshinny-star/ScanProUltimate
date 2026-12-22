@@ -141,9 +141,10 @@ class OrganizerSelectionLayoutTest {
         assertEquals(six, keepPicked(removed, setOf(2, 3), kept = true))
     }
 
-    @Test fun moveKeepsThePickedPagesTogetherInTheirOrder() {
-        assertEquals(listOf(1, 4, 0, 2, 3, 5), movePicked(six, setOf(4, 1), toStart = true).map { it.index })
-        assertEquals(listOf(0, 2, 3, 5, 1, 4), movePicked(six, setOf(4, 1), toStart = false).map { it.index })
+    @Test fun moveKeepsThePickedPagesTogetherInTheOrderTheyWerePicked() {
+        // The pills say 1 on page 5 and 2 on page 2, so that is the order they land in.
+        assertEquals(listOf(4, 1, 0, 2, 3, 5), movePicked(six, listOf(4, 1), toStart = true).map { it.index })
+        assertEquals(listOf(0, 2, 3, 5, 4, 1), movePicked(six, listOf(4, 1), toStart = false).map { it.index })
     }
 
     @Test fun extractTicksOnlyThePickedPagesAndKeepsOrderAndTurns() {

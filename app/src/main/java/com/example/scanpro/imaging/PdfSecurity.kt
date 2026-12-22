@@ -56,8 +56,35 @@ object PdfSecurity {
      * The permission flags (the P entry) of a PDF that opens without a password but carries restrictions, or null when it
      * has none (not encrypted, or opened with every right). A PDF that needs a password throws [InvalidPasswordException].
      */
-    fun restrictionFlags(file: File): Int? = PDDocument.load(file, SCRATCH()).use { document ->
+    fun restrictionFlags(file: File): Int? = PDDocument.load(file, SCRATCH()).use(::restrictionsOf)
+
+    /** [restrictionFlags] of the PDF at [uri]; null also when it needs a password or cannot be read. */
+    fun restrictionFlags(context: android.content.Context, uri: android.net.Uri): Int? = try {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            PDDocument.load(stream, SCRATCH()).use { document -> restrictionsOf(document) }
+        }
+    } catch (interrupted: InterruptedException) {
+        throw interrupted
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun restrictionsOf(document: PDDocument): Int? =
         if (!document.isEncrypted) null else document.currentAccessPermission.takeIf { !it.isOwnerPermission }?.permissionBytes
+
+    /** Puts the restrictions [permissionFlags] on [file] itself (see [restrict]); false, with [file] unchanged, when that fails. */
+    fun restrictInPlace(file: File, permissionFlags: Int): Boolean {
+        val staged = File(file.parentFile, file.name + ".protecting")
+        return try {
+            restrict(file, staged, permissionFlags)
+            // A rename only: a copy that stopped half way would leave a damaged file behind.
+            staged.renameTo(file)
+        } catch (error: Exception) {
+            if (error is InterruptedException || error is kotlinx.coroutines.CancellationException) throw error
+            false
+        } finally {
+            staged.delete()
+        }
     }
 
     /**

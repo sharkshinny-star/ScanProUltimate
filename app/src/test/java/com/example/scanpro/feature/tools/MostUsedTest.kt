@@ -143,7 +143,7 @@ class MostUsedLandingTest {
 
     @Test fun aNewUserSeesThePopularToolsWithAPopularSubtitle() {
         show()
-        assertEquals(MostUsed.POPULAR_PDF.toSet(), shown().toSet())
+        assertEquals("one row", MostUsed.POPULAR_PDF.take(3).toSet(), shown().toSet())
         rule.onNode(hasText("Popular tools")).assertExists()
         assertEquals("no reset before any run", 0, rule.onAllNodes(hasTestTag("most-used-menu")).fetchSemanticsNodes().size)
     }
@@ -196,7 +196,7 @@ class MostUsedLandingTest {
     @Test fun theSectionFitsA360DpScreen() {
         show()
         val screen = rule.onRoot().getUnclippedBoundsInRoot()
-        MostUsed.POPULAR_PDF.forEach { id ->
+        MostUsed.POPULAR_PDF.take(3).forEach { id ->
             val b = rule.onNodeWithTag("most-used-$id").assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
             assertTrue("$id leaves the window", b.left >= 0.dp && b.right <= screen.right)
         }

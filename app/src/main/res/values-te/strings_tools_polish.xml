@@ -5,7 +5,6 @@
     <string name="tools_desc_translate">టెక్స్ట్‌ను మరో భాషలోకి అనువదించండి</string>
     <string name="tools_desc_qr">లింక్ లేదా టెక్స్ట్ నుండి కోడ్ తయారు చేయండి</string>
     <string name="tools_translate_body">ఈ PDFలోని టెక్స్ట్‌ను మీరు ఎంచుకున్న భాషలోకి మీ ఫోన్‌లోనే అనువదిస్తుంది. ఒక భాషకు మొదటిసారి దాని భాషా ప్యాక్ డౌన్‌లోడ్ అవుతుంది.</string>
-    <string name="tools_translate_no_text">ఈ PDFలో అనువదించడానికి టెక్స్ట్ లేదు. ముందు దీన్ని శోధించదగినదిగా చేసి, మళ్లీ ప్రయత్నించండి.</string>
     <string name="settings_notifications_all_off">అన్ని నోటిఫికేషన్‌లు ఆఫ్‌లో ఉన్నాయి</string>
     <string name="settings_ocr_scripts_note">లాటిన్, దేవనాగరి, చైనీస్, జపనీస్, కొరియన్ లిపులు చదవబడతాయి. తమిళం, తెలుగు, కన్నడ, మలయాళం ఇంకా గుర్తించబడవు.</string>
     <string name="hint_tool_translate">PDFలోని టెక్స్ట్‌ను మీ ఫోన్‌లోనే మరో భాషలోకి అనువదించండి.</string>

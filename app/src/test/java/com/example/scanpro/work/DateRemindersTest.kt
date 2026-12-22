@@ -157,4 +157,10 @@ class DateRemindersTest {
         assertTrue(DateReminders.stillUseful(due, due.atHourMillis(23, utc), utc))
         assertFalse(DateReminders.stillUseful(due, due.plusDays(1).atHourMillis(0, utc), utc))
     }
+
+    @Test
+    fun `a due date on a bill in dollars has its month first`() {
+        assertEquals(listOf(CalendarDate(2027, 2, 5)), found("Due Date: 02/05/2027\nAmount due \$120.00"))
+        assertEquals(listOf(CalendarDate(2027, 5, 2)), found("Due Date: 02/05/2027\nAmount due Rs. 120.00"))
+    }
 }

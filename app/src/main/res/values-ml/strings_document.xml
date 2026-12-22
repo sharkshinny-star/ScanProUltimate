@@ -120,6 +120,7 @@
     <string name="doc_remove_shadows_hint">പേപ്പറിലെ നിഴലുകളും അസമമായ വെളിച്ചവും ശരിയാക്കുന്നു</string>
     <string name="doc_remove_fingers">വിരലുകൾ നീക്കുക</string>
     <string name="doc_remove_fingers_hint">പേജിന്റെ അരികിൽ പിടിച്ച വിരലുകൾ മായ്ക്കുന്നു</string>
+    <string name="doc_no_fingers_found">ഈ പേജിൽ വിരലുകൾ കണ്ടെത്തിയില്ല</string>
     <string name="doc_brightness">തെളിച്ചം</string>
     <string name="doc_contrast">കോൺട്രാസ്റ്റ്</string>
     <string name="doc_saturation">സാച്ചുറേഷൻ</string>

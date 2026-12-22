@@ -2,6 +2,7 @@
 
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.feature.feedback.ScanFix
 import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.model.SignaturePlacement
 import com.example.scanpro.data.prefs.TranslationDownloadPrefs
@@ -666,7 +667,18 @@ internal fun DocumentDetailScreen(
             savedAsImages = scanImagesFolder != null,
             imagesFolder = scanImagesFolder.orEmpty(),
             // The page under the sheet is the one signed; without a page there is nothing to sign.
-            onSign = if (currentPage != null) ({ dialogs.signatureOpen = true }) else null
+            onSign = if (currentPage != null) ({ dialogs.signatureOpen = true }) else null,
+            onFix = currentPage?.let { page ->
+                { fix ->
+                    when (fix) {
+                        ScanFix.RETAKE -> onRetakePage(page.id, currentIndex)
+                        ScanFix.CROP -> dialogs.cropOpen = true
+                        ScanFix.CLEAN_UP -> dialogs.adjustmentsOpen = true
+                        // The filters are on the document's own page, which the closed sheet shows.
+                        ScanFix.FILTER -> Unit
+                    }
+                }
+            }
         )
         // Over the sheet, which stays: the same picker the scan review uses before saving.
         if (savedFolderOpen) {

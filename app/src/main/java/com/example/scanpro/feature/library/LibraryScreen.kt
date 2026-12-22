@@ -142,8 +142,13 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.scanpro.core.designsystem.greetingRes
 import com.example.scanpro.core.designsystem.scenes.HeaderSceneStrip
-import com.example.scanpro.core.designsystem.scenes.LoadingKind
-import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.ui.GridOutline
+import com.example.scanpro.core.ui.ListOutline
+import com.example.scanpro.core.ui.LoadingOutline
+import com.example.scanpro.core.ui.OUTLINE_DELAY_MS
+import com.example.scanpro.core.ui.rememberOutlineVisible
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentHeight
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.core.ui.shareFile
@@ -489,6 +494,9 @@ internal fun LibraryScreen(
         val clean = name?.trim()?.takeWhole(120).orEmpty()
         if (clean.isNotEmpty() && clean != title) onRenameDocument(id, clean)
     }
+    // Receipts to a spreadsheet (W8-A). Created here, not in the selection bar or its menu: both leave the screen while the
+    // export still runs, and would cancel it.
+    val expenses = rememberExpenseExporter(loadForExport)
     var swipeHintShown by rememberSaveable { mutableStateOf(swipeHintDue) }
     var deleteFolderOpen by rememberSaveable { mutableStateOf(false) }
     var renameMergeTarget by rememberSaveable { mutableStateOf<String?>(null) }
@@ -539,6 +547,9 @@ internal fun LibraryScreen(
     // The documents on screen: Home's recents, or the pages of the list loaded so far. Select all and the
     // favourite action work on these.
     val visible: List<DocumentSummary> = if (isHome) overview.recent else if (isSearch) oneSearch?.state?.results?.scans.orEmpty() else items?.itemSnapshotList?.items.orEmpty()
+    // What Select all picks: on Search only the scans listed, not the ones still behind Show all.
+    val searchExpanded = rememberExpandedSections()
+    val selectable = if (isSearch && oneSearch != null) oneSearch.state.results.listedScans(searchExpanded) else visible
 
     // Home's selection is limited to the documents it shows.
     val homeIds = remember(overview) { overview.recent.mapTo(HashSet()) { it.id } }
@@ -563,10 +574,10 @@ internal fun LibraryScreen(
         if (!lastHidden.containsAll(hiddenFolders)) selected.clear()
         lastHidden = hiddenFolders
     }
-    // A new folder, favourites filter or search shows different documents, so a selection made before it would
+    // A new folder, favourites filter, search or search filter (type, date) shows different documents, so a selection made before it would
     // act on items no longer on screen. The last filters are saved with the selection, so a rotation keeps it.
     // (A new sort only reorders the same documents, and the saved sort loads asynchronously.)
-    val filterKey = "$folder|$favoritesOnly|$tag|$query"
+    val filterKey = "$folder|$favoritesOnly|$tag|$query|${oneSearch?.type}|${oneSearch?.date}"
     var selectionFilterKey by rememberSaveable { mutableStateOf(filterKey) }
     LaunchedEffect(filterKey) {
         if (selectionFilterKey != filterKey) {
@@ -580,6 +591,19 @@ internal fun LibraryScreen(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         if (id in selected) selected.remove(id) else selected.add(id)
     }
+
+    // While a name is edited in place, a tap on another row only ends the edit (cancelled, as leaving the field is), and
+    // no other row can be swiped or opens its menu; the row being renamed ignores taps beside its field.
+    val renamingId = renamingDocument?.first?.takeIf { selected.isEmpty() }
+    fun openOrToggle(id: String) {
+        when {
+            renamingId == id -> Unit
+            renamingId != null -> finishRename(null)
+            selected.isNotEmpty() -> toggleSelection(id)
+            else -> onOpenDocument(id)
+        }
+    }
+    fun holdRow(id: String) = if (renamingId != null) finishRename(null) else toggleSelection(id)
 
     fun cardMenu(doc: DocumentSummary) = DocumentCardMenu(
         onRename = { renamingDocument = doc.id to doc.title },
@@ -684,14 +708,14 @@ internal fun LibraryScreen(
                         if (selecting) {
                             // Only the count, the way out and Select all stay up here; what can be done with the
                             // selection is in the bar at the bottom, where a thumb reaches it (UX audit 2026-12-19, item 3).
-                            val allSelected = visible.all { it.id in selected }
+                            val allSelected = selectable.all { it.id in selected }
                             IconButton(
-                                onClick = { if (allSelected) selected.clear() else visible.forEach { if (it.id !in selected) selected.add(it.id) } },
+                                onClick = { if (allSelected) selected.clear() else selectable.forEach { if (it.id !in selected) selected.add(it.id) } },
                                 modifier = Modifier.testTag(SELECT_ALL_TAG)
                             ) {
                                 Icon(
                                     if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
-                                    contentDescription = if (allSelected) stringResource(R.string.lib_cd_clear_selection) else stringResource(R.string.lib_select_all_count, visible.size)
+                                    contentDescription = if (allSelected) stringResource(R.string.lib_cd_clear_selection) else stringResource(R.string.lib_select_all_count, selectable.size)
                                 )
                             }
                         } else {
@@ -810,11 +834,7 @@ internal fun LibraryScreen(
                 // The selection stays if the app was busy and nothing moved. The message offers Undo.
                 onDelete = { if (onBulkDelete(selected.toSet())) selected.clear() },
                 onSetFavorite = { star -> onSetFavorite(selected.toSet(), star); selected.clear() },
-                exportMenuItem = { close ->
-                    // Receipts to a spreadsheet: date, shop, total, currency, GSTIN (W8-A).
-                    val expenses = rememberExpenseExporter(loadForExport)
-                    ExportExpensesMenuItem(expenses, selected.toSet(), enabled = !busy, onClick = close)
-                }
+                exportMenuItem = { close -> ExportExpensesMenuItem(expenses, selected.toSet(), enabled = !busy, onClick = close) }
             )
             else if (!isSearch) ScanProBottomBar(selectedRoute = mode, onTab = onTab, onScan = onStartScan)
         }
@@ -939,12 +959,21 @@ internal fun LibraryScreen(
                             favoritesOnly = favoritesOnly, onFavoritesOnlyChange = onFavoritesOnlyChange
                         )
                         val found = ui.state.results
+                        // The words typed have not been searched yet (the pause after the last letter, then the search
+                        // itself, off the main thread) and there are no hits of the words before to keep showing. What was
+                        // there stays until the search itself has taken 150 ms, so a fast one never flashes an outline.
+                        val searchPending = query.isNotBlank() && ui.state.query != query && (!ui.state.active || found.isEmpty)
+                        val searchOutline = rememberOutlineVisible(searchPending, delayMs = SEARCH_PAUSE_MS + OUTLINE_DELAY_MS)
                         when {
-                            // Nothing typed and no filter: the recent searches above (or a line saying what is searched).
-                            !ui.state.active -> if (recentSearches.isEmpty()) Text(
-                                stringResource(R.string.lib_search_hint), style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
-                            )
+                            // The outline of the result rows, clipped to the list's slot.
+                            searchPending && searchOutline -> Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                LoadingOutline(loading = true, delayed = false, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).testTag(SEARCH_LOADING_TAG)) {
+                                    ListOutline(rows = 6, spacing = 10.dp)
+                                }
+                            }
+                            // Nothing typed and no filter: the recent searches above (or a line saying what is searched),
+                            // then four suggested tools.
+                            !ui.state.active -> SearchStartPane(ui, showHint = recentSearches.isEmpty(), modifier = Modifier.weight(1f))
                             // Found nothing (and the phone's files are not still being listed): the way on, not a dead end.
                             found.isEmpty && found.phoneSearch != PhoneSearch.LOOKING -> EmptyLibrary(
                                 query = ui.state.query, favoritesOnly = favoritesOnly, folder = "", tag = tag, busy = busy,
@@ -956,11 +985,13 @@ internal fun LibraryScreen(
                                 browsing = ui.type != SearchType.ANY || ui.date != SearchDate.ANY || folder.isNotBlank(),
                                 scansStillReading = ui.state.scansStillReading,
                                 // Offered while that part was not searched (no access yet) and the phone can list its files.
-                                onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null
+                                onSearchOnPhone = if (ui.phoneOffered && found.phoneSearch == PhoneSearch.NOT_SEARCHED) ui.onSearchOnPhone else null,
+                                // Offered while the Type filter keeps the scans (and the words inside them) out.
+                                onSearchInsideScans = if (ui.state.query.isNotBlank() && !OneSearch.scansMatchType(ui.type)) { { ui.onTypeChange(SearchType.ANY) } } else null
                             )
                             else -> OneSearchResultsList(
                                 ui, folder = folder, cardMenu = ::cardMenu, onOpenDocument = onOpenDocument, selected = selected, onToggleSelection = ::toggleSelection,
-                                renamingId = renamingDocument?.first, onRenameDone = ::finishRename
+                                renamingId = renamingId, onRenameDone = ::finishRename, expanded = searchExpanded
                             )
                         }
                         return@Column
@@ -1027,12 +1058,16 @@ internal fun LibraryScreen(
                     when {
                         // First page on its way: no "empty" message that would flash, and the page loader after
                         // 250 ms so a slow first load is not a blank box (fixed 88 dp, centred in the free space).
-                        list == null || (list.itemCount == 0 && loading) -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            ScanProLoading(
-                                loading = true,
-                                kind = LoadingKind.Page,
-                                modifier = Modifier.testTag(LIBRARY_FIRST_LOAD_TAG)
-                            )
+                        list == null || (list.itemCount == 0 && loading) -> BoxWithConstraints(
+                            Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                        ) {
+                            // The outline of the list or grid about to show, in its real row and card sizes, clipped to
+                            // the list's slot: no spinner, and nothing at all for a first page that takes under 150 ms.
+                            val columns = documentGridColumns(maxWidth, LocalDensity.current.fontScale)
+                            LoadingOutline(loading = true, modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true).testTag(LIBRARY_FIRST_LOAD_TAG)) {
+                                if (gridMode) GridOutline(columns = columns, cells = columns * 3, pictureHeight = maxWidth / columns * 1.1f)
+                                else ListOutline(rows = 7, rowHeight = 90.dp, spacing = 12.dp, thumbWidth = 50.dp, thumbHeight = 66.dp)
+                            }
                         }
                         list.itemCount == 0 -> Column(Modifier.weight(1f).fillMaxWidth()) {
                             // With no document yet the folders block (and its New folder) still shows: a folder can be made first.
@@ -1086,11 +1121,11 @@ internal fun LibraryScreen(
                                                     document = doc,
                                                     selected = doc.id in selected,
                                                     selectionOrder = selected.indexOf(doc.id) + 1,
-                                                    onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                                    onLongClick = { toggleSelection(doc.id) },
-                                                    menu = if (selecting) null else cardMenu(doc),
+                                                    onClick = { openOrToggle(doc.id) },
+                                                    onLongClick = { holdRow(doc.id) },
+                                                    menu = if (selecting || (renamingId != null && renamingId != doc.id)) null else cardMenu(doc),
                                                     singleColumn = columns == 1,
-                                                    renaming = !selecting && renamingDocument?.first == doc.id,
+                                                    renaming = renamingId == doc.id,
                                                     onRenameDone = ::finishRename
                                                 )
                                             }
@@ -1131,11 +1166,11 @@ internal fun LibraryScreen(
                                                 document = doc,
                                                 selected = doc.id in selected,
                                                 selectionOrder = selected.indexOf(doc.id) + 1,
-                                                onClick = { if (selecting) toggleSelection(doc.id) else onOpenDocument(doc.id) },
-                                                onLongClick = { toggleSelection(doc.id) },
-                                                menu = if (selecting) null else cardMenu(doc),
-                                                reserveMenuSpace = selecting,
-                                                renaming = !selecting && renamingDocument?.first == doc.id,
+                                                onClick = { openOrToggle(doc.id) },
+                                                onLongClick = { holdRow(doc.id) },
+                                                menu = if (selecting || (renamingId != null && renamingId != doc.id)) null else cardMenu(doc),
+                                                reserveMenuSpace = selecting || (renamingId != null && renamingId != doc.id),
+                                                renaming = renamingId == doc.id,
                                                 onRenameDone = ::finishRename
                                             )
                                         }

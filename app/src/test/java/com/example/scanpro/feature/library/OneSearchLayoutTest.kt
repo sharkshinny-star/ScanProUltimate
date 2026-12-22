@@ -5,7 +5,9 @@ import android.net.Uri
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -49,6 +51,10 @@ internal class SearchHarness {
     val openedDocs = mutableListOf<String>()
     val openedTools = mutableListOf<String>()
     val openedPhone = mutableListOf<String>()
+    val openedAppTools = mutableListOf<String>()
+    val openedSettings = mutableListOf<String>()
+    /** The app's real tools and settings rows, in the language of the test's configuration. */
+    val catalogue by lazy { buildSearchCatalogue(app, app.resources) }
 
     private val t = 1_797_000_000_000L
     val scans = (1..5).map { i ->
@@ -74,7 +80,9 @@ internal class SearchHarness {
         state = state, type = type, date = date,
         onTypeChange = { typeChosen = it }, onDateChange = { dateChosen = it },
         phoneOffered = phoneOffered, onSearchOnPhone = { phoneSearches++ },
-        onOpenTool = { openedTools += it.name }, onOpenPhone = { openedPhone += it.name }
+        onOpenTool = { openedTools += it.name }, onOpenPhone = { openedPhone += it.name },
+        onOpenAppTool = { openedAppTools += it.id }, onOpenSetting = { openedSettings += it.page },
+        suggested = OneSearch.SUGGESTED_TOOLS.mapNotNull { id -> catalogue.tools.firstOrNull { it.id == id } }
     )
 
     @Composable
@@ -182,6 +190,42 @@ class OneSearchLayoutTest {
         rule.onNodeWithText("Invoice scan 3").performClick()
         rule.onNodeWithText("2 selected").assertExists()
         assertTrue("a tap while selecting selects, it does not open", h.openedDocs.isEmpty())
+    }
+
+    /** Select all takes the scans listed, not the two behind Show all; with the section open it takes all five. */
+    @Test
+    fun selectAllTakesOnlyTheScansListed() {
+        show { Screen(full()) }
+        rule.selectViaSheet(rule.onNodeWithText("Invoice scan 2"))
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.onNodeWithText("3 selected").assertExists()
+        rule.onNodeWithTag(searchShowAllTag(SearchSection.SCANS)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.onNodeWithText("5 selected").assertExists()
+        // Show fewer hides two of them again: they leave the selection too.
+        rule.onNodeWithTag(searchShowAllTag(SearchSection.SCANS)).performClick()
+        rule.onNodeWithText("3 selected").assertExists()
+    }
+
+    /** A Type or Date chip lists other scans, so the selection made before it ends, as with the folder and tag filters. */
+    @Test
+    fun aNewTypeOrDateEndsTheSelection() {
+        var type by androidx.compose.runtime.mutableStateOf(SearchType.ANY)
+        var date by androidx.compose.runtime.mutableStateOf(SearchDate.ANY)
+        val state = h.full()
+        show { Screen(state, type = type, date = date) }
+        rule.selectViaSheet(rule.onNodeWithText("Invoice scan 2"))
+        rule.onNodeWithText("1 selected").assertExists()
+        rule.runOnIdle { type = SearchType.PDF }
+        rule.waitForIdle()
+        rule.onNodeWithText("1 selected").assertDoesNotExist()
+        // Another scan: the long press left the first one's whole name on show as a tip.
+        rule.selectViaSheet(rule.onNodeWithText("Invoice scan 3"))
+        rule.onNodeWithText("1 selected").assertExists()
+        rule.runOnIdle { date = SearchDate.entries.last() }
+        rule.waitForIdle()
+        rule.onNodeWithText("1 selected").assertDoesNotExist()
     }
 
     @Test

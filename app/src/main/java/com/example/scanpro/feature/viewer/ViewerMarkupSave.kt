@@ -66,7 +66,10 @@ internal fun markupFailureText(error: Throwable, generic: String, damaged: (kept
     if (error is MarkupOriginalDamaged) damaged(error.keptName) else generic
 
 /** What decides which Save choices are offered for a PDF. */
-internal data class SaveFacts(val writable: Boolean, val protectedPdf: Boolean, val signed: SignatureState)
+internal data class SaveFacts(val writable: Boolean, val protectedPdf: Boolean, val signed: SignatureState, val baseName: String)
+
+/** The name a marked-up copy of [baseName] is offered under, without ".pdf". */
+private fun markedUpName(baseName: String): String = OutputName.of(baseName, "marked up").removeSuffix(".pdf")
 
 /**
  * True when ScanPro may update the PDF at [uri] in place: a document another app granted write access to, or a file in
@@ -112,8 +115,6 @@ internal fun MarkupSaveFlow(
     var flatten by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var savedCopy by remember { mutableStateOf<File?>(null) }
-    val copyBase = remember(pdfUri, title) { PdfToolsEngine.sourceBaseName(context, pdfUri, fallback = title.substringBeforeLast('.').ifBlank { "PDF" }) }
-    val copyName = remember(copyBase) { OutputName.of(copyBase, "marked up").removeSuffix(".pdf") }
     val savedOver = stringResource(R.string.save_replaced_with_backup)
     val failed = stringResource(R.string.viewer_mk_failed)
     val savedAs = { name: String -> resources.getString(R.string.viewer_mk_saved_copy, name) }
@@ -125,7 +126,9 @@ internal fun MarkupSaveFlow(
             val writable = viewerCanWrite(context, pdfUri)
             val signed = if (protectedPdf) SignatureState.UNKNOWN
             else answerWithin(SIGNATURE_CHECK_TIMEOUT_MS, SignatureState.UNKNOWN) { signatureState(context, pdfUri) }
-            SaveFacts(writable, protectedPdf, signed)
+            // Asks the file's provider, so here and not while the viewer is first drawn (this is composed for every PDF).
+            val base = PdfToolsEngine.sourceBaseName(context, pdfUri, fallback = title.substringBeforeLast('.').ifBlank { "PDF" })
+            SaveFacts(writable, protectedPdf, signed, base)
         }
     }
 
@@ -149,13 +152,13 @@ internal fun MarkupSaveFlow(
         scope.launch {
             try {
                 if (request.target == SaveTarget.REPLACE_ORIGINAL) {
-                    saver.saveOver(pdfUri, copyBase, annotations, flatten, author)
+                    saver.saveOver(pdfUri, known.baseName, annotations, flatten, author)
                     saving = false
                     // Marks and Save end at once (the snackbar waits until it is gone): a second Save cannot write them again (M1).
                     onFinished(true)
                     snackbar.showSnackbar(savedOver)
                 } else {
-                    val file = saver.saveAsCopy(source, request.fileName.ifBlank { copyName }, annotations, flatten, author)
+                    val file = saver.saveAsCopy(source, request.fileName.ifBlank { markedUpName(known.baseName) }, annotations, flatten, author)
                     saving = false
                     savedCopy = file
                     onFinished(false)
@@ -177,7 +180,7 @@ internal fun MarkupSaveFlow(
         }
         SaveSheet(
             family = SAVE_FAMILY_VIEWER_MARKUP,
-            suggestedName = copyName,
+            suggestedName = markedUpName(known.baseName),
             // Never in place over a protected or signed PDF: a new file keeps the original as it is.
             canReplace = known.writable && !known.protectedPdf && known.signed == SignatureState.NOT_SIGNED,
             onSave = ::run,

@@ -7,7 +7,6 @@
     <string name="chooser_q_headers">हर पेज पर क्या जोड़ना है?</string>
     <string name="chooser_q_colours">रंग कैसे बदलने हैं?</string>
     <string name="chooser_q_info">फ़ाइल के विवरण के साथ क्या करना है?</string>
-    <string name="chooser_q_image">इमेज के साथ क्या करना है?</string>
     <string name="chooser_last_used">पिछली बार चुना</string>
     <string name="chooser_ex_redact">कोई शब्द, नंबर या ईमेल लिखें और हर मिलान छिपाएँ</string>
     <string name="chooser_ex_redact_box">हस्ताक्षर या फ़ोटो पर खींचकर उसे ढकें</string>
@@ -21,6 +20,4 @@
     <string name="chooser_ex_invert_pdf">हल्के पेज गहरे हो जाते हैं, रात में आँखों को आराम</string>
     <string name="chooser_ex_pdf_info">शीर्षक, लेखक और तारीख़ें देखें या बदलें</string>
     <string name="chooser_ex_sanitise">शेयर करने से पहले लेखक, तारीख़ें, छिपी स्क्रिप्ट और अटैचमेंट हटाएँ</string>
-    <string name="chooser_ex_compress_img">ईमेल या अपलोड के लिए फ़ोटो छोटी करें</string>
-    <string name="chooser_ex_convert_img">JPG, PNG या WebP को दूसरे फ़ॉर्मैट में बदलें</string>
 </resources>

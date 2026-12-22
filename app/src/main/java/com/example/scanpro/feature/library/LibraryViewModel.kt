@@ -280,7 +280,14 @@ class LibraryViewModel @Inject constructor(
     fun offerPhoneFiles(access: Boolean, files: List<PhoneFile>?) { phoneFeed.value = PhoneFeed(access, files) }
 
     private data class SearchCriteria(val query: String, val folder: String, val favoritesOnly: Boolean, val tag: String, val type: SearchType, val date: SearchDate)
-    private data class SearchSource(val sort: LibrarySort, val ascending: Boolean, val tools: List<ToolResultFile>, val phone: PhoneFeed)
+    /**
+     * The app's own tools and settings rows, handed over by the screen in the language it shows (as the phone's files
+     * are): the one box finds them by the words typed. Nothing is stored; an empty catalogue finds none.
+     */
+    private val searchCatalogue = MutableStateFlow(SearchCatalogue())
+    internal fun offerSearchCatalogue(catalogue: SearchCatalogue) { searchCatalogue.value = catalogue }
+
+    private data class SearchSource(val sort: LibrarySort, val ascending: Boolean, val tools: List<ToolResultFile>, val phone: PhoneFeed, val catalogue: SearchCatalogue)
 
     /**
      * The Search screen's results. Worked out off the main thread (the library search, the name filter over the phone's
@@ -289,10 +296,10 @@ class LibraryViewModel @Inject constructor(
      */
     @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
     internal val oneSearch: StateFlow<OneSearchState> = combine(
-        combine(_query.debounce { if (it.isBlank()) Duration.ZERO else 180.milliseconds }, folder, favoritesOnly, tag, combine(searchType, searchDate) { t, d -> t to d }) { q, f, fav, t, (type, date) ->
+        combine(_query.debounce { if (it.isBlank()) Duration.ZERO else SEARCH_PAUSE_MS.milliseconds }, folder, favoritesOnly, tag, combine(searchType, searchDate) { t, d -> t to d }) { q, f, fav, t, (type, date) ->
             SearchCriteria(q, f, fav, t, type, date)
         },
-        combine(sort, sortAscending, toolResultsStore.items, phoneFeed) { s, a, tools, phone -> SearchSource(s, a, tools, phone) },
+        combine(sort, sortAscending, toolResultsStore.items, phoneFeed, searchCatalogue) { s, a, tools, phone, catalogue -> SearchSource(s, a, tools, phone, catalogue) },
         folderLock.hidden,
         readingCount()
     ) { criteria, source, hidden, reading -> SearchInput(criteria, source, hidden, reading) }
@@ -305,7 +312,8 @@ class LibraryViewModel @Inject constructor(
                     query = criteria.query, scans = scans, tools = source.tools, phoneFiles = source.phone.files, phoneAccess = source.phone.access,
                     type = criteria.type, date = criteria.date,
                     scansOnly = criteria.folder.isNotBlank() || criteria.favoritesOnly || criteria.tag.isNotBlank(),
-                    now = System.currentTimeMillis()
+                    now = System.currentTimeMillis(),
+                    catalogue = source.catalogue
                 )
             }
             OneSearchState(criteria.query, active = true, results = results, scansStillReading = reading)
@@ -382,7 +390,9 @@ class LibraryViewModel @Inject constructor(
             if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) before[id] = doc.folderName
         }
         before.keys.forEach { repository.setFolder(it, folder) }
-        val moved = before.filterValues { it != folder.trim() }
+        // A name typed for a closed locked folder joins that folder, where Undo could not reach the documents: not offered.
+        val landed = before.keys.firstOrNull()?.let { repository.loadDocument(it)?.folderName }.orEmpty()
+        val moved = if (FolderLock.hides(folderLock.hidden.value, landed)) emptyMap() else before.filterValues { it != folder.trim() }
         operations.showMessage(
             UiMessage(
                 if (folder.isBlank()) context.getString(R.string.lib_msg_moved_out_of_folder) else context.getString(R.string.lib_msg_moved_to_folder, folder.trim()),
@@ -393,11 +403,17 @@ class LibraryViewModel @Inject constructor(
     }
 
     /** Undo of [moveToFolder]: every document back to the folder it came from (a folder locked meanwhile is left alone). */
-    private fun moveBack(folders: Map<String, String>) = operations.enqueue(null, context.getString(R.string.lib_msg_move_undone)) {
+    private fun moveBack(folders: Map<String, String>) = operations.enqueue(null, null) {
+        var back = 0
+        var locked = 0
         folders.forEach { (id, was) ->
             val doc = repository.loadDocument(id) ?: return@forEach
-            if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) repository.setFolder(id, was)
+            if (FolderLock.hides(folderLock.hidden.value, doc.folderName)) locked++
+            else { repository.setFolder(id, was); back++ }
         }
+        // Said only when something did go back; none did when the folder was locked in the meantime.
+        if (back > 0) operations.showMessage(context.getString(R.string.lib_msg_move_undone))
+        else if (locked > 0) operations.showMessage(context.getString(R.string.lib_msg_move_undo_locked))
     }
 
     /** Renames one document from its card's ⋮ menu: the same rules as inside the document (a clash is allowed and said). */

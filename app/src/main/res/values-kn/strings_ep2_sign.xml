@@ -4,7 +4,8 @@
     <string name="edit_session_mode_sign">ಸಹಿ ಮಾಡಿ</string>
     <string name="ep2_sign_type">ಟೈಪ್ ಮಾಡಿ</string>
     <string name="ep2_sign_picture">ಚಿತ್ರ</string>
-    <string name="ep2_sign_hint_idle">ಸಹಿ, ಮೊದಲಕ್ಷರಗಳು ಅಥವಾ ದಿನಾಂಕವನ್ನು ಆರಿಸಿ, ನಂತರ ಅದು ಎಲ್ಲಿ ಬರಬೇಕೋ ಆ ಪುಟದ ಸ್ಥಳವನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="ep2_sign_hint_idle">ಸಹಿ, ಮೊದಲಕ್ಷರಗಳು ಅಥವಾ ದಿನಾಂಕವನ್ನು ಆರಿಸಿ. ಅದು ಪುಟದಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ, ನಂತರ ಸರಿಸಬಹುದು.</string>
+    <string name="sign_placed_hint">ಬೇಕಾದ ಕಡೆಗೆ ಎಳೆಯಿರಿ. ಗಾತ್ರ ಬದಲಿಸಲು ಮೂಲೆಯನ್ನು ಎಳೆಯಿರಿ.</string>
     <string name="ep2_sign_hint_place">ಪುಟದಲ್ಲಿ ಅದು ಎಲ್ಲಿ ಬರಬೇಕೋ ಅಲ್ಲಿ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="ep2_sign_hint_select">ಸರಿಸಲು ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಲು ಸಹಿಯನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
 </resources>

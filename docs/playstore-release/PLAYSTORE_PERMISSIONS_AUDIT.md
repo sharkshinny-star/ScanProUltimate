@@ -90,7 +90,8 @@ Neither option has been built or run on a device.
 
 ## 4. Permissions that must not be added
 
-`ACCESS_LOCAL_NETWORK`, `READ_CONTACTS`/`WRITE_CONTACTS`, location, `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO` (the photo picker
+`ACCESS_LOCAL_NETWORK`, `READ_CONTACTS`/`WRITE_CONTACTS`, `ACCESS_BACKGROUND_LOCATION` (coarse and fine location were
+added on 2026-12-22 at the owner's request, only for "Use my current location" in Create QR code), `READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO` (the photo picker
 is used instead), SMS and call log, `SCHEDULE_EXACT_ALARM`, `QUERY_ALL_PACKAGES`, `WRITE_EXTERNAL_STORAGE`. CI's
 `scripts/ci/scanpro-quality-audit.py` fails only on `WRITE_EXTERNAL_STORAGE`, `QUERY_ALL_PACKAGES` and an uncapped
 `READ_EXTERNAL_STORAGE`; the rest of this list is kept by review.

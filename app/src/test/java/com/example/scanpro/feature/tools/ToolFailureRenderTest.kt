@@ -76,7 +76,7 @@ class ToolFailureRenderTest {
         "tools_compress_err_target_positive", "tools_edit_no_matches", "tools_edit_no_text", "tools_err_invalid_dimensions", "tools_err_keep_one_page",
         "tools_err_no_images", "tools_err_office_unsupported", "tools_fill_no_fields_body_scan", "tools_flatten_nothing", "tools_nup_err_one_page",
         "tools_no_match_hint", "tools_office_note_file_empty", "tools_office_note_workbook_empty", "tools_redact_box_apply_empty",
-        "tools_redact_box_err_preview", "tools_redact_err_no_matches", "tools_redact_find_none", "tools_split_no_bookmarks", "tools_translate_no_text",
+        "tools_redact_box_err_preview", "tools_redact_err_no_matches", "tools_redact_find_none", "tools_split_no_bookmarks",
         "tools_ximg_err_none"
     )
 

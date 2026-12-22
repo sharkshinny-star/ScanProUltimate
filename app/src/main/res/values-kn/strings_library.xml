@@ -48,7 +48,7 @@
     <string name="lib_quick_id_card">ID ಕಾರ್ಡ್</string>
     <string name="lib_quick_pdf_tools">PDF ಟೂಲ್‌ಗಳು</string>
     <string name="lib_see_all">ಎಲ್ಲಾ ನೋಡಿ</string>
-    <string name="lib_privacy_line">ಸಂಪೂರ್ಣ ಖಾಸಗಿ: ಖಾತೆ ಬೇಕಿಲ್ಲ, ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ</string>
+    <string name="lib_privacy_line">ನಿಮ್ಮ ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. ಸೈನ್-ಅಪ್ ಇಲ್ಲ, ಜಾಹೀರಾತು ಇಲ್ಲ.</string>
     <string name="lib_hero_title">ಪ್ರತಿ ವಿವರ.\nಪರಿಪೂರ್ಣವಾಗಿ ಸೆರೆಹಿಡಿಯಲಾಗಿದೆ.</string>
     <string name="lib_hero_start_scanning">ಸ್ಕ್ಯಾನ್ ಶುರು ಮಾಡಿ</string>
     <string name="lib_card_open">ತೆರೆಯಿರಿ</string>
@@ -145,7 +145,7 @@
     <string name="lib_menu_add_to_favorites">ಮೆಚ್ಚಿನವುಗಳಿಗೆ ಸೇರಿಸಿ</string>
     <string name="lib_menu_remove_from_favorites">ಮೆಚ್ಚಿನವುಗಳಿಂದ ತೆಗೆಯಿರಿ</string>
     <string name="lib_menu_remove_folder">ಫೋಲ್ಡರ್ ತೆಗೆಯಿರಿ</string>
-    <string name="lib_search_field_placeholder">ಶೀರ್ಷಿಕೆ, ಟ್ಯಾಗ್, ಫೋಲ್ಡರ್ ಮತ್ತು ಪಠ್ಯ</string>
+    <string name="lib_search_field_placeholder">ಎಲ್ಲದರಲ್ಲೂ ಹುಡುಕಿ</string>
     <string name="lib_empty_no_favorites_yet">ಇನ್ನೂ ಮೆಚ್ಚಿನವು ಇಲ್ಲ</string>
     <string name="lib_empty_folder_is_empty">ಈ ಫೋಲ್ಡರ್ ಖಾಲಿಯಾಗಿದೆ</string>
     <string name="lib_empty_library_is_empty">ಇನ್ನೂ ಯಾವುದೇ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳಿಲ್ಲ</string>
@@ -216,7 +216,7 @@
     <string name="settings_free_space_action">ಖಾಲಿ ಮಾಡಿ</string>
     <string name="settings_free_space_running">ಜಾಗ ಖಾಲಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="settings_free_space_done">%1$s ಖಾಲಿಯಾಯಿತು</string>
-    <string name="settings_footer_privacy">ನಿಮ್ಮ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ.</string>
+    <string name="settings_footer_privacy">ನಿಮ್ಮ ಫೈಲ್‌ಗಳು ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ.\nಸೈನ್-ಅಪ್ ಇಲ್ಲ. ಜಾಹೀರಾತು ಇಲ್ಲ. ಟ್ರ್ಯಾಕಿಂಗ್ ಇಲ್ಲ.</string>
     <string name="settings_privacy_dialog_title">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ</string>
     <string name="settings_privacy_dialog_ok">ಸರಿ</string>
     <string name="lib_menu_lock_folder">ಫೋಲ್ಡರ್ ಲಾಕ್ ಮಾಡಿ</string>
@@ -241,7 +241,7 @@
     <string name="settings_backup_intro_title">ನಿಮ್ಮ ಲೈಬ್ರರಿಯನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಿ</string>
     <string name="settings_backup_intro_body">ಪ್ರತಿ ದಾಖಲೆಯನ್ನು ನೀವು ಆಯ್ಕೆಮಾಡಿದ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಪ್ರತ್ಯೇಕ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಫೈಲ್ ಆಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ; ಕ್ಲೌಡ್ ಡ್ರೈವ್ ಫೋಲ್ಡರ್ ಕೂಡ ಸರಿ.\n\nಮುಂದಿನ ಹಂತದಲ್ಲಿ ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸುತ್ತೀರಿ. ಅದನ್ನು ಮರಳಿ ಪಡೆಯಲಾಗದು, ಆದ್ದರಿಂದ ಸುರಕ್ಷಿತವಾಗಿಡಿ.</string>
     <string name="settings_backup_choose_folder">ಫೋಲ್ಡರ್ ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="settings_backup_nothing">ಬ್ಯಾಕಪ್ ಮಾಡಲು ಇನ್ನೂ ದಾಖಲೆಗಳಿಲ್ಲ.</string>
+    <string name="settings_backup_nothing">ಬ್ಯಾಕಪ್ ಮಾಡಲು ಇನ್ನೂ ಸ್ಕ್ಯಾನ್‌ಗಳಿಲ್ಲ. ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ ಫೈಲ್‌ಗಳು ಬ್ಯಾಕಪ್‌ನಲ್ಲಿ ಇರುವುದಿಲ್ಲ.</string>
     <string name="lib_restore_aside_title">ಹಿಂದಿನ ಲೈಬ್ರರಿಯನ್ನು ಮರುಸ್ಥಾಪಿಸಬೇಕೆ?</string>
     <string name="lib_restore_aside_body">ಆಪ್‌ನ ಹಳೆಯ ಆವೃತ್ತಿ ಇನ್‌ಸ್ಟಾಲ್ ಆದಾಗ ನಿಮ್ಮ ಲೈಬ್ರರಿಯನ್ನು ಪಕ್ಕಕ್ಕೆ ಇಡಲಾಗಿತ್ತು. ಈ ಆವೃತ್ತಿ ಅದನ್ನು ಮತ್ತೆ ಓದಬಲ್ಲದು. ಅದರ ದಾಖಲೆಗಳನ್ನು ಮರುಸ್ಥಾಪಿಸಬೇಕೆ? ಅದರ ನಂತರ ನೀವು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದವು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.</string>
     <string name="lib_restore_aside_confirm">ಮರುಸ್ಥಾಪಿಸಿ</string>

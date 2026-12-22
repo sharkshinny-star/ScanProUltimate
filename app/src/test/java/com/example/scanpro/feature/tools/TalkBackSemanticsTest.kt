@@ -68,7 +68,7 @@ class TalkBackSemanticsTest {
     @Test
     fun annotateColourAndWidthChoicesAreRadioButtonsWithA48dpTarget() {
         rule.setContent {
-            MaterialTheme { Box(Modifier.requiredWidth(640.dp)) { OptionsRow(AnnotateUiState(tool = AnnotateTool.PEN), {}, {}, {}, {}) } }
+            MaterialTheme { Box(Modifier.requiredWidth(640.dp)) { OptionsRow(AnnotateUiState(tool = AnnotateTool.PEN), {}, {}) } }
         }
         val radios = rule.onAllNodes(role(Role.RadioButton))
         val count = radios.fetchSemanticsNodes().size

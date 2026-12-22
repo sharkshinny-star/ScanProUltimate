@@ -61,6 +61,22 @@ class SignaturePadTest {
         assertTrue(bitmap.width > 300 && bitmap.height < 100)
     }
 
+    @Test fun aQuickStrokeIsACurveNotStraightPieces() {
+        // A fast loop on an xxhdpi pad: 12 samples a good 30 dp (90 px) apart. Each gap used to be one straight line.
+        val r = 180f
+        val raw = List(12) { val a = it / 12.0 * 2 * Math.PI; Offset(400f + (r * Math.cos(a)).toFloat(), 300f + (r * Math.sin(a)).toFloat()) }
+        val out = smoothPadStrokes(listOf(raw), IntSize(1000, 600), density = 3f).single()
+        fun turn(a: Offset, b: Offset, c: Offset): Double {
+            val d = Math.toDegrees(kotlin.math.atan2((c - b).y.toDouble(), (c - b).x.toDouble()) - kotlin.math.atan2((b - a).y.toDouble(), (b - a).x.toDouble()))
+            return abs((d + 540) % 360 - 180)
+        }
+        fun sharpest(l: List<Offset>) = (2 until l.size).maxOf { turn(l[it - 2], l[it - 1], l[it]) }
+        assertTrue("raw corners ${sharpest(raw)}", sharpest(raw) > 25)
+        assertTrue("smoothed corners ${sharpest(out)}", sharpest(out) < 14)
+        // On the circle, not off it.
+        assertTrue(out.all { abs((it - Offset(400f, 300f)).getDistance() - r) < 6f })
+    }
+
     private fun drawTwoStrokes() {
         for (y in listOf(0.3f, 0.5f)) rule.onNodeWithContentDescription(ctx.getString(R.string.a11y_signature_pad)).performTouchInput {
             swipe(Offset(width * 0.1f, height * y), Offset(width * 0.8f, height * y + 20f), 200)

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Switch
@@ -10,7 +12,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.foundation.layout.requiredHeight
 import com.example.scanpro.core.designsystem.cappedFontScale
-import com.example.scanpro.data.copyStreamCapped
+import com.example.scanpro.core.util.FileLimits
+import com.example.scanpro.data.MAX_IMPORT_BYTES
 import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -463,7 +466,7 @@ fun PdfViewerScreen(
                     } else {
                         val copy = File(context.cacheDir, "view_${UUID.randomUUID()}.img")
                         try {
-                            copyStreamCapped(context.contentResolver.openInputStream(pdfUri), copy)
+                            FileLimits.copy(context, pdfUri, copy, MAX_IMPORT_BYTES)
                             ImageProcessor.decodeOrientedScaled(copy.absolutePath, 2400)
                         } finally {
                             copy.delete()
@@ -484,7 +487,7 @@ fun PdfViewerScreen(
                 if (local == null && pdfUri.scheme == "content" && openInPlace(pdfUri)) return@launch
                 val file = local ?: File(context.cacheDir, "view_temp_${System.currentTimeMillis()}.pdf").also { temp ->
                     tempFiles += temp
-                    copyStreamCapped(context.contentResolver.openInputStream(pdfUri), temp)
+                    FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
                 }
                 try {
                     openRenderer(file)
@@ -574,7 +577,7 @@ fun PdfViewerScreen(
                     val stream = openedFile ?: if (pdfUri.scheme == "file" && pdfUri.path != null) {
                         File(pdfUri.path.orEmpty())
                     } else {
-                        copyStreamCapped(context.contentResolver.openInputStream(pdfUri), tempPdf)
+                        FileLimits.copy(context, pdfUri, tempPdf, MAX_IMPORT_BYTES)
                         tempPdf
                     }
                     // Glyph positions as Redact text reads them (hidden OCR text included), so every place found has
@@ -684,6 +687,8 @@ fun PdfViewerScreen(
         w to w / (pageAspects[page] ?: 0.707f)
     }
     val showControlsLabel = stringResource(R.string.viewer_show_controls)
+    val zoomInLabel = stringResource(R.string.viewer_zoom_in)
+    val resetZoomLabel = stringResource(R.string.viewer_reset_zoom)
     val density = LocalDensity.current
     val normalTopBar: @Composable () -> Unit = {
             Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
@@ -875,7 +880,7 @@ fun PdfViewerScreen(
                                                     runCatching {
                                                         File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
                                                             tempFiles += temp
-                                                            copyStreamCapped(context.contentResolver.openInputStream(pdfUri), temp)
+                                                            FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
                                                         }
                                                     }.getOrNull()
                                                 }
@@ -928,7 +933,15 @@ fun PdfViewerScreen(
                 .padding(padding)
                 .background(MaterialTheme.colorScheme.background)
                 .onSizeChanged { viewportSize = it }
-                .semantics { customActions = listOf(CustomAccessibilityAction(showControlsLabel) { chrome.show(); true }) }
+                // Zoom is a pinch or a double tap, which TalkBack and a keyboard cannot make: it is an action here as well.
+                .semantics {
+                    customActions = listOfNotNull(
+                        CustomAccessibilityAction(showControlsLabel) { chrome.show(); true },
+                        if (!pdfReady && imageBitmap == null) null
+                        else if (zoomedOut) CustomAccessibilityAction(zoomInLabel) { scale = 2.2f; offsetX = 0f; offsetY = 0f; true }
+                        else CustomAccessibilityAction(resetZoomLabel) { scale = 1f; offsetX = 0f; offsetY = 0f; true }
+                    )
+                }
         ) {
             when {
                 isLoading -> {
@@ -1056,7 +1069,9 @@ fun PdfViewerScreen(
                                             listState.dispatchRawDelta(-pan.y / scale)
                                         },
                                         stylusSeen = { stylusSeen },
-                                        onStylus = { stylusSeen = true }
+                                        onStylus = { stylusSeen = true },
+                                        // The colours open over the foot of the page: out of the way as soon as a line is drawn.
+                                        onDraw = { popoverTool = null }
                                     )
                                 } else {
                                     Modifier
@@ -1209,6 +1224,11 @@ fun PdfViewerScreen(
                     }
                 }
                 if (markup.active) {
+                    // The page used to show through behind the phone's own buttons.
+                    Box(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars)
+                            .background(MaterialTheme.colorScheme.background)
+                    )
                     Column(
                         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally

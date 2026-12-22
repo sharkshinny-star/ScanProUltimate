@@ -288,6 +288,13 @@ internal interface ScanDao {
     )
     fun ocrSnippet(ftsQuery: String, documentId: String, open: String, close: String): String?
 
+    /** Where the page [ocrSnippet] quotes sits in its document (0 for the first page); null when that page has gone. */
+    @Query(
+        "SELECT position FROM pages WHERE id = (SELECT page_id FROM page_fts " +
+            "WHERE page_fts MATCH :ftsQuery AND document_id = :documentId LIMIT 1)",
+    )
+    fun ocrMatchPosition(ftsQuery: String, documentId: String): Int?
+
     @Query(
         "SELECT * FROM documents WHERE trashed_at = 0 AND " +
             "(LOWER(title) LIKE '%' || LOWER(:query) || '%' ESCAPE '\\' OR " +
@@ -765,7 +772,9 @@ class DocumentDatabase internal constructor(
                 val ftsQuery = textOnly[summary.id] ?: return@map summary
                 val snippet = runCatching { dao.ocrSnippet(ftsQuery, summary.id, SNIPPET_MATCH_START, SNIPPET_MATCH_END) }.getOrNull()
                     ?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
-                summary.copy(matchSnippet = snippet)
+                // The page the words are on, so the hit can say "Found on page 3"; only with a snippet to go with it.
+                val page = if (snippet == null) null else runCatching { dao.ocrMatchPosition(ftsQuery, summary.id) }.getOrNull()?.plus(1)
+                summary.copy(matchSnippet = snippet, matchPage = page)
             }
         }
     }

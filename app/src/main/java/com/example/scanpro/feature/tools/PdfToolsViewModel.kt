@@ -1,5 +1,12 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.intelligence.TranslationSession
+import com.example.scanpro.intelligence.TranslationFeature
+import com.example.scanpro.intelligence.TranslationEngine
+import com.example.scanpro.imaging.TranslationOutput
+import com.example.scanpro.imaging.PdfTranslateTool
+import com.example.scanpro.core.util.FileLimits
+import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.feature.tools.edit.PasswordPurpose
 import com.example.scanpro.feature.tools.edit.SourcePasswordRequest
 import com.example.scanpro.feature.tools.edit.kind
@@ -276,7 +283,14 @@ class PdfToolsViewModel @Inject constructor(
     /** Set by a job that ends by asking the user something (and says so itself): it is then not announced as "Done". */
     private var endedWithQuestion = false
 
-    fun clearResult() { _result.value = null }
+    fun clearResult() {
+        if (_result.value != null) {
+            // A finished tool counts towards the rating ask like a saved scan; it comes later, away from the tools.
+            FeedbackPrompts.recordToolRun(context)
+            if (FeedbackPrompts.isDue(context)) operations.requestFeedbackPrompt()
+        }
+        _result.value = null
+    }
     fun clearMessage() { _message.value = null }
 
     /** Shows [text] the way the tools' own messages are shown. */
@@ -325,6 +339,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     private var lastReportAt = 0L
+    private val timeLeft = TimeLeft()
 
     /**
      * A tool reports every page (some, every few kilobytes). The overlay cannot show more than about fifteen changes a
@@ -332,9 +347,10 @@ class PdfToolsViewModel @Inject constructor(
      */
     private fun report(current: Int, total: Int, subtitle: String) {
         val now = SystemClock.uptimeMillis()
+        val left = timeLeft.secondsLeft(now, current, total)
         if (current < total && now - lastReportAt < REPORT_INTERVAL_MS) return
         lastReportAt = now
-        _progress.update { it?.copy(subtitle = subtitle, current = current, total = total) }
+        _progress.update { it?.copy(subtitle = subtitle, current = current, total = total, secondsLeft = left) }
         publishBackgroundTool()
     }
 
@@ -361,18 +377,20 @@ class PdfToolsViewModel @Inject constructor(
     private fun launchTool(
         @StringRes label: Int, @StringRes failure: Int, repeatWith: Repeat? = null,
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
-        onNotKept: (() -> Unit)? = null, work: suspend () -> PdfToolResult?
-    ) = launchTool(context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept, work)
+        onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null, work: suspend () -> PdfToolResult?
+    ) = launchTool(context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept, limitsOf, work)
 
     /**
      * [afterProtection] runs on the finished result once it is locked again (if it had to be), before it is kept.
      * [onNotKept] belongs to this run only: it runs once if the run ends without a kept result (it failed at any step,
      * locking again and keeping included, was cancelled, or had no output), and never after a result was kept.
+     * [limitsOf] is the one PDF the result is made from: its limits on printing, copying and editing are put back on the
+     * result ([restoreProtection]). Unlock, Protect, PDF/A and tools with several sources leave it out.
      */
     private fun launchTool(
         label: String, failure: String, repeatWith: Repeat? = null,
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
-        onNotKept: (() -> Unit)? = null, work: suspend () -> PdfToolResult?
+        onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null, work: suspend () -> PdfToolResult?
     ) {
         if (job?.isActive == true) {
             _message.value = context.getString(R.string.msg_tools_still_working)
@@ -385,6 +403,7 @@ class PdfToolsViewModel @Inject constructor(
         _failure.value = null
         _minimised.value = false
         _progress.value = ToolProgress(title = label)
+        timeLeft.reset()
         val shownAt = SystemClock.uptimeMillis()
         endedWithQuestion = false
         job = viewModelScope.launch {
@@ -398,7 +417,7 @@ class PdfToolsViewModel @Inject constructor(
                 // being copied after the progress reaches 100%, and that copy must survive the user switching apps too.
                 val result = operations.keepAlive(label) {
                     withContext(BackgroundWork.tools) {
-                        val done = work()?.let { restoreProtection(it) } ?: return@withContext null
+                        val done = work()?.let { restoreProtection(it, limitsOf) } ?: return@withContext null
                         val after = afterProtection
                             ?: return@withContext keepAll(done)
                         // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
@@ -550,7 +569,7 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    fun compress(uri: Uri, preset: CompressionPreset, customTargetBytes: Long? = null): Unit = launchTool(R.string.msg_tools_compressing, R.string.msg_tools_compression_failed, Repeat("compress") { compress(it, preset, customTargetBytes) }) {
+    fun compress(uri: Uri, preset: CompressionPreset, customTargetBytes: Long? = null): Unit = launchTool(R.string.msg_tools_compressing, R.string.msg_tools_compression_failed, Repeat("compress") { compress(it, preset, customTargetBytes) }, limitsOf = uri) {
         val res = CompressPdfEngine.compressPdf(context, uri, preset, named(uri, "compressed"), ::report, customTargetBytes)
         PdfToolResult(
             outputFile = res.outputFile,
@@ -588,6 +607,9 @@ class PdfToolsViewModel @Inject constructor(
             // Parts of a protected PDF are locked again one by one (F601): two or more parts leave as a zip, which the
             // lock-again step after a tool skips, so they used to come out open with no word about it.
             val relocked = protectParts(files)
+            // The same for a PDF that opens freely but limits printing, copying or editing: every part keeps its limits.
+            val limits = if (relocked) null else PdfSecurity.restrictionFlags(context, uri)
+            val limitsLost = limits != null && files.map { PdfSecurity.restrictInPlace(it, limits) }.contains(false)
             val separate = output == SplitOutput.SEPARATE && files.size > 1
             val made = if (separate) {
                 val moved = PdfToolsEngine.moveOutputs(context, files) { dir, name -> ToolResultsStore.freeName(dir, name) }
@@ -604,6 +626,7 @@ class PdfToolsViewModel @Inject constructor(
                 val notes = listOfNotNull(
                     result.message,
                     context.getString(R.string.msg_tools_reprotected).takeIf { relocked },
+                    context.getString(R.string.tools_limits_not_kept).takeIf { limitsLost },
                     context.resources.getQuantityString(
                         R.plurals.tools_split_size_oversize, oversize, oversize, Formatter.formatShortFileSize(context, maxPartBytes)
                     ).takeIf { oversize > 0 }
@@ -620,7 +643,7 @@ class PdfToolsViewModel @Inject constructor(
         PdfToolsEngine.protectPdf(context, uri, request, named(uri, "protected"))
     }
 
-    fun repair(uri: Uri) = launchTool(R.string.msg_tools_repairing, R.string.msg_tools_repair_failed) {
+    fun repair(uri: Uri) = launchTool(R.string.msg_tools_repairing, R.string.msg_tools_repair_failed, limitsOf = uri) {
         PdfRepairEngine.repairPdf(context, uri, named(uri, "repaired"), ::report)
     }
 
@@ -654,7 +677,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     fun organize(tool: String, uri: Uri, specs: List<PageSpec>, extracted: List<Int>, rotations: Map<Int, Int>) =
-        launchTool(R.string.msg_tools_saving_pages, R.string.msg_tools_page_operation_failed) {
+        launchTool(R.string.msg_tools_saving_pages, R.string.msg_tools_page_operation_failed, limitsOf = uri) {
             val out = named(uri, when (tool) { "extract" -> "extracted"; "rotate" -> "rotated"; "delete" -> "pages deleted"; else -> "organised" })
             when (tool) {
                 "extract" -> PdfToolsEngine.extractPages(context, uri, extracted, out, ::report, rotations)
@@ -806,14 +829,14 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(
             R.string.msg_tools_filling_form, R.string.msg_tools_save_form_failed,
             afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, isUnlockedCopy(session.uri)) } },
-            onNotKept = { if (_form.value == null) _form.value = session }
+            onNotKept = { if (_form.value == null) _form.value = session }, limitsOf = session.uri
         ) {
             PdfFormEngine.fill(context, session.uri, session.changes, flatten, chosenOutput(name, session.uri, "filled"))
         }
     }
 
     /** [pages] (0-based) limits the reading to those pages; null is every page. */
-    fun makeSearchable(uri: Uri, script: OcrScript, pages: Set<Int>? = null): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script, pages) }.takeIf { pages == null }) {
+    fun makeSearchable(uri: Uri, script: OcrScript, pages: Set<Int>? = null): Unit = launchTool(R.string.msg_tools_making_searchable, R.string.msg_tools_make_searchable_failed, Repeat("ocr") { makeSearchable(it, script, pages) }.takeIf { pages == null }, limitsOf = uri) {
         val outcome = PdfOcrEngine.makeSearchable(
             context, uri, script, ocr,
             named(uri, "searchable"), ::report, pages
@@ -940,14 +963,25 @@ class PdfToolsViewModel @Inject constructor(
     /**
      * A PDF made from an unlocked working copy is locked again with the password the user typed, so a protected file does
      * not quietly turn into an open one. If that fails the result is discarded rather than saved without protection.
-     * (A file with only an owner password, which opens freely, has none typed: its restrictions cannot be rebuilt.)
+     * A PDF that opens freely but limits printing, copying or editing has no typed password: a result made from it
+     * ([limitsOf]) gets the same limits, and says so if they could not be kept.
      */
-    private fun restoreProtection(result: PdfToolResult): PdfToolResult {
-        val password = reprotectPassword ?: return result
+    private fun restoreProtection(result: PdfToolResult, limitsOf: Uri?): PdfToolResult {
+        val password = reprotectPassword ?: return keepLimits(result, limitsOf)
         if (workingCopy == null) return result
         // The parts of a separate-files result were each locked already (protectParts).
         if (result.parts.isNotEmpty()) return result
         return protectResult(result, password)
+    }
+
+    /** [result] with the limits of [source], or with a note when they could not be kept; as it is when there are none. */
+    private fun keepLimits(result: PdfToolResult, source: Uri?): PdfToolResult {
+        val file = result.outputFile
+        if (source == null || result.parts.isNotEmpty() || !file.name.endsWith(".pdf", ignoreCase = true)) return result
+        val flags = PdfSecurity.restrictionFlags(context, source) ?: return result
+        if (PdfSecurity.restrictInPlace(file, flags)) return result.copy(outputSizeBytes = file.length())
+        val note = context.getString(R.string.tools_limits_not_kept)
+        return result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
     }
 
     /**
@@ -1047,6 +1081,8 @@ class PdfToolsViewModel @Inject constructor(
             // Most files are answered in milliseconds: the progress card only appears for a slow one.
             val reveal = launch { delay(400); _progress.value = ToolProgress(title = label) }
             try {
+                // Before the options, not after them: a file no tool can take is said straight away.
+                withContext(Dispatchers.IO) { FileLimits.check(context, uri, PdfToolsEngine.MAX_TOOL_INPUT_BYTES) }
                 if (PdfToolsEngine.needsOpenPassword(context, uri)) askToolPassword(tool, uri, wrongPassword = false)
                 else _toolReady.value = ToolTarget(tool, uri)
             } catch (cancelled: CancellationException) {
@@ -1147,9 +1183,55 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Translate PDF: every step (reading, the language pack, each page) shows on the progress card, it can be left
+     * running in the background, and the result is a file like any other tool's.
+     */
+    fun translatePdf(uri: Uri, targetTag: String, output: TranslationOutput, script: OcrScript) {
+        launchTool(R.string.tools_translate_progress, R.string.doc_translation_failed) {
+            val base = PdfToolsEngine.sourceBaseName(context, uri)
+            var session: TranslationSession? = null
+            try {
+                val done = PdfTranslateTool.translate(
+                    context, uri, output, script, ocr, base, PdfToolsEngine.outputLocation(context, "${base}_$targetTag.${output.extension}"), ::report
+                ) { sample ->
+                    fun pack(text: String) = _progress.update { it?.copy(subtitle = text) }
+                    val translator = withContext(Dispatchers.Main) {
+                        TranslationFeature.translator(context) { step ->
+                            pack(
+                                when (step) {
+                                    is TranslationFeature.Progress.Preparing -> context.getString(R.string.doc_preparing_translation)
+                                    is TranslationFeature.Progress.Downloading -> context.getString(R.string.doc_downloading_translation, step.percent)
+                                    is TranslationFeature.Progress.Installing -> context.getString(R.string.doc_installing_translation)
+                                }
+                            )
+                        }
+                    }
+                    val opened = translator.open(sample, targetTag) { pack(context.getString(R.string.tools_translate_downloading_pack)) }
+                    session = opened
+                    if (opened.sourceTag == targetTag) {
+                        userError(R.string.tools_translate_same_language, TranslationEngine.labelFor(targetTag, context.resources.configuration.locales[0]))
+                    }
+                    opened::paragraph
+                }
+                val left = session?.leftInOtherLanguages ?: 0
+                val notes = done.notes + listOfNotNull(
+                    context.resources.getQuantityString(R.plurals.tools_translate_left_as_is, left, left).takeIf { left > 0 }
+                )
+                PdfToolResult(
+                    outputFile = done.file, pageCount = done.pages, originalSizeBytes = 0, outputSizeBytes = done.file.length(),
+                    message = (listOf(context.getString(R.string.tools_translate_done)) + notes).joinToString(" "),
+                    warnings = notes.joinToString(" "), copyableText = done.text
+                )
+            } finally {
+                session?.close()
+            }
+        }
+    }
+
     /** Organise's "insert pages from another PDF": [specs] are the pages as arranged in the sheet. */
     fun insertPages(baseUri: Uri, specs: List<PageSpec>, insertion: PageInsertion, password: String? = null) {
-        launchTool(R.string.msg_tools_inserting_pages, R.string.msg_tools_insert_failed) {
+        launchTool(R.string.msg_tools_inserting_pages, R.string.msg_tools_insert_failed, limitsOf = baseUri) {
             try {
                 InsertPagesEngine.insertPages(context, baseUri, specs, insertion, named(baseUri, "inserted"), password, ::report)
             } catch (locked: PdfPasswordNeededException) {
@@ -1170,7 +1252,7 @@ class PdfToolsViewModel @Inject constructor(
             keepScanUnsaved(scan)
             return
         }
-        launchTool(R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed) {
+        launchTool(R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed, limitsOf = baseUri) {
             withContext(NonCancellable + Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
             val dir = File(context.cacheDir, "add_scan_pages_${UUID.randomUUID()}").apply { mkdirs() }
             try {
@@ -1446,34 +1528,34 @@ class PdfToolsViewModel @Inject constructor(
         }
 
     fun watermarkPdf(uri: Uri, config: WatermarkConfig): Unit =
-        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat(STAMP_WATERMARK_ID) { watermarkPdf(it, config) }) {
+        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat(STAMP_WATERMARK_ID) { watermarkPdf(it, config) }, limitsOf = uri) {
             val out = named(uri, "watermarked", "pdf")
             PdfToolsEngine.watermarkPdf(context, uri, config, out, ::report)
         }
 
     /** "Every page" with a picture as the mark: [options] says which pages (null: all) and where; same naming as a text watermark. */
     fun addPictureToPages(uri: Uri, options: PdfAddImageTools.Options): Unit =
-        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat(STAMP_WATERMARK_ID) { addPictureToPages(it, options) }) {
+        launchTool(R.string.tools_progress_watermarking, R.string.tools_err_watermark, Repeat(STAMP_WATERMARK_ID) { addPictureToPages(it, options) }, limitsOf = uri) {
             val out = named(uri, "watermarked", "pdf")
             PdfAddImageTools.addImage(context, uri, options, out, ::report)
         }
 
     /** Takes the watermark out of the PDF (F295). */
     fun removeWatermark(uri: Uri): Unit =
-        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_remove_watermark, Repeat(STAMP_WATERMARK_ID) { removeWatermark(it) }) {
+        launchTool(R.string.tools_progress_removing_watermark, R.string.tools_err_remove_watermark, Repeat(STAMP_WATERMARK_ID) { removeWatermark(it) }, limitsOf = uri) {
             val out = named(uri, ToolOutputNames.WATERMARK_REMOVED, "pdf")
             PdfStampTools.removeWatermarkFile(context, uri, out, ::report)
         }
 
     /** Takes the page numbers out of the PDF and adds none (F295). */
     fun removePageNumbers(uri: Uri): Unit =
-        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { removePageNumbers(it) }) {
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { removePageNumbers(it) }, limitsOf = uri) {
             val out = named(uri, ToolOutputNames.PAGE_NUMBERS_REMOVED, "pdf")
             PdfStampTools.removePageNumbersFile(context, uri, out, ::report)
         }
 
     fun addPageNumbers(uri: Uri, config: PageNumbersConfig): Unit =
-        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { addPageNumbers(it, config) }) {
+        launchTool(R.string.tools_progress_page_numbers, R.string.tools_err_page_numbers, Repeat("page_numbers") { addPageNumbers(it, config) }, limitsOf = uri) {
             val out = named(uri, "numbered", "pdf")
             PdfToolsEngine.addPageNumbers(context, uri, config, out, ::report)
         }
@@ -1502,14 +1584,14 @@ class PdfToolsViewModel @Inject constructor(
 
     fun removeBlankPages(found: BlankPagesFound) {
         _blankPages.value = null
-        launchTool(R.string.tools_blank_progress_removing, R.string.tools_blank_err_failed) {
+        launchTool(R.string.tools_blank_progress_removing, R.string.tools_blank_err_failed, limitsOf = found.uri) {
             PdfCleanupTools.removePages(
                 context, found.uri, found.blankPages.toSet(), named(found.uri, "no blank pages"), ::report
             )
         }
     }
 
-    fun greyscale(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it, pages) }.takeIf { pages == null }) {
+    fun greyscale(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_grey_progress, R.string.tools_grey_err_failed, Repeat("greyscale") { greyscale(it, pages) }.takeIf { pages == null }, limitsOf = uri) {
         PdfCleanupTools.greyscale(context, uri, named(uri, ToolOutputNames.GREYSCALED), ::report, pages)
     }
 
@@ -1537,6 +1619,8 @@ class PdfToolsViewModel @Inject constructor(
                     shouldStop = { batchStopRequested }
                 ) } finally { batchRunning = false }
                 val skipped = batchSkippedReport(outcome.skipped)
+                val limitsLost = if (outcome.limitsLost.isEmpty()) ""
+                    else context.getString(R.string.tools_batch_limits_not_kept, outcome.limitsLost.joinToString(", "))
                 if (outcome.outputs.isEmpty()) {
                     // The app's own text, so the failure line keeps the skipped list instead of the generic "Could not" (E01).
                     throw object : UserFacingException(R.string.tools_batch_err_none) {
@@ -1552,7 +1636,7 @@ class PdfToolsViewModel @Inject constructor(
                     pageCount = done,
                     originalSizeBytes = 0,
                     outputSizeBytes = output.length(),
-                    message = listOf(batchResultLine(outcome, done), skipped)
+                    message = listOf(batchResultLine(outcome, done), skipped, limitsLost)
                         .filter { it.isNotEmpty() }.joinToString("\n")
                 )
             }
@@ -1578,7 +1662,7 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     /** N-up: [grid] says how many pages and, when typed as rows by columns, the exact grid; a bare count is the automatic grid. */
-    fun nup(uri: Uri, grid: PdfNupTools.NupGrid): Unit = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed, Repeat("nup") { nup(it, grid) }) {
+    fun nup(uri: Uri, grid: PdfNupTools.NupGrid): Unit = launchTool(R.string.tools_nup_progress, R.string.tools_nup_err_failed, Repeat("nup") { nup(it, grid) }, limitsOf = uri) {
         PdfNupTools.nup(context, uri, grid, named(uri, "${grid.perSheet}-up"), ::report)
     }
 
@@ -1616,7 +1700,7 @@ class PdfToolsViewModel @Inject constructor(
         }
 
     fun headerFooter(uri: Uri, config:PdfHeaderFooterTools.HeaderFooterConfig): Unit =
-        launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed, Repeat("header_footer") { headerFooter(it, config) }) {
+        launchTool(R.string.tools_hf_progress, R.string.tools_hf_err_failed, Repeat("header_footer") { headerFooter(it, config) }, limitsOf = uri) {
             PdfHeaderFooterTools.headerFooter(context, uri, config, named(uri, ToolOutputNames.HEADER_FOOTER), ::report)
         }
 
@@ -1625,7 +1709,7 @@ class PdfToolsViewModel @Inject constructor(
      * rather than made again, and removed from the cache once copied. Without one the copy is made here.
      */
     fun redactBoxes(uri: Uri, boxes: List<PdfRedactTools.DrawnBox>, prepared: PdfToolResult? = null) =
-        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, onNotKept = { prepared?.outputFile?.delete() }) {
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, onNotKept = { prepared?.outputFile?.delete() }, limitsOf = uri) {
             if (prepared == null) return@launchTool PdfRedactTools.redactBoxes(context, uri, boxes, named(uri, "redacted"), ::report)
             val target = named(uri, "redacted")
             try {
@@ -1638,7 +1722,7 @@ class PdfToolsViewModel @Inject constructor(
 
     /** Bookmarks editor (N5): a copy with the edited bookmarks in place of the file's own. */
     fun saveBookmarks(uri: Uri, bookmarks: List<PdfBookmarkTools.Bookmark>) =
-        launchTool(R.string.bookmarks_progress, R.string.bookmarks_err_failed) {
+        launchTool(R.string.bookmarks_progress, R.string.bookmarks_err_failed, limitsOf = uri) {
             PdfBookmarkTools.save(context, uri, bookmarks, named(uri, "bookmarks"), ::report)
         }
 
@@ -1657,20 +1741,20 @@ class PdfToolsViewModel @Inject constructor(
 
     /** Straighten pages (N9): turns the chosen pages straight by the tilt measured on each. */
     fun straightenPages(uri: Uri, angles: Map<Int, Float>) =
-        launchTool(R.string.straighten_progress, R.string.straighten_err_failed) {
+        launchTool(R.string.straighten_progress, R.string.straighten_err_failed, limitsOf = uri) {
             PdfStraightenTools.straightenPdf(context, uri, angles, named(uri, "straightened"), ::report)
         }
 
     /** Remove hidden data (N7): removes the ticked kinds and saves the whole file afresh (earlier versions dropped). */
     fun sanitise(uri: Uri, chosen: Set<PdfSanitiseTools.Category>): Unit =
-        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed, Repeat("sanitise") { sanitise(it, chosen) }) {
+        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed, Repeat("sanitise") { sanitise(it, chosen) }, limitsOf = uri) {
             PdfSanitiseTools.sanitise(context, uri, chosen, named(uri, "cleaned"), ::report)
         }
 
     /** Fill scanned forms (N8): writes the typed text and ticks into the pages. */
     fun fillScannedForm(uri: Uri, entries: List<PdfFillScanTools.FillEntry>, name: String? = null, overwrite: Uri? = null) =
         launchTool(
-            R.string.fill_scan_progress, R.string.fill_scan_err_failed,
+            R.string.fill_scan_progress, R.string.fill_scan_err_failed, limitsOf = uri,
             afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, isUnlockedCopy(uri)) } }
         ) {
             PdfFillScanTools.fillPdf(context, uri, entries, chosenOutput(name, uri, "filled"), onProgress = ::report)
@@ -1683,18 +1767,18 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     fun cropPdf(uri: Uri, options: PdfCropTools.CropOptions): Unit =
-        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed, Repeat("crop_pdf") { cropPdf(it, options) }) {
+        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed, Repeat("crop_pdf") { cropPdf(it, options) }, limitsOf = uri) {
             PdfCropTools.cropPdf(context, uri, options, named(uri, "cropped"), ::report)
         }
 
     /** Crop chosen by hand: one crop for all pages, or a crop of its own on some (F241). */
     fun cropPdfPlan(uri: Uri, plan: CropPlan) =
-        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed) {
+        launchTool(R.string.tools_crop_pdf_progress, R.string.tools_crop_pdf_err_failed, limitsOf = uri) {
             PdfCropTools.cropPdfPlan(context, uri, plan, named(uri, "cropped"), ::report)
         }
 
     fun redact(uri: Uri, terms: List<String>, matchCase: Boolean, wholeWords: Boolean = true, kept: Set<Int> = emptySet()): Unit =
-        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase, wholeWords) }) {
+        launchTool(R.string.tools_redact_progress, R.string.tools_redact_err_failed, Repeat("redact") { redact(it, terms, matchCase, wholeWords) }, limitsOf = uri) {
             // A file name holding a redacted word would give it away: such a copy is named by the time instead.
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             val out = if (terms.any { it.isNotBlank() && base.contains(it.trim(), ignoreCase = true) }) {
@@ -1719,9 +1803,11 @@ class PdfToolsViewModel @Inject constructor(
         notes: String,
         write: suspend (PendingEdits, Uri, File) -> PdfToolResult,
         /** The opened PDF to save over ([originalToOverwrite]), or null for Save a copy. */
-        overwrite: Uri? = null
+        overwrite: Uri? = null,
+        /** The PDF the session was opened on: a copy keeps its limits on printing, copying and editing. */
+        source: Uri? = null
     ) = launchTool(
-        R.string.tools_edit_progress, R.string.tools_edit_err_failed,
+        R.string.tools_edit_progress, R.string.tools_edit_err_failed, limitsOf = source,
         afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, locked) } }
     ) {
         if (!canLockAgain(locked)) userError(R.string.msg_tools_reprotect_failed)
@@ -1783,11 +1869,11 @@ class PdfToolsViewModel @Inject constructor(
         result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
     }
 
-    fun invertColors(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it, pages) }.takeIf { pages == null }) {
+    fun invertColors(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it, pages) }.takeIf { pages == null }, limitsOf = uri) {
         PdfCleanupTools.invertColors(context, uri, named(uri, "inverted"), ::report, pages)
     }
 
-    fun flatten(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it, pages) }.takeIf { pages == null }) {
+    fun flatten(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_flatten_progress, R.string.tools_flatten_err_failed, Repeat("flatten") { flatten(it, pages) }.takeIf { pages == null }, limitsOf = uri) {
         PdfCleanupTools.flatten(context, uri, named(uri, "flattened"), ::report, pages)
     }
 
@@ -1886,7 +1972,7 @@ class PdfToolsViewModel @Inject constructor(
     /** Saves a copy of the open file with [edit] applied; the original is never changed. */
     fun saveFileInfo(session: FileInfoSession, edit: MetadataEdit) {
         _fileInfo.value = null
-        launchTool(R.string.meta_progress_saving, R.string.meta_err_save) {
+        launchTool(R.string.meta_progress_saving, R.string.meta_err_save, limitsOf = session.uri) {
             val meta = session.meta
             // The copy keeps the file's own extension, so it opens in the same apps.
             // The name comes from another app's provider, so only letters and digits are kept: no "/" can reach the path.

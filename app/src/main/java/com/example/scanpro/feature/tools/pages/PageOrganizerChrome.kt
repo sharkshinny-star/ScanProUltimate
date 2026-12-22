@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredHeightIn
+import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalDensity
@@ -47,7 +48,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
@@ -102,9 +102,9 @@ private val ORGANIZER_TITLE_MARGINS = 10.dp // 4 dp each side of the title, and 
  * between the close button and Undo, the menu and Save. On a 360 dp phone those leave about 100 dp, and the title
  * used to shrink to about 16 sp to fit there ("Organise PDF", and far longer in Tamil or Malayalam).
  */
-internal fun organizerTitleNeedsOwnLine(barWidth: Dp, titleWidth: Dp, saveLabelWidth: Dp, showSave: Boolean = true): Boolean {
+internal fun organizerTitleNeedsOwnLine(barWidth: Dp, titleWidth: Dp, saveLabelWidth: Dp, showSave: Boolean = true, showRedo: Boolean = false): Boolean {
     val save = if (!showSave) 0.dp else maxOf(ORGANIZER_SAVE_MIN, saveLabelWidth + ORGANIZER_SAVE_PADDING) + ORGANIZER_SAVE_MARGINS
-    return titleWidth > barWidth - ORGANIZER_BAR_NAV - ORGANIZER_BAR_ICONS - save - ORGANIZER_TITLE_MARGINS
+    return titleWidth > barWidth - ORGANIZER_BAR_NAV - ORGANIZER_BAR_ICONS - (if (showRedo) 48.dp else 0.dp) - save - ORGANIZER_TITLE_MARGINS
 }
 
 /**
@@ -127,7 +127,10 @@ internal fun OrganizerTopBar(
     saveEnabled: Boolean,
     onSave: () -> Unit,
     /** False where the screen has its Save in a bottom bar ([OrganizerSaveBar]): the bar then keeps only Undo and the menu. */
-    showSave: Boolean = true
+    showSave: Boolean = true,
+    canRedo: Boolean = false,
+    /** Null leaves Redo out. */
+    onRedo: (() -> Unit)? = null
 ) {
     // The same title type as the other screens' bars (Recycle bin, Unsaved scans), grown to 130 % at most
     // (design review 2026-12-16: it was titleMedium, a size smaller).
@@ -149,13 +152,14 @@ internal fun OrganizerTopBar(
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val density = LocalDensity.current
         val barWidth = maxWidth
-        val ownLine = remember(title, saveLabel, titleStyle, saveStyle, barWidth, density, showSave) {
+        val ownLine = remember(title, saveLabel, titleStyle, saveStyle, barWidth, density, showSave, onRedo != null) {
             with(density) {
                 organizerTitleNeedsOwnLine(
                     barWidth = barWidth,
                     titleWidth = measurer.measure(title, titleStyle, maxLines = 1, softWrap = false).size.width.toDp(),
                     saveLabelWidth = measurer.measure(saveLabel, saveStyle, maxLines = 1, softWrap = false).size.width.toDp(),
-                    showSave = showSave
+                    showSave = showSave,
+                    showRedo = onRedo != null
                 )
             }
         }
@@ -174,6 +178,9 @@ internal fun OrganizerTopBar(
                 actions = {
                     IconButton(onClick = onUndo, enabled = canUndo) {
                         Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.common_undo))
+                    }
+                    if (onRedo != null) IconButton(onClick = onRedo, enabled = canRedo) {
+                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = stringResource(R.string.common_redo))
                     }
                     Box {
                         IconButton(onClick = { onMenuOpenChange(true) }, enabled = menuEnabled) {
@@ -225,7 +232,8 @@ internal fun OrganizerSaveBar(
     onRestoreRemoved: () -> Unit = {}
 ) {
     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = modifier.fillMaxWidth().testTag(ORGANIZER_SAVE_BAR_TAG)) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        // No navigation-bar padding: the Tools tab, which this is drawn in, already keeps clear of the bar.
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (removedCount > 0) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -252,11 +260,14 @@ internal fun OrganizerSaveBar(
     }
 }
 
-/** The grid's bottom button: the verb, the object and the real count ("Save 6 pages", "Extract 2 pages", "Delete 2 pages"). */
+/**
+ * The grid's bottom button: the verb, the object and the real count ("Save 6 pages", "Extract 2 pages", "Delete 2 pages"),
+ * or, with nothing chosen yet, what to do first ("Choose pages to delete", not "Delete 0 pages").
+ */
 @Composable
 internal fun organizerActionLabel(mode: String, keptCount: Int, total: Int): String = when (mode) {
-    "extract" -> pluralStringResource(R.plurals.orgx_extract_pages, keptCount, keptCount)
-    "delete" -> (total - keptCount).let { pluralStringResource(R.plurals.tools_delete_pages_action, it, it) }
+    "extract" -> if (keptCount == 0) stringResource(R.string.orgx_choose_to_extract) else pluralStringResource(R.plurals.orgx_extract_pages, keptCount, keptCount)
+    "delete" -> (total - keptCount).let { if (it == 0) stringResource(R.string.orgx_choose_to_delete) else pluralStringResource(R.plurals.tools_delete_pages_action, it, it) }
     "rotate" -> pluralStringResource(R.plurals.orgx_save_pages, total, total)
     else -> pluralStringResource(R.plurals.orgx_save_pages, keptCount, keptCount)
 }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Enhance photo: making the picture bigger (2026-12-22). -->
+<resources>
+    <string name="tools_enhance_img_section_size">ಸೈಜ್</string>
+    <string name="tools_enhance_img_same_size">ಅದೇ ಸೈಜ್</string>
+    <string name="tools_enhance_img_bigger">%1$d× ದೊಡ್ಡದು (%2$d × %3$d)</string>
+    <string name="tools_enhance_img_size_note">ದೊಡ್ಡದು ಮಾಡಿದಾಗ ಪ್ರಿಂಟ್‌ಗಾಗಿ ಅಂಚು ಮತ್ತು ಅಕ್ಷರಗಳು ಸ್ಪಷ್ಟವಾಗಿರುತ್ತವೆ. ಫೋಟೋದಲ್ಲಿ ಇಲ್ಲದ ವಿವರ ಸೇರಿಸಲು ಆಗದು.</string>
+    <string name="tools_enhance_img_enlarging">ಫೋಟೋ ದೊಡ್ಡದಾಗುತ್ತಿದೆ…</string>
+</resources>

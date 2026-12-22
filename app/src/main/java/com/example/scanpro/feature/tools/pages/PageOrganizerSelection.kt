@@ -61,21 +61,29 @@ internal fun turnPicked(pages: List<ThumbnailPageModel>, picked: Set<Int>, degre
 /** [rotation] turned by [degrees], kept in 0..359. */
 internal fun turned(rotation: Int, degrees: Int): Int = ((rotation + degrees) % 360 + 360) % 360
 
-/** The pages the person has chosen in [mode]: ticked ones in Extract, the ones marked for removal in Delete. */
+/**
+ * Where the pages the person has chosen in [mode] stand: ticked ones in Extract, the ones marked for removal in Delete.
+ * Positions in the list (0-based), as the cards are numbered, not the pages' original numbers: Extract reached from
+ * Organise keeps the arranged order, and "Odd" or "2-4" must mean the numbers on screen.
+ */
 internal fun chosenPages(pages: List<ThumbnailPageModel>, mode: String): Set<Int> =
-    pages.filter { if (mode == "delete") !it.selected else it.selected }.map { it.index }.toSet()
+    pages.indices.filter { pages[it].selected != (mode == "delete") }.toSet()
 
-/** [pages] with exactly [chosen] ticked (Extract) or marked for removal (Delete). */
+/** [pages] with exactly those at the positions [chosen] ticked (Extract) or marked for removal (Delete). */
 internal fun withChosenPages(pages: List<ThumbnailPageModel>, mode: String, chosen: Set<Int>): List<ThumbnailPageModel> =
-    pages.map { it.copy(selected = (it.index in chosen) != (mode == "delete")) }
+    pages.mapIndexed { position, page -> page.copy(selected = (position in chosen) != (mode == "delete")) }
 
 /** The pages with the [picked] ones marked kept or removed. */
 internal fun keepPicked(pages: List<ThumbnailPageModel>, picked: Set<Int>, kept: Boolean): List<ThumbnailPageModel> =
     pages.map { if (it.index in picked) it.copy(selected = kept) else it }
 
-/** The pages with the [picked] ones together at the start or the end, in the order they had. */
-internal fun movePicked(pages: List<ThumbnailPageModel>, picked: Set<Int>, toStart: Boolean): List<ThumbnailPageModel> {
-    val (moving, staying) = pages.partition { it.index in picked }
+/**
+ * The pages with the [picked] ones together at the start or the end, in the order they were picked: the order the
+ * numbered pills show.
+ */
+internal fun movePicked(pages: List<ThumbnailPageModel>, picked: List<Int>, toStart: Boolean): List<ThumbnailPageModel> {
+    val (chosen, staying) = pages.partition { it.index in picked }
+    val moving = chosen.sortedBy { picked.indexOf(it.index) }
     return if (toStart) moving + staying else staying + moving
 }
 

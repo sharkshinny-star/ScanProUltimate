@@ -11,8 +11,6 @@
     <string name="tools_tile_headers_numbers">Headers and numbers</string>
     <string name="tools_card_change_colours">Change colours</string>
     <string name="tools_card_info_privacy">File info and privacy</string>
-    <string name="tools_card_compress_convert_img">Compress and convert image</string>
-    <string name="tools_tile_compress_convert_img">Compress and convert</string>
     <string name="tools_most_used">Most used</string>
     <string name="tools_most_used_popular">Popular tools</string>
     <string name="tools_most_used_personal">Based on what you use</string>

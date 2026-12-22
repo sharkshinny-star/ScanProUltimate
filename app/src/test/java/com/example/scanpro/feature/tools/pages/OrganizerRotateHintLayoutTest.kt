@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
@@ -71,6 +72,43 @@ class OrganizerRotateHintLayoutTest {
         preview.assertIsDisplayed()
         val b = preview.getUnclippedBoundsInRoot()
         assertTrue("preview button ${b.right - b.left} x ${b.bottom - b.top}", b.bottom - b.top >= 47.5.dp && b.right - b.left >= 47.5.dp)
+    }
+
+    /** Three cards across a 360 dp phone: about 105 dp each. Whatever button is shown is a whole 48 dp target inside the card. */
+    @Test
+    fun rotateCardButtonsAre48dpOnANarrowCard() {
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                Box(Modifier.width(105.dp)) {
+                    OrganizerPageCard(
+                        item = ThumbnailPageModel(index = 99, selected = true), position = 100, thumbnail = null,
+                        mode = "rotate", isDragging = false, onClick = {}, onPreview = {}, onMore = {}, onRotateLeft = {}
+                    )
+                }
+            }
+        }
+        val left = rule.onNodeWithTag(ORGANIZER_CARD_LEFT_TAG).getUnclippedBoundsInRoot()
+        assertTrue("turn left ${left.right - left.left} x ${left.bottom - left.top}", left.right - left.left >= 47.5.dp && left.bottom - left.top >= 47.5.dp)
+        assertTrue("turn left inside the card: $left", left.left >= 0.dp && left.right <= 105.5.dp)
+        rule.onNodeWithTag(ORGANIZER_CARD_PREVIEW_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun rotateCardKeepsBothButtonsWhereTheyFit() {
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                Box(Modifier.width(170.dp)) {
+                    OrganizerPageCard(
+                        item = ThumbnailPageModel(index = 99, selected = true), position = 100, thumbnail = null,
+                        mode = "rotate", isDragging = false, onClick = {}, onPreview = {}, onMore = {}, onRotateLeft = {}
+                    )
+                }
+            }
+        }
+        listOf(ORGANIZER_CARD_LEFT_TAG, ORGANIZER_CARD_PREVIEW_TAG).forEach { tag ->
+            val b = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+            assertTrue("$tag ${b.right - b.left}", b.right - b.left >= 47.5.dp && b.right <= 170.5.dp)
+        }
     }
 
     // On a 360 dp phone the bar's Undo, menu and Save leave the title about 100 dp: it used to step down to about

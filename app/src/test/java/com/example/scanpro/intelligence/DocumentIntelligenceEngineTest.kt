@@ -82,4 +82,12 @@ class DocumentIntelligenceEngineTest {
             "Questions to the manager at help@example.com or the mobile desk."
         assertTrue(DocumentIntelligenceEngine.analyze(text).kind != DocumentKind.BUSINESS_CARD)
     }
+
+    @Test
+    fun theTotalIsNotASavingTaxOrQuantityPrintedUnderIt() {
+        assertEquals("\u20b9500.00", DocumentIntelligenceEngine.total("Total \u20b9500.00\nTotal Savings \u20b950.00"))
+        assertEquals("1180.00", DocumentIntelligenceEngine.total("Grand Total 1180.00\nTotal GST 180.00"))
+        assertEquals("1,180.00", DocumentIntelligenceEngine.total("Total Qty: 5 Total Amt: 1,180.00"))
+        assertEquals(null, DocumentIntelligenceEngine.total("Subtotal 100.00"))
+    }
 }

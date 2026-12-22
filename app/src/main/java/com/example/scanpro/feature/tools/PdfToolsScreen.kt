@@ -798,6 +798,16 @@ fun PdfToolsScreen(
         startTool(request.toolId, request.uri)
     }
 
+    // A tool picked in the app-wide search: started as a tap on its tile does. Taken once.
+    val launchRequest by ToolLaunchRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(launchRequest) {
+        val id = launchRequest ?: return@LaunchedEffect
+        ToolLaunchRequest.pending.value = null
+        // The first page of a tool left open here earlier makes way for the one asked for.
+        ui.toolPageId = null
+        ALL_TOOLS.firstOrNull { it.id == id }?.let(launchTool)
+    }
+
     // While this screen is up a finished job shows its result here; elsewhere it says so in a message (U30).
     DisposableEffect(viewModel) {
         viewModel.toolsScreenShown(true)
@@ -855,7 +865,7 @@ fun PdfToolsScreen(
                         fileName = sourceName,
                         onSave = { state, pending, name ->
                             ui.savingEditor = EDITOR_EDIT_SESSION
-                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write)
+                            viewModel.saveEditSession(Uri.parse(state.base), pending, name, state.locked, state.notes, editSession::write, source = Uri.parse(session.source))
                         },
                         onClosed = { viewModel.forgetUnlockedSource(); ui.backToStartPage() },
                         onSwitchToEveryPage = { ui.stampMode = StampMode.EVERY_PAGE; ui.showWatermarkDialog = true },
@@ -1456,7 +1466,14 @@ fun PdfToolsScreen(
 
             if (ui.showTranslatePage && uri != null) {
                 optionsMemory.SaveableStateProvider("showTranslatePage") {
-                    TranslatePdfPage(uri = uri, onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() })
+                    TranslatePdfPage(
+                        uri = uri,
+                        onDismiss = { ui.showTranslatePage = false; viewModel.forgetUnlockedSource(); ui.backToStartPage() },
+                        onTranslate = { target, output, script ->
+                            ui.showTranslatePage = false
+                            viewModel.translatePdf(uri, target, output, script)
+                        }
+                    )
                 }
             }
 

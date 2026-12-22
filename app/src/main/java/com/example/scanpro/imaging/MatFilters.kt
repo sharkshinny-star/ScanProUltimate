@@ -38,7 +38,6 @@ internal object MatFilters {
     /** [whiteboard]'s brightness with its contrast: below 0, so grey print up to about 156 gets darker, not lighter. */
     private const val BOARD_BRIGHTNESS = -8f
     private const val PAPER_MAX_SATURATION = 59.0
-    private const val FINGER_ESTIMATE_SIZE = 800.0
     /** Black and white: with the lighting divided out (paper at 255), anything darker than this is solid ink. */
     private const val SOLID_INK_LEVEL = 128.0
     /** Sauvola (T74): the long side the window statistics are read at, the weight k of the spread (0.07: a paper pixel must be 7 % darker than its flat surroundings to count as ink, about 18 grey levels, far above sensor noise after the light is divided out), and its range R. */
@@ -74,13 +73,13 @@ internal object MatFilters {
     fun changesPixels(filter: PageFilter, adjustments: PageAdjustments): Boolean =
         adjustments.removeFingers || adjustments.removeShadows || adjustments.penInk != PenInk.NONE || filter != PageFilter.ORIGINAL || !adjustments.isTonallyNeutral()
 
-    /** Pen-ink, finger and shadow removal, when switched on. */
-    fun cleanUp(rgb: Mat, adjustments: PageAdjustments): Mat {
+    /** Pen-ink, finger and shadow removal, when switched on; [picture] when the caller already knows page from photo. */
+    fun cleanUp(rgb: Mat, adjustments: PageAdjustments, picture: Boolean? = null): Mat {
         var page = rgb
         // W8-B: first, on the page's own colours, before fingers (red ink can look like skin) and shadows are touched.
         if (adjustments.penInk != PenInk.NONE) page = page.then { InkRemoval.remove(it, adjustments.penInk) }
-        if (adjustments.removeFingers) page = page.then { removeFingers(it) }
-        if (adjustments.removeShadows) page = page.then { removeShadows(it, inPlace = true) }
+        if (adjustments.removeFingers) page = page.then { PageCleanup.removeFingers(it) }
+        if (adjustments.removeShadows) page = page.then { PageCleanup.evenLight(it, picture ?: AutoEnhance.looksLikePicture(it)) }
         return page
     }
 
@@ -92,8 +91,11 @@ internal object MatFilters {
         // F514: with Enhance on, Auto Clean keeps the verdict made on the photo as taken (page or picture). A picture is
         // not enhanced first: Auto Clean's photo look already balances, levels and lifts it, and the two lifts stacked
         // doubled the grain of a dim photo.
-        val isPicture = picture ?: (adjustments.enhance && filter == PageFilter.AUTO && AutoEnhance.looksLikePicture(rgb))
-        val enhance = adjustments.enhance && filter != PageFilter.ORIGINAL && !(filter == PageFilter.AUTO && isPicture)
+        // Magic Colour and Greyscale ask the same (2026-12-22): a photo of a room went through Enhance's paper steps first,
+        // and came out with washed blue blacks and a green wall.
+        val photoLook = filter == PageFilter.AUTO || filter == PageFilter.COLOR || filter == PageFilter.GRAY
+        val isPicture = photoLook && (picture ?: (adjustments.enhance && AutoEnhance.looksLikePicture(rgb)))
+        val enhance = adjustments.enhance && filter != PageFilter.ORIGINAL && !isPicture
         // F639: judged on the page before Enhance, whether Enhance flattens it cleanly (then the filter skips its own pass).
         val prep = when {
             prepared != Prep.PLAIN -> prepared
@@ -119,8 +121,9 @@ internal object MatFilters {
     internal fun applyNamedFilter(source: Mat, filter: PageFilter, picture: Boolean = false, prep: Prep = Prep.PLAIN, preview: Boolean = false): Mat = when (filter) {
         PageFilter.ORIGINAL -> source
         PageFilter.AUTO -> if (picture) autoPhoto(source) else smartAuto(source, prep)
-        PageFilter.COLOR -> colourDocument(source, prep = prep, white = MAGIC_WHITE, saturation = MAGIC_SATURATION, photoSaturation = MAGIC_SATURATION)
-        PageFilter.GRAY -> greyDocument(source, prep)
+        PageFilter.COLOR -> if (picture) autoPhoto(source, MAGIC_PHOTO_SATURATION)
+            else colourDocument(source, prep = prep, white = MAGIC_WHITE, saturation = MAGIC_SATURATION, photoSaturation = MAGIC_PHOTO_SATURATION)
+        PageFilter.GRAY -> if (picture) autoPhoto(source).also { toGrey(it) } else greyDocument(source, prep)
         PageFilter.BW -> blackWhiteDocument(source, prep, preview)
         PageFilter.WHITEBOARD -> boardBase(source, prep).then { whiteboard(it) }
     }
@@ -219,6 +222,8 @@ internal object MatFilters {
     internal const val AUTO_SATURATION = 0.9f
     internal const val MAGIC_WHITE = 252.0
     internal const val MAGIC_SATURATION = 1.5f
+    /** On a photo half as much more colour turned a faint cast on a wall into a colour of its own. */
+    internal const val MAGIC_PHOTO_SATURATION = 1.25f
 
     /**
      * A picture whose brightest tones are this dark or darker is not a sheet of paper (a dim laptop screen, a dark room): paper
@@ -469,16 +474,17 @@ internal object MatFilters {
             val bytes = ByteArray((small.total() * 3).toInt())
             small.get(0, 0, bytes)
             val n = bytes.size / 3
-            // Grey-world white balance from the mid-tones only, held to a gentle correction.
+            // White balance from what is nearly grey already (a wall, paper, cloth), never from the whole picture: "grey
+            // world" took a brown room for a brown lamp and turned its blacks blue and its wall green (2026-12-22).
             val sums = DoubleArray(3); var count = 0
             for (i in 0 until n) {
                 val r = bytes[i * 3].toInt() and 0xFF; val g = bytes[i * 3 + 1].toInt() and 0xFF; val b = bytes[i * 3 + 2].toInt() and 0xFF
-                val l = (r + g + b) / 3
-                if (l in 24..232) { sums[0] += r.toDouble(); sums[1] += g.toDouble(); sums[2] += b.toDouble(); count++ }
+                val hi = max(r, max(g, b)); val lo = min(r, min(g, b))
+                if (hi in 60..240 && hi - lo <= hi * NEAR_GREY) { sums[0] += r.toDouble(); sums[1] += g.toDouble(); sums[2] += b.toDouble(); count++ }
             }
-            val gains = if (count < n / 20) doubleArrayOf(1.0, 1.0, 1.0) else {
+            val gains = if (count < n / 12) doubleArrayOf(1.0, 1.0, 1.0) else {
                 val grey = (sums[0] + sums[1] + sums[2]) / 3.0
-                DoubleArray(3) { c -> (1.0 + (grey / sums[c].coerceAtLeast(1.0) - 1.0) * 0.6).coerceIn(0.88, 1.15) }
+                DoubleArray(3) { c -> (1.0 + (grey / sums[c].coerceAtLeast(1.0) - 1.0) * 0.5).coerceIn(0.93, 1.07) }
             }
             // Levels from the luminance spread, without clipping more than a sliver at either end.
             val luma = IntArray(n) { i ->
@@ -503,13 +509,19 @@ internal object MatFilters {
         }
     }
 
-    /** One table for all three channels: per-channel gain, then black/white points, then gamma. */
+    private const val NEAR_GREY = 0.18
+    /** Below this share of the range the lift fades out, so black stays black instead of turning grey. */
+    private const val TOE = 0.22
+
+    /** One table for all three channels: black and white points, then [gamma] with the darkest tones held, then the gain (none on black). */
     private fun levelsLut(black: Double, white: Double, gains: DoubleArray, gamma: Double): Mat {
         val table = ByteArray(256 * 3)
         val span = (white - black).coerceAtLeast(1.0)
-        for (v in 0 until 256) for (c in 0 until 3) {
-            val x = ((v * gains[c] - black) / span).coerceIn(0.0, 1.0)
-            table[v * 3 + c] = (x.pow(gamma) * 255.0 + 0.5).toInt().coerceIn(0, 255).toByte()
+        for (v in 0 until 256) {
+            val x = ((v - black) / span).coerceIn(0.0, 1.0)
+            val near = (x / TOE).coerceIn(0.0, 1.0)
+            val tone = x + (x.pow(gamma) - x) * near * near * (3 - 2 * near)
+            for (c in 0 until 3) table[v * 3 + c] = (tone * (1.0 + (gains[c] - 1.0) * near) * 255.0 + 0.5).toInt().coerceIn(0, 255).toByte()
         }
         return Mat(1, 256, CvType.CV_8UC3).also { it.put(0, 0, table) }
     }
@@ -604,6 +616,16 @@ internal object MatFilters {
         }
     }
 
+    /** [rgb] made [scale] times bigger (a new Mat): Lanczos, then the held text sharpening at the width an enlarged edge has. */
+    internal fun enlarge(rgb: Mat, scale: Int, amount: Double = ENLARGE_SHARPEN): Mat {
+        val big = Mat()
+        Imgproc.resize(rgb, big, Size(rgb.cols().toDouble() * scale, rgb.rows().toDouble() * scale), 0.0, 0.0, Imgproc.INTER_LANCZOS4)
+        return sharpenText(big, amount, sigma = ENLARGE_SIGMA * scale)
+    }
+
+    private const val ENLARGE_SHARPEN = 0.9
+    private const val ENLARGE_SIGMA = 0.55
+
     /**
      * Text-edge sharpening (T74): an unsharp mask of [amount] on the luminance only, whose result is then held between the
      * smallest and largest luminance of the original within a window of about 2 sigma, so it can never ring above the
@@ -611,12 +633,11 @@ internal object MatFilters {
      * not fringe, and everything runs on 8-bit, one-channel images except the final add. Works in place on [rgb] and
      * returns it.
      */
-    internal fun sharpenText(rgb: Mat, amount: Double, guard: Boolean = true): Mat {
+    internal fun sharpenText(rgb: Mat, amount: Double, guard: Boolean = true, sigma: Double = sharpenSigma(rgb)): Mat {
         if (amount <= 0.0 || rgb.empty()) return rgb
         val gray = Mat(); val blurred = Mat(); val sharp = Mat(); val strip3 = Mat()
         try {
             Imgproc.cvtColor(rgb, gray, Imgproc.COLOR_RGB2GRAY)
-            val sigma = sharpenSigma(rgb)
             Imgproc.GaussianBlur(gray, blurred, Size(0.0, 0.0), sigma)
             Core.addWeighted(gray, 1.0 + amount, blurred, -amount, 0.0, sharp)
             if (guard) {
@@ -725,8 +746,11 @@ internal object MatFilters {
      * Evens out shadows and lighting: every colour channel is divided by an estimate of the bare paper under it.
      * The estimate is made at low resolution from text-free (dilated), low-saturation pixels only, so coloured
      * blocks such as logos and photos keep their colour instead of being washed out to white.
+     *
+     * [extendPaper] (the "Remove shadows" switch): where there is no paper near, the light is carried over from the paper
+     * further away, blended in smoothly. Without it such an area is divided by its own colour, which makes it white.
      */
-    internal fun removeShadows(rgb: Mat, inPlace: Boolean = false): Mat {
+    internal fun removeShadows(rgb: Mat, inPlace: Boolean = false, extendPaper: Boolean = false): Mat {
         val small = Mat(); val dilated = Mat(); val paper = Mat(); val hsv = Mat()
         val saturation = Mat(); val mask = Mat(); val maskF = Mat(); val paperF = Mat(); val masked = Mat()
         val den = Mat(); val den3 = Mat(); val bgF = Mat(); val fallback = Mat(); val fallbackF = Mat()
@@ -751,11 +775,15 @@ internal object MatFilters {
             Core.max(den, Scalar(1e-3), den)
             Core.merge(listOf(den, den, den), den3)
             Core.divide(masked, den3, bgF)
-            // Large coloured areas with no paper nearby fall back to a plain local median.
-            Imgproc.medianBlur(paper, fallback, 21)
-            fallback.convertTo(fallbackF, CvType.CV_32FC3)
-            Core.compare(den, Scalar(0.02), sparse, Core.CMP_LE)
-            fallbackF.copyTo(bgF, sparse)
+            if (extendPaper) {
+                extendPaperLight(paperF, maskF, den, bgF)
+            } else {
+                // Large coloured areas with no paper nearby fall back to a plain local median.
+                Imgproc.medianBlur(paper, fallback, 21)
+                fallback.convertTo(fallbackF, CvType.CV_32FC3)
+                Core.compare(den, Scalar(0.02), sparse, Core.CMP_LE)
+                fallbackF.copyTo(bgF, sparse)
+            }
             bgF.convertTo(background, CvType.CV_8UC3)
             Core.max(background, Scalar(1.0, 1.0, 1.0), background)
             // The small estimate's buffers go before the full-size map is made (T87).
@@ -775,54 +803,32 @@ internal object MatFilters {
     }
 
     /**
-     * Paints over fingers holding the page: skin-coloured patches that touch the image border and stay near it
-     * are filled from the surrounding paper. Patches deep inside the page (a photo of a face, say) are left alone.
-     * Works on [rgb] in place and returns it.
+     * [light] (the paper near each pixel) blended into the paper of a wide surrounding where [near], the share of paper
+     * close by, is small, and into the page's mean paper where there is none in the wide surrounding either.
      */
-    internal fun removeFingers(rgb: Mat): Mat {
-        val small = Mat(); val ycc = Mat(); val skin = Mat()
-        val labels = Mat(); val stats = Mat(); val centroids = Mat(); val keep = Mat(); val part = Mat()
-        val filled = Mat(); val filledFull = Mat(); val maskFull = Mat()
-        val open = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(5.0, 5.0))
-        val close = Imgproc.getStructuringElement(Imgproc.MORPH_ELLIPSE, Size(9.0, 9.0))
+    private fun extendPaperLight(paper: Mat, mask: Mat, near: Mat, light: Mat) {
+        val p = Mat(); val m = Mat(); val m3 = Mat(); val wide = Mat(); val share = Mat(); val share3 = Mat(); val diff = Mat()
         try {
-            val scale = min(1.0, FINGER_ESTIMATE_SIZE / max(rgb.cols(), rgb.rows()).toDouble())
-            Imgproc.resize(rgb, small, Size(), scale, scale, Imgproc.INTER_AREA)
-            Imgproc.cvtColor(small, ycc, Imgproc.COLOR_RGB2YCrCb)
-            Core.inRange(ycc, Scalar(0.0, 138.0, 77.0), Scalar(255.0, 178.0, 127.0), skin)
-            Imgproc.morphologyEx(skin, skin, Imgproc.MORPH_OPEN, open)
-            Imgproc.morphologyEx(skin, skin, Imgproc.MORPH_CLOSE, close)
-
-            val w = small.cols(); val h = small.rows()
-            val count = Imgproc.connectedComponentsWithStats(skin, labels, stats, centroids)
-            keep.create(skin.size(), CvType.CV_8UC1)
-            keep.setTo(Scalar(0.0))
-            var found = false
-            for (label in 1 until count) {
-                val x = stats.get(label, Imgproc.CC_STAT_LEFT)[0].toInt()
-                val y = stats.get(label, Imgproc.CC_STAT_TOP)[0].toInt()
-                val cw = stats.get(label, Imgproc.CC_STAT_WIDTH)[0].toInt()
-                val ch = stats.get(label, Imgproc.CC_STAT_HEIGHT)[0].toInt()
-                val area = stats.get(label, Imgproc.CC_STAT_AREA)[0]
-                val touchesBorder = x == 0 || y == 0 || x + cw == w || y + ch == h
-                val fingerSized = area > 0.001 * w * h && area < 0.12 * w * h && cw < 0.4 * w && ch < 0.4 * h
-                if (touchesBorder && fingerSized) {
-                    Core.compare(labels, Scalar(label.toDouble()), part, Core.CMP_EQ)
-                    Core.bitwise_or(keep, part, keep)
-                    found = true
-                }
-            }
-            if (!found) return rgb
-            // Grow the mask to cover the finger's soft edge and shadow, then fill it from the paper around it.
-            Imgproc.dilate(keep, keep, close)
-            paperFill(small, keep, filled)
-            Imgproc.resize(filled, filledFull, rgb.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
-            Imgproc.resize(keep, maskFull, rgb.size(), 0.0, 0.0, Imgproc.INTER_NEAREST)
-            filledFull.copyTo(rgb, maskFull)
-            return rgb
+            // At a quarter of the size: the blur is wide and its result smooth.
+            Imgproc.resize(mask, m, Size(), 0.25, 0.25, Imgproc.INTER_AREA)
+            Core.merge(listOf(mask, mask, mask), m3); Core.multiply(paper, m3, p)
+            Imgproc.resize(p, p, m.size(), 0.0, 0.0, Imgproc.INTER_AREA)
+            val covered = Core.mean(m).`val`[0]
+            if (covered <= 1e-4) return
+            val mean = Core.mean(p).`val`.map { it / covered }
+            Imgproc.GaussianBlur(p, p, Size(0.0, 0.0), SHADOW_SIGMA)
+            Imgproc.GaussianBlur(m, m, Size(0.0, 0.0), SHADOW_SIGMA)
+            // The mean paper counts as a little paper everywhere, so it only decides where nothing else is near.
+            Core.add(p, Scalar(mean[0] * 0.02, mean[1] * 0.02, mean[2] * 0.02), p); Core.add(m, Scalar(0.02), m)
+            Core.merge(listOf(m, m, m), m3); Core.divide(p, m3, p)
+            Imgproc.resize(p, wide, light.size(), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            // 0 at a share of 0.02, 1 at 0.22 and more.
+            near.convertTo(share, CvType.CV_32F, 5.0, -0.1)
+            Core.max(share, Scalar(0.0), share); Core.min(share, Scalar(1.0), share)
+            Core.merge(listOf(share, share, share), share3)
+            Core.subtract(light, wide, diff); Core.multiply(diff, share3, diff); Core.add(wide, diff, light)
         } finally {
-            listOf(small, ycc, skin, labels, stats, centroids, keep, part, filled, filledFull, maskFull, open, close)
-                .forEach(Mat::release)
+            listOf(p, m, m3, wide, share, share3, diff).forEach(Mat::release)
         }
     }
 
@@ -864,7 +870,7 @@ internal object MatFilters {
      * (TELEA) smeared the edge of a large hole, a finger 100 px across, into grey streaks; text under the mask is lost
      * either way, but the paper stays paper.
      */
-    private fun paperFill(image: Mat, mask: Mat, out: Mat) {
+    internal fun paperFill(image: Mat, mask: Mat, out: Mat) {
         val gray = Mat(); val keepMask = Mat(); val weight = Mat(); val weightF = Mat(); val imageF = Mat(); val weighted = Mat()
         val narrow = Mat(); val narrowW = Mat(); val wide = Mat(); val wideW = Mat(); val fill = Mat(); val w3 = Mat(); val ww3 = Mat(); val alpha = Mat()
         try {
@@ -1066,7 +1072,8 @@ internal object MatFilters {
     }
 
     private inline fun Mat.then(step: (Mat) -> Mat): Mat {
-        val result = step(this)
+        // Also freed when the step fails: the page is then tried again at half size straight away.
+        val result = freedOnFailure(Mat::release, step)
         if (result !== this) release()
         return result
     }

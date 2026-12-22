@@ -48,7 +48,7 @@
     <string name="lib_quick_id_card">அடையாள அட்டை</string>
     <string name="lib_quick_pdf_tools">PDF கருவிகள்</string>
     <string name="lib_see_all">அனைத்தையும் பார்</string>
-    <string name="lib_privacy_line">முழுமையான தனியுரிமை: அக்கவுண்ட் இல்லை, உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்</string>
+    <string name="lib_privacy_line">உங்கள் கோப்புகள் உங்கள் ஃபோனிலேயே இருக்கும். பதிவு இல்லை, விளம்பரம் இல்லை.</string>
     <string name="lib_hero_title">ஒவ்வொரு விவரமும்.\nதுல்லியமாகப் பதிவு.</string>
     <string name="lib_hero_start_scanning">ஸ்கேன் செய்யத் தொடங்கு</string>
     <string name="lib_card_open">திற</string>
@@ -145,7 +145,7 @@
     <string name="lib_menu_add_to_favorites">பிடித்தவையில் சேர்</string>
     <string name="lib_menu_remove_from_favorites">பிடித்தவையிலிருந்து நீக்கு</string>
     <string name="lib_menu_remove_folder">ஃபோல்டரை அகற்று</string>
-    <string name="lib_search_field_placeholder">தலைப்புகள், டேக்குகள், ஃபோல்டர்கள், உரை</string>
+    <string name="lib_search_field_placeholder">அனைத்திலும் தேடு</string>
     <string name="lib_empty_no_favorites_yet">இன்னும் பிடித்தவை இல்லை</string>
     <string name="lib_empty_folder_is_empty">இந்த ஃபோல்டர் காலியாக உள்ளது</string>
     <string name="lib_empty_library_is_empty">இன்னும் ஆவணங்கள் எதுவும் இல்லை</string>
@@ -216,7 +216,7 @@
     <string name="settings_free_space_action">விடுவி</string>
     <string name="settings_free_space_running">இடம் விடுவிக்கப்படுகிறது…</string>
     <string name="settings_free_space_done">%1$s விடுவிக்கப்பட்டது</string>
-    <string name="settings_footer_privacy">உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும்.</string>
+    <string name="settings_footer_privacy">உங்கள் கோப்புகள் உங்கள் ஃபோனிலேயே இருக்கும்.\nபதிவு இல்லை. விளம்பரம் இல்லை. கண்காணிப்பு இல்லை.</string>
     <string name="settings_privacy_dialog_title">உங்கள் ஸ்கேன்கள் இந்த ஃபோனிலேயே இருக்கும்</string>
     <string name="settings_privacy_dialog_ok">சரி</string>
     <string name="lib_menu_lock_folder">ஃபோல்டரைப் பூட்டு</string>
@@ -241,7 +241,7 @@
     <string name="settings_backup_intro_title">உங்கள் நூலகத்தைக் காப்புப்பிரதி எடுங்கள்</string>
     <string name="settings_backup_intro_body">ஒவ்வொரு ஆவணமும் நீங்கள் தேர்ந்த கோப்புறையில் தனி மறைகுறியாக்கப்பட்ட கோப்பாகச் சேமிக்கப்படும்; கிளவுட் டிரைவ் கோப்புறையும் பயன்படுத்தலாம்.\n\nஅடுத்த படியில் கடவுச்சொல் அமைப்பீர்கள். அதை மீட்க முடியாது, எனவே பாதுகாப்பாக வைத்திருங்கள்.</string>
     <string name="settings_backup_choose_folder">கோப்புறையைத் தேர்ந்தெடு</string>
-    <string name="settings_backup_nothing">காப்புப்பிரதி எடுக்க இன்னும் ஆவணங்கள் இல்லை.</string>
+    <string name="settings_backup_nothing">காப்புப்பிரதி எடுக்க இன்னும் ஸ்கேன்கள் இல்லை. கருவிகளால் உருவாக்கிய கோப்புகள் காப்புப்பிரதியில் சேராது.</string>
     <string name="lib_restore_aside_title">முந்தைய நூலகத்தை மீட்டெடுக்கவா?</string>
     <string name="lib_restore_aside_body">ஆப்பின் பழைய பதிப்பு நிறுவப்பட்டபோது உங்கள் நூலகம் ஒதுக்கி வைக்கப்பட்டது. இந்தப் பதிப்பு அதை மீண்டும் படிக்க முடியும். அதிலுள்ள ஆவணங்களை மீட்டெடுக்கவா? அதன் பிறகு நீங்கள் ஸ்கேன் செய்தவை அப்படியே இருக்கும்.</string>
     <string name="lib_restore_aside_confirm">மீட்டெடுக்கவும்</string>

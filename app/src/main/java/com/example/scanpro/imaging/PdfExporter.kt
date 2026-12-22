@@ -231,10 +231,8 @@ object PdfExporter {
                 // layout: if it cannot be written the export fails and nothing is shared (F418).
                 if (lossless.any { it.text != null }) embedJpegs(work, lossless, saveStep)
             }
-            // A rename in the same folder replaces the file without writing it a second time; copy only if it fails.
-            if (!work.renameTo(destination)) {
-                work.copyTo(destination, overwrite = true)
-            }
+            // A rename in the same folder replaces the file without writing it a second time.
+            FileReplace.replace(work, destination)
         } finally {
             work.delete()
             scratch.deleteRecursively()
@@ -275,8 +273,8 @@ object PdfExporter {
                 }
                 save(doc, staged)
             }
-            // A rename in the same folder replaces the file without writing it a second time; copy only if it fails.
-            if (!staged.renameTo(pdf)) staged.copyTo(pdf, overwrite = true)
+            // A rename in the same folder replaces the file without writing it a second time.
+            FileReplace.replace(staged, pdf)
         } finally {
             staged.delete()
         }
