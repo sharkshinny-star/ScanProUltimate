@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-219 open items: 1 P0, 59 P1, 105 P2, 54 P3.
+220 open items: 1 P0, 60 P1, 105 P2, 54 P3.
 
 ### P0
 
@@ -106,6 +106,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: White space under the bottom button with three buttons and gestures (OnePlus, Samsung, Xiaomi, Oppo, Vivo); sideways with a camera cut-out, split screen, tablet; Word and Excel to PDF on Letter, Legal and landscape (the print engine cannot run in tests); Merge to A4 with real mixed files opened in another app.
 - **R371** (Device check: library updates (F780); F780). Built and tested without a phone.
   - Next: App lock: fingerprint, PIN, Cancel, Home and rotation, on Android 10 too (there it may ask for the PIN although a fingerprint is enrolled); status bar, navigation bar and keyboard on Android 11; page finding on real photos and its speed (LiteRT 2.5.0 is native code); QR codes made and read.
+- **R373** (Device check: marks and crop (F785); F785). Built and tested without a phone.
+  - Next: Erase and black out something, tighten the crop through it, widen it again, turn the page and share it: nothing hidden may show at any step, on a straight and on a curved crop; open Edit mark-up on such a page and nudge the mark. Known: pages whose marks were thinned or lost by an earlier crop change stay so until they are hidden again.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
   - Next: On a phone: a justified/tracked Word PDF edit; an invoice item name longer than its cell; a ₹ in a subset font; TalkBack on a tagged PDF after an edit and the line nodes; Tamil, Hindi and Arabic edits searchable in a viewer; pen feel with finger and stylus; tap slack on a dense page; Image or stamp on page 7 of a mixed portrait/landscape PDF; Save a copy of a signed PDF; the tab row in Tamil at 200 %.
 - **R339** (Device check (F688-F691); see F688-F691). Unit and Robolectric tests only.
