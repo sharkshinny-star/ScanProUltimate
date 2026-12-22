@@ -58,6 +58,7 @@ internal object AutoEnhance {
     /** σ (estimate pixels) of the wide light map used deep inside large coloured areas, and its blend weight (T98). */
     private const val LIGHT_WIDE_SIGMA = 30.0
     private const val LIGHT_BLEND = 0.02
+    private const val FAR_BLEND = 0.02
     /** A pixel counts as paper when it is at least this share of the local paper brightness. */
     private const val PAPER_SHARE = 0.86
     /** Rows per strip in [smoothFlatAreas]: about 10 MB of 16-bit copies at 4600 px wide. */
@@ -308,7 +309,7 @@ internal object AutoEnhance {
     private const val SHADED_INK_MAX = 0.30
 
     /** A copy of [small] with each channel scaled so its 95th percentile is 235: the light's level and colour taken out. */
-    private fun balanced(small: Mat): Mat {
+    internal fun balanced(small: Mat): Mat {
         val probe = small.clone()
         val channels = ArrayList<Mat>()
         Core.split(probe, channels)
@@ -318,7 +319,7 @@ internal object AutoEnhance {
         return probe
     }
 
-    private fun downscaled(rgb: Mat): Mat {
+    internal fun downscaled(rgb: Mat): Mat {
         val scale = min(1.0, ESTIMATE_SIDE / max(rgb.cols(), rgb.rows()))
         val small = Mat()
         if (scale >= 1.0) rgb.copyTo(small)
@@ -443,8 +444,9 @@ internal object AutoEnhance {
      * The paper's light, per channel, on the estimate copy (8-bit, at least 1), or null when there is too little paper to
      * tell. Strokes are closed away first; then only pixels near the local paper brightness count, spread over the rest
      * by normalised blurring, so a coloured area or a photo on the page is lit like the paper around it.
+     * [printed] (255) marks areas already known to be a photo or a block: they are never read as paper.
      */
-    private fun paperLight(small: Mat, balanced: Mat): Mat? {
+    internal fun paperLight(small: Mat, balanced: Mat, printed: Mat? = null): Mat? {
         // Smoothed first: a close picks up the brightest specks of sensor noise, which made the light look brighter than
         // the paper on a dim, grainy page (and the paper came out grey).
         val closed = Mat()
@@ -470,6 +472,7 @@ internal object AutoEnhance {
         addStains(paper, bright, sat, hue, notDark, closed)
         addDeepShadows(paper, bright, grey, gray, closedGray)
         dropTexturedAreas(paper, gray, closedGray)
+        if (printed != null) paper.setTo(Scalar(0.0), printed)
         listOf(gray, closedGray, grayF, closedF, bright, hsv, sat, hue, grey, notDark).forEach { it.release() }
 
         val paperPixels = Core.countNonZero(paper)
@@ -491,6 +494,12 @@ internal object AutoEnhance {
         val wideW = wideBlur(weight)
         val wideW3 = Mat(); Imgproc.cvtColor(wideW, wideW3, Imgproc.COLOR_GRAY2RGB)
         Core.max(wideW3, Scalar(1e-3, 1e-3, 1e-3), wideW3)
+        val overall = Core.mean(closed, paper)
+        if (printed != null) {
+            // Deep inside a large photo the overall paper colour fades in: switched to, it drew a line across the photo.
+            Core.add(wideNum, Scalar(overall.`val`[0] * FAR_BLEND, overall.`val`[1] * FAR_BLEND, overall.`val`[2] * FAR_BLEND), wideNum)
+            Core.add(wideW3, Scalar(FAR_BLEND, FAR_BLEND, FAR_BLEND), wideW3)
+        }
         val wide = Mat(); Core.divide(wideNum, wideW3, wide)
         // light = (Σnear + c · wide) / (Σweight near + c): the near estimate wherever paper is close, the wide one deep inside.
         val wBlur3 = Mat(); Imgproc.cvtColor(wBlur, wBlur3, Imgproc.COLOR_GRAY2RGB)
@@ -499,9 +508,8 @@ internal object AutoEnhance {
         val light = Mat(); Core.divide(closedF3, wBlur3, light)
 
         // Far from any paper even the wide estimate is weak: there it falls back to the page's overall paper colour.
-        val overall = Core.mean(closed, paper)
-        val weak = Mat(); Core.compare(wideW, Scalar(0.02), weak, Core.CMP_LT)
-        light.setTo(overall, weak)
+        val weak = Mat()
+        if (printed == null) { Core.compare(wideW, Scalar(0.02), weak, Core.CMP_LT); light.setTo(overall, weak) }
         listOf(wideNum, wideW, wideW3, wide).forEach { it.release() }
         keepHardEdges(light, closed, paper)
         // Never boost more than MAX_GAIN, never darken the paper.

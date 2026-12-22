@@ -73,6 +73,15 @@ the storage check (B&W at 2,200 and 3,400 px as JPEG 96 and PNG; Colour JPEG 4:2
 
 `gradle -q run --args="look photos=<folder> dir=<out>"` writes ScanPro's default look of every labelled photo (detector outline, perspective cut, the scene's default filter, Enhance on) as `<out>/<name>.jpg` plus `look.json`; `scripts/ab-kit/ab_kit.py` uses it for the blind A/B sheet (T88). `look selftest` checks it.
 
+## Photographed pages (`quality`)
+
+`gradle run --args="quality"` draws A4 pages at 2,480 x 3,508 px, photographs them (light, noise, blur) and filters them as the
+app saves them, **with Enhance off** (`PageAdjustments` in `stubs/` has it on, so `enhance` measures another path): faint
+pencil, coloured pens and stamps, coloured paper, photos over 25 to 65 % of the page, hard shadows, pale table
+headers and drawings (`only=fills`), and preview against saved copy. `quality pages=<folder>` measures cut-out photos of real pages without a truth image (columns explained in
+`QualityBench.kt`; `list` prints each page), `quality agree pages=<folder>` compares previews with saved copies, `quality speed`
+times the filters, and `dump=<folder>` writes the pictures. Name the folder yourself, and never commit it.
+
 ## Timing harness (R167a, T94)
 
 `gradle -q run --args="timing out=results/<name>.txt"` times, on fixed fixtures, (1) frame analysis: `DocumentEdgeDetector.detect`

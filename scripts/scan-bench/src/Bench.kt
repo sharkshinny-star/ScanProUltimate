@@ -457,6 +457,7 @@ fun main(args: Array<String>) {
         return
     }
     if ("jitter" in args) { jitterBench("extra" in args, args.firstOrNull { it.startsWith("only=") }?.removePrefix("only="), benchModel, ::log, args.toList()); return }
+    if ("quality" in args) { QualityBench.run(args); return }
     if ("enhance" in args) { enhanceBench(args.firstOrNull { it.startsWith("dump=") }?.removePrefix("dump=")); return }
     args.firstOrNull { it.startsWith("images=") }?.let { dir ->
         predictImages(dir.removePrefix("images="), args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=") ?: "classical.jsonl")
