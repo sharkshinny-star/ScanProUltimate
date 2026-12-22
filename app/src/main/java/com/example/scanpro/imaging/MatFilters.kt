@@ -1072,7 +1072,8 @@ internal object MatFilters {
     }
 
     private inline fun Mat.then(step: (Mat) -> Mat): Mat {
-        val result = step(this)
+        // Also freed when the step fails: the page is then tried again at half size straight away.
+        val result = freedOnFailure(Mat::release, step)
         if (result !== this) release()
         return result
     }

@@ -199,4 +199,20 @@ class ReceiptFieldsTest {
         assertEquals(CalendarDate(2026, 12, 5), f.date)
         assertEquals("27AAPFU0939F1ZV", f.gstin)
     }
+
+    @Test
+    fun `a total with dots between the thousands is read whole or not at all`() {
+        val euros = ReceiptParser.parse("Hotel Adler\nTotal 1.234 \u20ac", today)
+        assertEquals(BigDecimal("1234"), euros.total)
+        assertEquals("1.234", euros.totalText)
+        assertEquals(BigDecimal("1234.56"), ReceiptParser.parse("Hotel Adler\nTotal 1.234,56 \u20ac", today).total)
+        // Could be twelve and a half with three decimals or twelve thousand five hundred: no total, never 500.
+        assertEquals(null, ReceiptParser.parse("Corner Shop\nGrand Total 12.500", today).total)
+    }
+
+    @Test
+    fun `a receipt in dollars writes the month first`() {
+        assertEquals(CalendarDate(2026, 3, 4), ReceiptParser.parse("Joe's Diner\n03/04/2026\nTotal \$12.50", today).date)
+        assertEquals(CalendarDate(2026, 4, 3), ReceiptParser.parse("Joe's Diner\n03/04/2026\nTotal \u00a312.50", today).date)
+    }
 }

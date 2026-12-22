@@ -223,6 +223,27 @@ object PdfCropTools {
         }
     }
 
+    /**
+     * [boxes] grown to hold every stamp, comment and form field on their page (cut to the page's own crop box). Android's
+     * renderer draws none of them, so the content it measures can end above a signature or stamp, which the crop then hid.
+     */
+    internal fun widenToAnnotations(doc: PDDocument, boxes: List<PDRectangle?>): List<PDRectangle?> = boxes.mapIndexed { i, box ->
+        if (box == null || i >= doc.numberOfPages) return@mapIndexed box
+        val page = doc.getPage(i)
+        val whole = page.cropBox
+        var llx = box.lowerLeftX; var lly = box.lowerLeftY; var urx = box.upperRightX; var ury = box.upperRightY
+        for (annotation in PdfToolsEngine.shownAnnotations(page)) {
+            val r = runCatching { annotation.rectangle }.getOrNull() ?: continue
+            val x0 = max(r.lowerLeftX, whole.lowerLeftX); val y0 = max(r.lowerLeftY, whole.lowerLeftY)
+            val x1 = min(r.upperRightX, whole.upperRightX); val y1 = min(r.upperRightY, whole.upperRightY)
+            if (x1 <= x0 || y1 <= y0) continue
+            llx = min(llx, x0); lly = min(lly, y0); urx = max(urx, x1); ury = max(ury, y1)
+        }
+        val same = abs(llx - whole.lowerLeftX) < 1f && abs(lly - whole.lowerLeftY) < 1f &&
+            abs(urx - whole.upperRightX) < 1f && abs(ury - whole.upperRightY) < 1f
+        if (same) null else PDRectangle(llx, lly, urx - llx, ury - lly)
+    }
+
     /** Sets each page's crop box from [boxes] (null leaves the page as it is) and returns how many changed. */
     internal fun applyCropBoxes(doc: PDDocument, boxes: List<PDRectangle?>): Int {
         var changed = 0
@@ -334,7 +355,7 @@ object PdfCropTools {
                         }
                     }
                 }
-                val changed = applyCropBoxes(doc, boxes)
+                val changed = applyCropBoxes(doc, if (options.mode == Mode.AUTO) widenToAnnotations(doc, boxes) else boxes)
                 userRequire(changed > 0, R.string.tools_crop_pdf_err_nothing)
                 outputFile.parentFile?.mkdirs()
                 doc.save(outputFile)
@@ -1121,6 +1142,16 @@ object PdfRedactTools {
         return matches
     }
 
+    /**
+     * The sentence for the result when the pages of [matches] had answers, stamps or comments and no copy with them drawn
+     * in could be made ([flatCopy] null): the redacted pages are pictures without them. Empty when nothing was lost.
+     */
+    private fun lostMarksNote(doc: PDDocument, flatCopy: File?, matches: List<Match>): String {
+        if (flatCopy != null) return ""
+        val lost = matches.map { it.page }.distinct().any { it < doc.numberOfPages && PdfToolsEngine.shownAnnotations(doc.getPage(it)).isNotEmpty() }
+        return if (lost) ". " + AppStrings.get(R.string.tools_redact_marks_lost) else ""
+    }
+
     /** Redact by drawn boxes (F174): the same black-out-and-rasterise as [redact], with hand-drawn areas. */
     suspend fun redactBoxes(
         context: Context,
@@ -1171,7 +1202,7 @@ object PdfRedactTools {
                         R.string.tools_redact_box_done,
                         AppStrings.plural(R.plurals.tools_redact_areas, matches.size, matches.size),
                         AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
-                    )
+                    ) + lostMarksNote(doc, flatCopy, matches)
                 )
             }
         } finally {
@@ -1239,7 +1270,7 @@ object PdfRedactTools {
                         R.string.tools_redact_done,
                         AppStrings.plural(R.plurals.tools_redact_matches, found.occurrences - keptHere.size, found.occurrences - keptHere.size),
                         AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
-                    )
+                    ) + lostMarksNote(doc, flatCopy, found.matches.filter { it.occurrence !in keptHere })
                 )
             }
         } finally {

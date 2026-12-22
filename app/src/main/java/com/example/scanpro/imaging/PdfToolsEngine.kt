@@ -22,6 +22,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
@@ -203,6 +204,9 @@ object PdfToolsEngine {
             userRequire(totalPagesMerged > 0, R.string.tools_err_merge_no_pages)
             // The first file names the merged document (#26).
             sources.firstOrNull()?.let { PdfStructureCarry.copyInformation(mergedDoc, it) }
+            // Links and form fields on the kept pages must not carry the left-out pages into the file. After the forms
+            // are added: the sweep reads whether the merged file has one.
+            mergedDoc.dropLinksToMissingPages()
 
             onProgress(inputUris.size, inputUris.size, AppStrings.get(R.string.tools_progress_saving_merged))
             outputFile.deleteIfFails { mergedDoc.save(outputFile) }
@@ -948,12 +952,13 @@ object PdfToolsEngine {
     internal fun needsFlatten(doc: PDDocument): Boolean = runCatching {
         val form = doc.documentCatalog.acroForm
         if (form != null && form.fieldTree.any { it.widgets.isNotEmpty() }) return@runCatching true
-        doc.pages.any { page ->
-            runCatching { page.annotations }.getOrNull().orEmpty().any {
-                it !is PDAnnotationLink && it !is PDAnnotationPopup && !it.isHidden && !it.isNoView
-            }
-        }
+        doc.pages.any { shownAnnotations(it).isNotEmpty() }
     }.getOrDefault(false)
+
+    /** The annotations a reader sees on [page] that Android's renderer leaves out: stamps, comments, form fields (not links or pop-ups). */
+    internal fun shownAnnotations(page: PDPage): List<PDAnnotation> = runCatching { page.annotations }.getOrNull().orEmpty().filter {
+        it !is PDAnnotationLink && it !is PDAnnotationPopup && !it.isHidden && !it.isNoView
+    }
 
     /**
      * A copy of [source] with its form values and visible annotations drawn into the pages (the Flatten tool's own

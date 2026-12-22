@@ -647,6 +647,8 @@ object PdfAnnotateTools {
     private val OBJR = COSName.getPDFName("OBJR")
     private val STRUCT_PARENT = COSName.getPDFName("StructParent")
     private val RICH_MEDIA = COSName.getPDFName("RichMedia")
+    /** The file an attachment comment holds. */
+    private val FILE_SPEC = COSName.getPDFName("FS")
 
     /**
      * What a rewritten annotation keeps of the one it replaces: its author, date made, name, subject, pop-up, place in
@@ -717,7 +719,7 @@ object PdfAnnotateTools {
     }
 
     /** Takes [deleted] annotations' references out of the structure tree under [root] and points [rewritten] ones' at the new. */
-    private fun restructure(root: COSBase, deleted: Set<COSDictionary>, rewritten: IdentityHashMap<COSDictionary, PDAnnotationMarkup>) {
+    internal fun restructure(root: COSBase, deleted: Set<COSDictionary>, rewritten: IdentityHashMap<COSDictionary, PDAnnotationMarkup> = IdentityHashMap()) {
         val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
         fun target(objr: COSDictionary): COSDictionary? {
             if (objr.getCOSName(COSName.TYPE) != OBJR) return null
@@ -747,9 +749,9 @@ object PdfAnnotateTools {
         }
     }
 
-    /** Empties an annotation taken out of the page of its words, appearance and links, so any reference left carries nothing. */
-    private fun scrub(a: COSDictionary) {
-        for (key in listOf(COSName.CONTENTS, RC, COSName.AP, POPUP, COSName.SUBJ, COSName.T, RICH_MEDIA, IRT, COSName.PARENT)) a.removeItem(key)
+    /** Empties an annotation taken out of the page of its words, appearance, attached file and links, so any reference left carries nothing. */
+    internal fun scrub(a: COSDictionary) {
+        for (key in listOf(COSName.CONTENTS, RC, COSName.AP, POPUP, COSName.SUBJ, COSName.T, RICH_MEDIA, FILE_SPEC, IRT, COSName.PARENT)) a.removeItem(key)
     }
 
     private fun rgb(colour: Int): PDColor = PDColor(

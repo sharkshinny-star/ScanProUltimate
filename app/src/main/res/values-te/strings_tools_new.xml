@@ -206,6 +206,7 @@
     <string name="tools_redact_box_err_none">ఈ PDF పేజీలలో బాక్సులేవీ గీయలేదు.</string>
     <string name="tools_redact_box_err_missing_pages">కొన్ని బాక్సులు ఈ PDFలో లేని పేజీలపై ఉన్నాయి (పేజీ %1$s; ఇందులో %2$d పేజీలు ఉన్నాయి). ఏ భాగమూ కప్పకుండా మిగలకుండా ఉండేందుకు ఏదీ సేవ్ చేయలేదు.</string>
     <string name="tools_redact_box_done">%2$s %1$s నల్లగా చేయబడ్డాయి</string>
+    <string name="tools_redact_marks_lost">నల్లగా చేసిన పేజీల్లోని ఫారమ్ సమాధానాలు, ముద్రలు, వ్యాఖ్యలను ఉంచలేకపోయాము.</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d ప్రాంతం</item>
         <item quantity="other">%d ప్రాంతాలు</item>

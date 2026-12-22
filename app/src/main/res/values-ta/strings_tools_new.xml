@@ -206,6 +206,7 @@
     <string name="tools_redact_box_err_none">இந்த PDF-இன் பக்கங்களில் பெட்டிகள் வரையப்படவில்லை.</string>
     <string name="tools_redact_box_err_missing_pages">சில பெட்டிகள் இந்த PDF-இல் இல்லாத பக்கங்களில் உள்ளன (பக்கம் %1$s; இதில் %2$d பக்கங்கள் உள்ளன). எந்தப் பகுதியும் மறைக்கப்படாமல் போகாதபடி எதுவும் சேமிக்கப்படவில்லை.</string>
     <string name="tools_redact_box_done">%2$s %1$s கறுப்பாக்கப்பட்டன</string>
+    <string name="tools_redact_marks_lost">கறுப்பாக்கிய பக்கங்களில் உள்ள படிவப் பதில்கள், முத்திரைகள், கருத்துகளை வைத்திருக்க முடியவில்லை.</string>
     <plurals name="tools_redact_areas">
         <item quantity="one">%d பகுதி</item>
         <item quantity="other">%d பகுதிகள்</item>
