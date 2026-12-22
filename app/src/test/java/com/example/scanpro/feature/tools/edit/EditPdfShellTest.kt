@@ -341,7 +341,10 @@ class EditPdfShellTest {
         val modes = listOf(EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP, EditMode.IMAGE, EditMode.MARK_UP)
         modes.forEach { session.switchMode(it, null) }
         val file = File(File(handle.get<String>("pdfedit_session_dir")!!), "session.json")
+        // The PDF's limits are read in the background and are a change of their own: the last one, whenever they arrive.
+        waitFor("the limits") { session.state.value!!.limits != null }
         val last = session.state.value!!
+        assertEquals(EditMode.MARK_UP, last.mode)
         waitFor("the file to hold the last state") { file.exists() && runCatching { EditSessionState.decode(file.readText()) == last }.getOrDefault(false) }
     }
 

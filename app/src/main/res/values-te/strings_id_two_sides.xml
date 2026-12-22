@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="id_copies_message">ఒకే పేజీలో ID కార్డ్ స్కాన్‌ల రెండు కాపీలు కావాలా?</string>
+    <string name="id_copies_yes">అవును</string>
+    <string name="id_copies_no">వద్దు</string>
+    <string name="id_preview_side_by_side">పక్కపక్కన</string>
+    <string name="id_preview_front_above_back">ముందు పైన, వెనుక కింద</string>
+    <string name="id_preview_two_copies">పేజీలో రెండు కాపీలు</string>
+    <string name="id_preview_two_copies_hint">కింది సగంలో ముందు, వెనుక వైపులు మళ్లీ వస్తాయి.</string>
+    <string name="scan_review_card_layout">కార్డ్ లేఅవుట్</string>
+    <string name="id_layout_failed">కార్డ్ లేఅవుట్‌ను మార్చలేకపోయాం; పేజీ మునుపటిలాగే ఉంది</string>
+</resources>

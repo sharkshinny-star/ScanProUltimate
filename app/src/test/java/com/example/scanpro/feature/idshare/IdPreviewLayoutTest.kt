@@ -77,18 +77,42 @@ internal abstract class IdPreviewLayoutChecks {
         val confirm = rule.onNodeWithTag("idPreviewConfirm").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue(confirm.bottom <= root.bottom + 0.5.dp && confirm.height >= 48.dp && confirm.width >= 300.dp)
         rule.onNodeWithTag("idPreviewTitle").assertIsDisplayed()
-        // The page is A4 and fits the width; a real-size card is 85.6 / 210 of it.
+        // The page is A4 and fits the width; the card's two sides start side by side, front left, together as wide as fits.
         val page = rule.onNodeWithTag("idPreviewPage0").getUnclippedBoundsInRoot()
         assertEquals(297f / 210f, page.height.value / page.width.value, 0.01f)
         val side = rule.onNodeWithTag("idPreviewSide0", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertEquals(85.6f / 210f, side.width.value / page.width.value, 0.01f)
+        val back = rule.onNodeWithTag("idPreviewSide1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(IdShare.Layout.SIDE_BY_SIDE, state.sheet.layout)
+        assertEquals(IdShare.sideSizeMm(856f / 540, state.sheet, 2).first / 210f, side.width.value / page.width.value, 0.01f)
+        assertEquals(side.width.value, back.width.value, 0.5f)
+        assertEquals(side.top.value, back.top.value, 0.5f)
+        assertTrue(side.right < back.left && back.right <= page.right)
+        // Two copies: the same pair again below, on the same page; the switch is a whole 48 dp row.
+        val copies = rule.onNodeWithTag("idPreviewCopies").performScrollTo().assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("copies row $copies", copies.height >= 48.dp && copies.right <= 360.dp + 0.5.dp)
+        rule.onNodeWithTag("idPreviewCopies").performClick()
+        rule.waitForIdle()
+        val pageNow = rule.onNodeWithTag("idPreviewPage0").performScrollTo().getUnclippedBoundsInRoot()
+        val below = rule.onNodeWithTag("idPreviewSide1_copy1", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals(back.left.value, below.left.value, 0.5f)
+        assertEquals(back.width.value, below.width.value, 0.5f)
+        assertTrue(below.top - pageNow.top > page.height / 2 && below.bottom <= pageNow.bottom)
+        rule.onNodeWithTag("idPreviewCopies").performScrollTo().performClick()
+        rule.onNodeWithTag("idPreviewPage0").performScrollTo()
+        rule.waitForIdle()
+        rule.onNodeWithTag("idPreviewSide1_copy1", useUnmergedTree = true).assertDoesNotExist()
         // Dragging a side moves it on the page model that the saved page is drawn from.
         rule.onNodeWithTag("idPreviewPage0").performTouchInput {
-            val start = Offset(centerX, (side.top - page.top).toPx() + 10f)
-            swipe(start, start + Offset(-40f, 60f), 300)
+            val start = Offset((side.left - page.left + side.width / 2).toPx(), (side.top - page.top + side.height / 2).toPx())
+            swipe(start, start + Offset(40f, 60f), 300)
         }
         rule.waitForIdle()
         assertTrue(state.sheet.moved.containsKey(0))
+        // Front above back, as before; the copies switch belongs to side by side only.
+        rule.onNodeWithText(context.getString(R.string.id_preview_front_above_back)).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(IdShare.Layout.ONE_PAGE, state.sheet.layout)
+        rule.onNodeWithTag("idPreviewCopies").assertDoesNotExist()
         // Separate pages: two A4 pages side by side, both inside the screen width.
         rule.onNodeWithText(context.getString(R.string.id_preview_separate)).performScrollTo().performClick()
         rule.waitForIdle()
@@ -106,10 +130,22 @@ internal abstract class IdPreviewLayoutChecks {
         rule.setContent { Screen(state, share = false, fontScale = fontScale) }
         assertEquals(640f, rule.onRoot().getUnclippedBoundsInRoot().height.value, 1f)
         rule.onNodeWithTag("idPreviewLayout").assertDoesNotExist()
+        rule.onNodeWithTag("idPreviewCopies").assertDoesNotExist()
         rule.onNodeWithTag("idPreviewConfirm").assertIsDisplayed()
         val page = rule.onNodeWithTag("idPreviewPage0").getUnclippedBoundsInRoot()
         val side = rule.onNodeWithTag("idPreviewSide0", useUnmergedTree = true).getUnclippedBoundsInRoot()
         assertEquals((if (passport) 125f else 85.6f) / 210f, side.width.value / page.width.value, 0.01f)
+    }
+
+    /** A passport's two pages keep the layouts they had: one page or separate, real size 125 mm, no side by side. */
+    protected fun checkPassportPages(fontScale: Float) {
+        val state = IdPreviewState(sides = 2, passport = true)
+        rule.setContent { Screen(state, share = false, fontScale = fontScale) }
+        assertEquals(IdShare.Layout.SEPARATE, state.sheet.layout)
+        assertEquals(IdShare.Size.REAL, state.sheet.size)
+        rule.onNodeWithText(context.getString(R.string.id_preview_side_by_side)).assertDoesNotExist()
+        rule.onNodeWithTag("idPreviewCopies").assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.id_preview_one_page)).performScrollTo().assertIsDisplayed()
     }
 
     protected fun checkShareOptions(fontScale: Float) {
@@ -213,6 +249,16 @@ internal class IdPreviewLayoutTest : IdPreviewLayoutChecks() {
     @Test fun findFailedAtNormalText() = checkFindFailed(1f)
     @Test fun findFailedAtDoubleText() = checkFindFailed(2f)
     @Test fun findCancelledLooksAgain() = checkFindCancelled()
+    @Test fun passportPagesKeepTheirLayouts() = checkPassportPages(1f)
+
+    /** The share sheet of a saved front and back starts side by side; the layout last shared is remembered, the copies are not. */
+    @Test fun theLastSharedLayoutIsRemembered() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        assertNull(IdSharePrefs.sheet(app))
+        assertEquals(IdShare.Layout.SIDE_BY_SIDE, IdPreviewState(sides = 2, initialSheet = IdSharePrefs.sheet(app)).sheet.layout)
+        IdSharePrefs.saveSheet(app, IdShare.Sheet(IdShare.Layout.ONE_PAGE, IdShare.Size.REAL, copies = 2))
+        assertEquals(IdShare.Sheet(IdShare.Layout.ONE_PAGE, IdShare.Size.REAL), IdSharePrefs.sheet(app))
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)

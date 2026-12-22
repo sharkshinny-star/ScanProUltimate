@@ -39,6 +39,7 @@ internal fun sessionReviewStateOf(
         fallbackAdjustments = fallbackAdjustments,
         idKind = scanState.idKind.name,
         idComposite = scanState.idComposite?.let { names[it] },
+        idSheet = scanState.idSheet?.takeIf { scanState.idComposite != null }?.let(::encodeIdSheet),
         bookLayout = scanState.bookLayout,
         bookHalves = scanState.bookHalves.mapNotNull { names[it] },
     )
@@ -64,6 +65,7 @@ internal fun applyResumedReview(scanState: CameraScannerState, review: SessionRe
     review.folder?.let { scanState.documentFolder = it }
     review.idKind?.let { name -> IdCardKind.entries.firstOrNull { it.name == name } }?.let { scanState.idKind = it }
     review.idComposite?.let(byName::get)?.let { scanState.idComposite = it }
+    review.idSheet?.let(::decodeIdSheet)?.let { scanState.idSheet = it }
     review.bookLayout?.let { scanState.bookLayout = it }
     if (review.bookHalves.isNotEmpty()) scanState.bookHalves = review.bookHalves.mapNotNull(byName::get)
     scanState.introShownFor = (scanState.introShownFor + listOf(scanState.scanMode.name, PASSPORT_INTRO, ID_ONE_SIDE_INTRO)).distinct()

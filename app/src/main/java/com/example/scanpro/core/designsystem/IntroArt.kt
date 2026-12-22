@@ -193,8 +193,8 @@ fun IdCardOneSideArt(frontLabel: String, modifier: Modifier = Modifier) {
 
 /**
  * ID card mode, Both sides: the front is scanned, the card turns over and the back is scanned, then both land on one
- * page, front above back (as [com.example.scanpro.scanner.IdCardComposer] makes it). With animations off the picture holds
- * its last frame: both sides on the page.
+ * page side by side, front left and back right near the top (as [com.example.scanpro.imaging.IdShare] lays them out).
+ * With animations off the picture holds its last frame: both sides on the page.
  */
 @Composable
 fun IdCardArt(frontLabel: String, backLabel: String, modifier: Modifier = Modifier) {
@@ -210,12 +210,14 @@ fun IdCardArt(frontLabel: String, backLabel: String, modifier: Modifier = Modifi
         val pageH = size.height * 0.88f
         val pageW = min(pageH / 1.414f, size.width * 0.7f)
         val page = Rect(Offset((size.width - pageW) / 2f, (size.height - pageH) / 2f + size.height * 0.02f), Size(pageW, pageH))
-        val slotW = pageW * 0.84f
+        // The saved page's own proportions, a touch more margin so the page's rounded corners stay clear.
+        val margin = pageW * 0.05f
+        val gap = pageW * 0.03f
+        val slotW = (pageW - 2f * margin - gap) / 2f
         val slotH = slotW * 0.63f
-        val gap = pageH * 0.04f
-        val slotTop = page.top + (pageH - slotH * 2f - gap) / 2f
-        val frontSlot = Rect(Offset(page.left + (pageW - slotW) / 2f, slotTop), Size(slotW, slotH))
-        val backSlot = Rect(Offset(frontSlot.left, slotTop + slotH + gap), Size(slotW, slotH))
+        val slotTop = page.top + pageH * 0.06f
+        val frontSlot = Rect(Offset(page.left + margin, slotTop), Size(slotW, slotH))
+        val backSlot = Rect(Offset(frontSlot.right + gap, slotTop), Size(slotW, slotH))
 
         val landing = smooth(span(p, ID_BOTH_LAND_FROM, ID_BOTH_LAND_TO))
         // The page fades in under the cards as they leave the desk.
@@ -250,7 +252,7 @@ fun IdCardArt(frontLabel: String, backLabel: String, modifier: Modifier = Modifi
                 drawBrackets(card.inflate(cardW * 0.03f), cardW * 0.1f, 3.5.dp.toPx(), lerpColour(Color.White.copy(alpha = 0.6f), ScanBlue, scanning))
             }
         } else {
-            // Both sides slide from the desk spot onto the page: front above, back below.
+            // Both sides slide from the desk spot onto the page: front left, back right.
             val front = mix(centre, frontSlot, landing)
             val back = mix(centre, backSlot, landing)
             drawPaperShadow(front, front.width * 0.02f)

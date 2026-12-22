@@ -51,7 +51,21 @@ object IdShare {
     /** The characters a covered number keeps at its end. */
     const val KEEP_LAST = 4
 
-    enum class Layout { ONE_PAGE, SEPARATE }
+    // Side by side: the owner's sample pages (2026-12-22). One geometry for one row and for two, so the first row is in the
+    // same place on both. The margins are the first sample's narrow ones, which print the cards larger than real size.
+    /** Between the page's side edges and the cards. */
+    const val PAIR_MARGIN_MM = PAGE_WIDTH_MM * 0.03f
+    /** Between the front and the back. */
+    const val PAIR_GAP_MM = PAGE_WIDTH_MM * 0.02f
+    /** The top of the first row, and the least space left under the last. */
+    const val ROW_TOP_MM = PAGE_HEIGHT_MM * 0.04f
+    /** The top of the second row, when the pair is on the page twice. */
+    const val SECOND_ROW_TOP_MM = PAGE_HEIGHT_MM * 0.58f
+    /** Side by side a card is about half as wide as a filled one, so its page is drawn finer to keep small print readable. */
+    const val SIDE_BY_SIDE_DPI = 300f
+
+    /** [ONE_PAGE] is front above back; [SIDE_BY_SIDE] is front left, back right, and needs exactly two sides. */
+    enum class Layout { ONE_PAGE, SEPARATE, SIDE_BY_SIDE }
     enum class Size { REAL, FILL }
 
     /** A rectangle in millimetres on an A4 page, from its top left corner. */
@@ -60,16 +74,20 @@ object IdShare {
         val bottom get() = top + height
     }
 
-    /** Side [side] goes on page [page] at [rect]. */
-    data class Placed(val side: Int, val page: Int, val rect: MmRect)
+    /** Side [side] goes on page [page] at [rect]; [copy] is 1 for the second row of a two-copies page. */
+    data class Placed(val side: Int, val page: Int, val rect: MmRect, val copy: Int = 0)
 
-    /** The user's choices; [moved] holds the top left corner (mm) of each side the user dragged. */
+    /** The user's choices; [moved] holds the top left corner (mm) of each side the user dragged (in the first row). */
     data class Sheet(
         val layout: Layout = Layout.ONE_PAGE,
         val size: Size = Size.REAL,
         val moved: Map<Int, Pair<Float, Float>> = emptyMap(),
         /** The long edge "Real size" gives a side: 85.6 mm for an ID card, 125 mm for a passport page. */
         val realLongMm: Float = ID1_LONG_MM,
+        /** 2 puts the pair on the page twice, the second row the same as the first; side by side only. */
+        val copies: Int = 1,
+        /** A hairline round each side, so a white card reads as a card; never drawn side by side ([drawsEdges]). */
+        val edges: Boolean = true,
     )
 
     /** A box on a side picture, each edge from 0 to 1 of the picture's width or height. */
@@ -85,16 +103,34 @@ object IdShare {
         val stripDetails: Boolean = true,
     )
 
-    fun pageCount(sheet: Sheet, sides: Int) = if (sheet.layout == Layout.ONE_PAGE) 1 else sides.coerceAtLeast(1)
+    /** The layout used for [sides] sides: side by side is for a front and a back; anything else goes on one page as before. */
+    fun layoutFor(sheet: Sheet, sides: Int): Layout =
+        if (sheet.layout == Layout.SIDE_BY_SIDE && sides != 2) Layout.ONE_PAGE else sheet.layout
+
+    /** How many rows [sheet] has: 2 only side by side. */
+    private fun rows(sheet: Sheet, sides: Int) =
+        if (layoutFor(sheet, sides) == Layout.SIDE_BY_SIDE && sheet.copies >= 2) 2 else 1
+
+    /** Whether the sides get their hairline: never side by side, where the page holds the card pictures and nothing else. */
+    fun drawsEdges(sheet: Sheet, sides: Int) = sheet.edges && layoutFor(sheet, sides) != Layout.SIDE_BY_SIDE
+
+    /** What a scan's page is drawn at. */
+    fun scanDpi(sheet: Sheet, sides: Int) = if (layoutFor(sheet, sides) == Layout.SIDE_BY_SIDE) SIDE_BY_SIDE_DPI else SAVE_DPI
+
+    fun pageCount(sheet: Sheet, sides: Int) = if (layoutFor(sheet, sides) == Layout.SEPARATE) sides.coerceAtLeast(1) else 1
+
+    private fun safeAspect(aspect: Float) = aspect.takeIf { it > 0f && it.isFinite() } ?: (ID1_LONG_MM / ID1_SHORT_MM)
+    private fun realWidth(aspect: Float, sheet: Sheet) = if (aspect >= 1f) sheet.realLongMm else sheet.realLongMm * aspect
 
     /** A side's size in mm for a picture of [aspect] (width / height). */
     fun sideSizeMm(aspect: Float, sheet: Sheet, sides: Int): Pair<Float, Float> {
-        val a = aspect.takeIf { it > 0f && it.isFinite() } ?: (ID1_LONG_MM / ID1_SHORT_MM)
+        val a = safeAspect(aspect)
+        if (layoutFor(sheet, sides) == Layout.SIDE_BY_SIDE) return pairWidthMm(sheet, listOf(a, a)).let { it to it / a }
         return when (sheet.size) {
-            Size.REAL -> if (a >= 1f) sheet.realLongMm to sheet.realLongMm / a else sheet.realLongMm * a to sheet.realLongMm
+            Size.REAL -> realWidth(a, sheet).let { it to it / a }
             Size.FILL -> {
                 val boxW = PAGE_WIDTH_MM - 2 * MARGIN_MM
-                val perPage = if (sheet.layout == Layout.ONE_PAGE) sides.coerceAtLeast(1) else 1
+                val perPage = if (layoutFor(sheet, sides) == Layout.ONE_PAGE) sides.coerceAtLeast(1) else 1
                 val boxH = (PAGE_HEIGHT_MM - 2 * MARGIN_MM - GAP_MM * (perPage - 1)) / perPage
                 val w = minOf(boxW, boxH * a)
                 w to w / a
@@ -102,43 +138,83 @@ object IdShare {
         }
     }
 
-    /** Where every side goes: centred (stacked on one page, or one per page), or where the user dragged it. */
-    fun place(sheet: Sheet, aspects: List<Float>): List<Placed> {
-        val sizes = aspects.map { sideSizeMm(it, sheet, aspects.size) }
-        val defaults = if (sheet.layout == Layout.ONE_PAGE) {
-            val total = sizes.sumOf { it.second.toDouble() }.toFloat() + GAP_MM * (sizes.size - 1)
-            var top = (PAGE_HEIGHT_MM - total) / 2f
-            sizes.mapIndexed { i, (w, h) ->
-                Placed(i, 0, MmRect((PAGE_WIDTH_MM - w) / 2f, top, w, h)).also { top += h + GAP_MM }
-            }
-        } else {
-            sizes.mapIndexed { i, (w, h) -> Placed(i, i, MmRect((PAGE_WIDTH_MM - w) / 2f, (PAGE_HEIGHT_MM - h) / 2f, w, h)) }
-        }
-        return defaults.map { placed ->
-            val at = sheet.moved[placed.side] ?: return@map placed
-            val r = placed.rect
-            placed.copy(rect = r.copy(left = clampLeft(at.first, r.width), top = clampTop(at.second, r.height)))
+    /**
+     * The width both cards get side by side: as wide as fits (or real size, the narrower card deciding when one is
+     * upright), and less when the taller card would then not fit its row; every row shrinks together, so nothing overlaps
+     * or leaves the page.
+     */
+    private fun pairWidthMm(sheet: Sheet, aspects: List<Float>): Float {
+        val fill = (PAGE_WIDTH_MM - 2 * PAIR_MARGIN_MM - PAIR_GAP_MM) / 2f
+        val wanted = if (sheet.size == Size.FILL) fill else aspects.minOf { realWidth(it, sheet) }.coerceAtMost(fill)
+        val lastRowTop = if (sheet.copies >= 2) SECOND_ROW_TOP_MM else ROW_TOP_MM
+        return minOf(wanted, (PAGE_HEIGHT_MM - lastRowTop - ROW_TOP_MM) * aspects.min())
+    }
+
+    /** Front left and back right: the same width, the shorter one centred against the taller, the pair centred on the page. */
+    private fun placePair(sheet: Sheet, aspects: List<Float>): List<Placed> {
+        val safe = aspects.map(::safeAspect)
+        val w = pairWidthMm(sheet, safe)
+        val rowHeight = w / safe.min()
+        val left = (PAGE_WIDTH_MM - 2 * w - PAIR_GAP_MM) / 2f
+        return safe.mapIndexed { i, a ->
+            Placed(i, 0, MmRect(left + i * (w + PAIR_GAP_MM), ROW_TOP_MM + (rowHeight - w / a) / 2f, w, w / a))
         }
     }
 
-    /** [sheet] with side [side] moved by [dxMm], [dyMm], kept on the page. */
+    /**
+     * Where every side goes: side by side at the top of the page, centred (one above the other, or one per page), or where
+     * the user dragged it. With two copies the second row follows the first exactly.
+     */
+    fun place(sheet: Sheet, aspects: List<Float>): List<Placed> {
+        val layout = layoutFor(sheet, aspects.size)
+        val sizes = aspects.map { sideSizeMm(it, sheet, aspects.size) }
+        val defaults = when (layout) {
+            Layout.SIDE_BY_SIDE -> placePair(sheet, aspects)
+            Layout.ONE_PAGE -> {
+                val total = sizes.sumOf { it.second.toDouble() }.toFloat() + GAP_MM * (sizes.size - 1)
+                var top = (PAGE_HEIGHT_MM - total) / 2f
+                sizes.mapIndexed { i, (w, h) ->
+                    Placed(i, 0, MmRect((PAGE_WIDTH_MM - w) / 2f, top, w, h)).also { top += h + GAP_MM }
+                }
+            }
+            Layout.SEPARATE ->
+                sizes.mapIndexed { i, (w, h) -> Placed(i, i, MmRect((PAGE_WIDTH_MM - w) / 2f, (PAGE_HEIGHT_MM - h) / 2f, w, h)) }
+        }
+        val below = (rows(sheet, aspects.size) - 1) * ROW_STEP_MM
+        val firstRow = defaults.map { placed ->
+            val at = sheet.moved[placed.side] ?: return@map placed
+            val r = placed.rect
+            placed.copy(rect = r.copy(left = clampLeft(at.first, r.width), top = clampTop(at.second, r.height, below)))
+        }
+        if (below == 0f) return firstRow
+        return firstRow + firstRow.map { it.copy(rect = it.rect.copy(top = it.rect.top + below), copy = 1) }
+    }
+
+    /** [sheet] with side [side] (in every row) moved by [dxMm], [dyMm], kept on the page. */
     fun drag(sheet: Sheet, aspects: List<Float>, side: Int, dxMm: Float, dyMm: Float): Sheet {
         val r = place(sheet, aspects).firstOrNull { it.side == side }?.rect ?: return sheet
-        val at = clampLeft(r.left + dxMm, r.width) to clampTop(r.top + dyMm, r.height)
+        val below = (rows(sheet, aspects.size) - 1) * ROW_STEP_MM
+        val at = clampLeft(r.left + dxMm, r.width) to clampTop(r.top + dyMm, r.height, below)
         return sheet.copy(moved = sheet.moved + (side to at))
     }
 
+    private const val ROW_STEP_MM = SECOND_ROW_TOP_MM - ROW_TOP_MM
     private fun clampLeft(left: Float, width: Float) = left.coerceIn(0f, (PAGE_WIDTH_MM - width).coerceAtLeast(0f))
-    private fun clampTop(top: Float, height: Float) = top.coerceIn(0f, (PAGE_HEIGHT_MM - height).coerceAtLeast(0f))
+    /** [below] is how far down the side is drawn again, which must stay on the page too. */
+    private fun clampTop(top: Float, height: Float, below: Float) = top.coerceIn(0f, (PAGE_HEIGHT_MM - height - below).coerceAtLeast(0f))
 
     fun pxPerMm(dpi: Float) = dpi / 25.4f
     fun pagePixels(dpi: Float) = (PAGE_WIDTH_MM * pxPerMm(dpi)).roundToInt() to (PAGE_HEIGHT_MM * pxPerMm(dpi)).roundToInt()
 
-    /** [rect] in the pixels of a page drawn at [pxPerMm]. */
-    fun toPx(rect: MmRect, pxPerMm: Float) = Rect(
-        (rect.left * pxPerMm).roundToInt(), (rect.top * pxPerMm).roundToInt(),
-        (rect.right * pxPerMm).roundToInt(), (rect.bottom * pxPerMm).roundToInt(),
-    )
+    /**
+     * [rect] in the pixels of a page drawn at [pxPerMm]. The size is rounded on its own, not from the edges, so sides of
+     * the same size in mm are the same size in pixels wherever they stand on the page.
+     */
+    fun toPx(rect: MmRect, pxPerMm: Float): Rect {
+        val left = (rect.left * pxPerMm).roundToInt()
+        val top = (rect.top * pxPerMm).roundToInt()
+        return Rect(left, top, left + (rect.width * pxPerMm).roundToInt(), top + (rect.height * pxPerMm).roundToInt())
+    }
 
     /** [box] on a side drawn at [side] (pixels), grown to whole pixels so no edge of the covered area shows through. */
     fun maskPx(box: Box, side: Rect): Rect = Rect(
@@ -307,8 +383,9 @@ object IdShare {
     }
 
     /**
-     * The pages: white A4 at [dpi], each side drawn where [place] puts it with a hairline edge, then the [watermark]
-     * across the page, then the [masks] as solid black over the side's own pixels (last, so nothing shows through them).
+     * The pages: white A4 at [dpi], each side drawn where [place] puts it (with a hairline edge where [drawsEdges]), then
+     * the [watermark] across the page, then the [masks] as solid black over the side's own pixels (last, so nothing shows
+     * through them). Without a watermark and masks a side-by-side page holds the card pictures on white and nothing else.
      */
     fun renderPages(
         sides: List<Bitmap>,
@@ -326,6 +403,7 @@ object IdShare {
             color = 0xFFD8DCE6.toInt()
             strokeWidth = (w / 600f).coerceAtLeast(1f)
         }
+        val edges = drawsEdges(sheet, sides.size)
         val solid = Paint().apply { color = Color.BLACK; style = Paint.Style.FILL }
         return (0 until pageCount(sheet, sides.size)).map { pageIndex ->
             val page = createBitmap(w, h)
@@ -335,7 +413,7 @@ object IdShare {
             onPage.forEach { p ->
                 val rect = toPx(p.rect, scale)
                 canvas.drawBitmap(sides[p.side], null, rect, pictures)
-                canvas.drawRect(RectF(rect), edge)
+                if (edges) canvas.drawRect(RectF(rect), edge)
             }
             watermark?.takeIf { it.isNotBlank() }?.let { drawWatermark(canvas, w, h, it) }
             onPage.forEach { p ->
@@ -404,7 +482,8 @@ object IdShare {
             ImageProcessor.decodeScaled(path, SHARE_SIDE_MAX) ?: throw IllegalStateException("Unreadable ID side")
         }
         try {
-            val pages = renderPages(sides, request.sheet, SHARE_DPI, request.masks, request.watermark)
+            val dpi = if (layoutFor(request.sheet, sides.size) == Layout.SIDE_BY_SIDE) SIDE_BY_SIDE_DPI else SHARE_DPI
+            val pages = renderPages(sides, request.sheet, dpi, request.masks, request.watermark)
             try {
                 writePdf(pages, destination, request.stripDetails)
             } finally {

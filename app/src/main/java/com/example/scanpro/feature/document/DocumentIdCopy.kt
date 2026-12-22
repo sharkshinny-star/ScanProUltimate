@@ -21,7 +21,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * S18/D4: the document's "ID copy" row opens this preview of its first two pages (front, back) with the share options;
- * Share writes exactly what it shows. Closing it shares nothing.
+ * Share writes exactly what it shows. Closing it shares nothing. A front and a back start side by side on one page; the
+ * layout and size last shared are remembered after that.
  */
 @Composable
 internal fun IdCopyPreview(
@@ -39,13 +40,16 @@ internal fun IdCopyPreview(
         val shown = sides
         onDispose { shown?.forEach { it.recycle() } }
     }
-    val state = remember(sidePages.size) { IdPreviewState(IdSharePrefs.purpose(context), sidePages.size) }
+    val state = remember(sidePages.size) { IdPreviewState(IdSharePrefs.purpose(context), sidePages.size, initialSheet = if (sidePages.size == 2) IdSharePrefs.sheet(context) else null) }
     val loaded = sides?.takeIf { it.isNotEmpty() && it.size == sidePages.size } ?: return
     IdPreviewDialog(
         sides = loaded,
         state = state,
         confirmLabel = stringResource(R.string.id_preview_share),
-        onConfirm = { request -> onClose(); onShare(request) },
+        onConfirm = { request ->
+            if (sidePages.size == 2) IdSharePrefs.saveSheet(context, request.sheet)
+            onClose(); onShare(request)
+        },
         onClose = onClose,
         findWords = { index -> findWords?.invoke(sidePages[index]) ?: sidePages[index].ocrWords },
     )

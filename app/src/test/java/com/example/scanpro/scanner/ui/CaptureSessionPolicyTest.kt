@@ -71,6 +71,17 @@ class CaptureSessionPolicyTest {
     }
 
     @Test
+    fun `only a two-sided ID card is asked for copies, once both sides are in`() {
+        assertTrue(idCardAsksForCopies(true, IdCardKind.BOTH_SIDES, composed = false, pageCount = 2, retaking = false))
+        assertFalse(idCardAsksForCopies(true, IdCardKind.BOTH_SIDES, composed = false, pageCount = 1, retaking = false))
+        assertFalse("already on its page", idCardAsksForCopies(true, IdCardKind.BOTH_SIDES, composed = true, pageCount = 1, retaking = false))
+        assertFalse(idCardAsksForCopies(true, IdCardKind.BOTH_SIDES, composed = false, pageCount = 2, retaking = true))
+        assertFalse(idCardAsksForCopies(true, IdCardKind.ONE_SIDE, composed = false, pageCount = 1, retaking = false))
+        (1..4).forEach { assertFalse(idCardAsksForCopies(true, IdCardKind.PASSPORT, composed = false, pageCount = it, retaking = false)) }
+        assertFalse("Document, Book, Text", idCardAsksForCopies(false, IdCardKind.BOTH_SIDES, composed = false, pageCount = 2, retaking = false))
+    }
+
+    @Test
     fun `one-side ID cards and passports also open the preview`() {
         assertTrue(idCardNeedsComposing(true, IdCardKind.ONE_SIDE, composed = false, pageCount = 1, retaking = false))
         assertFalse(idCardNeedsComposing(true, IdCardKind.ONE_SIDE, composed = true, pageCount = 1, retaking = false))

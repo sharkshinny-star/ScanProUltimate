@@ -83,6 +83,7 @@ import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
@@ -262,6 +263,8 @@ fun ScanReviewScreen(
      * then offers "Retake front", "Retake back" and "Retake both sides" ([onRetake]); this is called with true for the front.
      */
     onRetakeIdSide: ((front: Boolean) -> Unit)? = null,
+    /** Set only while a composed two-sided ID card is shown: "Card layout" opens its layout choices again. */
+    onCardLayout: (() -> Unit)? = null,
     /** T107: called with the page's key when the user sets its crop by hand (handles, Auto-detect, No crop, straighten), which settles a [PageIssue.CHECK_EDGES] note. */
     onCropEdited: ((String) -> Unit)? = null,
     /** The name typed for the new document; blank leaves it to the automatic title. */
@@ -1268,6 +1271,20 @@ fun ScanReviewScreen(
                 onRemove = { at -> if (!blocked) removePage(at) }
             )
         }
+        if (onCardLayout != null && step == STEP_MAIN && panel == PANEL_MAIN) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                OutlinedButton(
+                    onClick = onCardLayout, enabled = !blocked,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag(REVIEW_CARD_LAYOUT_TAG)
+                ) {
+                    Icon(Icons.Default.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(R.string.scan_review_card_layout), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        }
         // The main review has one row of large actions (Retake, Crop, Filters, Rotate, Delete) and nothing else: the filters,
         // sliders and clean-ups are in the Filters editor, the name and folder in the Save step.
         if (step == STEP_MAIN && panel == PANEL_MAIN) {
@@ -1659,6 +1676,7 @@ internal const val REVIEW_MENU_REORDER_TAG = "review_menu_reorder"
 internal const val REVIEW_RETAKE_FRONT_TAG = "review_retake_front"
 internal const val REVIEW_RETAKE_BACK_TAG = "review_retake_back"
 internal const val REVIEW_RETAKE_BOTH_TAG = "review_retake_both"
+internal const val REVIEW_CARD_LAYOUT_TAG = "review_card_layout"
 internal const val REVIEW_LANDSCAPE_TOOLS_TAG = "review_landscape_tools"
 internal const val REVIEW_TOOLS_SCROLL_TAG = "review_tools_scroll"
 

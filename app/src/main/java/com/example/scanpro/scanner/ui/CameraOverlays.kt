@@ -2,7 +2,6 @@ package com.example.scanpro.scanner.ui
 
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.scanner.DocumentDetection
-import com.example.scanpro.scanner.IdCardComposer
 import com.example.scanpro.scanner.OverlayMapping
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.draw.alpha
@@ -216,8 +215,9 @@ internal fun idCardFrame(
 /**
  * What ID card mode captures. Cards are ID-1 (85.6 x 54 mm); a passport data page is ID-3 (125 x 88 mm), so its window
  * is a little taller. The passport guide also draws the facing page above the window ([aboveShare]): the open booklet is
- * held upright, about 125 x 176 mm, and only the lower half (the data page) is kept. Both sides put the front above the
- * back on one page ([IdCardComposer]); a passport takes up to [PASSPORT_MAX_PAGES] pages, each saved on its own.
+ * held upright, about 125 x 176 mm, and only the lower half (the data page) is kept. Both sides put the front and the
+ * back side by side on one page ([com.example.scanpro.imaging.IdShare]); a passport takes up to [PASSPORT_MAX_PAGES]
+ * pages, each saved on its own.
  */
 internal enum class IdCardKind(@StringRes val labelRes: Int, val heightRatio: Float, val aboveShare: Float = 0f) {
     ONE_SIDE(R.string.scan_id_front_only, 0.63f),

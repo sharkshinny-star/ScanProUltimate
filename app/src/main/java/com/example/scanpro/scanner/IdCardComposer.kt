@@ -13,8 +13,9 @@ import java.io.File
 import kotlin.math.roundToInt
 
 /**
- * Both sides of an ID card on one page, the way CamScanner and Adobe Scan save them: the front at the top, the back
- * below it, both the same width, centred on a white portrait page, each with a hairline border so a white card still
+ * The older stacked page; the scanner lays ID cards out with [com.example.scanpro.imaging.IdShare] now (side by side by
+ * default). Both sides of an ID card on one page, the way CamScanner and Adobe Scan save them: the front at the top, the
+ * back below it, both the same width, centred on a white portrait page, each with a hairline border so a white card still
  * reads as a card. The page is an A4 shape, so it prints and shares like any other scan.
  */
 object IdCardComposer {
