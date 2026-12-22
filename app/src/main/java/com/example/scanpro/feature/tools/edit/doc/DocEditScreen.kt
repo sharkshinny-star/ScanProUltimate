@@ -1,6 +1,6 @@
 package com.example.scanpro.feature.tools.edit.doc
 
-import com.example.scanpro.core.designsystem.scenes.LoadingArea
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import kotlinx.coroutines.launch
 import com.example.scanpro.core.ui.PreviewedBackHandler
 import androidx.compose.runtime.rememberCoroutineScope
@@ -173,7 +173,7 @@ internal fun DocEditScreen(
             Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 when {
                     vm.failed -> Text(stringResource(R.string.doc_edit_failed), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
-                    model == null || original == null -> LoadingArea()
+                    model == null || original == null -> PageOutlineArea(Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
                     else -> BoxWithConstraints(
                         Modifier.fillMaxSize().pointerInput(Unit) {
                             // Two fingers zoom; one finger is left to scrolling and taps.

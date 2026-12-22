@@ -129,6 +129,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import android.widget.Toast
@@ -813,7 +814,7 @@ private fun PageArea(state: EditorState, calls: EditorCalls, modifier: Modifier)
             when {
                 bitmap != null -> PageCanvas(state, bitmap, calls)
                 state.notice != 0 -> Text(stringResource(state.notice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(24.dp))
-                else -> ScanProLoading(loading = true, kind = LoadingKind.Page)
+                else -> PageOutlineArea(Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
             }
             ScanProLoading(loading = state.busy, kind = LoadingKind.Inline, size = 40.dp)
         }

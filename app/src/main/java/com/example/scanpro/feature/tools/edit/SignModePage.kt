@@ -58,7 +58,7 @@ import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.InkColourRow
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.ui.InkColors
 import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.SignaturePadDialog
@@ -351,7 +351,7 @@ internal fun SignModePage(
                     }
                     Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).testTag(SIGN_PAGE_TAG), contentAlignment = Alignment.Center) {
                         when {
-                            source == null || rendered == null -> FileLoadingAnimation()
+                            source == null || rendered == null -> PageOutlineArea()
                             bitmap == null -> Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
                             else -> SignEditSurface(
                                 image = bitmap,

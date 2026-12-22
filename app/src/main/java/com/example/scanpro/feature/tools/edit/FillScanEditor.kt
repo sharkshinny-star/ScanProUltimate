@@ -126,8 +126,7 @@ import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.example.scanpro.core.designsystem.scenes.ScanProLoading
-import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 
 /** The colour typed text and ticks are shown in: black, as the saved PDF draws them (many forms ask for black ink). */
 private val FILL_INK = Color.Black
@@ -458,7 +457,7 @@ internal fun FillScanEditor(
                     ) {
                         when {
                             state.failed -> Text(stringResource(R.string.fill_scan_err_preview), style = MaterialTheme.typography.bodyMedium)
-                            pageSize == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
+                            pageSize == null -> PageOutlineArea()
                             else -> FillScanPage(
                                 bitmap, pageSize, page, fields.orEmpty(), state.entries, onTap = ::tap,
                                 selectedBox = state.entries.getOrNull(selected)?.takeIf { it.isStamp && it.page == page }?.let { listOf(it.left, it.top, it.right, it.bottom) },

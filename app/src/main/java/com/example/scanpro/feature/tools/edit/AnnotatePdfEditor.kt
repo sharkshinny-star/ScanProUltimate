@@ -153,8 +153,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import com.example.scanpro.core.designsystem.scenes.ScanProLoading
-import com.example.scanpro.core.designsystem.scenes.LoadingKind
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import androidx.compose.ui.unit.IntOffset
 
 /** Draws page [page] [width] pixels wide; null when it cannot be drawn. The editor's page pictures come from here. */
@@ -460,7 +459,7 @@ internal fun AnnotatePdfEditor(
                         val size = state.pageSizes.getOrNull(page)
                         when {
                             state.failed -> Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
-                            size == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
+                            size == null -> PageOutlineArea()
                             else -> AnnotatePage(
                                 bitmap = bitmap,
                                 pageSize = size,

@@ -1,6 +1,7 @@
 package com.example.scanpro.core.designsystem.scenes
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedVisibility
@@ -14,7 +15,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.progressSemantics
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -93,7 +96,7 @@ fun rememberDelayedVisibility(loading: Boolean, delayMs: Long = LOADING_DELAY_MS
 
 /** What a loading state stands for, which picks its brand visual and size. */
 enum class LoadingKind {
-    /** A page or a file being opened: the page under the scan line ([FileLoadingState]), 88 dp. */
+    /** A page or a file being opened: the outline of a page ([FileLoadingState]), 88 dp. */
     Page,
 
     /** A tool at work: the page with cogs and an optional progress ring ([ProcessingAnimation]), 124 dp. */
@@ -102,7 +105,7 @@ enum class LoadingKind {
     /** Busy beside a line of text or over a picture: the small brand ring ([TaskRing]), 24 dp. */
     Inline,
 
-    /** A thumbnail still loading: a small page under the scan line, 40 dp. */
+    /** A thumbnail still loading: a small page outline, 40 dp. */
     Thumbnail
 }
 
@@ -151,7 +154,7 @@ fun ScanProLoading(
 /**
  * The loading state in the middle, both ways, of the area its content will fill. For a page, an editor or a list that is
  * opening: [ScanProLoading] and [FileLoadingAnimation] are only as large as the drawing, so in a plain Column or a box
- * without an alignment they sit in its corner.
+ * without an alignment they sit in its corner. For a page on its own, [PageOutlineArea].
  */
 @Composable
 fun LoadingArea(
@@ -165,6 +168,36 @@ fun LoadingArea(
         ScanProLoading(loading = true, kind = kind, modifier = Modifier.testTag(LOADING_AREA_TAG), label = label, size = size, onDark = onDark)
     }
 }
+
+/**
+ * A page that is opening, in the area it will fill: the largest A4 outline that fits ([PageOutline]), so the page fades
+ * in where its outline was. Nothing shows for the first [LOADING_DELAY_MS]. A [label] goes under the outline, which
+ * makes room for it, and a [progress] (0..1) under that when the work can be counted.
+ *
+ * @param alignment where the page will sit when the area is taller than it: the top in the viewer, else the middle.
+ */
+@Composable
+fun PageOutlineArea(
+    modifier: Modifier = Modifier,
+    label: String? = null,
+    progress: Float? = null,
+    onDark: Boolean = false,
+    alignment: Alignment = Alignment.Center
+) {
+    val visible = rememberDelayedVisibility(true)
+    val fade = if (rememberMotionEnabled()) LOADING_FADE_MS else 0
+    Box(modifier.fillMaxSize(), contentAlignment = alignment) {
+        AnimatedVisibility(visible, enter = fadeIn(tween(fade)), exit = fadeOut(tween(fade))) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                PageOutline(Modifier.weight(1f, fill = false).widthIn(max = 720.dp).aspectRatio(1f / 1.414f).testTag(PAGE_OUTLINE_TAG))
+                if (!label.isNullOrBlank()) LoadingLabel(label, onDark)
+                if (progress != null) LinearProgressIndicator(progress = { progress.coerceIn(0f, 1f) }, modifier = Modifier.width(200.dp), trackColor = MaterialTheme.colorScheme.surfaceContainerHighest, drawStopIndicator = {})
+            }
+        }
+    }
+}
+
+const val PAGE_OUTLINE_TAG = "page_outline"
 
 const val LOADING_AREA_TAG = "loading_area"
 

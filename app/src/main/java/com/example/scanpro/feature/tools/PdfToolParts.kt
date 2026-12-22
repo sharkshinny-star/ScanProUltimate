@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.scenes.ToolDemo
 import com.example.scanpro.core.designsystem.scenes.toolDemoScene
@@ -242,7 +243,7 @@ internal fun PdfResultPreview(
                     rendered
                 }
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (bitmap == null) FileLoadingAnimation(size = 72.dp)
+                    if (bitmap == null) PageOutlineArea()
                     else PreviewPageCanvas(
                         bitmap,
                         filter = if (showOriginal) null else resultFilter,

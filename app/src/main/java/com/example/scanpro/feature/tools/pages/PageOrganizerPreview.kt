@@ -104,8 +104,8 @@ import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.cappedFontScale
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
-import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
+import com.example.scanpro.core.designsystem.scenes.PageOutline
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.imaging.PageSpec
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -389,9 +389,8 @@ private fun PreviewPageCard(
                     } else if (image.failed) {
                         PageNotShown(image.retry, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.primary)
                     } else {
-                        // The shimmer alone looked like an empty page: the app's own loading picture goes in the middle.
-                        LoadingShimmer(Modifier.matchParentSize())
-                        FileLoadingAnimation(Modifier.testTag(PAGE_LOADING_TAG), size = 88.dp)
+                        // A bare shimmer looked like an empty page: the outline of one fills the page's own place.
+                        PageOutline(Modifier.matchParentSize().testTag(PAGE_LOADING_TAG))
                     }
                 }
                 Column(Modifier.testTag(PREVIEW_PAGE_BAR_TAG), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -681,7 +680,7 @@ private fun ZoomablePage(bitmap: Bitmap?, rotation: Int, description: String) {
         contentAlignment = Alignment.Center
     ) {
         if (bitmap != null) TurnedPage(bitmap, rotation, description, Modifier.fillMaxSize().padding(8.dp), scale, offset)
-        else FileLoadingAnimation(size = 96.dp, onDark = true)
+        else PageOutlineArea(Modifier.padding(8.dp), onDark = true)
     }
 }
 

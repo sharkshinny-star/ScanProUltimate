@@ -120,7 +120,7 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.style.TextAlign
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.util.formatBytes
@@ -405,7 +405,7 @@ internal fun WatermarkEditor(
                         Box((if (tight) Modifier.height(200.dp) else Modifier.weight(1f).heightIn(min = 180.dp)).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                             val loaded = page
                             if (loaded == null) {
-                                FileLoadingAnimation()
+                                PageOutlineArea()
                             } else {
                                 WatermarkPreviewPage(
                                     page = loaded,

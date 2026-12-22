@@ -91,7 +91,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.imaging.CropFraction
 import com.example.scanpro.imaging.CropPlan
 import com.example.scanpro.imaging.PdfCropTools
@@ -416,7 +416,7 @@ internal fun PageCropBox(
         if (failed) {
             PageNotShown(onRetry, MaterialTheme.colorScheme.onSurfaceVariant, primary)
         } else if (image == null || rect == null) {
-            FileLoadingAnimation(size = 72.dp)
+            PageOutlineArea(Modifier.padding(8.dp))
         } else {
             Canvas(Modifier.fillMaxSize()) {
                 if (previewing) drawKeptPart(image, crop, inset, outline)

@@ -61,8 +61,8 @@ import com.example.scanpro.model.ThemeMode
  * The app's own loading and processing animations, drawn with Compose in the brand colours so they stay
  * crisp at any size and follow the light, dark and accent palettes:
  *
- *  - [FileLoadingAnimation]: a page floating inside scanner brackets while the mint scan line reads it
- *    and its lines appear; shown while a file or page is opened.
+ *  - [PageOutline] and [FileLoadingAnimation]: the outline of a page with light passing over it, in the page's own
+ *    place or small; shown while a file or page is opened.
  *  - [ProcessingAnimation]: a ring that fills with the real progress (or circles while the length is
  *    unknown) around a page that the scan line keeps passing over, with a turning gear; shown while a
  *    tool or a document task works.
@@ -106,7 +106,6 @@ private class PagePalette(
     val ink: Color,
     val inkStrong: Color,
     val beam: Color,
-    val bracket: Color,
     val shadow: Color
 )
 
@@ -124,7 +123,6 @@ private fun rememberPagePalette(onDark: Boolean): PagePalette {
             ink = brand.ink,
             inkStrong = brand.gradientStart,
             beam = brand.scanLine,
-            bracket = if (onDark) Color.White.copy(alpha = 0.7f) else scheme.primary.copy(alpha = 0.6f),
             shadow = Color.Black.copy(alpha = if (darkSurface) 0.38f else 0.10f)
         )
     }
@@ -188,118 +186,106 @@ private fun DrawScope.drawScanBeam(page: Rect, sheet: Path, y: Float, colour: Co
     )
 }
 
-/** Scanner brackets around [frame], as in the ScanPro mark. */
-private fun DrawScope.drawBrackets(frame: Rect, colour: Color, arm: Float, width: Float) {
-    val corners = listOf(
-        Triple(frame.topLeft, 1f, 1f),
-        Triple(frame.topRight, -1f, 1f),
-        Triple(frame.bottomLeft, 1f, -1f),
-        Triple(frame.bottomRight, -1f, -1f)
-    )
-    for ((corner, dx, dy) in corners) {
-        val path = Path().apply {
-            moveTo(corner.x, corner.y + dy * arm)
-            lineTo(corner.x, corner.y)
-            lineTo(corner.x + dx * arm, corner.y)
-        }
-        drawPath(path, colour, style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+/** The grey text bars of the page outline: how wide each is, the first a heading. */
+private val OUTLINE_BARS = floatArrayOf(0.6f, 0.92f, 1f, 0.76f, 0.95f, 0.64f, 0.98f, 0.84f, 0.7f)
+
+/** One pass of light over the page outline, and the pause that follows it. */
+private const val OUTLINE_LOOP_MS = 1_500L
+
+/** The outline's light at rest and in passing: pale enough to be a page, never a page with real text on it. */
+private class OutlineColours(val sheet: Color, val bar: Color, val light: Color, val edge: Color)
+
+@Composable
+private fun rememberOutlineColours(): OutlineColours {
+    val brand = ScanProTheme.colors
+    val scheme = MaterialTheme.colorScheme
+    return remember(brand, scheme) {
+        OutlineColours(
+            // White as the page that takes its place, in both themes.
+            sheet = Color.White,
+            bar = lerp(Color.White, brand.gradientStart, 0.14f),
+            light = brand.gradientStart.copy(alpha = 0.15f),
+            edge = scheme.primary.copy(alpha = 0.24f)
+        )
     }
 }
 
 /**
- * Shown while a file or a page is being opened: a page floats inside scanner brackets while the mint
- * scan line runs down it and its lines appear behind the line, then the page clears and it starts again.
- * Holds a finished page, still, when animations are off.
+ * A page before its content is there: white paper in [page], a heading and text bars in pale grey, and a band of light
+ * passing over it at [progress] (0..1; negative for none). The bars keep the same distance on a page of any height, so a
+ * receipt gets more of them, not taller ones; a page drawn [small] gets few and thick ones, or they run into a grey blur.
+ */
+private fun DrawScope.drawPageOutline(page: Rect, colours: OutlineColours, progress: Float, corner: Float, edgeWidth: Float, small: Boolean = false) {
+    val sheet = Path().apply { addRoundRect(RoundRect(page, CornerRadius(corner))) }
+    drawPath(sheet, colours.sheet)
+    clipPath(sheet) {
+        val left = page.left + page.width * 0.11f
+        val full = page.width * 0.78f
+        val heading = page.width * if (small) 0.12f else 0.055f
+        val thick = page.width * if (small) 0.075f else 0.032f
+        var y = page.top + page.width * if (small) 0.17f else 0.13f
+        var index = 0
+        while (y + thick < page.bottom - page.width * 0.1f) {
+            val height = if (index == 0) heading else thick
+            drawRoundRect(
+                colours.bar, Offset(left, y), Size(full * OUTLINE_BARS[index % OUTLINE_BARS.size], height), CornerRadius(height / 2f)
+            )
+            y += page.width * if (small) (if (index == 0) 0.24f else 0.19f) else if (index == 0) 0.135f else 0.083f
+            index++
+        }
+        if (progress >= 0f) {
+            val band = page.width * 0.5f
+            val x = page.left - band + (page.width + 2f * band) * progress
+            drawRect(
+                Brush.linearGradient(
+                    listOf(Color.Transparent, colours.light, Color.Transparent),
+                    start = Offset(x - band / 2f, page.top), end = Offset(x + band / 2f, page.top + band * 0.18f)
+                ),
+                topLeft = page.topLeft, size = page.size
+            )
+        }
+    }
+    if (edgeWidth > 0f) drawPath(sheet, colours.edge, style = Stroke(edgeWidth))
+}
+
+/** Where the light is in its pass: it crosses in the first 80 % of the loop and rests for the remainder. */
+private fun outlineProgress(timeMillis: Long): Float {
+    val p = cycle(timeMillis, OUTLINE_LOOP_MS) / 0.8f
+    return if (p >= 1f) -1f else smoothStep(p)
+}
+
+/**
+ * The outline of a page, filling the space it is given: for a slot that has the page's own size already, where the real
+ * page then takes its place without a jump. Still, without the light, when animations are off. Put it in a slot with a
+ * fixed size, or give it one.
+ */
+@Composable
+fun PageOutline(modifier: Modifier = Modifier) {
+    val motion = rememberMotionEnabled()
+    val clock = rememberLoopClock(motion)
+    val colours = rememberOutlineColours()
+    Canvas(modifier.progressSemantics()) {
+        drawPageOutline(Rect(Offset.Zero, size), colours, if (motion) outlineProgress(clock.longValue) else -1f, 4.dp.toPx(), 0f)
+    }
+}
+
+/**
+ * Shown while a file or a page is being opened, where the page's own place is not known or is small: the outline of a
+ * page ([PageOutline]) with light passing over it, [size] high. Still when animations are off.
  *
- * @param onDark set on the dark editor and camera screens, where the brackets turn white.
+ * @param onDark set on the dark editor and camera screens, where the page needs no edge to be seen.
  */
 @Composable
 fun FileLoadingAnimation(modifier: Modifier = Modifier, size: Dp = 72.dp, onDark: Boolean = false) {
     val motion = rememberMotionEnabled()
     val clock = rememberLoopClock(motion)
-    val palette = rememberPagePalette(onDark)
+    val colours = rememberOutlineColours()
     Canvas(modifier.size(size).progressSemantics()) {
-        val t = clock.longValue
         val s = this.size.minDimension
-        val origin = Offset((this.size.width - s) / 2f, (this.size.height - s) / 2f)
-        val p = if (motion) cycle(t, 1_900L) else 0.62f
-        // A slow float on its own period, so the loop never looks mechanical.
-        val bob = if (motion) sin(2f * PI.toFloat() * cycle(t, 2_600L)) else 0f
-        val lift = -bob * s * 0.025f
-
-        translate(origin.x, origin.y) {
-            // Shadow on the desk: smaller and fainter while the page is lifted.
-            val shadowWidth = s * (0.46f - 0.04f * bob)
-            drawOval(
-                color = palette.shadow.copy(alpha = palette.shadow.alpha * (1f - 0.3f * bob)),
-                topLeft = Offset((s - shadowWidth) / 2f, s * 0.885f),
-                size = Size(shadowWidth, s * 0.055f)
-            )
-
-            val page = Rect(s * 0.29f, s * 0.15f + lift, s * 0.71f, s * 0.8f + lift)
-            val (sheet, corner) = sheetPath(page)
-            drawPath(sheet, palette.sheet)
-            if (palette.edge.alpha > 0f) drawPath(sheet, palette.edge, style = Stroke(width = s * 0.018f))
-            drawPath(corner, palette.fold)
-
-            // The scan line runs down over the first 70% of the cycle, then fades; the lines appear just
-            // behind it and the finished page clears before the next pass.
-            val sweep = smoothStep(p / 0.7f)
-            val beamTop = page.top + page.height * 0.12f
-            val beamBottom = page.bottom - page.height * 0.08f
-            val beamY = beamTop + (beamBottom - beamTop) * sweep
-            val beamAlpha = when {
-                !motion -> 1f
-                p < 0.06f -> p / 0.06f
-                p < 0.7f -> 1f
-                else -> (1f - (p - 0.7f) / 0.12f).coerceIn(0f, 1f)
-            }
-            val pageFade = if (motion && p > 0.88f) 1f - (p - 0.88f) / 0.12f else 1f
-            val left = page.left + page.width * 0.17f
-            val maxWidth = page.width * 0.66f
-            PAGE_LINES.forEachIndexed { index, width ->
-                val y = lineY(page, index)
-                val reveal = if (motion) smoothStep((beamY - y) / (page.height * 0.16f)) else 1f
-                if (reveal > 0f) {
-                    drawLine(
-                        color = (if (index == 0) palette.inkStrong.copy(alpha = 0.55f) else palette.ink).let { it.copy(alpha = it.alpha * pageFade) },
-                        start = Offset(left, y),
-                        end = Offset(left + maxWidth * width * reveal, y),
-                        strokeWidth = page.width * if (index == 0) 0.075f else 0.055f,
-                        cap = StrokeCap.Round
-                    )
-                }
-            }
-            // A faint second line trails the beam, so the sweep reads as motion even in a glance.
-            if (motion && beamAlpha > 0f) {
-                val trailY = beamTop + (beamBottom - beamTop) * smoothStep(((p - 0.045f) / 0.7f).coerceIn(0f, 1f))
-                if (trailY < beamY - s * 0.01f) {
-                    drawLine(
-                        color = palette.beam.copy(alpha = 0.25f * beamAlpha),
-                        start = Offset(page.left, trailY),
-                        end = Offset(page.right, trailY),
-                        strokeWidth = page.width * 0.028f,
-                        cap = StrokeCap.Round
-                    )
-                }
-            }
-            drawScanBeam(page, sheet, beamY, palette.beam, beamAlpha, movingDown = true)
-
-            // Brackets breathe with the float and flash mint for a beat as each pass completes,
-            // answering the scan the way the real capture brackets do.
-            val done = if (motion) {
-                val rise = smoothStep(((p - 0.66f) / 0.08f).coerceIn(0f, 1f))
-                val fall = 1f - smoothStep(((p - 0.8f) / 0.12f).coerceIn(0f, 1f))
-                rise * fall
-            } else 0f
-            val inset = s * (0.07f + 0.012f * bob - 0.008f * done)
-            drawBrackets(
-                Rect(inset, inset, s - inset, s - inset),
-                lerp(palette.bracket, palette.beam, done),
-                arm = s * (0.13f + 0.012f * done),
-                width = s * 0.035f
-            )
-        }
+        val height = s * 0.92f
+        val width = height / 1.36f
+        val page = Rect(Offset((this.size.width - width) / 2f, (this.size.height - height) / 2f), Size(width, height))
+        drawPageOutline(page, colours, if (motion) outlineProgress(clock.longValue) else -1f, s * 0.06f, if (onDark) 0f else s * 0.02f, small = true)
     }
 }
 

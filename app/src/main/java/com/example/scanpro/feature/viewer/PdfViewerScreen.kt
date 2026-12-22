@@ -80,7 +80,9 @@ import androidx.compose.material.icons.filled.ZoomOut
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.scenes.rememberDelayedVisibility
+import com.example.scanpro.core.designsystem.scenes.PageOutline
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.designsystem.scenes.ProcessingDots
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -1011,15 +1013,12 @@ fun PdfViewerScreen(
         ) {
             when {
                 isLoading -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        FileLoadingAnimation(size = 96.dp)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(stringResource(R.string.viewer_loading_document), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    // In the first page's own place (the list's padding below), so the page takes over without a jump.
+                    PageOutlineArea(
+                        Modifier.padding(start = 12.dp, end = 12.dp, top = topInset + 64.dp + 8.dp, bottom = 24.dp).navigationBarsPadding(),
+                        label = stringResource(R.string.viewer_loading_document),
+                        alignment = Alignment.TopCenter
+                    )
                 }
                 errorMessage != null -> {
                     Column(
@@ -1602,8 +1601,8 @@ private fun PdfPageItem(
                     filterQuality = FilterQuality.High
                 )
             } else if (isPageLoading) {
-                // The page being read while it renders; drawn on the white page, so it reads in both themes.
-                FileLoadingAnimation(size = 64.dp)
+                // The page being read while it renders. A page that is ready in a blink shows only its white paper.
+                if (rememberDelayedVisibility(true)) PageOutline(Modifier.fillMaxSize())
             }
         }
     }

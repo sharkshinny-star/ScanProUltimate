@@ -99,8 +99,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.scenes.LoadingKind
-import com.example.scanpro.core.designsystem.scenes.ScanProLoading
+import com.example.scanpro.core.designsystem.scenes.PageOutline
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfRedactTools
@@ -416,17 +416,12 @@ internal fun RedactBoxesEditor(
                         val shown = bitmap
                         val making = preparing
                         when {
-                            making != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                ScanProLoading(loading = true, kind = LoadingKind.Page)
-                                Text(
-                                    stringResource(R.string.tools_redact_preview_making, making.first.coerceAtLeast(1), making.second.coerceAtLeast(1)),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.padding(16.dp)
-                                )
-                            }
+                            making != null -> PageOutlineArea(
+                                label = stringResource(R.string.tools_redact_preview_making, making.first.coerceAtLeast(1), making.second.coerceAtLeast(1)),
+                                progress = making.first.toFloat() / making.second.coerceAtLeast(1)
+                            )
                             openFailed -> Text(stringResource(R.string.tools_redact_box_err_preview), style = MaterialTheme.typography.bodyMedium)
-                            shown == null -> ScanProLoading(loading = true, kind = LoadingKind.Page)
+                            shown == null -> PageOutlineArea()
                             else -> PageWithBoxes(
                                 bitmap = shown,
                                 page = pageIndex,
@@ -529,7 +524,7 @@ private fun PreviewPage(page: Int, pageCount: Int, images: AnnotatePageImages) {
                 Modifier.fillMaxWidth().aspectRatio(ratio).border(1.dp, MaterialTheme.colorScheme.outlineVariant).testTag("redact_preview_page"),
                 contentAlignment = Alignment.Center
             ) {
-                if (shown == null) ScanProLoading(loading = true, kind = LoadingKind.Page)
+                if (shown == null) PageOutline(Modifier.fillMaxSize())
                 else Image(shown.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
             }
         }
