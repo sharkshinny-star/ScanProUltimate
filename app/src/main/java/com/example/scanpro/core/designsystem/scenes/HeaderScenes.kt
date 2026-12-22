@@ -144,7 +144,7 @@ internal val STILL_FALLBACK = HeaderScene.AUTO
 /** How long a scene that crosses on the road is, in heights of the strip; null for the scenes that do not drive across. */
 internal fun roadLength(scene: HeaderScene): Float? = when (scene) {
     HeaderScene.TRAIN -> 5.2f
-    HeaderScene.LORRY -> 1.9f
+    HeaderScene.LORRY -> 2f
     HeaderScene.ZOMBIE, HeaderScene.OLD_LADY -> 0.6f
     HeaderScene.DOG_AND_KID -> 1.7f
     HeaderScene.MUM_AND_KID -> 1.5f

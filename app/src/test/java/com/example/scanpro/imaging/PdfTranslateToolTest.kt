@@ -50,11 +50,11 @@ class PdfTranslateToolTest {
         }
     }
 
-    private fun run(output: TranslationOutput, labels: MutableList<String> = mutableListOf(), translate: suspend (String) -> String = { words[it.trim()] ?: it }): TranslatedPdf {
+    private fun run(output: TranslationOutput, original: File = source(), labels: MutableList<String> = mutableListOf(), translate: suspend (String) -> String = { words[it.trim()] ?: it }): TranslatedPdf {
         val out = File(dir, "out.${output.extension}")
         return runBlocking {
             PdfTranslateTool.translate(
-                context, Uri.fromFile(source()), output, OcrScript.LATIN, OcrEngine(context), "source", out,
+                context, Uri.fromFile(original), output, OcrScript.LATIN, OcrEngine(context), "source", out,
                 report = { _, _, label -> labels += label }
             ) { sample -> assertTrue(sample, "garden" in sample); translate }
         }
@@ -62,8 +62,9 @@ class PdfTranslateToolTest {
 
     @Test fun aPdfKeepsItsPagesAndNoneOfTheOriginalWords() {
         val labels = mutableListOf<String>()
-        val before = source().readBytes()
-        val done = run(TranslationOutput.PDF, labels)
+        val original = source()
+        val before = original.readBytes()
+        val done = run(TranslationOutput.PDF, original, labels)
         assertEquals("pdf", done.file.extension)
         PDDocument.load(done.file).use { doc ->
             assertEquals(2, doc.numberOfPages)
@@ -74,7 +75,7 @@ class PdfTranslateToolTest {
             }
         }
         assertTrue("$labels", com.example.scanpro.core.text.AppStrings.get(com.example.scanpro.R.string.tools_translate_page, 2, 2) in labels)
-        assertTrue("the original is untouched", before.contentEquals(File(dir, "source.pdf").readBytes()))
+        assertTrue("the original is untouched", before.contentEquals(original.readBytes()))
         assertEquals("nothing left behind", emptyList<String>(), context.cacheDir.list().orEmpty().filter { it.startsWith("translate_") })
     }
 

@@ -57,15 +57,25 @@ class QrWhatsAppAndPlaceLayoutTest {
         rule.waitForIdle()
         rule.onNode(hasText("https://wa.me/447911123456?text=Hello%20%26%20welcome")).assertExists()
         listOf("whatsapp_country", "whatsapp_number", "whatsapp_message", "whatsapp_link").forEach(::fits)
-        rule.onNodeWithTag("whatsapp_country").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
-        rule.waitForIdle()
-        rule.onNodeWithTag("country_search").performTextInput("+971")
-        rule.waitForIdle()
-        rule.onNodeWithTag("country_AE").performClick()
-        rule.waitForIdle()
-        rule.onNode(hasText("https://wa.me/9717911123456?text=Hello%20%26%20welcome")).assertExists()
+        rule.onNodeWithTag("whatsapp_country").performScrollTo().assertHeightIsAtLeast(48.dp)
     }
 
+    /** The list by itself: a dialog that holds a text field never goes idle in Robolectric (BUILD_AND_TEST.md). */
+    private fun countries(fontScale: Float) {
+        val picked = mutableListOf<String>()
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                ScanProTheme { CountryList { picked += it.region } }
+            }
+        }
+        rule.onNodeWithTag("country_search").performTextInput("+971")
+        rule.waitForIdle()
+        rule.onNodeWithTag("country_AE").assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(listOf("AE"), picked)
+    }
+
+    @Test fun countriesNormalText() = countries(1f)
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun countriesTamilLargeText() = countries(2f)
     @Test fun chatNormalText() = chat(1f)
     @Test fun chatLargeText() = chat(2f)
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun chatTamil() = chat(1f)
