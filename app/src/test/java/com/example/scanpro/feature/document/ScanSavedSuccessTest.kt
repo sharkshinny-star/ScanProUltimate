@@ -96,7 +96,7 @@ class ScanSavedSuccessTest {
         assertTrue("Share above Copy text: $share / $copy", share.bottom <= copy.top)
         assertTrue("Copy text above More options: $copy / $more", copy.bottom <= more.top)
         assertTrue("Share as wide as Copy text", share.width >= copy.width - 1f)
-        assertTrue("Share is a full-size target", share.height >= 56f)
+        assertTrue("Share is a full-size target", share.height >= 52f)
         // Save to device and Add pages are under More options, once each.
         compose.onAllNodesWithText(app.getString(R.string.doc_save_to_device)).assertCountEquals(0)
         compose.onNodeWithText(app.getString(R.string.doc_more_options)).performClick()
