@@ -254,7 +254,6 @@
         <item quantity="other">%1$d ஆவணங்கள் மீட்டெடுக்கப்பட்டன</item>
     </plurals>
     <string name="home_recent_opened">திறந்தவை</string>
-    <string name="home_recent_scans">ஸ்கேன்கள்</string>
     <string name="settings_section_about">ScanAnyTime பற்றி</string>
     <string name="settings_group_more">மேலும்</string>
     <string name="settings_about_tagline">உங்கள் ஃபோனில் ஆஃப்லைனில் இயங்கும் ஆவண ஸ்கேனர் மற்றும் PDF கருவித்தொகுப்பு.</string>

@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.tools
 
-import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.core.graphics.createBitmap
 import android.content.Context
@@ -11,17 +10,10 @@ import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
-import android.text.format.DateUtils
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,21 +22,13 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,14 +38,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.scanpro.R
-import com.example.scanpro.core.util.formatBytes
-import com.example.scanpro.data.ToolResultFile
 import java.io.File
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.Dp
@@ -184,16 +161,6 @@ internal fun FileThumbnail(
     }
 }
 
-/** "PDF · 1.2 kB · 12 Nov, 12:25 am": what kind of file, how big, and when. */
-internal fun fileDetails(context: Context, extension: String, sizeBytes: Long, timeMillis: Long): String =
-    listOfNotNull(
-        extension.uppercase().takeIf { it.isNotBlank() },
-        sizeBytes.takeIf { it > 0 }?.let { formatBytes(context, it) },
-        timeMillis.takeIf { it > 0 }?.let {
-            DateUtils.formatDateTime(context, it, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_SHOW_TIME)
-        }
-    ).joinToString(" · ")
-
 /** Size of a picked file, from its provider. Reads the provider: call off the main thread. */
 internal fun sizeOf(context: Context, uri: Uri): Long = runCatching {
     if (uri.scheme == "file") File(uri.path.orEmpty()).length()
@@ -202,94 +169,4 @@ internal fun sizeOf(context: Context, uri: Uri): Long = runCatching {
     } ?: 0L
 }.getOrDefault(0L)
 
-/** The shared row layout: thumbnail, name over details, and the overflow button with its menu. */
-@Composable
-internal fun FileRow(
-    name: String,
-    details: String,
-    thumbnail: @Composable () -> Unit,
-    onOpen: () -> Unit,
-    menu: @Composable (close: () -> Unit) -> Unit
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.tools_recent_open), onClick = onOpen)
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        thumbnail()
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.MiddleEllipsis
-            )
-            if (details.isNotBlank()) {
-                Text(details, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            }
-        }
-        Box {
-            IconButton(onClick = { menuOpen = true }) {
-                Icon(Icons.Default.MoreVert, contentDescription = "${stringResource(R.string.common_more)}: $name")
-            }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) { menu { menuOpen = false } }
-        }
-    }
-}
-
-/**
- * One file a tool made. Tap opens it; the menu shares it, saves a copy to the phone, sends it into another tool, or
- * deletes it (after asking: it is the only copy unless it was saved or shared).
- */
-@Composable
-internal fun ToolResultRow(
-    item: ToolResultFile,
-    onOpen: () -> Unit,
-    onShare: () -> Unit,
-    onSave: () -> Unit,
-    onUseWith: (PdfToolCard) -> Unit,
-    onDelete: () -> Unit
-) {
-    val context = LocalContext.current
-    val extension = item.file.extension
-    var toolsOpen by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf(false) }
-    val nextTools = remember(extension) { nextToolsFor(extension, justUsed = null) }
-    Box {
-        FileRow(
-            name = item.name,
-            details = fileDetails(context, extension, item.sizeBytes, item.modifiedAt),
-            thumbnail = { FileThumbnail(item.file, extension, "${item.file.path}|${item.modifiedAt}") },
-            onOpen = onOpen
-        ) { close ->
-            DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_open)) }, onClick = { close(); onOpen() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.common_share)) }, onClick = { close(); onShare() })
-            DropdownMenuItem(text = { Text(stringResource(R.string.tools_results_save)) }, onClick = { close(); onSave() })
-            if (nextTools.isNotEmpty()) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_use_with_tool)) }, onClick = { close(); toolsOpen = true })
-            }
-            HorizontalDivider()
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.tools_results_delete), color = MaterialTheme.colorScheme.error) },
-                onClick = { close(); deleting = true }
-            )
-        }
-        Box(Modifier.align(Alignment.TopEnd)) {
-            DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
-                nextTools.forEach { tool ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(tool.title)) },
-                        leadingIcon = { Icon(tool.icon, contentDescription = null) },
-                        onClick = { toolsOpen = false; onUseWith(tool) }
-                    )
-                }
-            }
-        }
-    }
-    if (deleting) DeleteResultDialog(item.name, onConfirm = { deleting = false; onDelete() }, onDismiss = { deleting = false })
-}
+internal fun recentTime(time: Long, now: Long): String = com.example.scanpro.core.ui.recentTime(time, now)

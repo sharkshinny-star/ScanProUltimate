@@ -1,5 +1,6 @@
 package com.example.scanpro.core.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,6 +17,8 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import kotlinx.coroutines.launch
 
 internal const val SHEET_HANDLE_TAG = "sheet_drag_handle"
 
@@ -42,6 +46,10 @@ internal const val SHEET_HANDLE_TAG = "sheet_drag_handle"
  *   which would be below the screen's edge at half height.
  * - Material's sheet insets include the keyboard, so the content ends above it and never under it; a half-height sheet
  *   goes to full height when the keyboard opens, so the field being typed in is on screen.
+ * - With [closeOnBack] Back closes the sheet in one step also from full height, where Material's own Back first goes down
+ *   to half height.
+ * - When [showWhole] becomes true the sheet goes to full height (content was opened in it that half height would hide); it
+ *   can still be dragged down.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,6 +57,8 @@ fun AppBottomSheet(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     fullHeightOnly: Boolean = false,
+    closeOnBack: Boolean = false,
+    showWhole: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = fullHeightOnly)
@@ -61,6 +71,19 @@ fun AppBottomSheet(
         val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         LaunchedEffect(keyboardOpen) {
             if (keyboardOpen && sheetState.currentValue == SheetValue.PartiallyExpanded) sheetState.expand()
+        }
+        LaunchedEffect(showWhole) {
+            if (showWhole) {
+                // Two frames: the sheet's heights are worked out again first for the content that was just opened.
+                repeat(2) { withFrameNanos {} }
+                if (sheetState.hasExpandedState) sheetState.expand()
+            }
+        }
+        if (closeOnBack) {
+            val scope = rememberCoroutineScope()
+            BackHandler(enabled = sheetState.currentValue == SheetValue.Expanded && sheetState.hasPartiallyExpandedState) {
+                scope.launch { sheetState.hide() }.invokeOnCompletion { onDismissRequest() }
+            }
         }
         content()
     }

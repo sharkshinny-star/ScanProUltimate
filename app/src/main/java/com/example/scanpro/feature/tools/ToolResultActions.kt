@@ -8,11 +8,15 @@ import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ClearAll
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Handyman
+import androidx.compose.material.icons.filled.RemoveCircleOutline
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -24,21 +28,27 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.R
 import com.example.scanpro.core.di.ApplicationScope
+import com.example.scanpro.core.ui.FILE_SHEET_PICTURE_HEIGHT
+import com.example.scanpro.core.ui.FileActionsSheet
+import com.example.scanpro.core.ui.FileSheetScope
 import com.example.scanpro.core.ui.copyFileToUri
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.openFile
+import com.example.scanpro.core.ui.rememberFileMeta
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.core.util.findActivity
@@ -210,85 +220,86 @@ internal fun DeleteResultDialog(name: String, onConfirm: () -> Unit, onDismiss: 
 }
 
 /**
- * The menu of a tool result on Home's card (long-press): Open, Share, Save to device, Use with a tool and Delete, the same
- * as the rows in Files > Processed. Anchored where it is called, so call it inside the card's own Box.
+ * The ⋮ sheet of a file made with tools, in Files > Made with tools and on Home: Open, Share, Save to device, Use with a
+ * tool (unfolds in the sheet) and Delete. Delete asks first and then shows Undo for a few seconds on the screen
+ * underneath; it is no Recycle bin, so the row promises no days. There is no Rename, Move, Favourite or Duplicate: the
+ * store cannot do them. The picture comes from the file itself, so a protected PDF shows its lock and never a page.
  */
 @Composable
-internal fun ToolResultMenu(item: ToolResultFile, actions: ToolResultActions, expanded: Boolean, onDismiss: () -> Unit) {
-    var toolsOpen by remember { mutableStateOf(false) }
+internal fun ToolResultSheet(item: ToolResultFile, actions: ToolResultActions, open: Boolean, onDismiss: () -> Unit) {
     var deleting by remember { mutableStateOf(false) }
-    val nextTools = remember(item.file.extension) { nextToolsFor(item.file.extension, justUsed = null) }
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_open)) }, onClick = { onDismiss(); actions.open(item) })
-        DropdownMenuItem(text = { Text(stringResource(R.string.common_share)) }, onClick = { onDismiss(); actions.share(item) })
-        DropdownMenuItem(text = { Text(stringResource(R.string.tools_results_save)) }, onClick = { onDismiss(); actions.save(item) })
-        if (nextTools.isNotEmpty()) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_use_with_tool)) }, onClick = { onDismiss(); toolsOpen = true })
-        }
-        HorizontalDivider()
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.tools_results_delete), color = MaterialTheme.colorScheme.error) },
-            onClick = { onDismiss(); deleting = true }
-        )
-    }
-    DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
-        nextTools.forEach { tool ->
-            DropdownMenuItem(
-                text = { Text(stringResource(tool.title)) },
-                leadingIcon = { Icon(tool.icon, contentDescription = null) },
-                onClick = { toolsOpen = false; actions.useWithTool(item, tool) }
-            )
-        }
+    val extension = item.file.extension
+    val nextTools = remember(extension) { nextToolsFor(extension, justUsed = null) }
+    if (open) FileActionsSheet(
+        name = item.name,
+        facts = rememberFileMeta(stringResource(R.string.phone_files_processed), item.sizeBytes, item.modifiedAt),
+        onDismiss = onDismiss,
+        picture = { FileThumbnail(item.file, extension, "${item.file.path}|${item.modifiedAt}|sheet", it, FILE_SHEET_PICTURE_HEIGHT) }
+    ) {
+        Action("open", Icons.Default.Description, stringResource(R.string.tools_recent_open)) { actions.open(item) }
+        Action("share", Icons.Default.Share, stringResource(R.string.common_share)) { actions.share(item) }
+        Action("save", Icons.Default.Download, stringResource(R.string.tools_results_save)) { actions.save(item) }
+        if (nextTools.isNotEmpty()) UseWithTool(nextTools) { actions.useWithTool(item, it) }
+        Divider()
+        Action("delete", Icons.Default.Delete, stringResource(R.string.tools_results_delete), destructive = true) { deleting = true }
     }
     if (deleting) DeleteResultDialog(item.name, onConfirm = { deleting = false; actions.delete(item) }, onDismiss = { deleting = false })
+}
+
+/** "Use with a tool": unfolds the [tools] that take this file, in the sheet itself. */
+@Composable
+private fun FileSheetScope.UseWithTool(tools: List<PdfToolCard>, onPick: (PdfToolCard) -> Unit) {
+    Fold("tools", Icons.Default.Handyman, stringResource(R.string.tools_recent_use_with_tool)) {
+        tools.forEach { tool -> Action("tool-${tool.id}", tool.icon, stringResource(tool.title), indent = 24.dp) { onPick(tool) } }
+    }
 }
 
 /** The tools that take a PDF picked from Recent: every PDF tool except those whose input is several files or not a PDF. */
 internal fun pdfToolsForRecent(): List<PdfToolCard> = PDF_TOOLS.filter { it.id !in setOf("merge", "img2pdf", "office", CONVERT_TO_PDF_ID) }
 
 /**
- * The menu of an opened PDF on Home's card (long-press): Open, Use with a tool, Remove from recent and Clear recent PDFs,
- * the last two asking first. The file itself is never touched. Anchored where it is called.
+ * The ⋮ sheet of a PDF opened from another app, in Files > Made with tools > Opened and on Home: Open, Use with a tool
+ * (unfolds in the sheet) and Remove from recent, which asks first. The file itself is never touched, so there is no
+ * Delete. [onClear] adds Clear recent PDFs (Home; the list in Files has that button above it).
  */
 @Composable
-internal fun RecentPdfMenu(
-    name: String,
-    expanded: Boolean,
+internal fun RecentPdfSheet(
+    pdf: RecentPdf,
+    open: Boolean,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
     onUseWithTool: (String) -> Unit,
     onRemove: () -> Unit,
-    onClear: () -> Unit
+    onClear: (() -> Unit)? = null
 ) {
-    var toolsOpen by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var clearing by remember { mutableStateOf(false) }
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_open)) }, onClick = { onDismiss(); onOpen() })
-        DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_use_with_tool)) }, onClick = { onDismiss(); toolsOpen = true })
-        HorizontalDivider()
-        DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_remove_from_recent)) }, onClick = { onDismiss(); removing = true })
-        DropdownMenuItem(text = { Text(stringResource(R.string.tools_pick_clear_recent)) }, onClick = { onDismiss(); clearing = true })
-    }
-    DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
-        pdfToolsForRecent().forEach { tool ->
-            DropdownMenuItem(
-                text = { Text(stringResource(tool.title)) },
-                leadingIcon = { Icon(tool.icon, contentDescription = null) },
-                onClick = { toolsOpen = false; onUseWithTool(tool.id) }
-            )
+    if (open) {
+        val context = LocalContext.current
+        val size by produceState(0L, pdf.uri) { value = withContext(Dispatchers.IO) { sizeOf(context, pdf.uri) } }
+        FileActionsSheet(
+            name = pdf.name,
+            facts = rememberFileMeta(stringResource(R.string.home_recent_opened), size, pdf.openedAt),
+            onDismiss = onDismiss,
+            picture = { FileThumbnail(pdf.uri, "pdf", "${pdf.uri}|${pdf.openedAt}|sheet", it, FILE_SHEET_PICTURE_HEIGHT) }
+        ) {
+            Action("open", Icons.Default.Description, stringResource(R.string.tools_recent_open), onClick = onOpen)
+            UseWithTool(remember { pdfToolsForRecent() }) { onUseWithTool(it.id) }
+            Divider()
+            Action("remove", Icons.Default.RemoveCircleOutline, stringResource(R.string.tools_recent_remove_from_recent)) { removing = true }
+            if (onClear != null) Action("clear", Icons.Default.ClearAll, stringResource(R.string.tools_pick_clear_recent)) { clearing = true }
         }
     }
     if (removing) {
         AlertDialog(
             onDismissRequest = { removing = false },
             title = { Text(stringResource(R.string.tools_recent_remove_title)) },
-            text = { Text(stringResource(R.string.tools_recent_remove_body, name)) },
+            text = { Text(stringResource(R.string.tools_recent_remove_body, pdf.name)) },
             confirmButton = { TextButton(onClick = { removing = false; onRemove() }) { Text(stringResource(R.string.tools_recent_remove)) } },
             dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.common_cancel)) } }
         )
     }
-    if (clearing) {
+    if (clearing && onClear != null) {
         AlertDialog(
             onDismissRequest = { clearing = false },
             title = { Text(stringResource(R.string.tools_recent_clear_title)) },

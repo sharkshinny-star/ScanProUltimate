@@ -254,7 +254,6 @@
         <item quantity="other">%1$d పత్రాలు పునరుద్ధరించబడ్డాయి</item>
     </plurals>
     <string name="home_recent_opened">తెరిచినవి</string>
-    <string name="home_recent_scans">స్కాన్‌లు</string>
     <string name="settings_section_about">ScanAnyTime గురించి</string>
     <string name="settings_group_more">మరిన్ని</string>
     <string name="settings_about_tagline">మీ ఫోన్‌లో ఆఫ్‌లైన్‌లో పనిచేసే డాక్యుమెంట్ స్కానర్ మరియు PDF టూల్‌కిట్.</string>

@@ -29,7 +29,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,11 +66,9 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.foundation.rememberScrollState
@@ -85,11 +82,9 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MergeType
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
@@ -99,7 +94,6 @@ import androidx.compose.material.icons.rounded.TableChart
 import androidx.compose.material.icons.rounded.TextSnippet
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -110,8 +104,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -127,7 +119,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -1018,7 +1009,7 @@ private fun KindTile(file: PhoneFile, size: Dp) {
 }
 
 @Composable
-private fun details(file: PhoneFile, withFolder: Boolean = true): String {
+internal fun details(file: PhoneFile, withFolder: Boolean = true): String {
     val context = LocalContext.current
     return buildList {
         if (file.size > 0) add(Formatter.formatShortFileSize(context, file.size))
@@ -1076,31 +1067,7 @@ private fun PhoneFileRow(
                 IconButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.phone_pdfs_more, file.name))
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    fun item(label: Int, icon: ImageVector, action: FileAction): @Composable () -> Unit = {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(label)) },
-                            leadingIcon = { Icon(icon, contentDescription = null) },
-                            onClick = { menuOpen = false; onAction(action) }
-                        )
-                    }
-                    when (file.kind) {
-                        PhoneFileKind.PDF -> {
-                            item(R.string.phone_pdfs_open, Icons.Rounded.OpenInNew, FileAction.OPEN)()
-                            item(R.string.phone_pdfs_add, Icons.Rounded.LibraryAdd, FileAction.ADD)()
-                        }
-                        PhoneFileKind.IMAGE -> {
-                            item(R.string.phone_pdfs_open, Icons.Rounded.OpenInNew, FileAction.OPEN)()
-                            item(R.string.phone_files_convert, Icons.Rounded.PictureAsPdf, FileAction.CONVERT)()
-                        }
-                        PhoneFileKind.TEXT -> item(R.string.phone_files_open_with, Icons.Rounded.OpenInNew, FileAction.OPEN_WITH)()
-                        else -> {
-                            item(R.string.phone_files_convert, Icons.Rounded.PictureAsPdf, FileAction.CONVERT)()
-                            item(R.string.phone_files_open_with, Icons.Rounded.OpenInNew, FileAction.OPEN_WITH)()
-                        }
-                    }
-                    item(R.string.phone_pdfs_share, Icons.Rounded.Share, FileAction.SHARE)()
-                }
+                if (menuOpen) PhoneFileSheet(file, onDismiss = { menuOpen = false }, onAction = onAction)
             }
         }
     }
