@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * How one [DecisionAction] looks: one filled primary, plain tonal or outlined choices, red-outline (or red-filled)
@@ -89,7 +89,7 @@ private fun DecisionCard(action: DecisionAction) {
     val text: @Composable () -> Unit = { Text(action.label, textAlign = TextAlign.Center) }
     val error = MaterialTheme.colorScheme.error
     when (action.style) {
-        DecisionStyle.PRIMARY -> Button(action.onClick, mod, contentPadding = pad) { text() }
+        DecisionStyle.PRIMARY -> MainButton(action.onClick, mod, contentPadding = pad) { text() }
         DecisionStyle.SECONDARY -> FilledTonalButton(action.onClick, mod, contentPadding = pad) { text() }
         DecisionStyle.OUTLINED -> OutlinedButton(action.onClick, mod, contentPadding = pad) { text() }
         DecisionStyle.DESTRUCTIVE_TEXT -> TextButton(
@@ -99,10 +99,7 @@ private fun DecisionCard(action: DecisionAction) {
             action.onClick, mod, contentPadding = pad, border = BorderStroke(1.5.dp, error),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = error)
         ) { text() }
-        DecisionStyle.DESTRUCTIVE_FILLED -> Button(
-            action.onClick, mod, contentPadding = pad,
-            colors = ButtonDefaults.buttonColors(containerColor = error, contentColor = MaterialTheme.colorScheme.onError)
-        ) { text() }
+        DecisionStyle.DESTRUCTIVE_FILLED -> MainButton(action.onClick, mod, danger = true, contentPadding = pad) { text() }
     }
 }
 

@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.BrandLockup
 import com.example.scanpro.core.text.AppLocale
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * First launch: pick the app's language before anything else. The phone's language is preselected when the app
@@ -79,8 +79,8 @@ fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
                 modifier = Modifier.weight(1f, fill = false).widthIn(max = 480.dp).verticalScroll(rememberScrollState())
             )
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { onChosen(selected) }, modifier = Modifier.centredWidth(480.dp).heightIn(min = 52.dp)) {
-                Text(stringResource(R.string.common_continue), fontWeight = FontWeight.Bold)
+            MainButton(onClick = { onChosen(selected) }, modifier = Modifier.centredWidth(480.dp)) {
+                Text(stringResource(R.string.common_continue))
             }
         }
     }

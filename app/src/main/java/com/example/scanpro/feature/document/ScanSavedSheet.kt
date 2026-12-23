@@ -105,10 +105,8 @@ import com.example.scanpro.work.ReminderDates
 import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.example.scanpro.core.designsystem.ScanProTheme
 
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
@@ -125,6 +123,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import com.example.scanpro.core.designsystem.MainButtonShape
 /**
  * What the scan turned out to be, worth one tap right away (Adobe Scan and Microsoft Lens offer the same): a business
  * card to add to contacts, or a receipt or invoice with its total. Every value is an exact OCR substring.
@@ -479,7 +478,7 @@ fun ScanSavedSheet(
           }
             Spacer(Modifier.height(10.dp))
             // Pinned under the scrolling options: Scan another (U11: the commonest next step after a receipt is the next
-            // receipt) and Done. Two styles only in the sheet (U12): the gradient Share as PDF is the one main action, Done
+            // receipt) and Done. Two styles only in the sheet (U12): the filled Share as PDF is the one main action, Done
             // and Copy text are tonal, and Scan another is a text button so it does not compete with either.
             val done: @Composable (Modifier) -> Unit = { modifier ->
                 FilledTonalButton(onClick = then { }, enabled = !busy, modifier = modifier.heightIn(min = 48.dp).testTag(SCAN_SAVED_DONE_TAG)) {
@@ -744,13 +743,13 @@ private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, onCli
 /** Share as PDF: the full-width first action of the sheet, icon and label in one line (two at a large font size). */
 @Composable
 private fun PrimaryShare(label: String, enabled: Boolean, onClick: () -> Unit, waiting: Boolean = false) {
-    val brand = ScanProTheme.colors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = MainButtonShape
+    val ink = MaterialTheme.colorScheme.onPrimary
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .background(Brush.linearGradient(listOf(brand.gradientStart, brand.gradientEnd)), shape)
+            .heightIn(min = 52.dp)
+            .background(MaterialTheme.colorScheme.primary, shape)
             .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             // Waiting is a status, not a disabled button: it keeps its colour and is read out when it appears.
@@ -761,10 +760,10 @@ private fun PrimaryShare(label: String, enabled: Boolean, onClick: () -> Unit, w
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
-        if (waiting) CircularProgressIndicator(modifier = Modifier.requiredSize(22.dp), strokeWidth = 2.5.dp, color = brand.onGradient)
-        else Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = brand.onGradient, modifier = Modifier.size(24.dp))
+        if (waiting) CircularProgressIndicator(modifier = Modifier.requiredSize(22.dp), strokeWidth = 2.5.dp, color = ink)
+        else Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
         Spacer(Modifier.width(10.dp))
-        Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = brand.onGradient, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = ink, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -29,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -60,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlinx.coroutines.delay
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * What the first-run "Allow access" screen asks the system for (UX round 3, U22): the camera and nothing else.
@@ -109,8 +109,8 @@ fun PermissionsIntroScreen(onDone: () -> Unit) {
                 Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Button(onClick = ::request, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(stringResource(R.string.ui_permissions_allow), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                MainButton(onClick = ::request, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.ui_permissions_allow), style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
                 }

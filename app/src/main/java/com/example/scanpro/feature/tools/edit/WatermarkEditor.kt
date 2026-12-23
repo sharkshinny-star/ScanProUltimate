@@ -52,7 +52,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -129,6 +128,7 @@ import com.example.scanpro.imaging.PageTextSize
 import com.example.scanpro.imaging.PdfStampTools
 import com.example.scanpro.imaging.PdfTextImage
 import kotlin.math.abs
+import com.example.scanpro.core.designsystem.MainButton
 
 /** The first page as a picture, and its size in points, for the watermark to be drawn on. Null parts mean "could not read it". */
 private class PagePreview(val bitmap: Bitmap?, val widthPt: Float, val heightPt: Float)
@@ -363,24 +363,22 @@ internal fun WatermarkEditor(
                                 Switch(checked = replaceExisting, onCheckedChange = null)
                             }
                         }
-                        if (removing) Button(
+                        if (removing) MainButton(
                             onClick = onRemove,
                             enabled = finding != null,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.wm_remove_action), fontWeight = FontWeight.SemiBold)
-                        } else Button(
+                            Text(stringResource(R.string.wm_remove_action))
+                        } else MainButton(
                             onClick = save,
                             enabled = valid,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()
                         ) {
                             Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.tools_watermark_action), fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.tools_watermark_action))
                         }
                       }
                     }

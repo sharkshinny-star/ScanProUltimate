@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -76,6 +75,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.runtime.LaunchedEffect
+import com.example.scanpro.core.designsystem.MainButton
 
 /** A screenshot copied into the app's share cache, so the email app can be granted it: its shareable URI and a thumbnail. */
 class FeedbackAttachment(val uri: Uri, val thumbnail: ImageBitmap?)
@@ -324,15 +324,15 @@ fun FeedbackFormContent(
             }
         }
         Spacer(Modifier.height(20.dp))
-        Button(
+        MainButton(
             onClick = onSubmit,
             enabled = !sending && canSubmitForm(kind, categories, text),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            modifier = Modifier.fillMaxWidth()
         ) {
             if (sending) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
             } else {
-                Text(stringResource(R.string.feedback_form_submit), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.feedback_form_submit))
             }
         }
         Text(

@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +76,7 @@ import com.example.scanpro.core.designsystem.TextInputDialog
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.data.DocumentFacet
 import com.example.scanpro.data.DocumentSummary
+import com.example.scanpro.core.designsystem.MainButton
 
 // Folders as places (UX round 4, W4-A): Files > Scans shows its folders as tiles with a document count, ending in a
 // "New folder" tile. A folder is still only a field on its documents; the names of folders made empty are kept in
@@ -453,10 +453,10 @@ internal fun MoveHereSheet(
                             }
                         }
                     }
-                    Button(
+                    MainButton(
                         onClick = { onMove(picked.toSet()) },
                         enabled = picked.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
                     ) {
                         Text(pluralStringResource(R.plurals.r4f_move_here_confirm, picked.size, picked.size), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }

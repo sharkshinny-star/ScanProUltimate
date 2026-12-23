@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +65,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * "My signatures": big cards (tap one to use it), a visible delete icon, a "Make default" star, and "Import from
@@ -135,7 +135,7 @@ internal fun SignatureLibrarySheet(
             }
         }
         Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onDrawNew, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            MainButton(onClick = onDrawNew, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.sign_lib_draw_new), style = MaterialTheme.typography.titleMedium)
             }
             OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
@@ -239,7 +239,7 @@ internal fun SignatureImportPreview(preview: Bitmap, onUse: (keep: Boolean) -> U
                 Text(stringResource(R.string.doc_save_for_next_time), style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Button(onClick = { onUse(keep) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp)) {
+        MainButton(onClick = { onUse(keep) }, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             Text(stringResource(R.string.sign_lib_import_use), style = MaterialTheme.typography.titleMedium)
         }
     }

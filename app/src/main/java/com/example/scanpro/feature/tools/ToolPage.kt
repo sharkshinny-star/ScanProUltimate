@@ -50,7 +50,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -91,6 +90,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import com.example.scanpro.core.designsystem.FileNameField
 import androidx.compose.foundation.ScrollState
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * The one page every tool's options step uses, the way iLovePDF and Acrobat lay out a tool: the file(s) at the top,
@@ -110,6 +110,8 @@ internal fun ToolPage(
     onAction: () -> Unit,
     actionEnabled: Boolean = true,
     actionIcon: ImageVector? = null,
+    /** The action removes something: its button is red. */
+    actionDanger: Boolean = false,
     actionSupport: String? = null,
     /** The note above a disabled button is a plain hint, not a complaint (a page waiting for its file). */
     actionSupportIsHint: Boolean = false,
@@ -182,17 +184,17 @@ internal fun ToolPage(
                                         .semantics { liveRegion = LiveRegionMode.Polite }
                                 )
                             }
-                            Button(
+                            MainButton(
                                 onClick = onAction,
                                 enabled = actionEnabled,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("tool-page-action")
+                                danger = actionDanger,
+                                modifier = Modifier.fillMaxWidth().testTag("tool-page-action")
                             ) {
                                 if (actionIcon != null) {
                                     Icon(actionIcon, contentDescription = null, modifier = Modifier.size(20.dp))
                                     Spacer(Modifier.width(8.dp))
                                 }
-                                Text(actionLabel, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+                                Text(actionLabel, textAlign = TextAlign.Center, maxLines = 2)
                             }
                         }
                     }

@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -74,6 +73,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import com.example.scanpro.core.designsystem.MainButton
 
 /** Where a scan handed to [ImportScanWorker] has got to, as the "Saving your scan" screen shows it. */
 internal enum class SavingScanState {
@@ -265,7 +265,7 @@ internal fun SavingScanScreen(
                         textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(4.dp))
-                    Button(onClick = onOpenUnsavedScans, modifier = Modifier.fillMaxWidth()) {
+                    MainButton(onClick = onOpenUnsavedScans, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.kept_title))
                     }
                     TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }

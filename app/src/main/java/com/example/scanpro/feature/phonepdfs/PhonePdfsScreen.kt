@@ -148,7 +148,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
-import com.example.scanpro.core.designsystem.GradientButton
+import com.example.scanpro.core.designsystem.MainButton
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.navigation.OnTabTappedAgain
@@ -1160,7 +1160,7 @@ private fun ImagePreviewDialog(file: PhoneFile, onDismiss: () -> Unit, onConvert
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.phone_pdfs_share), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    GradientButton(text = stringResource(R.string.phone_files_convert), icon = Icons.Rounded.PictureAsPdf, onClick = onConvert, modifier = Modifier.weight(1f))
+                    MainButton(text = stringResource(R.string.phone_files_convert), icon = Icons.Rounded.PictureAsPdf, onClick = onConvert, modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -1188,7 +1188,7 @@ fun PhoneFilesAccessCard(onAllow: () -> Unit, onDismiss: () -> Unit, modifier: M
             Row(Modifier.fillMaxWidth().padding(end = 10.dp, top = 6.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) { Text(stringResource(R.string.phone_pdfs_not_now)) }
                 Spacer(Modifier.width(6.dp))
-                GradientButton(text = stringResource(R.string.phone_pdfs_allow), onClick = onAllow)
+                MainButton(text = stringResource(R.string.phone_pdfs_allow), onClick = onAllow)
             }
         }
     }

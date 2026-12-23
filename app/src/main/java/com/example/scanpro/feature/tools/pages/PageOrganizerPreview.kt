@@ -109,6 +109,7 @@ import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.imaging.PageSpec
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.MainButton
 
 // The "check before you save" view shared by Organise, Rotate, Extract and Delete pages (and Add scan to PDF): the
 // result's pages large, one per row, in the order and turn they will be saved. The state is the same list and undo stack
@@ -291,10 +292,10 @@ internal fun OrganizerPreviewPane(
                         color = if (reasonIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Button(
+                MainButton(
                     onClick = onSave,
                     enabled = saveEnabled,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(PREVIEW_SAVE_TAG)
+                    modifier = Modifier.fillMaxWidth().testTag(PREVIEW_SAVE_TAG)
                 ) { Text(saveLabel, textAlign = TextAlign.Center) }
             }
         }

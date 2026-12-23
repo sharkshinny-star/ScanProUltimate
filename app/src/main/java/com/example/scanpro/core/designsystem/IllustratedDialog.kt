@@ -279,14 +279,14 @@ fun IllustratedDialog(
                         modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 52.dp).testTag("illustratedDialogDismiss")
                     ) { Text(dismissText, textAlign = TextAlign.Center) }
                     Spacer(Modifier.width(12.dp))
-                    GradientButton(
+                    MainButton(
                         text = confirmText,
                         onClick = onConfirm,
                         modifier = Modifier.weight(1f).fillMaxHeight().testTag("illustratedDialogConfirm")
                     )
                 }
             } else {
-                GradientButton(text = confirmText, onClick = onConfirm, modifier = Modifier.fillMaxWidth().testTag("illustratedDialogConfirm"))
+                MainButton(text = confirmText, onClick = onConfirm, modifier = Modifier.fillMaxWidth().testTag("illustratedDialogConfirm"))
             }
             if (dismissText != null && !buttonsInRow) {
                 TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) { Text(dismissText) }

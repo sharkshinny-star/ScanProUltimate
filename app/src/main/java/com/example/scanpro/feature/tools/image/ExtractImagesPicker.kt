@@ -83,6 +83,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 import android.net.Uri
+import com.example.scanpro.core.designsystem.MainButton
 
 /** The pictures of a PDF, already saved to [dir] so the picker can show them and the chosen ones can be kept. */
 internal class ExtractPreview(val dir: File, val images: List<ExtractedImage>)
@@ -169,7 +170,7 @@ internal fun ExtractImagesPicker(
                 }
                 if (preview != null) {
                     Surface(tonalElevation = 3.dp) {
-                        Button(
+                        MainButton(
                             onClick = onDismiss,
                             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)
                         ) { Text(pluralStringResource(R.plurals.cvt_ximg_pick_done, selected.size, selected.size)) }

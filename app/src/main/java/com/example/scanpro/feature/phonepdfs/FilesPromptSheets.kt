@@ -43,9 +43,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.GradientButton
+import com.example.scanpro.core.designsystem.MainButton
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.designsystem.TileTone
+import androidx.compose.ui.semantics.testTag
 
 /**
  * Whether ScanPro is what Android opens a PDF with (as the chosen default, or as the only app that can). Only
@@ -70,37 +71,43 @@ fun DefaultViewerSheet(onSetDefault: () -> Unit, onNotNow: () -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        SheetColumn {
-            FolderWithPdfIllustration(Modifier.size(width = 168.dp, height = 128.dp))
-            Spacer(Modifier.height(18.dp))
-            Text(
-                stringResource(R.string.default_viewer_title),
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(R.string.default_viewer_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.default_viewer_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(22.dp))
-            GradientButton(
-                text = stringResource(R.string.default_viewer_set),
-                icon = Icons.Rounded.CheckCircle,
-                onClick = onSetDefault,
-                modifier = Modifier.fillMaxWidth()
-            )
-            TextButton(onClick = onNotNow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.default_viewer_not_now)) }
-        }
+        DefaultViewerContent(onSetDefault, onNotNow)
+    }
+}
+
+/** What [DefaultViewerSheet] shows: the folder picture, what the setting does, and the two answers. */
+@Composable
+internal fun DefaultViewerContent(onSetDefault: () -> Unit, onNotNow: () -> Unit) {
+    SheetColumn {
+        FolderWithPdfIllustration(Modifier.size(width = 168.dp, height = 128.dp))
+        Spacer(Modifier.height(18.dp))
+        Text(
+            stringResource(R.string.default_viewer_title),
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.default_viewer_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(R.string.default_viewer_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(22.dp))
+        MainButton(
+            text = stringResource(R.string.default_viewer_set),
+            icon = Icons.Rounded.CheckCircle,
+            onClick = onSetDefault,
+            modifier = Modifier.fillMaxWidth()
+        )
+        TextButton(onClick = onNotNow, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.default_viewer_not_now)) }
     }
 }
 
@@ -134,7 +141,7 @@ fun ImportTipSheet(onImport: () -> Unit, onCancel: () -> Unit) {
                     Text(stringResource(R.string.import_tip_cancel))
                 }
                 Spacer(Modifier.width(12.dp))
-                GradientButton(
+                MainButton(
                     text = stringResource(R.string.import_tip_import),
                     icon = Icons.Rounded.FileOpen,
                     onClick = onImport,
@@ -158,6 +165,8 @@ private fun SheetColumn(content: @Composable () -> Unit) {
     ) { content() }
 }
 
+internal const val FOLDER_PDF_TAG = "folderPdfPicture"
+
 /** A folder with a PDF sheet rising out of it and a red "PDF" badge. Decorative, so screen readers skip it. */
 @Composable
 fun FolderWithPdfIllustration(modifier: Modifier = Modifier) {
@@ -168,9 +177,11 @@ fun FolderWithPdfIllustration(modifier: Modifier = Modifier) {
     val lines = MaterialTheme.colorScheme.outlineVariant
     val badge = PDF_RED
     val brand = ScanProTheme.colors.gradientEnd
-    Canvas(modifier.clearAndSetSemantics { }) {
+    Canvas(modifier.clearAndSetSemantics { testTag = FOLDER_PDF_TAG }) {
         val w = size.width
         val h = size.height
+        // Line widths follow the drawing, so it looks the same on every screen density.
+        val u = w / 168f
         // Back of the folder with its tab.
         val back = Path().apply {
             moveTo(w * 0.08f, h * 0.30f)
@@ -191,11 +202,11 @@ fun FolderWithPdfIllustration(modifier: Modifier = Modifier) {
             val top = h * 0.04f
             val pw = w * 0.42f
             val ph = h * 0.70f
-            drawRoundRect(paper, Offset(left, top), Size(pw, ph), CornerRadius(8f, 8f))
-            drawRoundRect(lines, Offset(left, top), Size(pw, ph), CornerRadius(8f, 8f), style = Stroke(width = 2.5f))
+            drawRoundRect(paper, Offset(left, top), Size(pw, ph), CornerRadius(5f * u, 5f * u))
+            drawRoundRect(lines, Offset(left, top), Size(pw, ph), CornerRadius(5f * u, 5f * u), style = Stroke(width = 1.2f * u))
             for (i in 0 until 4) {
                 val y = top + ph * (0.22f + i * 0.13f)
-                drawLine(lines, Offset(left + pw * 0.14f, y), Offset(left + pw * (if (i == 3) 0.6f else 0.86f), y), strokeWidth = 5f)
+                drawLine(lines, Offset(left + pw * 0.14f, y), Offset(left + pw * (if (i == 3) 0.6f else 0.86f), y), strokeWidth = 2.4f * u)
             }
         }
         // Front of the folder.
@@ -207,7 +218,7 @@ fun FolderWithPdfIllustration(modifier: Modifier = Modifier) {
             close()
         }
         drawPath(front, folderFront)
-        drawPath(front, folderEdge, style = Stroke(width = 3f))
+        drawPath(front, folderEdge, style = Stroke(width = 1.4f * u))
         // PDF badge on the folder's front.
         val bw = w * 0.30f
         val bh = h * 0.20f

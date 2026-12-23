@@ -31,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +63,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlinx.coroutines.delay
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * The first screens a new user sees, before the language picker (owner's request 2026-12-11, bringing back the three
@@ -147,16 +147,15 @@ fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, langu
                         Box(Modifier.width(w).height(10.dp).clip(CircleShape).background(colour))
                     }
                 }
-                Button(
+                MainButton(
                     onClick = { if (last) onScanFirst() else scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
-                    shape = RoundedCornerShape(50),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     if (last) {
                         Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
                     }
-                    Text(stringResource(if (last) R.string.welcome_scan_first else R.string.hint_next), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(if (last) R.string.welcome_scan_first else R.string.hint_next), style = MaterialTheme.typography.titleMedium)
                     if (!last) {
                         Spacer(Modifier.width(8.dp))
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)

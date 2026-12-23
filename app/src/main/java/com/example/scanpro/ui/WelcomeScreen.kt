@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,6 +43,7 @@ import androidx.core.view.WindowCompat
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.PhoneScanArt
 import android.app.Activity
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * Shown once on first launch (U1 in UX_PLAN.md, camera first): one page, a large picture over a bold headline and a
@@ -115,18 +115,16 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onScanFirst: () -> Unit = onGetStart
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Button(
+                MainButton(
                     onClick = onScanFirst,
-                    shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(10.dp))
                     Text(
                         stringResource(R.string.welcome_scan_first),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
                     )
                 }
                 TextButton(onClick = onGetStarted, modifier = Modifier.heightIn(min = 48.dp)) {

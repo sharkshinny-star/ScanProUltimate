@@ -17,7 +17,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * A document's tags as chips (R35, after Genius Scan and Adobe Scan): the ones it has with an x to drop them, the
@@ -95,7 +95,7 @@ fun TagsSheet(current: List<String>, suggestions: List<String>, onDismiss: () ->
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Button(onClick = { if (draft.isNotBlank()) add(draft); onSave(tags) }, modifier = Modifier.fillMaxWidth()) {
+            MainButton(onClick = { if (draft.isNotBlank()) add(draft); onSave(tags) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Check, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.common_save))

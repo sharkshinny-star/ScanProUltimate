@@ -29,7 +29,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -76,6 +75,7 @@ import com.example.scanpro.imaging.IdShare
 import java.text.SimpleDateFormat
 import kotlin.coroutines.cancellation.CancellationException
 import java.util.Date
+import com.example.scanpro.core.designsystem.MainButton
 
 /** The ID preview's choices (S18) and, when sharing, its privacy options (D4). */
 @Stable
@@ -318,9 +318,9 @@ fun IdPreviewContent(
                 }
                 Spacer(Modifier.requiredHeight(4.dp))
             }
-            Button(
+            MainButton(
                 onClick = onConfirm, enabled = state.canConfirm,
-                modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 48.dp).testTag("idPreviewConfirm"),
+                modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("idPreviewConfirm")
             ) { Text(confirmLabel, maxLines = 2, overflow = TextOverflow.Ellipsis) }
         }
     }

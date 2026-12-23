@@ -45,7 +45,6 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Subscript
 import androidx.compose.material.icons.filled.Superscript
 import androidx.compose.material.icons.filled.TextFormat
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,6 +82,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.core.designsystem.MainButton
 
 // ---- the sheets -----------------------------------------------------------------------------------------------
 
@@ -158,8 +158,8 @@ private fun SheetFrame(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) { content() }
         if (action != null) {
-            Button(onClick = onAction, enabled = actionEnabled, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp)) {
-                Text(action, fontWeight = FontWeight.SemiBold)
+            MainButton(onClick = onAction, enabled = actionEnabled, modifier = Modifier.fillMaxWidth().padding(top = 14.dp)) {
+                Text(action)
             }
         }
     }

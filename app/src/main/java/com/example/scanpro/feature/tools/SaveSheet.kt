@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.FileNameField
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
+import com.example.scanpro.core.designsystem.MainButton
 
 /** Where a save goes (plan A3). */
 internal enum class SaveTarget { NEW_FILE, REPLACE_ORIGINAL }
@@ -202,12 +202,11 @@ internal fun SaveSheetContent(
             }
             extraContent?.invoke(this)
         }
-        Button(
+        MainButton(
             onClick = save,
             enabled = canSave,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(SAVE_SHEET_SAVE_TAG)
-        ) { Text(stringResource(R.string.common_save), fontWeight = FontWeight.SemiBold, maxLines = 1) }
+            modifier = Modifier.fillMaxWidth().testTag(SAVE_SHEET_SAVE_TAG)
+        ) { Text(stringResource(R.string.common_save), maxLines = 1) }
     }
 }
 

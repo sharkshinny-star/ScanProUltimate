@@ -233,6 +233,7 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
         actionLabel = if (count == 0 || everyPage) stringResource(R.string.common_close)
             else pluralStringResource(R.plurals.tools_blank_remove_action, removing.size.coerceAtLeast(1), removing.size),
         actionIcon = if (count == 0 || everyPage) null else Icons.Default.DeleteSweep,
+        actionDanger = count > 0 && !everyPage,
         onAction = { if (count == 0 || everyPage) onDismiss() else onRemove(removing) },
         actionEnabled = !rescanning && (count == 0 || everyPage || removing.isNotEmpty()),
         actionSupport = problem,
@@ -351,7 +352,7 @@ private fun BlankPageTile(index: Int, session: PdfPreviewSession?, checked: Bool
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(4.dp))
-                Text("${index + 1}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f, fill = false))
             }
         }
     }

@@ -56,7 +56,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -127,6 +126,7 @@ import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
+import com.example.scanpro.core.designsystem.MainButton
 
 /** The colour typed text and ticks are shown in: black, as the saved PDF draws them (many forms ask for black ink). */
 private val FILL_INK = Color.Black
@@ -424,14 +424,14 @@ internal fun FillScanEditor(
                                     }
                                 }
                             }
-                            Button(
+                            MainButton(
                                 onClick = save,
                                 enabled = state.entries.isNotEmpty() && draftArea == null && editing < 0,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp).testTag("fill_scan_save")
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().testTag("fill_scan_save")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.fill_scan_save, state.entries.size), fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.fill_scan_save, state.entries.size))
                             }
                         }
                     }

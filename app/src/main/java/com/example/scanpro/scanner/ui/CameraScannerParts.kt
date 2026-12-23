@@ -63,7 +63,6 @@ import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -145,6 +144,7 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.example.scanpro.core.designsystem.MainButton
 
 /** Scanner chrome colours: the dark theme's surfaces, used whatever the app theme. */
 internal val CameraBackdrop = Color(0xFF0B0D14)
@@ -208,8 +208,8 @@ internal fun PermissionPanel(askable: Boolean, onRequest: () -> Unit, onFallback
                 Text(stringResource(if (askable) R.string.scan_permission_body else R.string.scan_permission_denied_body))
                 Spacer(Modifier.height(16.dp))
                 // After "Don't ask again" the system dialog no longer appears; settings is the only way back.
-                if (askable) Button(onClick = onRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_allow)) }
-                else Button(onClick = openSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_open_settings)) }
+                if (askable) MainButton(onClick = onRequest, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_allow)) }
+                else MainButton(onClick = openSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_open_settings)) }
                 if (askable) TextButton(onClick = openSettings, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.scan_permission_open_settings)) }
                 // Still offered after a remembered refusal: the flag can be stale (permission reset to "Ask every time"
                 // in Settings, or a one-time grant expired), and then this brings the system dialog back.

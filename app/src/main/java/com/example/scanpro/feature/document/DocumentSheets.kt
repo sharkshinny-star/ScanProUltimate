@@ -43,7 +43,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewDay
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -91,6 +90,7 @@ import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ScanMode
 import java.text.DateFormat
 import java.util.Date
+import com.example.scanpro.core.designsystem.MainButton
 
 // R3-a: the document screen's sheets (S1 export, S2 page tiles, S13 PDF settings, S9 merge). Each *Content is the sheet
 // without its window so UI-3 layout tests can render it at 360 x 640.
@@ -247,7 +247,7 @@ internal fun ExportSheetContent(
                     ExportStep.IMAGES -> Triple(Icons.Default.Image, stringResource(R.string.doc_share_as_images), actions.shareImages)
                     else -> Triple(Icons.Default.Share, stringResource(R.string.doc_share_pdf), actions.sharePdf)
                 }
-                Button(onClick = go, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(EXPORT_CONFIRM_TAG)) {
+                MainButton(onClick = go, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag(EXPORT_CONFIRM_TAG)) {
                     Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(label, textAlign = TextAlign.Center)
@@ -380,7 +380,7 @@ internal fun PdfSettingsContent(
         Spacer(Modifier.height(4.dp))
         ToggleRow(stringResource(R.string.doc_searchable_pdf), stringResource(R.string.doc_searchable_pdf_hint), searchable, !busy, onSearchable)
         ToggleRow(stringResource(R.string.doc_page_numbers), stringResource(R.string.doc_page_numbers_hint), pageNumbers, !busy, onPageNumbers)
-        Button(onClick = onShare, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(top = 8.dp)) {
+        MainButton(onClick = onShare, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
             Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(R.string.doc_share_pdf))
@@ -461,7 +461,7 @@ internal fun MergeSheetContent(
             }
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = onMerge, enabled = selected != null && !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(MERGE_CONFIRM_TAG)) {
+        MainButton(onClick = onMerge, enabled = selected != null && !busy, modifier = Modifier.fillMaxWidth().testTag(MERGE_CONFIRM_TAG)) {
             Text(stringResource(R.string.doc_merge))
         }
     }

@@ -63,7 +63,6 @@ import androidx.compose.material.icons.filled.NorthEast
 import androidx.compose.material.icons.filled.PanTool
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -155,6 +154,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import androidx.compose.ui.unit.IntOffset
+import com.example.scanpro.core.designsystem.MainButton
 
 /** Draws page [page] [width] pixels wide; null when it cannot be drawn. The editor's page pictures come from here. */
 internal fun interface AnnotatePageImages {
@@ -411,14 +411,14 @@ internal fun AnnotatePdfEditor(
                                 )
                             }
                             // Inside the Edit PDF screen, Save is on its mode bar.
-                            if (host == null) Button(
+                            if (host == null) MainButton(
                                 onClick = { onConfirm(uri, state.annotations) },
                                 enabled = state.annotations.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.annotate_save, state.annotations.size), fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.annotate_save, state.annotations.size))
                             }
                         }
                     }

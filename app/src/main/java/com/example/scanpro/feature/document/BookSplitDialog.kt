@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +63,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.MainButton
 
 /** The brightness of [bitmap] on a small grid, for the gutter search. */
 private fun lumaOf(bitmap: Bitmap): Triple<IntArray, Int, Int> {
@@ -231,10 +231,10 @@ internal fun BookSplitEditor(
                         }
                     }
                 }
-                Button(
+                MainButton(
                     enabled = bitmap != null,
                     onClick = split,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).heightIn(min = 52.dp).testTag("split-confirm")
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("split-confirm")
                 ) { Text(stringResource(R.string.doc_split_into_two), textAlign = TextAlign.Center) }
             }
         }

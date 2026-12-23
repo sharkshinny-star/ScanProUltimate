@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.SampleDocumentArt
 import com.example.scanpro.core.designsystem.FilesIllustration
-import com.example.scanpro.core.designsystem.GradientButton
+import com.example.scanpro.core.designsystem.MainButton
 import com.example.scanpro.core.designsystem.IllustratedDialogFrame
 import com.example.scanpro.core.designsystem.IllustrationPanel
 import com.example.scanpro.core.designsystem.ToolsGridIllustration
@@ -117,7 +117,7 @@ internal fun HomeTourDialog(onDone: () -> Unit) {
                 TextButton(onClick = onDone) { Text(stringResource(R.string.hint_skip)) }
                 Spacer(Modifier.width(8.dp))
             }
-            GradientButton(
+            MainButton(
                 text = stringResource(if (last) R.string.hint_got_it else R.string.hint_next),
                 onClick = { if (last) onDone() else scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) } },
                 modifier = Modifier.weight(1f)

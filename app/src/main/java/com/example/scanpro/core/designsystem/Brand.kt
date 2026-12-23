@@ -89,6 +89,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import java.util.Calendar
 import kotlin.math.sin
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.ProvideTextStyle
 
 /*
  * Brand building blocks shared by the welcome, lock, home and settings screens: the mark, the wordmark,
@@ -431,52 +433,52 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
 
 private fun Color.luminanceApprox(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
+/** A pill at one line of text; a label that wraps makes the button taller and the ends stay this round. */
+val MainButtonShape = RoundedCornerShape(28.dp)
+
 /**
- * The primary call-to-action: full-width, on the brand gradient. At least 56 dp tall; a label that wraps at large text
- * makes it taller instead of being clipped (R230). The gradient is drawn on the button itself, so it covers whatever
- * height a caller gives it (a row of two buttons stretches both to the taller one).
+ * The one main button (F787): a flat pill in the theme's colour, the same on every screen, so the next step is always easy
+ * to find. [danger] is for a step that removes something. At least 52 dp tall; a label that wraps at large text makes it
+ * taller instead of being clipped (R230). The brand gradient is kept for scanning: the round Scan button and Home's card.
  */
 @Composable
-fun GradientButton(
+fun MainButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    danger: Boolean = false,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = MainButtonShape,
+        contentPadding = contentPadding,
+        colors = if (danger) ButtonDefaults.buttonColors(containerColor = scheme.error, contentColor = scheme.onError) else ButtonDefaults.buttonColors(),
+        modifier = modifier.heightIn(min = 52.dp)
+    ) {
+        ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)) { content() }
+    }
+}
+
+/** [MainButton] with a label and, before it, an icon. */
+@Composable
+fun MainButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    danger: Boolean = false
 ) {
-    val brand = ScanProTheme.colors
-    val shape = RoundedCornerShape(18.dp)
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shape = shape,
-        contentPadding = PaddingValues(0.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = Color.Transparent,
-            contentColor = brand.onGradient,
-            disabledContainerColor = Color.Transparent,
-            disabledContentColor = brand.onGradient.copy(alpha = 0.6f)
-        ),
-        modifier = modifier
-            .heightIn(min = 56.dp)
-            .clip(shape)
-            .background(
-                Brush.horizontalGradient(
-                    if (enabled) listOf(brand.gradientStart, brand.gradientEnd)
-                    else listOf(brand.gradientStart.copy(alpha = 0.5f), brand.gradientEnd.copy(alpha = 0.5f))
-                )
-            )
-    ) {
-        Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-            }
-            Text(text, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+    MainButton(onClick = onClick, modifier = modifier, enabled = enabled, danger = danger) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
         }
+        Text(text)
     }
 }
 
@@ -645,24 +647,23 @@ fun DarkToolAction(
     }
 }
 
-/** The confirming button on a dark editor: mint, like a captured page. */
+/** The confirming button in a dark editor's bar: [MainButton]'s colour and shape, 44 dp tall to fit the bar. */
 @Composable
 fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) {
-    val brand = ScanProTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(44.dp),
-        shape = RoundedCornerShape(14.dp),
+        shape = MainButtonShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = brand.scanLine,
-            contentColor = Color(0xFF04281E),
-            disabledContainerColor = brand.scanLine.copy(alpha = 0.35f),
-            disabledContentColor = Color(0xFF04281E).copy(alpha = 0.6f)
+            // The theme's own disabled colours are made for a light screen.
+            disabledContainerColor = Color.White.copy(alpha = 0.14f),
+            disabledContentColor = DarkChrome.disabledText
         )
     ) {
         if (loading) {
-            ProcessingDots(Color(0xFF04281E))
+            ProcessingDots(scheme.onPrimary)
         } else {
             Text(text, fontWeight = FontWeight.Bold, maxLines = 1)
         }

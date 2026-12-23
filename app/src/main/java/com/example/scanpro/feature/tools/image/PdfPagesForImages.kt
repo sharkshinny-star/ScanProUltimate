@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,6 +58,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.MainButton
 
 /** How sharp a PDF page is drawn when it joins the pictures, and its longest side at most, in pixels. */
 internal const val PDF_PAGE_DPI = 220
@@ -181,12 +181,11 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dir: File, onDismiss: () 
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Button(
+                        MainButton(
                             onClick = { add(picked.sorted()) },
                             enabled = pages > 1 && picked.isNotEmpty() && !drawing,
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp).testTag("pdf_pages_add")
-                        ) { Text(pluralStringResource(R.plurals.tools_add_more_pages_action, picked.size, picked.size), fontWeight = FontWeight.SemiBold) }
+                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).testTag("pdf_pages_add")
+                        ) { Text(pluralStringResource(R.plurals.tools_add_more_pages_action, picked.size, picked.size)) }
                     }
                 }
             ) { padding ->

@@ -176,5 +176,8 @@ class PageRangePickerLayoutTest(private val fontScale: Float, private val langua
         val tile = rule.onNodeWithTag("blank_tile_1").getUnclippedBoundsInRoot()
         assertEquals(140f, (tile.right - tile.left).value, 0.5f)
         assertInside("blank_tile_1")
+        // Each tile says which page it is in words ("Page 3"), and the button that removes them is a full-size main button.
+        listOf(1, 3).forEach { page -> rule.onNodeWithText(app.getString(R.string.tools_page_number, page), useUnmergedTree = true).assertExists() }
+        assertInside("tool-page-action", 52)
     }
 }

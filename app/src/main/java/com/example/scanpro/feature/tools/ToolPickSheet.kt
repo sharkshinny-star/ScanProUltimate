@@ -41,7 +41,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,7 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.GradientButton
+import com.example.scanpro.core.designsystem.MainButton
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
@@ -196,7 +195,7 @@ internal fun ToolPickSheetContent(
             Spacer(Modifier.height(12.dp))
         }
         // First and outside the scrolling list, so it is on screen however large the text is.
-        GradientButton(
+        MainButton(
             text = stringResource(R.string.tools_pick_browse),
             onClick = onBrowse,
             icon = Icons.Rounded.FolderOpen,
@@ -243,10 +242,10 @@ internal fun ToolPickSheetContent(
             }
             if (several && !inline) {
                 Spacer(Modifier.height(8.dp))
-                Button(
+                MainButton(
                     onClick = { onUse(chosen) },
                     enabled = chosen.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("tool-pick-use")
+                    modifier = Modifier.fillMaxWidth().testTag("tool-pick-use")
                 ) {
                     Text(pluralStringResource(R.plurals.tools_pick_use_count, chosen.size, chosen.size), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }

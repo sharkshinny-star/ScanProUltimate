@@ -190,6 +190,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.Job
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.conflate
+import com.example.scanpro.core.designsystem.MainButton
 
 /** Curve handles keep their warm colour so they stand apart from the corner handles. */
 internal val Amber = Color(0xFFFFB95C)
@@ -1526,11 +1527,10 @@ fun ScanReviewScreen(
     }
 
         val saveButton: @Composable (Modifier) -> Unit = { buttonModifier ->
-            Button(
+            MainButton(
                 enabled = !blocked,
-                modifier = buttonModifier.heightIn(min = 48.dp).testTag(REVIEW_SAVE_BUTTON_TAG),
+                modifier = buttonModifier.testTag(REVIEW_SAVE_BUTTON_TAG),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 // Always saves the whole scan, from any page; the thumbnails and swiping move between pages.
                 onClick = onDone
             ) {

@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.Rotate90DegreesCcw
 import androidx.compose.material.icons.filled.Rotate90DegreesCw
 import com.example.scanpro.core.diagnostics.SafeLog
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.text.style.TextAlign
 import java.io.File
 import androidx.compose.material3.Button
@@ -466,9 +465,8 @@ fun CropEditorDialog(
                         Spacer(Modifier.height(16.dp))
                         Button(
                             onClick = close,
-                            colors = ButtonDefaults.buttonColors(containerColor = ScanProTheme.colors.scanLine)
                         ) {
-                            Text(stringResource(R.string.common_close), color = Color.Black)
+                            Text(stringResource(R.string.common_close))
                         }
                     }
                 } else {

@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.text.TextAutoSize
+import com.example.scanpro.core.designsystem.MainButton
 
 /** The organiser's title in [mode]: each tool opens under its tile's name (Delete pages, not Organise). */
 internal fun organizerTitleRes(mode: String): Int = when (mode) {
@@ -249,13 +250,12 @@ internal fun OrganizerSaveBar(
                     }
                 }
             }
-            Button(
+            MainButton(
                 onClick = onSave,
                 enabled = enabled,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag(ORGANIZER_SAVE_BUTTON_TAG)
+                modifier = Modifier.fillMaxWidth().testTag(ORGANIZER_SAVE_BUTTON_TAG)
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge.cappedFontScale(), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+                Text(label, style = MaterialTheme.typography.labelLarge.cappedFontScale(), textAlign = TextAlign.Center, maxLines = 2)
             }
         }
     }

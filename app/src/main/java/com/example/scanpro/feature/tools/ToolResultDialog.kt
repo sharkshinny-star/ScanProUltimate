@@ -53,7 +53,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -112,6 +111,8 @@ import java.util.Random
 import java.util.zip.ZipInputStream
 import kotlin.math.cos
 import kotlin.math.sin
+import com.example.scanpro.core.designsystem.MainButton
+import com.example.scanpro.core.designsystem.MainButtonShape
 
 /** What the preview slot of the result shows when the file cannot be drawn (a zip, a text file, a locked PDF). */
 private sealed interface ResultPreview {
@@ -504,11 +505,10 @@ internal fun ResultDialog(
                 val labelStyle = MaterialTheme.typography.labelLarge
                 val stacked = LocalDensity.current.fontScale >= 1.5f
                 val openButton: @Composable (Modifier) -> Unit = { modifier ->
-                    Button(
+                    MainButton(
                         onClick = { if (multi) onSaveAll() else onView() },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = modifier.heightIn(min = 48.dp).then(if (multi) Modifier.coachTarget("result-save-all") else Modifier).testTag(if (multi) "result-save-all" else "result-open"),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = modifier.then(if (multi) Modifier.coachTarget("result-save-all") else Modifier).testTag(if (multi) "result-save-all" else "result-open")
                     ) {
                         Icon(if (multi) Icons.Default.Download else Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -517,7 +517,6 @@ internal fun ResultDialog(
                                 if (multi) R.string.tools_result_save_all
                                 else if (file.extension.equals("pdf", ignoreCase = true)) R.string.tools_result_preview_pdf else R.string.tools_result_open
                             ),
-                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
@@ -529,8 +528,8 @@ internal fun ResultDialog(
                         onClick = shareResult,
                         enabled = !preparingShare,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = modifier.heightIn(min = 48.dp).coachTarget("result-share").testTag("result-share"),
-                        shape = RoundedCornerShape(14.dp)
+                        modifier = modifier.heightIn(min = 52.dp).coachTarget("result-share").testTag("result-share"),
+                        shape = MainButtonShape
                     ) {
                         Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -579,7 +578,7 @@ internal fun ResultDialog(
                             onClick = { ResultSaveHint.markUsed(context); saveHintUsed = true; onSaveAs() },
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).coachTarget("result-save").testTag("result-save").semantics { contentDescription = saveLabel },
-                            shape = RoundedCornerShape(14.dp)
+                            shape = MainButtonShape
                         ) {
                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -599,7 +598,7 @@ internal fun ResultDialog(
                                 enabled = !savingToPhotos,
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp, max = 64.dp).testTag("result-save-to-photos"),
-                                shape = RoundedCornerShape(14.dp)
+                                shape = MainButtonShape
                             ) {
                                 Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))

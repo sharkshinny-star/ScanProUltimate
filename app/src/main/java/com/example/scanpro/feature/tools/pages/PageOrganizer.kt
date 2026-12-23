@@ -75,7 +75,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.scenes.FileLoadingState
@@ -152,6 +151,7 @@ import com.example.scanpro.core.util.formatBytes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import com.example.scanpro.core.designsystem.MainButton
 
 internal data class ThumbnailPageModel(
     val index: Int,
@@ -439,7 +439,7 @@ internal fun PdfPageOrganizerSheet(
                     }
                 },
                 confirmButton = {
-                    Button(
+                    MainButton(
                         onClick = onClose,
                         modifier = Modifier.fillMaxWidth()
                     ) {

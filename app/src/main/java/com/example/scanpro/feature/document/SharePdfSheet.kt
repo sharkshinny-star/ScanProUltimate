@@ -37,7 +37,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -77,6 +76,7 @@ import com.example.scanpro.model.ScanPage
 import com.example.scanpro.imaging.PdfShare
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.scanpro.core.designsystem.SheetHeader
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * The Share PDF card (R28), the way CamScanner, Genius Scan and Lens offer size or quality at share time: tick the
@@ -233,10 +233,10 @@ fun SharePdfSheet(
 
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
+                MainButton(
                     onClick = { onShare(selected, quality, maxBytes); onDismiss() },
                     enabled = !busy && selected.isNotEmpty(),
-                    modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -246,7 +246,7 @@ fun SharePdfSheet(
                     OutlinedButton(
                         onClick = { onSave(selected, quality, maxBytes); onDismiss() },
                         enabled = !busy && selected.isNotEmpty(),
-                        modifier = Modifier.weight(1f).heightIn(min = 50.dp)
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)
                     ) {
                         Icon(Icons.Default.SaveAlt, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))

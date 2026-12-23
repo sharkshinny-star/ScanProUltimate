@@ -47,7 +47,6 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -113,6 +112,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * A finished drag as a drawn box on [page], normalised to the page shown at [size]; null for a slip of the finger
@@ -387,17 +387,16 @@ internal fun RedactBoxesEditor(
                                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp)
                                 )
                             }
-                            Button(
+                            MainButton(
                                 onClick = ::save,
                                 enabled = boxes.isNotEmpty() && preparing == null,
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.padding(horizontal = 4.dp))
                                 Text(
                                     if (boxes.isEmpty()) stringResource(R.string.tools_redact_box_apply_empty)
                                     else pluralStringResource(R.plurals.tools_redact_box_apply, boxes.size, boxes.size),
-                                    fontWeight = FontWeight.SemiBold
                                 )
                             }
                         }
@@ -475,10 +474,10 @@ internal fun RedactPreviewStep(
                     OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("redact_preview_back")) {
                         Text(stringResource(R.string.tools_redact_preview_back), textAlign = TextAlign.Center)
                     }
-                    Button(onClick = onConfirm, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("redact_preview_confirm")) {
+                    MainButton(onClick = onConfirm, modifier = Modifier.weight(1f).testTag("redact_preview_confirm")) {
                         Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.padding(horizontal = 4.dp))
-                        Text(stringResource(R.string.tools_redact_preview_confirm), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                        Text(stringResource(R.string.tools_redact_preview_confirm), textAlign = TextAlign.Center)
                     }
                 }
             }

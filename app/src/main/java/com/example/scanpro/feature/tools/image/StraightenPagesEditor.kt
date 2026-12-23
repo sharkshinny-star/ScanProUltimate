@@ -48,7 +48,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -97,6 +96,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalConfiguration
+import com.example.scanpro.core.designsystem.MainButton
 
 /** One measured page as the list shows it: its tilt. Its small picture is drawn by the row while it is on screen. */
 internal class StraightenRow(val skew: PageSkew)
@@ -241,14 +241,14 @@ internal fun StraightenPagesEditor(
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
                         Column(Modifier.bottomBarPadding()) {
-                            Button(
+                            MainButton(
                                 onClick = save,
                                 enabled = chosen.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp).testTag("straighten_save")
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().testTag("straighten_save")
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(toolActionLabel("straighten", chosen.size), fontWeight = FontWeight.SemiBold)
+                                Text(toolActionLabel("straighten", chosen.size))
                             }
                         }
                     }
@@ -466,7 +466,7 @@ private fun StraightenDetail(
                     }
                     if (hasText && !textOn) {
                         Text(stringResource(R.string.r7_st_text_why), style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = onStraightenAnyway, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("straighten_anyway")) {
+                        MainButton(onClick = onStraightenAnyway, modifier = Modifier.fillMaxWidth().testTag("straighten_anyway")) {
                             Text(stringResource(R.string.r7_st_anyway), maxLines = 2)
                         }
                     } else {
@@ -499,7 +499,7 @@ private fun StraightenDetail(
                         }
                     }
                 }
-                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).heightIn(min = 52.dp)) {
+                MainButton(onClick = onClose, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                     Text(stringResource(R.string.common_done), maxLines = 1)
                 }
             }

@@ -29,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -65,6 +64,7 @@ import com.example.scanpro.feature.document.LargeFileNotice
 import com.example.scanpro.feature.document.ShareAsHeader
 import com.example.scanpro.feature.document.ShareFirstTimeTip
 import com.example.scanpro.imaging.ViewerShareEngine
+import com.example.scanpro.core.designsystem.MainButton
 
 /** How the viewer's Share sheet sends the PDF (E19). [WHOLE] is preselected so one tap still shares. */
 enum class ViewerShareMode { WHOLE, PAGES, SMALLER, IMAGES }
@@ -152,7 +152,7 @@ fun ViewerShareSheet(
             }
 
             Spacer(Modifier.height(16.dp))
-            Button(
+            MainButton(
                 onClick = {
                     onShare(
                         when (mode) {
@@ -162,7 +162,7 @@ fun ViewerShareSheet(
                     )
                 },
                 enabled = canShare,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("viewer-share-go")
+                modifier = Modifier.fillMaxWidth().testTag("viewer-share-go")
             ) {
                 if (busy) CircularProgressIndicator(Modifier.requiredSize(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))

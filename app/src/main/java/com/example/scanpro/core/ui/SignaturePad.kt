@@ -32,7 +32,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,6 +76,7 @@ import com.example.scanpro.core.designsystem.InkColourRow
 import com.example.scanpro.data.signatureLibraryFor
 import com.example.scanpro.imaging.InkSmoothing
 import java.io.File
+import com.example.scanpro.core.designsystem.MainButton
 
 /** Ink name resource and colour. */
 val InkColors = listOf(
@@ -245,11 +245,11 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
     }
     val strokePxForOutput = widthsPx
     val done: @Composable (Modifier) -> Unit = { modifier ->
-        Button(
+        MainButton(
             enabled = smoothed.any { it.size > 1 } && padSize.width > 0,
             // The same widths as drawn on the pad, so the placed signature is as thick as it looked.
             onClick = { onConfirm(signatureBitmap(smoothed, padSize, inkArgb, strokePxForOutput), keep) },
-            modifier = modifier.heightIn(min = 56.dp)
+            modifier = modifier
         ) { Text(stringResource(R.string.common_done), style = MaterialTheme.typography.titleMedium) }
     }
 

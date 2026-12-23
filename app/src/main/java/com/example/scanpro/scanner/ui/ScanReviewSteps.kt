@@ -55,7 +55,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,6 +76,7 @@ import com.example.scanpro.core.designsystem.FitText
 import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.imaging.ToneCurve
 import com.example.scanpro.model.PageAdjustments
+import com.example.scanpro.core.designsystem.MainButton
 
 /*
  * The review is three steps (owner, 2026-12-18, after comparing with TapScanner): the main review (page, strip, one row of
@@ -160,10 +160,10 @@ internal fun ReviewActionButton(
 @Composable
 internal fun ReviewPanelDone(enabled: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-        Button(
+        MainButton(
             enabled = enabled,
             onClick = onClick,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(REVIEW_PANEL_DONE_TAG),
+            modifier = Modifier.fillMaxWidth().testTag(REVIEW_PANEL_DONE_TAG),
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
         ) { Text(stringResource(R.string.common_done)) }
     }

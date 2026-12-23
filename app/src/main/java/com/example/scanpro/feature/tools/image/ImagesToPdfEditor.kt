@@ -61,7 +61,6 @@ import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.VerticalAlignBottom
 import androidx.compose.material.icons.filled.VerticalAlignTop
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
 import com.example.scanpro.core.designsystem.scenes.ProcessingAnimation
 import androidx.compose.material3.DropdownMenu
@@ -135,6 +134,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.example.scanpro.core.designsystem.DragHintLayout
 import com.example.scanpro.work.CacheCleaner
 import kotlinx.coroutines.sync.Mutex
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * One picked photo in the Images to PDF editor. [file] is what goes into the PDF; [original] is the photo
@@ -586,12 +586,11 @@ internal fun ImagesToPdfEditor(
                 },
                 bottomBar = {
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
-                        Button(
+                        MainButton(
                             onClick = confirm,
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth().heightIn(min = 52.dp)
-                        ) { Text(stringResource(R.string.tools_img2pdf_next), fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center) }
+                            modifier = Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()
+                        ) { Text(stringResource(R.string.tools_img2pdf_next), textAlign = TextAlign.Center) }
                     }
                 }
             ) { padding ->

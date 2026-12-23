@@ -30,7 +30,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -74,6 +73,7 @@ import com.example.scanpro.core.ui.openPlayStoreListing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sin
+import com.example.scanpro.core.designsystem.MainButton
 
 private const val STAGE_ASK = 0
 private const val STAGE_PROBLEM = 1
@@ -312,10 +312,10 @@ fun RateThanksContent(
         }
         Spacer(Modifier.height(18.dp))
         // The same Play button for every rating.
-        Button(onClick = onRateOnPlay, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        MainButton(onClick = onRateOnPlay, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.feedback_rate_on_play), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.feedback_rate_on_play), textAlign = TextAlign.Center)
         }
         if (!happy && confirmation == null && onReportProblem != null) {
             Spacer(Modifier.height(8.dp))

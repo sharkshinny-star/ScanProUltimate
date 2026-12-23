@@ -61,7 +61,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import com.example.scanpro.core.designsystem.scenes.LoadingShimmer
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -129,6 +128,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import android.graphics.Matrix
 import com.example.scanpro.core.ui.AddMoreRow
 import com.example.scanpro.core.ui.PageThumbStrip
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * What the Merge editor shows about one picked PDF. [pages] is null when it could not be counted: [locked] when the
@@ -369,15 +369,13 @@ internal fun MergeEditor(
                     Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.testTag("merge_bottom_bar")) {
                         Column(Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             MergeSummary(orderNow, infos, mergedOrder?.size)
-                            Button(
+                            MainButton(
                                 onClick = confirm,
                                 enabled = order.size >= 2 && mergedOrder?.isEmpty() != true,
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
                                     if (order.size >= 2) stringResource(R.string.tools_merge_action, order.size) else stringResource(R.string.tools_merge_need_two),
-                                    fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center,
                                     maxLines = 2
                                 )

@@ -56,7 +56,6 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -113,6 +112,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.VisualTransformation
+import com.example.scanpro.core.designsystem.MainButton
 
 @get:StringRes
 private val QrKind.label: Int
@@ -337,7 +337,7 @@ internal fun QrGeneratorScreen(
             )
 
             val code = payload?.let { GeneratedCode(it, kind, style) }
-            Button(
+            MainButton(
                 enabled = ready,
                 onClick = { code?.let { onOutput(QrOutput.SHARE, it) } },
                 modifier = Modifier.fillMaxWidth()

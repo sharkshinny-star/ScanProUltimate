@@ -41,7 +41,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenu
@@ -95,6 +94,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import com.example.scanpro.imaging.PdfTextSurvey
+import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * Full-screen list of a PDF form's fields with an input suited to each. Values live in the view model, so
@@ -152,7 +152,7 @@ internal fun FormFillDialog(
                                 modifier = Modifier.padding(top = 4.dp)
                             )
                         }
-                        Button(onClick = { askSave = true }, enabled = missing.isEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        MainButton(onClick = { askSave = true }, enabled = missing.isEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                             Text(if (changed == 0) stringResource(R.string.common_save) else pluralStringResource(R.plurals.tools_form_save_changes, changed, changed))
                         }
                     }

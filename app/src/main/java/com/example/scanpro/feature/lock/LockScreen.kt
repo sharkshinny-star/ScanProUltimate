@@ -41,7 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.AuroraBackground
 import com.example.scanpro.core.designsystem.BrandMark
-import com.example.scanpro.core.designsystem.GradientButton
+import com.example.scanpro.core.designsystem.MainButton
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -102,7 +102,7 @@ fun LockScreen(onUnlock: () -> Unit, snackbarHostState: SnackbarHostState) {
                     textAlign = TextAlign.Center
                 )
                 Spacer(Modifier.height(32.dp))
-                GradientButton(
+                MainButton(
                     text = stringResource(R.string.lock_unlock),
                     icon = Icons.Rounded.Fingerprint,
                     onClick = onUnlock,

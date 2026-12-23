@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.GradientButton
+import com.example.scanpro.core.designsystem.MainButton
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.designsystem.TileTone
@@ -101,7 +101,7 @@ fun WhatsNewSheet(onPickColours: () -> Unit, onDismiss: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(22.dp))
-            GradientButton(
+            MainButton(
                 text = stringResource(R.string.whats_new_pick_colours),
                 icon = Icons.Rounded.ColorLens,
                 onClick = onPickColours,
