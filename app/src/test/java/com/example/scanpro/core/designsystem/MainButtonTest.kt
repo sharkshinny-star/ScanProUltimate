@@ -72,7 +72,7 @@ class MainButtonTest(private val scale: Float, private val language: String) {
     private fun SemanticsNodeInteraction.fill(): Color = captureToImage().toPixelMap().let { it[it.width / 40, it.height / 2] }
 
     @Test fun aLongLabelIsWholeAndTheFillSaysWhatItDoes() {
-        lateinit var primary: Color; lateinit var error: Color
+        var primary = Color.Unspecified; var error = Color.Unspecified
         val long = str(R.string.default_viewer_title)
         show {
             primary = MaterialTheme.colorScheme.primary; error = MaterialTheme.colorScheme.error
