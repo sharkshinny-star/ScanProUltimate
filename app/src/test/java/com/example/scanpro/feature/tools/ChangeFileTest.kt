@@ -26,7 +26,7 @@ import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** F788: the file a tool will change shows its picture, and Change leads to the tool's first page, asking when work would be lost. */
+/** F789: the file a tool will change shows its picture, and Change leads to the tool's first page, asking when work would be lost. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
 class ChangeFileTest(private val scale: Float, private val language: String) {

@@ -107,7 +107,7 @@ private fun readPickedFile(context: Context, uri: Uri): PickedFile {
 
 /**
  * The file a tool is about to change, at the top of its options: its first page, name, size and page count, and Change
- * for another one (F788) where the tool has a first page to go back to. Between the system
+ * for another one (F789) where the tool has a first page to go back to. Between the system
  * picker and the result nothing used to say which file had been chosen, so a wrong pick was only seen at the end.
  */
 @Composable

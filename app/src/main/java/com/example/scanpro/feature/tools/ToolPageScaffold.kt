@@ -170,7 +170,7 @@ internal fun toolActionLabel(toolId: String, count: Int?): String {
 
 /**
  * The first page of a tool in [PAGE_TOOL_IDS]: header, the file step and the sticky button. One file: tapping a recent
- * file goes on to the options at once, and the button is Browse files (F788; it was the tool's name, always grey). Several
+ * file goes on to the options at once, and the button is Browse files (F789; it was the tool's name, always grey). Several
  * files (Merge, Compare, Batch): tick them, then the button, "Use 3 files", goes on (Merge needs two).
  */
 @Composable

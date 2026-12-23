@@ -323,7 +323,7 @@ internal fun ResultDialog(
         label = "tick"
     )
 
-    // A sheet like the one after a scan (F789): the pictures and choices scroll, Done stays at the foot. Back, a swipe down and
+    // A sheet like the one after a scan (F790): the pictures and choices scroll, Done stays at the foot. Back, a swipe down and
     // a tap outside all mean Done, and nothing is lost by it: the file stays in Made with tools.
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().testTag("result-sheet")) {

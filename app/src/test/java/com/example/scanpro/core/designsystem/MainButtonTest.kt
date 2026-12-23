@@ -38,7 +38,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The one main button (F787) and the default PDF viewer sheet that uses it, on a 360 x 640 dp phone at 100 % and 200 % text. */
+/** The one main button (F788) and the default PDF viewer sheet that uses it, on a 360 x 640 dp phone at 100 % and 200 % text. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w360dp-h640dp-xhdpi", application = Application::class)

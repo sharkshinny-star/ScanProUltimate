@@ -1678,7 +1678,7 @@ fun ScanReviewScreen(
         }
     }
     // Over the page's lower edge, clear of the tools and Save: at a fixed height it covered Crop, Filters and Rotate, which
-    // then did nothing while "Changes discarded" was up (F787). Without a page above the tools it sits over the save area.
+    // then did nothing while "Changes discarded" was up (F788). Without a page above the tools it sits over the save area.
     val overPage = step != STEP_SAVE && !landscape
     val bars = WindowInsets.systemBars
     SnackbarHost(

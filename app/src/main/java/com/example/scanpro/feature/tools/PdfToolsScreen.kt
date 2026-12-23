@@ -1250,7 +1250,7 @@ fun PdfToolsScreen(
           val outputPreview = plannedOutput?.takeIf { outputTool != null && outputUri != null }?.let { name ->
               ToolOutputNamePreview(name) { typed -> viewModel.chooseOutputName(outputUri!!, outputTool!!, typed); outputRenames++ }
           }
-          // Change on a tool's page: to its first page, also for a file that came from Home or Files without one (F788).
+          // Change on a tool's page: to its first page, also for a file that came from Home or Files without one (F789).
           val changeTool = ui.returnToolPage ?: ui.selectedTool?.takeIf { usesToolPage(it) && returnTo == null }
           val returnToFileStep: (() -> Unit)? = remember(changeTool) { changeTool?.let { id -> { ui.returnToolPage = id } } }
           CompositionLocalProvider(LocalUnsavedWork provides unsavedWork, LocalEditedFile provides editedFile, LocalReturnToFileStep provides returnToFileStep) {

@@ -648,8 +648,8 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 ## Home recents, tabs, Settings pages, launch (F140)
 
 - Home has one "Recent" section, `library/HomeRecent.kt`: at most five rows mixing scans, files made with tools and opened PDFs, each with ⋮.
-- One file menu (F790): `core/ui/FileActionsSheet.kt` draws the picture, name, facts and rows; the callers list what a kind of file can do: `DocumentActionsSheet` (scan), `ToolResultSheet` and `RecentPdfSheet` (`tools/ToolResultActions.kt`), `PhoneFileSheet`.
-- One main button per screen (F787): `core/designsystem/Brand.kt` `MainButton`, `danger = true` where it removes something. The finished tool is a bottom sheet (F789, `ToolResultDialog.kt`); `PickedFileRow` and `LocalReturnToFileStep` give a tool's page its file and Change (F788).
+- One file menu (F791): `core/ui/FileActionsSheet.kt` draws the picture, name, facts and rows; the callers list what a kind of file can do: `DocumentActionsSheet` (scan), `ToolResultSheet` and `RecentPdfSheet` (`tools/ToolResultActions.kt`), `PhoneFileSheet`.
+- One main button per screen (F788): `core/designsystem/Brand.kt` `MainButton`, `danger = true` where it removes something. The finished tool is a bottom sheet (F790, `ToolResultDialog.kt`); `PickedFileRow` and `LocalReturnToFileStep` give a tool's page its file and Change (F789).
 - "See all" for opened PDFs or results sets the one-shot `ToolsFocusRequest` and switches to Tools; the Tools list takes it once that list has loaded and scrolls with `LazyListState.scrollToKey` (`ToolsLanding.kt`).
 - Tab transitions (`ScanProNavHost.enterFor/exitFor`): between top-level tabs one layer fades over an opaque screen (pop: outgoing fades; navigate: incoming fades over `KeepUntilTransitionsFinished`); pushed screens slide without fades.
 - Settings: `SettingsPage` enum; the main page lists pages, `SettingsSection(page)` draws only on its page (`LocalSettingsPage`); each page has its own scroll and `SettingsLocator` inside an `AnimatedContent`.

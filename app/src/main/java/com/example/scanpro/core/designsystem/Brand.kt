@@ -437,7 +437,7 @@ private fun Color.luminanceApprox(): Float = 0.2126f * red + 0.7152f * green + 0
 val MainButtonShape = RoundedCornerShape(28.dp)
 
 /**
- * The one main button (F787): a flat pill in the theme's colour, the same on every screen, so the next step is always easy
+ * The one main button (F788): a flat pill in the theme's colour, the same on every screen, so the next step is always easy
  * to find. [danger] is for a step that removes something. At least 52 dp tall; a label that wraps at large text makes it
  * taller instead of being clipped (R230). The brand gradient is kept for scanning: the round Scan button and Home's card.
  */

@@ -126,7 +126,7 @@ class ToolPageLayoutTest {
                 // Nothing is ticked yet, so the button that names the job waits.
                 action.assertIsNotEnabled()
             } else {
-                // F788: one file. The page's own button is Browse files, ready at once, and it is there only once.
+                // F789: one file. The page's own button is Browse files, ready at once, and it is there only once.
                 action.assertIsEnabled().assert(hasText(context.getString(R.string.tools_pick_browse)))
                 assertEquals(0, rule.onAllNodes(hasTestTag("tool-pick-browse")).fetchSemanticsNodes().size)
             }
