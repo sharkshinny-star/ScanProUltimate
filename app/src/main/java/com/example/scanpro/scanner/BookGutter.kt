@@ -134,7 +134,7 @@ internal object BookGutter {
      * [BookSpread] later.
      */
     fun splitAtSpine(source: File, quad: CropQuad, leftFile: File, rightFile: File): Float {
-        val spread = ImageProcessor.cropSourceToBitmap(source, quad, 3800)
+        val spread = ImageProcessor.cropSourceToBitmap(source, quad, 3800, trueShape = true)
         try {
             val at = runCatching { fraction(spread) }.getOrDefault(0.5f)
             val h = BookSpread.halves(spread.width, at)

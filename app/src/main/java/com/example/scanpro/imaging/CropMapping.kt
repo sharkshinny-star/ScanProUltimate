@@ -9,6 +9,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
@@ -54,13 +55,14 @@ class CropMapping(crop: CropQuad, private val aspect: Float) {
         return CurvedPage.Pt(this[i].x + (this[i + 1].x - this[i].x) * f, this[i].y + (this[i + 1].y - this[i].y) * f)
     }
 
-    /** Width divided by height of the page this crop gives, from its opposite edges, as rendering sizes it. */
+    /** Width divided by height of the page this crop gives, from its opposite edges and [PageShape], as rendering sizes it. */
     val pageAspect: Float = run {
         fun length(edge: Array<CurvedPage.Pt>) = (1 until edge.size).sumOf { hypot(edge[it].x - edge[it - 1].x, edge[it].y - edge[it - 1].y).toDouble() }
         fun chord(a: NormalizedPoint, b: NormalizedPoint) = hypot((b.x - a.x) * aspect, b.y - a.y).toDouble()
         val across = (top?.let(::length) ?: chord(crop.topLeft, crop.topRight)) + (bottom?.let(::length) ?: chord(crop.bottomLeft, crop.bottomRight))
         val down = (left?.let(::length) ?: chord(crop.topLeft, crop.bottomLeft)) + (right?.let(::length) ?: chord(crop.topRight, crop.bottomRight))
-        if (across > 0.0 && down > 0.0) (across / down).toFloat() else aspect
+        val shape = PageShape.stretch(crop, (aspect * 1000f).roundToInt(), 1000)
+        if (across > 0.0 && down > 0.0) (across / down).toFloat() / shape else aspect
     }
 
     /** The photo point shown at (u, v) of the cropped page. */

@@ -208,4 +208,18 @@ class AnnotationRemapTest {
         val json = com.example.scanpro.data.JsonCodec.encodeAnnotations(listOf(tight))
         assertEquals(tight.brushSize, com.example.scanpro.data.JsonCodec.decodeAnnotations(json).single().brushSize, 1e-4f)
     }
+
+    @Test
+    fun theBrushIsMeasuredOnThePageInItsRealShape() {
+        // Seen at an angle, so the page is taller than the lengths of its sides say.
+        val tilted = CropQuad(NormalizedPoint(0.3f, 0.2f), NormalizedPoint(0.7f, 0.2f), NormalizedPoint(0.85f, 0.7f), NormalizedPoint(0.15f, 0.7f))
+        val asSeen = CropMapping(tilted.copy(asSeen = true), 0.75f).pageAspect; val real = CropMapping(tilted, 0.75f).pageAspect
+        assertTrue("$real is narrower than $asSeen", real < asSeen * 0.95f)
+        // Along the page's width the brush is a share of the width in either shape.
+        val erased = com.example.scanpro.data.eraserAnnotation(listOf(listOf(NormalizedPoint(0.5f, 0.5f))), 0.05f)!!
+        val before = photoStroke(erased, tilted.copy(asSeen = true), 0).single()
+        val after = photoStroke(AnnotationRemap.remap(listOf(erased), tilted.copy(asSeen = true), tilted, 0, 0.75f).single(), tilted, 0).single()
+        assertEquals(before.first.first, after.first.first, 1f); assertEquals(before.first.second, after.first.second, 1f)
+        assertTrue("${after.second} px where it was ${before.second}", after.second >= before.second * 0.99f)
+    }
 }

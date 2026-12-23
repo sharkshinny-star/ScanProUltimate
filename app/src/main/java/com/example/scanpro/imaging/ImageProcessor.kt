@@ -24,6 +24,7 @@ import java.io.FileOutputStream
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.CvType
@@ -119,7 +120,7 @@ object ImageProcessor {
         annotations: List<PageAnnotation>,
         maxDimension: Int
     ) {
-        val bitmap = processPage(source, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension)
+        val bitmap = processPage(source, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension, finest = true)
         try {
             saveJpeg(bitmap, destination, 96)
         } finally {
@@ -176,7 +177,7 @@ object ImageProcessor {
             } else {
                 source.copy(Bitmap.Config.ARGB_8888, false)
             }
-            pre.then { cropPage(it, crop) }
+            pre.then { cropPage(it, crop, PageFit(PageShape.stretch(crop, source.width, source.height))) }
         }
         val fit = min(1f, maxDimension.toFloat() / max(page.width, page.height))
         if (fit < 1f) page = page.then { it.scale((it.width * fit).toInt().coerceAtLeast(1), (it.height * fit).toInt().coerceAtLeast(1)) }
@@ -242,14 +243,19 @@ object ImageProcessor {
         adjustments: PageAdjustments,
         annotations: List<PageAnnotation>,
         maxDimension: Int,
-        preview: Boolean = false
+        preview: Boolean = false,
+        finest: Boolean = false,
     ): Bitmap {
         val exifRotation = runCatching { ExifInterface(source.absolutePath).rotationDegrees }.getOrDefault(0)
+        // The page that is kept is cut straight out of the photo's own pixels: shrinking first and straightening after
+        // resampled every letter twice. The saved page is still held to [maxDimension], by the cut itself.
+        val readUpTo = if (finest && !crop.isIdentity() && !DeviceMemory.isLow) (maxDimension * ONE_CUT_REACH).toInt() else maxDimension
+        val fit = PageFit(trueShape(source, crop), maxDimension, stripPixelBudget(maxDimension))
         // Only the page's own area is read from a photo larger than the limit (2026-11-18), so the limit is spent on
         // the page. The whole photo used to be shrunk to the limit first and the page cut out of that: a page filling
         // two thirds of a 12 MP photo was saved about 2200 px long (some 190 dpi for A4) however sharp the photo was.
         val area = if (crop.isIdentity()) null else {
-            runCatching { decodePageArea(source.absolutePath, crop, exifRotation, maxDimension, pixelBudget = stripPixelBudget(maxDimension)) }.getOrNull()
+            runCatching { decodePageArea(source.absolutePath, crop, exifRotation, readUpTo, maxDimension, stripPixelBudget(readUpTo)) }.getOrNull()
         }
         var pageCrop = crop
         // Laid on white: a transparent PNG would otherwise turn black in the JPEG and in the OpenCV filters.
@@ -258,12 +264,12 @@ object ImageProcessor {
             PdfExporter.onWhite(area.first)
         } else {
             // A long receipt photographed or imported on its own keeps its short side (S4); a photo up to 2:1 is unchanged.
-            val whole = decodeScaled(source.absolutePath, maxDimension, stripPixelBudget(maxDimension))?.let(PdfExporter::onWhite)
+            val whole = decodeScaled(source.absolutePath, readUpTo, stripPixelBudget(readUpTo))?.let(PdfExporter::onWhite)
                 ?: userError(R.string.err_could_not_decode_image, source.name)
             if (exifRotation != 0) whole.then { rotate(it, exifRotation) } else whole
         }
         try {
-            if (!pageCrop.isIdentity()) bitmap = bitmap.then { cropPage(it, pageCrop) }
+            if (!pageCrop.isIdentity()) bitmap = bitmap.then { cropPage(it, pageCrop, fit, free = true) }
             val totalRotation = ((manualRotationDegrees % 360) + 360) % 360
             if (totalRotation != 0) bitmap = bitmap.then { rotate(it, totalRotation) }
             bitmap = applyLook(bitmap, filter, adjustments, preview)
@@ -306,7 +312,7 @@ object ImageProcessor {
         } else {
             source.copy(Bitmap.Config.ARGB_8888, false)
         }
-        if (!crop.isIdentity()) page = page.then { cropPage(it, crop) }
+        if (!crop.isIdentity()) page = page.then { cropPage(it, crop, PageFit(PageShape.stretch(crop, source.width, source.height))) }
         val fit = min(1f, maxDimension.toFloat() / max(page.width, page.height))
         if (fit < 1f) page = page.then { it.scale((it.width * fit).toInt().coerceAtLeast(1), (it.height * fit).toInt().coerceAtLeast(1)) }
         val turn = ((rotationDegrees % 360) + 360) % 360
@@ -418,7 +424,7 @@ object ImageProcessor {
     }
 
     fun cropSourceToNewFile(source: File, destination: File, quad: CropQuad) {
-        val cropped = cropSourceToBitmap(source, quad, 4200, pixelBudget = stripPixelBudget(4200))
+        val cropped = cropSourceToBitmap(source, quad, 4200, pixelBudget = stripPixelBudget(4200), trueShape = true)
         try {
             saveJpeg(cropped, destination, 98)
         } finally {
@@ -441,13 +447,17 @@ object ImageProcessor {
 
     /**
      * [source] decoded to at most [maxDimension] px (a tall or wide one to more with a [pixelBudget], see
-     * [longestSideAllowed]), turned upright and cut along [quad]; the caller recycles it.
+     * [longestSideAllowed]), turned upright and cut along [quad]; the caller recycles it. [trueShape] gives a page seen at an
+     * angle its real proportions back ([PageShape]); off for ID cards, whose sides are laid out as they always were.
      */
-    fun cropSourceToBitmap(source: File, quad: CropQuad, maxDimension: Int, flattenOnWhite: Boolean = true, pixelBudget: Long = 0L): Bitmap {
+    fun cropSourceToBitmap(
+        source: File, quad: CropQuad, maxDimension: Int, flattenOnWhite: Boolean = true, pixelBudget: Long = 0L, trueShape: Boolean = false,
+    ): Bitmap {
+        val fit = if (trueShape) PageFit(trueShape(source, quad), maxDimension, pixelBudget) else PageFit.AS_SEEN
         var bitmap = decodeScaled(source.absolutePath, maxDimension, pixelBudget) ?: userError(R.string.err_could_not_decode_source)
         if (flattenOnWhite) bitmap = bitmap.then(PdfExporter::onWhite)
         uprightMatrix(source.absolutePath)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
-        return bitmap.then { cropPage(it, quad) }
+        return bitmap.then { cropPage(it, quad, fit) }
     }
 
     /**
@@ -566,6 +576,30 @@ object ImageProcessor {
         return finalBitmap to innerCrop
     }
 
+    /** Under this the bicubic reading skips pixels of the picture, and the ordinary scaling is used. */
+    private const val LEAST_CRISP_SCALE = 0.6f
+
+    /**
+     * [picture] made a little smaller with OpenCV's bicubic scaling, or null when that is not to be had. The platform's
+     * scaling is bilinear, which blurs 4 pt print by about a sixth of its finest detail when 4600 px become 3400.
+     */
+    private fun crisplySmaller(picture: Bitmap, width: Int, height: Int): Bitmap? {
+        if (DeviceMemory.isLow || !OpenCvRuntime.ensureLoaded()) return null
+        val from = Mat(); val to = Mat()
+        return try {
+            Utils.bitmapToMat(picture, from)
+            Imgproc.resize(from, to, CvSize(width.toDouble(), height.toDouble()), 0.0, 0.0, Imgproc.INTER_CUBIC)
+            from.release()
+            to.toBitmap()
+        } catch (_: OutOfMemoryError) {
+            null
+        } catch (_: CvException) {
+            null
+        } finally {
+            from.release(); to.release()
+        }
+    }
+
     fun decodeOrientedScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         return try {
             var bitmap = decodeScaled(path, maxDimension, pixelBudget) ?: return null
@@ -592,7 +626,8 @@ object ImageProcessor {
         return max(maxDimension, minOf(byArea, halfShortSide, MAX_LONG_SIDE))
     }
 
-    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
+    /** The picture at [path], at most [maxDimension] long; [crisp] keeps fine print sharper when it is made a little smaller ([crisplySmaller]). */
+    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L, crisp: Boolean = false): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -631,11 +666,9 @@ object ImageProcessor {
         if (largest <= allowed) return decoded
         val scale = allowed.toFloat() / largest.toFloat()
         return try {
-            val scaled = decoded.scale(
-                (decoded.width * scale).toInt().coerceAtLeast(1),
-                (decoded.height * scale).toInt().coerceAtLeast(1),
-                true
-            )
+            val width = (decoded.width * scale).toInt().coerceAtLeast(1)
+            val height = (decoded.height * scale).toInt().coerceAtLeast(1)
+            val scaled = (if (crisp && scale >= LEAST_CRISP_SCALE) crisplySmaller(decoded, width, height) else null) ?: decoded.scale(width, height, true)
             if (scaled !== decoded && !decoded.isRecycled) decoded.recycle()
             scaled
         } catch (_: OutOfMemoryError) {
@@ -745,9 +778,41 @@ object ImageProcessor {
         return (w * scale).toInt().coerceAtLeast(64) to (h * scale).toInt().coerceAtLeast(64)
     }
 
-    /** Straightens the outlined page: a curved outline is flattened, a straight one gets a perspective fix. */
-    private fun cropPage(source: Bitmap, crop: CropQuad): Bitmap =
-        if (crop.isCurved) curvedCrop(source, crop) else perspectiveCrop(source, crop)
+    /**
+     * Straightens the outlined page: a curved outline is flattened, a straight one gets a perspective fix. With [free] the
+     * [source] is recycled as soon as OpenCV has its own copy, so reading it larger ([ONE_CUT_REACH]) needs no more memory at
+     * once than before; a cut that fails after that is thrown, and [renderPage] tries again at half the size.
+     */
+    private fun cropPage(source: Bitmap, crop: CropQuad, fit: PageFit, free: Boolean = false): Bitmap =
+        if (crop.isCurved) curvedCrop(source, crop, fit, free) else perspectiveCrop(source, crop, fit, free)
+
+    /** How far a photo is read beyond the size its page is kept at: up to here the cut's own bicubic reading loses nothing. */
+    private const val ONE_CUT_REACH = 1.3f
+
+    /** [PageShape.stretch] for [crop] on the photo [source] as shown; 1 (as seen) when it cannot be read or is not cut. */
+    private fun trueShape(source: File, crop: CropQuad): Float {
+        if (crop.isIdentity()) return 1f
+        val (width, height) = orientedSize(source.absolutePath) ?: return 1f
+        return PageShape.stretch(crop, width, height)
+    }
+
+    /** The size a cut-out page is given: its real proportions ([PageShape.stretch]) and the most it may measure. */
+    internal class PageFit(private val stretch: Float, private val maxDimension: Int = 0, private val pixelBudget: Long = 0L) {
+        /** The output size for a page whose sides measure [width] x [height] px in a picture of [sourcePixels]. */
+        fun size(width: Float, height: Float, sourcePixels: Long): Pair<Int, Int> {
+            val (seenWidth, seenHeight) = warpedSize(width, height, sourcePixels)
+            val (w, h) = PageShape.stretched(seenWidth.toFloat(), seenHeight.toFloat(), stretch)
+            val long = max(w, h)
+            val allowed = if (maxDimension > 0) longestSideAllowed(w.toInt(), h.toInt(), maxDimension, pixelBudget) else MAX_LONG_SIDE
+            val scale = min(1f, allowed / long)
+            return (w * scale).roundToInt().coerceAtLeast(1) to (h * scale).roundToInt().coerceAtLeast(1)
+        }
+
+        companion object {
+            /** The mean lengths of the outline's sides, whatever the angle. */
+            val AS_SEEN = PageFit(1f)
+        }
+    }
 
     /** The corners and bent edges of [crop] on a picture [width] x [height] pixels large. */
     private class CurvedOutline(crop: CropQuad, val width: Int, val height: Int) {
@@ -767,28 +832,28 @@ object ImageProcessor {
          * The page's own length first, then both sides made smaller together: capped one by one at the photo's sides, a long
          * receipt lying at an angle came out squashed. Never more pixels than the photo: they would hold no detail.
          */
-        fun flatSize(): Pair<Int, Int> {
+        fun flatSize(fit: PageFit): Pair<Int, Int> {
             val columns = max(CurvedPage.length(tl, top, tr), CurvedPage.length(bl, bottom, br))
             val rows = CurvedPage.outputHeight(
                 CurvedPage.evenlySpaced(tl, top, tr, EDGE_SAMPLES), CurvedPage.evenlySpaced(bl, bottom, br, EDGE_SAMPLES),
                 CurvedPage.length(tl, left, bl), CurvedPage.length(tr, right, br)
             )
-            return warpedSize(columns, rows.toFloat(), width.toLong() * height)
+            return fit.size(columns, rows.toFloat(), width.toLong() * height)
         }
     }
 
     /** The size a page with the curved outline [crop] comes out at, cut from a picture [width] x [height] pixels large. */
-    internal fun curvedSize(crop: CropQuad, width: Int, height: Int): Pair<Int, Int> = CurvedOutline(crop, width, height).flatSize()
+    internal fun curvedSize(crop: CropQuad, width: Int, height: Int, fit: PageFit = PageFit.AS_SEEN): Pair<Int, Int> = CurvedOutline(crop, width, height).flatSize(fit)
 
     /**
      * Flattens a curved page: each row of the output follows a straight blend between the bent top and bottom
      * edges, sampled with OpenCV in strips so the remap tables stay small however large the page is.
      */
-    private fun curvedCrop(source: Bitmap, crop: CropQuad): Bitmap {
+    private fun curvedCrop(source: Bitmap, crop: CropQuad, fit: PageFit, free: Boolean): Bitmap {
         val outline = CurvedOutline(crop, source.width, source.height)
         val corners = with(outline) { floatArrayOf(tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y) }
         if (!isUsableQuad(corners, source.width.toFloat() * source.height)) return source
-        val (columns, rows) = outline.flatSize()
+        val (columns, rows) = outline.flatSize(fit)
         val top = CurvedPage.evenlySpaced(outline.tl, outline.top, outline.tr, columns)
         val bottom = CurvedPage.evenlySpaced(outline.bl, outline.bottom, outline.br, columns)
         val left = CurvedPage.evenlySpaced(outline.tl, outline.left, outline.bl, rows)
@@ -798,6 +863,7 @@ object ImageProcessor {
         var outputMat: Mat? = null
         try {
             Utils.bitmapToMat(source, sourceMat)
+            if (free) source.recycle()
             val flattened = CurvedPage.remap(sourceMat, top, bottom, left, right)
             outputMat = flattened
             sourceMat.release() // Before the result is converted, so three full-size copies are held, not four.
@@ -921,7 +987,7 @@ object ImageProcessor {
         }
     }
 
-    private fun perspectiveCrop(source: Bitmap, crop: CropQuad): Bitmap {
+    private fun perspectiveCrop(source: Bitmap, crop: CropQuad, fit: PageFit, free: Boolean): Bitmap {
         val tl = crop.topLeft.clamped()
         val tr = crop.topRight.clamped()
         val br = crop.bottomRight.clamped()
@@ -941,9 +1007,8 @@ object ImageProcessor {
         val heightLeft = distance(tlx, tly, blx, bly)
         val heightRight = distance(trx, tryy, brx, bry)
 
-        // Using average opposing edge dimensions rather than taking max prevents perspective squashing
-        // when tilted camera angles foreshorten one axis and magnify the nearer edge.
-        val (outputWidth, outputHeight) = warpedSize(
+        // The mean of opposite sides, then the page's real proportions: the mean alone keeps the squash of a tilted camera.
+        val (outputWidth, outputHeight) = fit.size(
             (widthTop + widthBottom) / 2f, (heightLeft + heightRight) / 2f, source.width.toLong() * source.height
         )
 
@@ -977,6 +1042,7 @@ object ImageProcessor {
                 val outputMat = Mat(outputHeight, outputWidth, CvType.CV_8UC4)
                 try {
                     Utils.bitmapToMat(source, sourceMat)
+                    if (free) source.recycle()
                     Imgproc.warpPerspective(
                         sourceMat,
                         outputMat,
@@ -996,8 +1062,10 @@ object ImageProcessor {
                     sourceMat.release()
                     outputMat.release()
                 }
-            }.getOrNull()
-            if (opencvResult != null) return opencvResult
+            }
+            opencvResult.getOrNull()?.let { return it }
+            // Its pixels are already given back: nothing left to draw with the canvas instead.
+            if (source.isRecycled) throw opencvResult.exceptionOrNull()!!
         }
 
         val matrix = Matrix()
