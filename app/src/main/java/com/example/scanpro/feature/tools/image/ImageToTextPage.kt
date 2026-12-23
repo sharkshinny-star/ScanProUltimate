@@ -35,6 +35,7 @@ import com.example.scanpro.feature.tools.ToolSection
 import com.example.scanpro.feature.tools.initialOcrScript
 import com.example.scanpro.feature.tools.rememberOcrScriptChoice
 import com.example.scanpro.model.OcrScript
+import com.example.scanpro.feature.tools.PickedFileRow
 
 /**
  * Image to text (P3-1): one picture, its writing system, and Read text. The words are read on the device with the same
@@ -65,6 +66,7 @@ internal fun ImageToTextPage(
         actionEnabled = image != null,
         actionSupport = if (unreadable) stringResource(R.string.img_tool_unreadable_short) else null,
     ) {
+        PickedFileRow(uri)
         // A fixed height: the picture inside fits it, whatever its shape (CLAUDE.md layout rule).
         Box(
             Modifier

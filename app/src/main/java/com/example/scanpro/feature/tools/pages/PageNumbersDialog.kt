@@ -120,6 +120,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.rememberScrollState
 import com.example.scanpro.imaging.BatesConfig
 import com.example.scanpro.imaging.PdfStampTools
+import com.example.scanpro.feature.tools.PickedFileRow
 
 private val PageNumberPosition.atTop: Boolean
     get() = this == PageNumberPosition.TOP_LEFT || this == PageNumberPosition.TOP_CENTER || this == PageNumberPosition.TOP_RIGHT
@@ -282,6 +283,7 @@ internal fun PageNumbersPdfDialog(
         demoToolId = "page_numbers",
         scrollState = pageScroll
     ) {
+        PickedFileRow(uri)
         if (existingFound != null) {
             ToolSection(stringResource(R.string.pn_existing_title)) {
                 Text(

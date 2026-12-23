@@ -91,6 +91,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.example.scanpro.core.designsystem.FileNameField
 import androidx.compose.foundation.ScrollState
 import com.example.scanpro.core.designsystem.MainButton
+import androidx.compose.runtime.CompositionLocalProvider
 
 /**
  * The one page every tool's options step uses, the way iLovePDF and Acrobat lay out a tool: the file(s) at the top,
@@ -135,17 +136,23 @@ internal fun ToolPage(
     unsaved: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val guard = rememberLeaveGuard({ unsaved }, onClose, onSave = onAction.takeIf { actionEnabled })
+    val toFileStep = LocalReturnToFileStep.current
+    // Change on the file's row closes the page as Close does, question included, but on to the tool's first page.
+    var changingFile by rememberSaveable { mutableStateOf(false) }
+    val guard = rememberLeaveGuard({ unsaved }, { if (changingFile) toFileStep?.invoke(); onClose() }, onSave = onAction.takeIf { actionEnabled })
+    val close = { changingFile = false; guard.close() }
     val frame: @Composable (@Composable () -> Unit) -> Unit = { body ->
         if (windowed) {
             Dialog(
-                onDismissRequest = guard::close,
+                onDismissRequest = close,
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
                 content = body
             )
         } else body()
     }
+    val changeFile: (() -> Unit)? = if (toFileStep == null) null else { { changingFile = true; guard.close() } }
     frame {
+      CompositionLocalProvider(LocalChangeFile provides changeFile) {
         LeaveQuestion(guard)
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Scaffold(
@@ -155,7 +162,7 @@ internal fun ToolPage(
                         if (barInstead != null) barInstead() else TopAppBar(
                             title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 4, modifier = Modifier.semantics { heading() }) },
                             navigationIcon = {
-                                IconButton(onClick = guard::close) {
+                                IconButton(onClick = close) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
                                 }
                             },
@@ -219,6 +226,7 @@ internal fun ToolPage(
                 }
             }
         }
+      }
     }
 }
 

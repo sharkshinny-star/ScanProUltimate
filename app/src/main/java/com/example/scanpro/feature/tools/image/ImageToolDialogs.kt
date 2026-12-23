@@ -90,6 +90,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.feature.tools.PickedFileRow
 
 /*
  * Compress, Convert and Resize image (rebuilt, F193). Each screen shows the picture large with the real result of the
@@ -184,6 +185,7 @@ internal fun CompressImageDialog(
             else -> null
         }
     ) {
+        PickedFileRow(uri)
         ImagePreviewCard(img, estimate, onCrop, loading = img != null && estimate == null && !targetMissing, failed = unreadable)
         if (img != null) BeforeAfterRow(context, img, estimate, format)
         val noGain = img != null && originalBytes > 0 && estimate?.let { it.bytes >= originalBytes } == true
@@ -334,6 +336,7 @@ internal fun ConvertImageDialog(
         actionSupport = if (single && unreadable) stringResource(R.string.img_tool_unreadable_short)
             else if (sameFormat) stringResource(R.string.img_convert_already, formatLabel(source)) else null
     ) {
+        if (single) PickedFileRow(uris.first())
         if (single) {
             ImagePreviewCard(img, estimate, onCrop = { onCropImage(0) }, loading = img != null && estimate == null && !exportPdf, failed = unreadable)
             if (img != null && !exportPdf) BeforeAfterRow(context, img, estimate, format)
@@ -583,6 +586,7 @@ internal fun ResizeImageDialog(
             else -> null
         }
     ) {
+        PickedFileRow(uri)
         ImagePreviewCard(img, estimate, onCrop, loading = img != null && estimate == null && valid, failed = unreadable)
         if (img != null) BeforeAfterRow(context, img, estimate, format)
         if (enlarging) ImageToolNotice(stringResource(R.string.img_resize_enlarge_warning))

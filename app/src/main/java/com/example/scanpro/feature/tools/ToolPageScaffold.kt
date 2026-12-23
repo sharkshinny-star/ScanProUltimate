@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.platform.testTag
 import com.example.scanpro.R
 import com.example.scanpro.data.RecentPdf
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FolderOpen
 
 /**
  * Tools that open on a page of their own (W4-B, U34): tapping the tile shows the tool's name, what it does in one line,
@@ -73,6 +75,15 @@ internal class ToolOutputNamePreview(val name: String, val onRename: (String) ->
 
 /** Set by the tools screen while a tool with one PDF result has its file; [ToolPage] shows "Will be saved as" above its button. */
 internal val LocalToolOutputName = compositionLocalOf<ToolOutputNamePreview?> { null }
+
+/**
+ * Set by the tools screen when the open tool has a first page where another file can be chosen: it makes closing the tool
+ * lead there. Null for a file handed over by the document page or the viewer, where closing goes back to that screen.
+ */
+internal val LocalReturnToFileStep = compositionLocalOf<(() -> Unit)?> { null }
+
+/** [PickedFileRow]'s Change: to the tool's first page for another file, asking first when something was set up ([ToolPage] provides it). */
+internal val LocalChangeFile = compositionLocalOf<(() -> Unit)?> { null }
 
 /** The line under a tool page's title: at most three lines, so a large font or a long translation cannot push the page away. */
 @Composable
@@ -159,7 +170,7 @@ internal fun toolActionLabel(toolId: String, count: Int?): String {
 
 /**
  * The first page of a tool in [PAGE_TOOL_IDS]: header, the file step and the sticky button. One file: tapping a recent
- * file (or Browse files) goes on to the options at once and the button, disabled, says what the tool will do. Several
+ * file goes on to the options at once, and the button is Browse files (F788; it was the tool's name, always grey). Several
  * files (Merge, Compare, Batch): tick them, then the button, "Use 3 files", goes on (Merge needs two).
  */
 @Composable
@@ -189,10 +200,13 @@ internal fun ToolStartPage(
             onClose = onClose,
             actionLabel = if (several && chosen.isNotEmpty() && tool.id == "merge") pluralStringResource(R.plurals.tools_pick_merge_count, chosen.size, chosen.size)
             else if (several && chosen.isNotEmpty()) pluralStringResource(R.plurals.tools_pick_use_count, chosen.size, chosen.size)
-            else startActionLabel(tool.id),
-            onAction = { onUse(chosen) },
-            actionEnabled = ready,
-            actionSupport = stringResource(if (several && minFiles > 1) R.string.tools_merge_need_two else R.string.r5_tool_page_choose_first).takeIf { !ready },
+            else if (several) startActionLabel(tool.id)
+            else stringResource(R.string.tools_pick_browse),
+            actionIcon = if (several) null else Icons.Rounded.FolderOpen,
+            onAction = { if (several) onUse(chosen) else onBrowse() },
+            // One file: a tap on it goes on, so a button for it would stay grey for ever; the button opens the phone's files.
+            actionEnabled = ready || !several,
+            actionSupport = if (several && !ready) stringResource(if (minFiles > 1) R.string.tools_merge_need_two else R.string.r5_tool_page_choose_first) else null,
             actionSupportIsHint = true,
             demoToolId = tool.id,
             windowed = windowed
@@ -217,6 +231,7 @@ internal fun ToolStartPage(
                     onClearRecent = onClearRecent,
                     inline = true,
                     orderMatters = tool.id == "merge",
+                    browse = if (several) PickBrowse.SECOND else PickBrowse.NONE,
                     onTickedChange = { chosen = it }
                 )
                 if (files.isEmpty()) ToolHint(stringResource(R.string.r5_tool_page_no_recent))

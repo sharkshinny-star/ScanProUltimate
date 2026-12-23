@@ -17,7 +17,6 @@
     <string name="tools_recent_remove_body">\"%1$s\" మీ డివైజ్‌లోనే ఉంటుంది; ఈ లిస్ట్ నుండి మాత్రమే తీసేయబడుతుంది.</string>
     <string name="tools_recent_remove">తీసేయండి</string>
     <string name="tools_progress_count">%1$d / %2$d</string>
-    <string name="tools_result_preview_pdf">PDF ప్రివ్యూ</string>
     <string name="tools_result_open">తెరవండి</string>
     <string name="tools_result_share_zip">ఒకే zipగా షేర్ చేయండి</string>
     <string name="tools_result_save_to_photos">ఫోటోలలో సేవ్ చేయండి</string>

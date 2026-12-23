@@ -59,19 +59,33 @@ import kotlinx.coroutines.withContext
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import com.example.scanpro.core.designsystem.IconTile
+import android.provider.DocumentsContract
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 
 /** What the options step of a tool says about the file it is about to work on. */
-private class PickedFile(val name: String, val sizeBytes: Long, val pages: Int?, val isPdf: Boolean)
+private class PickedFile(val name: String, val sizeBytes: Long, val pages: Int?, val isPdf: Boolean, val key: String)
+
+/** The unlocked working copy of a protected PDF: its pages are never drawn into the shared picture cache. */
+private fun isUnlockedCopy(uri: Uri) = uri.scheme == "file" && File(uri.path.orEmpty()).parentFile?.name == WORKING_COPY_DIR
 
 /** Name, size and (for a PDF that opens without a password) page count of [uri]. Reads disk: call off the main thread. */
 private fun readPickedFile(context: Context, uri: Uri): PickedFile {
     var name: String? = null
     var size = 0L
+    var changed = 0L
     if (uri.scheme == "file") {
         val file = File(uri.path.orEmpty())
         name = file.name
         size = file.length()
+        changed = file.lastModified()
     } else {
+        // Not every provider says when its file changed; the size alone then tells one version from the next.
+        changed = runCatching {
+            context.contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else 0L }
+        }.getOrNull() ?: 0L
         runCatching {
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
@@ -88,11 +102,12 @@ private fun readPickedFile(context: Context, uri: Uri): PickedFile {
     val pages = if (!isPdf) null else runCatching {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { PdfRenderer(it).use { renderer -> renderer.pageCount } }
     }.getOrNull()
-    return PickedFile(shownName, size, pages, isPdf)
+    return PickedFile(shownName, size, pages, isPdf, "picked:$uri:$size:$changed")
 }
 
 /**
- * The file a tool is about to change, at the top of its options: its name, size and page count. Between the system
+ * The file a tool is about to change, at the top of its options: its first page, name, size and page count, and Change
+ * for another one (F788) where the tool has a first page to go back to. Between the system
  * picker and the result nothing used to say which file had been chosen, so a wrong pick was only seen at the end.
  */
 @Composable
@@ -109,46 +124,59 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (
             else it
         }
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(36.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (info?.isPdf == false) Icons.Default.Image else Icons.Default.PictureAsPdf,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(20.dp)
+        val change = LocalChangeFile.current
+        // Beside the name when there is room, under it when the text is large or Preview is there too.
+        val under = onPreview != null || LocalDensity.current.fontScale >= 1.3f
+        val changeButton: @Composable () -> Unit = {
+            if (change != null) TextButton(onClick = change, contentPadding = PaddingValues(horizontal = 12.dp), modifier = Modifier.heightIn(min = 48.dp).testTag("picked-file-change")) {
+                Text(stringResource(R.string.tools_picked_change), maxLines = 1)
+            }
+        }
+        Column {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val file = info
+                if (file == null || isUnlockedCopy(uri)) Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(width = 46.dp, height = 60.dp).testTag("picked-file-symbol")) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (file != null) Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
+                    }
+                } else FileThumbnail(
+                    source = uri,
+                    extension = if (file.isPdf) "pdf" else file.name.substringAfterLast('.', "").lowercase(),
+                    cacheKey = file.key,
+                    modifier = Modifier.testTag("picked-file-picture")
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    FileNameText(info?.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    val details = info?.let { file ->
+                        listOfNotNull(
+                            file.sizeBytes.takeIf { it > 0 }?.let { formatBytes(context, it) },
+                            file.pages?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.doc_page_count, it, it) }
+                        ).joinToString(" · ")
+                    }.orEmpty()
+                    // At least one line tall, so the dialog does not jump when the details arrive.
+                    Text(
+                        details,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        minLines = 1,
+                        maxLines = 3
                     )
                 }
+                if (onPreview != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Default.Visibility, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(R.string.tools_picked_file_preview),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                }
+                if (!under) changeButton()
             }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                FileNameText(info?.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                val details = info?.let { file ->
-                    listOfNotNull(
-                        file.sizeBytes.takeIf { it > 0 }?.let { formatBytes(context, it) },
-                        file.pages?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.doc_page_count, it, it) }
-                    ).joinToString(" · ")
-                }.orEmpty()
-                // At least one line tall, so the dialog does not jump when the details arrive.
-                Text(
-                    details,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    minLines = 1,
-                    maxLines = 3
-                )
-            }
-            if (onPreview != null) {
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.Default.Visibility, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    stringResource(R.string.tools_picked_file_preview),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1
-                )
-            }
+            if (under && change != null) Box(Modifier.align(Alignment.End).padding(end = 4.dp)) { changeButton() }
         }
     }
 }

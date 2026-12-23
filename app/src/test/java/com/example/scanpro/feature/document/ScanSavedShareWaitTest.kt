@@ -161,7 +161,7 @@ class ScanSavedShareWaitTest {
         val root = compose.onAllNodes(isDialog()).onFirst().getUnclippedBoundsInRoot()
         assertTrue("Share $share inside $root", share.left >= root.left && share.right <= root.right)
         assertTrue("Share Now $now inside $root", now.left >= root.left && now.right <= root.right)
-        assertTrue("Share is ${share.bottom - share.top} tall", share.bottom - share.top in 56.dp..limitDp.dp)
+        assertTrue("Share is ${share.bottom - share.top} tall", share.bottom - share.top in 52.dp..limitDp.dp)
         assertTrue("Share now is ${now.bottom - now.top} tall", now.bottom - now.top in 48.dp..80.dp)
         assertTrue("Share now sits under Share", now.top >= share.bottom - 1.dp)
     }

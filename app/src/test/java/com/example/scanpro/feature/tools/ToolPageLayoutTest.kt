@@ -15,6 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -115,12 +118,18 @@ class ToolPageLayoutTest {
             rule.runOnUiThread { current.value = id }
             rule.waitForIdle()
             assertPageShape("$id at x$fontScale")
-            // The file step leads: Browse files is on screen without scrolling and inside the width.
-            val browse = rule.onNodeWithTag("tool-pick-browse").assertIsDisplayed()
-            val b = bounds(browse)
-            assertTrue("$id: Browse files left/right ${dp(b.left)}/${dp(b.right)}", dp(b.left) >= 0f && dp(b.right) <= 360.5f)
-            // Nothing is chosen yet, so the button that names the job waits.
-            rule.onNodeWithTag("tool-page-action").assertIsNotEnabled()
+            val action = rule.onNodeWithTag("tool-page-action")
+            if (pickKindFor(id) == PickKind.SEVERAL) {
+                // The file step leads: Browse files is on screen without scrolling and inside the width.
+                val b = bounds(rule.onNodeWithTag("tool-pick-browse").assertIsDisplayed())
+                assertTrue("$id: Browse files left/right ${dp(b.left)}/${dp(b.right)}", dp(b.left) >= 0f && dp(b.right) <= 360.5f)
+                // Nothing is ticked yet, so the button that names the job waits.
+                action.assertIsNotEnabled()
+            } else {
+                // F788: one file. The page's own button is Browse files, ready at once, and it is there only once.
+                action.assertIsEnabled().assert(hasText(context.getString(R.string.tools_pick_browse)))
+                assertEquals(0, rule.onAllNodes(hasTestTag("tool-pick-browse")).fetchSemanticsNodes().size)
+            }
             // Recent rows are bounded and inside the width.
             val rows = rule.onAllNodes(hasTestTag("tool-pick-row"))
             assertEquals(2, rows.fetchSemanticsNodes().size)
@@ -183,7 +192,7 @@ class ToolPageLayoutTest {
     @Test fun startPageWithoutRecentFilesStillShowsBrowseAndAHint() {
         showStart(2f, emptyList())
         assertPageShape("compress, no recent files")
-        rule.onNodeWithTag("tool-pick-browse").assertIsDisplayed()
+        rule.onNodeWithTag("tool-page-action").assertIsDisplayed().assertIsEnabled()
         val hint = context.getString(R.string.r5_tool_page_no_recent)
         assertEquals(1, rule.onAllNodesWithText(hint).fetchSemanticsNodes().size)
     }

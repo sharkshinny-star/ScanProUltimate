@@ -4,5 +4,6 @@
     <string name="coach_skip">தவிர்</string>
     <string name="coach_got_it">புரிந்தது</string>
     <string name="coach_step_of">%1$d / %2$d</string>
-    <string name="result_save_hint">ScanAnyTime-இல் சேமிக்கப்பட்டது · பிற ஆப்ஸுக்கு சாதனத்தில் சேமி</string>
+    <!-- Beside the file a tool will change: choose another one. -->
+    <string name="tools_picked_change">மாற்றவும்</string>
 </resources>

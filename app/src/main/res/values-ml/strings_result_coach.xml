@@ -4,5 +4,6 @@
     <string name="coach_skip">ഒഴിവാക്കുക</string>
     <string name="coach_got_it">മനസ്സിലായി</string>
     <string name="coach_step_of">%1$d / %2$d</string>
-    <string name="result_save_hint">ScanAnyTime-ൽ സേവ് ചെയ്തു · മറ്റ് ആപ്പുകൾക്കായി ഉപകരണത്തിൽ സേവ് ചെയ്യുക</string>
+    <!-- Beside the file a tool will change: choose another one. -->
+    <string name="tools_picked_change">മാറ്റുക</string>
 </resources>

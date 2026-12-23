@@ -52,8 +52,6 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -61,7 +59,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -98,21 +95,18 @@ import androidx.compose.material3.TextButton
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.withContext
-import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
-import java.util.Random
 import java.util.zip.ZipInputStream
-import kotlin.math.cos
-import kotlin.math.sin
 import com.example.scanpro.core.designsystem.MainButton
 import com.example.scanpro.core.designsystem.MainButtonShape
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.material3.ExperimentalMaterial3Api
 
 /** What the preview slot of the result shows when the file cannot be drawn (a zip, a text file, a locked PDF). */
 private sealed interface ResultPreview {
@@ -233,8 +227,9 @@ internal fun sharedMimeFor(files: List<File>): String {
 
 /**
  * The screen every tool ends on. It shows what was made (a real thumbnail, not a generic icon), what it is called and
- * how big it is, the tool's own one-line message, and the three things people do next: open it, share it, save it.
+ * how big it is, the tool's own one-line message, and the three things people do next: share it, open it, save it.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ResultDialog(
     result: PdfToolResult,
@@ -261,7 +256,6 @@ internal fun ResultDialog(
     val parts = result.parts.takeIf { it.size > 1 }.orEmpty()
     val multi = parts.isNotEmpty()
     val scope = rememberCoroutineScope()
-    var saveHintUsed by remember { mutableStateOf(ResultSaveHint.used(context)) }
     var preparingShare by remember { mutableStateOf(false) }
     val shareResult: () -> Unit = {
         if (multi) {
@@ -329,14 +323,17 @@ internal fun ResultDialog(
         label = "tick"
     )
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        text = {
+    // A sheet like the one after a scan (F789): the pictures and choices scroll, Done stays at the foot. Back, a swipe down and
+    // a tap outside all mean Done, and nothing is lost by it: the file stays in Made with tools.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding().testTag("result-sheet")) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                modifier = Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())
             ) {
+                // On a short screen the picture gives way, so Share is on screen without scrolling.
+                val pictureHeight = if (LocalConfiguration.current.screenHeightDp >= 760) 280.dp else 250.dp
+                val pictureWidth = pictureHeight * 0.757f
                 // About twice the old size (H13, 2026-12-18); a tap opens the file, as the Preview button does. The tick sits
                 // beside the title below, and nothing is drawn over the page.
                 val openLabel = stringResource(R.string.orgp_view_preview)
@@ -344,7 +341,7 @@ internal fun ResultDialog(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shadowElevation = 3.dp,
-                    modifier = Modifier.height(280.dp).clip(RoundedCornerShape(14.dp))
+                    modifier = Modifier.height(pictureHeight).clip(RoundedCornerShape(14.dp))
                         .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onView)
                         .semantics { contentDescription = file.name }
                 ) {
@@ -353,13 +350,13 @@ internal fun ResultDialog(
                             bitmap = remember(p.bitmap) { p.bitmap.asImageBitmap() },
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
-                            // The placeholder's size: sized by the picture, the dialog widened when it loaded.
-                            modifier = Modifier.size(width = 212.dp, height = 280.dp)
+                            // The placeholder's size: sized by the picture, it widened when it loaded.
+                            modifier = Modifier.size(width = pictureWidth, height = pictureHeight)
                         )
-                        is ResultPreview.Placeholder -> Box(Modifier.size(width = 212.dp, height = 280.dp), contentAlignment = Alignment.Center) {
+                        is ResultPreview.Placeholder -> Box(Modifier.size(width = pictureWidth, height = pictureHeight), contentAlignment = Alignment.Center) {
                             Icon(p.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))
                         }
-                        null -> Box(Modifier.size(width = 212.dp, height = 280.dp))
+                        null -> Box(Modifier.size(width = pictureWidth, height = pictureHeight))
                     }
                 }
 
@@ -490,109 +487,71 @@ internal fun ResultDialog(
                     }
                 }
 
-                if (multi) {
-                    Spacer(Modifier.height(10.dp))
-                    ResultPartsList(parts, onOpenPart)
-                }
-
                 Spacer(Modifier.height(18.dp))
-                // Open and Share are the two actions most people want; the rest sit under "More", which unfolds in place.
-                var moreOpen by rememberSaveable { mutableStateOf(false) }
-                // First visit: Share, then Save to device, which lives under More.
-                ResultTour(multi, ready = preview != null && !preparingShare, openMore = { moreOpen = true })
-                // At a large text size the pair stacks (Open on top), so neither label is cut short; otherwise side by side
-                // at the same height.
-                val labelStyle = MaterialTheme.typography.labelLarge
-                val stacked = LocalDensity.current.fontScale >= 1.5f
-                val openButton: @Composable (Modifier) -> Unit = { modifier ->
+                ResultTour(multi, ready = preview != null && !preparingShare)
+                // Share leads, as after a scan; several files save first, into a folder the person picks.
+                if (multi) {
                     MainButton(
-                        onClick = { if (multi) onSaveAll() else onView() },
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = modifier.then(if (multi) Modifier.coachTarget("result-save-all") else Modifier).testTag(if (multi) "result-save-all" else "result-open")
-                    ) {
-                        Icon(if (multi) Icons.Default.Download else Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            stringResource(
-                                if (multi) R.string.tools_result_save_all
-                                else if (file.extension.equals("pdf", ignoreCase = true)) R.string.tools_result_preview_pdf else R.string.tools_result_open
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
-                        )
-                    }
-                }
-                val shareButton: @Composable (Modifier) -> Unit = { modifier ->
-                    FilledTonalButton(
-                        onClick = shareResult,
-                        enabled = !preparingShare,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                        modifier = modifier.heightIn(min = 52.dp).coachTarget("result-share").testTag("result-share"),
-                        shape = MainButtonShape
-                    ) {
-                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            stringResource(if (multi) R.string.tools_result_share_all else R.string.common_share),
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = labelStyle.fontSize)
-                        )
-                    }
-                }
-                if (stacked) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        openButton(Modifier.fillMaxWidth())
-                        shareButton(Modifier.fillMaxWidth())
-                    }
-                } else {
-                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        openButton(Modifier.weight(1f).fillMaxHeight())
-                        shareButton(Modifier.weight(1f).fillMaxHeight())
-                    }
-                }
-                if (!saveHintUsed && !multi) Text(
-                    stringResource(R.string.result_save_hint),
-                    modifier = Modifier.padding(top = 6.dp).testTag("result-save-hint"),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-                TextButton(
-                    onClick = { moreOpen = !moreOpen },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("result-more")
-                ) {
-                    Text(stringResource(R.string.tools_result_more))
-                    Spacer(Modifier.width(4.dp))
-                    Icon(
-                        if (moreOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
+                        text = stringResource(R.string.tools_result_save_all),
+                        onClick = onSaveAll,
+                        icon = Icons.Default.Download,
+                        modifier = Modifier.fillMaxWidth().coachTarget("result-save-all").testTag("result-save-all")
                     )
+                    Spacer(Modifier.height(8.dp))
+                    SecondAction(
+                        stringResource(R.string.tools_result_share_all), Icons.Default.Share, shareResult,
+                        Modifier.fillMaxWidth().coachTarget("result-share").testTag("result-share"), enabled = !preparingShare
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    ResultPartsList(parts, onOpenPart)
+                } else {
+                    MainButton(
+                        text = stringResource(R.string.common_share),
+                        onClick = shareResult,
+                        icon = Icons.Default.Share,
+                        enabled = !preparingShare,
+                        modifier = Modifier.fillMaxWidth().coachTarget("result-share").testTag("result-share")
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    val open: @Composable (Modifier) -> Unit = { modifier ->
+                        SecondAction(stringResource(R.string.tools_result_open), Icons.Default.Visibility, onView, modifier.testTag("result-open"))
+                    }
+                    // "Save to device", not "Save": the result is already kept in Made with tools, and a bare "Save" made
+                    // people think it was not (E09). The button exports a copy.
+                    val save: @Composable (Modifier) -> Unit = { modifier ->
+                        SecondAction(
+                            stringResource(R.string.tools_results_save), Icons.Default.Download, onSaveAs,
+                            modifier.coachTarget("result-save").testTag("result-save").semantics { contentDescription = saveLabel }
+                        )
+                    }
+                    // At a large text size the pair stacks, so neither label is cut short; else side by side at one height.
+                    if (LocalDensity.current.fontScale >= 1.5f) {
+                        open(Modifier.fillMaxWidth())
+                        Spacer(Modifier.height(8.dp))
+                        save(Modifier.fillMaxWidth())
+                    } else Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        open(Modifier.weight(1f).fillMaxHeight())
+                        save(Modifier.weight(1f).fillMaxHeight())
+                    }
                 }
-                if (moreOpen) {
-                    Column(Modifier.fillMaxWidth().animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (!multi) OutlinedButton(
-                            onClick = { ResultSaveHint.markUsed(context); saveHintUsed = true; onSaveAs() },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).coachTarget("result-save").testTag("result-save").semantics { contentDescription = saveLabel },
-                            shape = MainButtonShape
-                        ) {
-                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            // "Save to device", not "Save": the result is already kept in Made with tools, and a bare "Save"
-                            // made people think it was not (E09). The button exports a copy.
-                            Text(
-                                stringResource(R.string.tools_results_save),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = MaterialTheme.typography.labelLarge.fontSize)
-                            )
-                        }
+                val copyable = mime == "text/plain" || result.copyableText.isNotEmpty()
+                // More only where there is something more; it unfolds in place.
+                if (showSaveToPhotos || isBundle || copyable || onRepeat != null) {
+                    var moreOpen by rememberSaveable { mutableStateOf(false) }
+                    TextButton(
+                        onClick = { moreOpen = !moreOpen },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("result-more")
+                    ) {
+                        Text(stringResource(R.string.tools_result_more))
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            if (moreOpen) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    if (moreOpen) Column(Modifier.fillMaxWidth().animateContentSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                         if (showSaveToPhotos) {
-                            Spacer(Modifier.height(8.dp))
                             OutlinedButton(
                                 onClick = saveToPhotos,
                                 enabled = !savingToPhotos,
@@ -616,7 +575,7 @@ internal fun ResultDialog(
                                 Text(stringResource(R.string.tools_result_share_zip))
                             }
                         }
-                        if (mime == "text/plain" || result.copyableText.isNotEmpty()) {
+                        if (copyable) {
                             // Resolved in composition so it follows configuration changes (lint LocalContextGetResourceValueCall).
                             val tooLongToCopy = stringResource(R.string.core_text_too_long_to_copy)
                             TextButton(
@@ -657,14 +616,34 @@ internal fun ResultDialog(
                     NextToolsRow(nextTools, onContinue)
                 }
             }
-        },
-        confirmButton = {
-            // Done is the quiet way out; Open is the one filled button (W1-D).
-            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("result-done")) {
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 48.dp).testTag("result-done")) {
                 Text(stringResource(R.string.common_done))
             }
         }
-    )
+    }
+}
+
+/** One of the quieter actions under the result's main button: outlined, at least 48 dp tall, its label shrinking before it is cut. */
+@Composable
+private fun SecondAction(label: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val style = MaterialTheme.typography.labelLarge
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = MainButtonShape
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            label,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = style.fontSize)
+        )
+    }
 }
 
 /** The parts of a separate-files result, one row each, in a box of bounded height that scrolls; tapping a row opens that PDF. */

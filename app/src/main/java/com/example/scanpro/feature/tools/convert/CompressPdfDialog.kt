@@ -64,6 +64,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.example.scanpro.core.text.UserFacingException
 import kotlinx.coroutines.CancellationException
+import com.example.scanpro.feature.tools.PickedFileRow
 
 /** Where Compress PDF keeps the level chosen last time, in the Tools preferences. */
 private const val LAST_COMPRESS_PRESET = "last_compress_preset"
@@ -165,6 +166,7 @@ internal fun CompressPdfDialog(
         },
         demoToolId = "compress"
     ) {
+        PickedFileRow(uri)
         val image = previewImage
         // A scan's first page as the chosen level leaves it; a PDF with text keeps its pages as they are.
         val drawResult: (DrawScope.(androidx.compose.ui.geometry.Rect, Int) -> Unit)? =

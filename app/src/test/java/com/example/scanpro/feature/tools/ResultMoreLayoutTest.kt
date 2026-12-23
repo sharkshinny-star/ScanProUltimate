@@ -66,13 +66,13 @@ class ResultMoreLayoutTest {
         assertTrue("$what is ${b.height / d} dp tall", b.height / d >= 47.5f)
     }
 
-    @Test fun openAndShareAreMainAndTheRestWaitsUnderMore() {
+    @Test fun shareOpenAndSaveAreOutAndTheRestWaitsUnderMore() {
         render()
-        assertEquals(0, rule.onAllNodesWithText(context.getString(R.string.tools_results_save)).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodes(hasTestTag("result-save-to-photos")).fetchSemanticsNodes().size)
         assertEquals(0, rule.onAllNodesWithText(context.getString(R.string.tools_result_repeat)).fetchSemanticsNodes().size)
         assertFits(rule.onNodeWithTag("result-open").performScrollTo(), "Open")
         assertFits(rule.onNodeWithTag("result-share").performScrollTo(), "Share")
+        assertFits(rule.onNodeWithTag("result-save").performScrollTo(), "Save to device")
         assertFits(rule.onNodeWithTag("result-more").performScrollTo(), "More")
     }
 
@@ -84,7 +84,17 @@ class ResultMoreLayoutTest {
         assertFits(rule.onNodeWithTag("result-save-to-photos").performScrollTo(), "Save to Photos")
         assertFits(rule.onNode(hasText(context.getString(R.string.tools_result_share_zip)) and hasClickAction()).performScrollTo(), "Share as zip")
         assertFits(rule.onNode(hasText(context.getString(R.string.tools_result_repeat)) and hasClickAction()).performScrollTo(), "Repeat")
-        // Still there: the main two did not move away.
+        // Still there: the main ones did not move away.
         assertFits(rule.onNodeWithTag("result-open"), "Open")
+    }
+
+    @Test fun noMoreWhereThereIsNothingMore() {
+        val pdf = File(context.cacheDir, "plain.pdf").apply { writeBytes(byteArrayOf(1)) }
+        rule.setContent {
+            MaterialTheme { ResultDialog(PdfToolResult(outputFile = pdf, pageCount = 1, originalSizeBytes = 0, outputSizeBytes = 1, message = ""), onDismiss = {}, onView = {}, onSaveAs = {}) }
+        }
+        rule.waitForIdle()
+        assertEquals(0, rule.onAllNodes(hasTestTag("result-more")).fetchSemanticsNodes().size)
+        assertFits(rule.onNodeWithTag("result-done"), "Done")
     }
 }

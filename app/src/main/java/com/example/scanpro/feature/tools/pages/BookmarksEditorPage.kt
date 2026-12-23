@@ -93,6 +93,7 @@ import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import androidx.compose.runtime.saveable.listSaver
 import com.example.scanpro.imaging.PdfBookmarkTools
+import com.example.scanpro.feature.tools.PickedFileRow
 
 /** What the Bookmarks editor page asks of its holder; [BookmarksEditorViewModel.actions] wires it to the view model. */
 internal class BookmarksEditorActions(
@@ -172,6 +173,7 @@ internal fun BookmarksEditorPage(
         demoToolId = "bookmarks",
         about = stringResource(R.string.hint_tool_bookmarks)
     ) {
+        state.uri?.let { PickedFileRow(it) }
         when {
             state.loading -> ScanProLoading(loading = true, kind = LoadingKind.Inline, modifier = Modifier.align(Alignment.CenterHorizontally), label = stringResource(R.string.bookmarks_loading), size = 20.dp)
             state.failed -> Text(stringResource(R.string.bookmarks_failed), color = MaterialTheme.colorScheme.error)

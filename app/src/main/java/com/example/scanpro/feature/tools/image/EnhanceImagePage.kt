@@ -107,6 +107,7 @@ import com.example.scanpro.model.PageFilter
 import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.example.scanpro.feature.tools.PickedFileRow
 
 /** The label of each look: the scanner's own filter names, so a look reads the same here as after a scan. */
 private val ImageLook.labelRes: Int
@@ -255,6 +256,7 @@ internal fun EnhanceImagePage(
         },
         header = if (pinned) { { Box(Modifier.padding(horizontal = 16.dp)) { previewBlock() } } } else null,
     ) {
+        PickedFileRow(uri)
         // The page opens with last time's look already on, so "nothing touched yet" is what it opened with.
         val opened = remember { chosen }
         ToolTour("enhance_img", ready = preview != null && chosen == opened)

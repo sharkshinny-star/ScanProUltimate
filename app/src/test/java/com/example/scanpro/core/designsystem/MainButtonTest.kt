@@ -65,7 +65,9 @@ class MainButtonTest(private val scale: Float, private val language: String) {
     private fun wholeLabel(text: String) {
         val results = mutableListOf<TextLayoutResult>()
         rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
-        assertFalse("'$text' is cut", results.single().hasVisualOverflow)
+        val r = results.single()
+        val lines = (0 until r.lineCount).map { "${r.getLineStart(it)}-${r.getLineEnd(it)} ${r.getLineLeft(it)}..${r.getLineRight(it)} bottom ${r.getLineBottom(it)}" }
+        assertFalse("'$text' is cut: size ${r.size} para ${r.multiParagraph.width}x${r.multiParagraph.height} w=${r.didOverflowWidth} h=${r.didOverflowHeight} $lines", r.hasVisualOverflow)
     }
 
     /** The fill, read just inside the left end at half height, before the label starts. */

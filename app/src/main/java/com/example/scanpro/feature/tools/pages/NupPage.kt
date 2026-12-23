@@ -78,6 +78,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.math.min
 import kotlin.math.roundToInt
+import com.example.scanpro.feature.tools.PickedFileRow
 
 /** The "Custom" card; the other cards hold their own pages-per-sheet number. */
 private const val NUP_CUSTOM = 0
@@ -153,6 +154,7 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (grid: PdfNup
         demoToolId = "nup",
         about = stringResource(R.string.tools_nup_body)
     ) {
+        PickedFileRow(uri)
         PdfResultPreview(
             facts = loaded,
             result = { _, _ ->

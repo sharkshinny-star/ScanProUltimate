@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
@@ -37,7 +37,6 @@ class ResultActionsHierarchyLayoutTest {
     private val outDir = File(System.getProperty("user.dir"), "build/screenshots")
 
     private var primary: Int = 0
-    private var tonal: Int = 0
 
     private fun pdfResult(): PdfToolResult {
         val pdf = File(context.cacheDir, "Merged scan.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) }
@@ -48,7 +47,6 @@ class ResultActionsHierarchyLayoutTest {
         rule.setContent {
             MaterialTheme {
                 primary = MaterialTheme.colorScheme.primary.toArgb()
-                tonal = MaterialTheme.colorScheme.secondaryContainer.toArgb()
                 ResultDialog(pdfResult(), onDismiss = {}, onView = {}, onSaveAs = {})
             }
         }
@@ -70,35 +68,37 @@ class ResultActionsHierarchyLayoutTest {
 
     private fun check(shot: String) {
         render()
-        val open = rule.onNodeWithTag("result-open").performScrollTo()
-        val share = rule.onNodeWithTag("result-share").performScrollTo()
-        val done = rule.onNodeWithTag("result-done")
-        assertInside(open, "Open"); assertInside(share, "Share"); assertInside(done, "Done")
+        // Before any scrolling at the normal text size: the way on and the way out are both on a small screen.
+        if (rule.density.fontScale < 1.5f) { rule.onNodeWithTag("result-share").assertIsDisplayed(); rule.onNodeWithTag("result-open").assertIsDisplayed() }
+        rule.onNodeWithTag("result-done").assertIsDisplayed()
         // The "Saved in Files › Made with tools" line is there and inside the width, never clipped away.
         val saved = rule.onNodeWithTag("result-saved-in").performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(saved.left >= 0f && saved.right / rule.density.density <= 360.5f)
-        // Open comes before Share: beside it, or above it when the text is large; equal in height when side by side.
-        val o = open.fetchSemanticsNode().boundsInRoot
+        val save = rule.onNodeWithTag("result-save").performScrollTo()
+        val open = rule.onNodeWithTag("result-open"); val share = rule.onNodeWithTag("result-share"); val done = rule.onNodeWithTag("result-done")
+        assertInside(open, "Open"); assertInside(save, "Save to device"); assertInside(done, "Done")
+        // Share leads; Open and Save to device are under it: side by side at one height, or stacked when the text is large.
         val s = share.fetchSemanticsNode().boundsInRoot
-        if (rule.density.fontScale >= 1.5f) assertTrue("Open is not above Share", o.bottom <= s.top + 1f)
+        val o = open.fetchSemanticsNode().boundsInRoot
+        val d = save.fetchSemanticsNode().boundsInRoot
+        assertTrue("Share is not above Open", s.bottom <= o.top + 1f)
+        if (rule.density.fontScale >= 1.5f) assertTrue("Open is not above Save", o.bottom <= d.top + 1f)
         else {
-            assertTrue("Open is not left of Share", o.right <= s.left + 1f)
-            assertEquals(o.height, s.height, 1f)
+            assertTrue("Open is not left of Save", o.right <= d.left + 1f)
+            assertEquals(o.height, d.height, 1f)
         }
-        // Done is a text button: not the filled colour and not the tonal one.
         val openFill = fillOf("result-open")
-        val shareFill = fillOf("result-share")
         val doneFill = fillOf("result-done")
-        assertEquals("Open is the filled button", primary, openFill)
-        assertEquals("Share is tonal", tonal, shareFill)
+        assertInside(share.performScrollTo(), "Share")
+        assertEquals("Share is the filled button", primary, fillOf("result-share"))
+        assertNotEquals(primary, openFill)
         assertNotEquals(primary, doneFill)
-        assertNotEquals(tonal, doneFill)
         outDir.mkdirs()
-        val image = rule.onNode(isDialog()).captureToImage().asAndroidBitmap()
+        val image = rule.onNodeWithTag("result-sheet").captureToImage().asAndroidBitmap()
         File(outDir, "$shot.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Test fun openIsFilledShareTonalDoneTextAt360dp() = check("result-dialog-360dp")
+    @Test fun shareIsFilledOpenAndSaveOutlinedDoneTextAt360dp() = check("result-dialog-360dp")
 
     // The font scale comes from the configuration: a LocalDensity override does not reach the dialog window.
     @Test @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)

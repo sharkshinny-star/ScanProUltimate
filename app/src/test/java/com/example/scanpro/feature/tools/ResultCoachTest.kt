@@ -111,8 +111,6 @@ class ResultCoachTest(private val size: String, private val fontScale: Float, pr
         assertEquals(1, saved)
         assertFalse(coach.overlayShown)
         assertFalse(unseen())
-        assertTrue(ResultSaveHint.used(context))
-        assertEquals(0, rule.onAllNodesWithTag("result-save-hint").fetchSemanticsNodes().size)
     }
 
     @Test fun skipEndsIt() {

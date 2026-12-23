@@ -81,6 +81,8 @@ import com.example.scanpro.data.ToolResultFile
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.size
 
 /**
  * One file offered by a tool's pick step: a PDF a tool made, or one opened recently. [recent] is the Recent entry it
@@ -152,6 +154,9 @@ internal fun ToolPickSheet(
     }
 }
 
+/** How [ToolPickSheetContent] shows Browse files, so a page has one main button. */
+internal enum class PickBrowse { MAIN, SECOND, NONE }
+
 /** The sheet's contents, apart from its window so a test can lay them out in a box of a known size. */
 @Composable
 internal fun ToolPickSheetContent(
@@ -173,7 +178,9 @@ internal fun ToolPickSheetContent(
     orderMatters: Boolean = false,
     onTickedChange: (List<PickFile>) -> Unit = {},
     /** The tool's name for the sheet's title; null keeps the plain "Choose a file". */
-    toolName: String? = null
+    toolName: String? = null,
+    /** Where Browse files is: the main button here, second to the page's own button, or on that button and not here. */
+    browse: PickBrowse = PickBrowse.MAIN
 ) {
     // Ticked files by address: kept through a turn of the phone, dropped from the tick list when the file leaves the list.
     var ticked by rememberSaveable { mutableStateOf(emptyList<String>()) }
@@ -195,14 +202,21 @@ internal fun ToolPickSheetContent(
             Spacer(Modifier.height(12.dp))
         }
         // First and outside the scrolling list, so it is on screen however large the text is.
-        MainButton(
+        if (browse == PickBrowse.MAIN) MainButton(
             text = stringResource(R.string.tools_pick_browse),
             onClick = onBrowse,
             icon = Icons.Rounded.FolderOpen,
             modifier = Modifier.fillMaxWidth().testTag("tool-pick-browse")
-        )
+        ) else if (browse == PickBrowse.SECOND) OutlinedButton(
+            onClick = onBrowse,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("tool-pick-browse")
+        ) {
+            Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.tools_pick_browse), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
         if (files.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
+            if (browse != PickBrowse.NONE) Spacer(Modifier.height(16.dp))
             Text(
                 stringResource(R.string.tools_pick_recent),
                 style = MaterialTheme.typography.titleSmall,

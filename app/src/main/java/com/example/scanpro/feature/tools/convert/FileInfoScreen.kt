@@ -94,6 +94,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import java.text.DateFormat
+import com.example.scanpro.feature.tools.PickedFileRow
+import com.example.scanpro.feature.tools.LocalChangeFile
+import androidx.compose.foundation.layout.heightIn
 
 internal const val FILE_INFO_STAGE_LOCATION_TAG = "file-info-stage-location"
 internal const val FILE_INFO_STAGE_PERSONAL_TAG = "file-info-stage-personal"
@@ -189,7 +192,8 @@ internal fun FileInfoScreen(
         actionSupport = if (pending.isEmpty() && abilities.canEdit) stringResource(R.string.meta_action_hint) else null,
         demoToolId = null
     ) {
-        FileHeader(meta.fileName, meta.format.name, formatBytes(context, meta.sizeBytes), meta.format.family)
+        if (meta.format.family == FileFamily.PDF || meta.format.family == FileFamily.IMAGE) PickedFileRow(session.uri)
+        else FileHeader(meta.fileName, meta.format.name, formatBytes(context, meta.sizeBytes), meta.format.family)
 
         if (abilities.readOnlyReason != 0) {
             ImageToolNotice(stringResource(abilities.readOnlyReason))
@@ -336,6 +340,9 @@ private fun FileHeader(name: String, format: String, size: String, family: FileF
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("$format · $size", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LocalChangeFile.current?.let { change ->
+                    TextButton(onClick = change, modifier = Modifier.heightIn(min = 48.dp).testTag("picked-file-change")) { Text(stringResource(R.string.tools_picked_change)) }
+                }
             }
         }
     }
