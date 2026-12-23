@@ -10,6 +10,7 @@ import com.example.scanpro.feature.tools.image.OrderedImage
 import com.example.scanpro.feature.tools.image.decodeOrderedImages
 import com.example.scanpro.feature.tools.image.encodeOrderedImages
 import com.example.scanpro.feature.tools.pages.ThumbnailPageModel
+import com.example.scanpro.model.PageFilter
 import com.example.scanpro.imaging.PdfFillScanTools.FillEntry
 import java.io.File
 import java.util.UUID
@@ -72,13 +73,26 @@ internal fun filledEntries(payload: JSONObject): List<FillEntry> = payload.getJS
 internal fun imagesPayload(order: List<OrderedImage>): JSONObject =
     JSONObject().put("images", JSONArray(encodeOrderedImages(order)))
 
-/** The kept pictures whose files are still there. */
+/**
+ * The kept pictures whose files are still there. A picture whose newest version is gone (the app ended between deleting it
+ * and noting the one made in its place) comes back as the last version there is, else as it was picked (F787).
+ */
 internal fun arrangedImages(payload: JSONObject): List<OrderedImage> = payload.getJSONArray("images").let { arr ->
-    decodeOrderedImages((0 until arr.length()).map { arr.get(it) }).filter { it.file.isFile }
+    decodeOrderedImages((0 until arr.length()).map { arr.get(it) }).mapNotNull { image ->
+        when {
+            image.file.isFile -> image
+            image.unstyled.isFile && image.unstyled != image.original -> image.copy(file = image.unstyled, filter = PageFilter.ORIGINAL)
+            image.original.isFile -> OrderedImage(id = image.id, file = image.original, name = image.name)
+            else -> null
+        }
+    }
 }
 
 /** The PDF kept work is on now: the one it began with, or the one chosen in its place. */
 internal fun KeptWork.on(uri: Uri?): Uri = uri ?: Uri.parse(this.uri)
+
+/** Folders with this in their name hold pages of a protected PDF: always in the cache, never with kept work (F787). */
+internal const val PROTECTED_PICTURES = "img2pdf_order_locked_"
 
 /** A new folder for the arranged pictures, inside the kept work's own. */
 internal fun WorkKeeping.pictureFolder(): File = File(store.folder(id), "img2pdf_order_${UUID.randomUUID()}")

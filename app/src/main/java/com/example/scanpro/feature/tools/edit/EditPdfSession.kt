@@ -75,7 +75,12 @@ internal data class EditSessionState(
      * [source]'s limits on printing, copying and editing, read when the session opened: the editors work on their own
      * copies, so [source] can be gone by the time a copy is saved. Null until they are read.
      */
-    val limits: PdfLimits? = null
+    val limits: PdfLimits? = null,
+    /**
+     * Only Save a copy is offered: the finished stretches were written into copies of a PDF that [source] is not known to
+     * be any more, so saving over it would put the old document in the place of another, or of a newer version (F787).
+     */
+    val copyOnly: Boolean = false
 ) {
     /** The editor open now: [EditMode.editor], except that Edit text is the old line editor while [lines] is set. */
     val editor: EditorKind get() = if (mode == EditMode.EDIT_TEXT && lines) EditorKind.TEXT else mode.editor
@@ -117,6 +122,9 @@ internal data class EditSessionState(
     fun onSource(uri: String): EditSessionState =
         copy(source = uri, segments = segments.map { if (it.base == source) it.copy(base = uri) else it })
 
+    /** The session goes on with [source] as it is now; [same] is false when that may not be the PDF its copies were made from. */
+    fun fromFile(same: Boolean): EditSessionState = if (same || segments.isEmpty()) this else copy(copyOnly = true)
+
     /**
      * The PDF is gone: the session goes on from [copy], a copy of its newest working copy. What was applied so far counts as
      * one change that cannot be taken back, since the pages before it are not there any more.
@@ -129,6 +137,7 @@ internal data class EditSessionState(
         .put("mode", mode.name)
         .put("locked", locked)
         .put("lines", lines)
+        .put("copyOnly", copyOnly)
         .also { o -> limits?.let { o.put("limits", JSONObject().putOpt("flags", it.flags).put("unknown", it.unknown)) } }
         .put("segments", JSONArray().also { arr ->
             segments.forEach { s ->
@@ -161,7 +170,8 @@ internal data class EditSessionState(
                 lines = o.optBoolean("lines", false),
                 limits = o.optJSONObject("limits")?.let {
                     PdfLimits(flags = if (it.has("flags")) it.getInt("flags") else null, unknown = it.optBoolean("unknown"))
-                }
+                },
+                copyOnly = o.optBoolean("copyOnly", false)
             )
         }.getOrNull()
     }

@@ -39,6 +39,9 @@ object LinkSafety {
         val uri = runCatching { URI(text) }.getOrNull()
         val scheme = uri?.scheme?.lowercase() ?: text.substringBefore(':', "").lowercase()
         if (scheme != "http" && scheme != "https") return null
+        // Browsers also open "https:/evil.com" and "https:evil.com", but no host can be read from them here (it would be
+        // shown as "https"), so an address without its two slashes is not treated as a link.
+        if (!text.substringAfter(':').startsWith("//")) return null
         // java.net.URI refuses non-ASCII hosts, so the authority is also read by hand.
         val authority = uri?.rawAuthority ?: text.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#')
         if (authority.isEmpty()) return null

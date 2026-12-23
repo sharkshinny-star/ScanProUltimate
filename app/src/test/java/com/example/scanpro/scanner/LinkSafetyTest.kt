@@ -32,6 +32,9 @@ class LinkSafetyTest {
         assertNull(LinkSafety.check("javascript:alert(1)"))
         assertNull(LinkSafety.check("intent://x#Intent;end"))
         assertNull(LinkSafety.check("https://"))
+        // Browsers open evil.example for these; the host was read as "https" (F787).
+        assertNull(LinkSafety.check("https:/evil.example/login"))
+        assertNull(LinkSafety.check("https:evil.example"))
     }
 
     @Test

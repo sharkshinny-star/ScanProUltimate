@@ -1,6 +1,5 @@
 package com.example.scanpro.feature.tools.edit
 
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -41,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.sensitiveClip
 import com.example.scanpro.imaging.OcrEngine
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.model.OcrWord
@@ -233,7 +233,7 @@ internal class FitRect(w: Float, h: Float, bw: Float, bh: Float) {
 }
 
 private fun copyToClipboard(context: Context, text: String) {
-    runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("", text)) }
+    runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(sensitiveClip("", text)) }
 }
 
 /** The line under the preview: what to do, or what was just copied. */

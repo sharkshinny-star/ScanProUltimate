@@ -326,7 +326,7 @@ internal fun EditPdfShell(
             onMoveLine = { session.switchMode(EditMode.EDIT_TEXT, pending, lines = true) { clearEditor(EditorKind.DOC) } },
             pageJump = pageJump,
             // The words of a protected PDF are never written down.
-            stateFile = if (state.locked) null else java.io.File(context.cacheDir, "pdfedit_doc/state.json")
+            stateFile = if (state.locked) null else java.io.File(context.cacheDir, DocEditViewModel.STATE_PATH)
         )
         EditorKind.TEXT -> EditPdfTextEditor(
             uri = base,
@@ -674,9 +674,11 @@ internal fun stepBackIntoEditor(session: EditPdfSessionViewModel, text: EditPdfT
  */
 internal suspend fun resumeEditWork(
     session: EditPdfSessionViewModel, text: EditPdfTextViewModel, annotate: AnnotatePdfViewModel, doc: DocEditViewModel,
-    home: java.io.File, payload: org.json.JSONObject, source: Uri?, useCopy: Boolean, name: String?
+    home: java.io.File, payload: org.json.JSONObject, source: Uri?, useCopy: Boolean, name: String?,
+    /** False when the PDF is not known to be the one the work began on (changed since, or another one was chosen). */
+    sameFile: Boolean = true
 ): Boolean {
-    val (folder, st) = session.readKept(home, payload, source, useCopy, name) ?: return false
+    val (folder, st) = session.readKept(home, payload, source, useCopy, name, sameFile) ?: return false
     text.clear(); annotate.close(); doc.clear(); session.sign.clear()
     val snapshot = payload.optString("snapshot")
     when (runCatching { EditorKind.valueOf(payload.getString("kind")) }.getOrNull()) {

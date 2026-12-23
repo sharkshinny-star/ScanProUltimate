@@ -32,6 +32,7 @@ import com.example.scanpro.feature.tools.edit.ArmedStamp
 import com.example.scanpro.feature.tools.edit.EditMode
 import com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel
 import com.example.scanpro.feature.tools.edit.EditPdfShell
+import com.example.scanpro.feature.tools.edit.EditSessionState
 import com.example.scanpro.feature.tools.edit.EditPdfTextViewModel
 import com.example.scanpro.feature.tools.edit.FillScanEditor
 import com.example.scanpro.feature.tools.edit.FillScanViewModel
@@ -173,6 +174,11 @@ class KeptWorkStoreTest {
         val photo = pdf()
         val image = com.example.scanpro.feature.tools.image.OrderedImage("i", photo, "a.jpg", photo, 90, com.example.scanpro.model.PageFilter.ORIGINAL, photo)
         assertEquals(listOf(image), arrangedImages(JSONObject(imagesPayload(listOf(image)).toString())))
+        // F787: a styled picture's file can be gone while the picture it was made from is still there.
+        val styled = pdf()
+        val restyled = image.copy(file = styled, filter = com.example.scanpro.model.PageFilter.GRAY)
+        styled.delete()
+        assertEquals(listOf(photo), arrangedImages(imagesPayload(listOf(restyled))).map { it.file })
         photo.delete()
         assertEquals("a picture that is gone is left out", emptyList<Any>(), arrangedImages(imagesPayload(listOf(image))))
     }
@@ -205,14 +211,14 @@ class KeptWorkStoreTest {
         return store.items.value.single()
     }
 
-    private fun resumed(work: KeptWork, source: Uri? = null, useCopy: Boolean = false): Pair<EditPdfSessionViewModel, AnnotatePdfViewModel> {
+    private fun resumed(work: KeptWork, source: Uri? = null, useCopy: Boolean = false, sameFile: Boolean = true): Pair<EditPdfSessionViewModel, AnnotatePdfViewModel> {
         val next = store()
         val session = EditPdfSessionViewModel(context, SavedStateHandle())
         val annotate = AnnotatePdfViewModel(context, SavedStateHandle())
         val payload = runBlocking { next.open(work.id, (source ?: Uri.parse(work.uri)).toString()) }!!
         var done: Boolean? = null
         kotlinx.coroutines.MainScope().launch {
-            done = resumeEditWork(session, EditPdfTextViewModel(SavedStateHandle()), annotate, DocEditViewModel(), next.folder(work.id), payload, source, useCopy, work.name)
+            done = resumeEditWork(session, EditPdfTextViewModel(SavedStateHandle()), annotate, DocEditViewModel(), next.folder(work.id), payload, source, useCopy, work.name, sameFile)
         }
         waitFor("the session to come back") { done != null }
         assertEquals(true, done)
@@ -301,6 +307,16 @@ class KeptWorkStoreTest {
         val st = resumed(work, Uri.fromFile(moved)).first.state.value!!
         assertEquals(Uri.fromFile(moved).toString(), st.source)
         assertEquals(st.source, st.segments.first().base)
+    }
+
+    /** F787: the kept copy was made from an earlier version of the file, so writing it back would undo what changed since. */
+    @Test fun keptWorkWhosePdfHasChangedCanOnlyBeSavedAsACopy() {
+        val source = pdf()
+        val work = keptEdit(store(), source)
+        assertFalse(resumed(work).first.state.value!!.copyOnly)
+        val state = resumed(work, sameFile = false).first.state.value!!
+        assertTrue(state.copyOnly)
+        assertTrue("remembered with the session", EditSessionState.decode(state.encode())!!.copyOnly)
     }
 
     @Test fun aSessionOnAProtectedPdfLeavesNothingBehind() {

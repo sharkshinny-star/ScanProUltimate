@@ -209,7 +209,7 @@ class EditPdfSessionViewModel @Inject constructor(
      * The session kept as [payload] in [home], on [source] when the PDF was chosen again; with [useCopy] on its newest
      * working copy, which gets the PDF's own [name], for an original that is gone. Null when a working copy is missing.
      */
-    internal suspend fun readKept(home: File, payload: JSONObject, source: Uri?, useCopy: Boolean, name: String?): Pair<File, EditSessionState>? = withContext(Dispatchers.IO) {
+    internal suspend fun readKept(home: File, payload: JSONObject, source: Uri?, useCopy: Boolean, name: String?, sameFile: Boolean = true): Pair<File, EditSessionState>? = withContext(Dispatchers.IO) {
         runCatching {
             val folder = File(home, payload.getString("dir"))
             val st = EditSessionState.decode(payload.getString("session"))?.takeIf { !it.locked } ?: return@runCatching null
@@ -222,8 +222,8 @@ class EditPdfSessionViewModel @Inject constructor(
                     File(Uri.parse(last.result).path!!).copyTo(copy)
                     st.onCopy(Uri.fromFile(copy).toString())
                 }
-                source != null -> st.onSource(source.toString())
-                else -> st
+                source != null -> st.onSource(source.toString()).fromFile(sameFile)
+                else -> st.fromFile(sameFile)
             }
         }.getOrNull()
     }

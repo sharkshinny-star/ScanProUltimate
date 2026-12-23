@@ -1334,7 +1334,7 @@ class PdfToolsViewModel @Inject constructor(
             currentCoroutineContext().ensureActive()
             if (withProgress) report(index + 1, scan.uris.size, context.getString(R.string.msg_tools_adding_scan))
             val source = uri.takeIf { it.scheme == "file" }?.path?.let(::File)?.takeIf { it.isFile }
-                ?: PdfToolsEngine.copyUriToTemp(context, uri, "page_$index.jpg").let { temp -> File(dir, temp.name).takeIf { temp.renameTo(it) } ?: temp }
+                ?: PdfToolsEngine.copyUriToTemp(context, uri, "add_scan_page_${UUID.randomUUID()}.jpg").let { temp -> File(dir, temp.name).takeIf { temp.renameTo(it) } ?: temp }
             val drawn = File(dir, "scan_${index.toString().padStart(3, '0')}.jpg")
             ImageProcessor.renderPage(
                 source, drawn,

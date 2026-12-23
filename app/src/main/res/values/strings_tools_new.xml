@@ -483,6 +483,7 @@
     <string name="sanitise_body">The result is a new copy; your original PDF is not changed. A password-protected PDF is unlocked first and the result is locked again with the same password.</string>
     <string name="sanitise_progress">Removing hidden data…</string>
     <string name="sanitise_err_failed">Could not clean this PDF</string>
+    <string name="sanitise_err_layers">A hidden layer could not be read, so nothing was removed. Untick Hidden layers to remove the rest.</string>
     <string name="sanitise_err_protected">This PDF has an owner password that restricts it. Remove the restrictions with Unlock PDF first, then remove hidden data.</string>
     <string name="sanitise_scan_failed">This PDF could not be checked</string>
     <string name="sanitise_scanning">Looking for hidden data…</string>

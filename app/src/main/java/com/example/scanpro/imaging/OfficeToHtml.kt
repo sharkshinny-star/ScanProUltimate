@@ -20,6 +20,7 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.TreeMap
 import kotlin.math.floor
+import kotlin.math.min
 
 /** The single error type [OfficeToHtml.convert] throws for corrupt, unsupported or unexpected input. */
 class OfficeConversionException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -1205,6 +1206,8 @@ object OfficeToHtml {
         val (bytes, more) = readCapped(input, MAX_TEXT_BYTES)
         val (rows, capped) = parseCsv(decodeText(bytes), MAX_CELLS)
         val width = rows.maxOfOrNull { it.size } ?: 0
+        // F787: one very wide row must not pad every short row to its width; past this many, short rows end early.
+        var padding = MAX_CELLS
         val sb = StringBuilder()
         if (rows.isEmpty()) sb.append("<p class=\"note\">").append(note(currentNotes().fileEmpty)).append("</p>")
         else {
@@ -1214,7 +1217,9 @@ object OfficeToHtml {
                 if (r == 0) sb.append("<thead>")
                 if (r == 1) sb.append("<tbody>")
                 sb.append("<tr>")
-                for (c in 0 until width) {
+                val missing = min(width - row.size, padding)
+                padding -= missing
+                for (c in 0 until row.size + missing) {
                     sb.append('<').append(cell).append('>')
                     row.getOrNull(c)?.let { escInto(sb, it) }
                     sb.append("</").append(cell).append('>')

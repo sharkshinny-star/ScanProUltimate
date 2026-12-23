@@ -343,7 +343,11 @@ fun PdfToolsScreen(
             when (editor) {
                 EDITOR_FILL_SCAN -> { savedKept(KeptKind.FILL_SCAN, fillScanViewModel.state.value.uri?.toString()); fillScanViewModel.close() }
                 EDITOR_BOOKMARKS -> bookmarksViewModel.close()
-                EDITOR_EDIT_SESSION -> { savedKept(KeptKind.EDIT, null); editPdfChanges.clear(); annotateViewModel.close(); editSession.close() }
+                EDITOR_EDIT_SESSION -> {
+                    savedKept(KeptKind.EDIT, null)
+                    // The document editor too (F787): its steps came back over the saved PDF, also when that replaced the original.
+                    editPdfChanges.clear(); annotateViewModel.close(); docEdit.clear(); editSession.close()
+                }
                 else -> {
                     if (editor == PAGE_CROP_IMAGE) ui.activeCropSourcePath?.let { staged -> recentScope.launch(Dispatchers.IO) { File(staged).delete() } }
                     // Insert pages is done from Organise, whose arrangement went into the result too.
@@ -634,6 +638,8 @@ fun PdfToolsScreen(
     fun continueKept(work: KeptWork, uri: Uri? = null, useCopy: Boolean = false) {
         recentScope.launch {
             val source = work.on(uri)
+            // Asked before the store takes the PDF as it is now for the one the work is on.
+            val sameFile = work.mark != null && keptStore.original(work.copy(uri = source.toString())) == OriginalState.SAME
             val payload = keptStore.open(work.id, source.toString())
             val opened = payload != null && runCatching {
                 viewModel.forgetUnlockedSource()
@@ -644,7 +650,7 @@ fun PdfToolsScreen(
                 when (work.kind) {
                     KeptKind.EDIT -> {
                         ui.select(work.tool, source)
-                        resumeEditWork(editSession, editPdfChanges, annotateViewModel, docEdit, keptStore.folder(work.id), payload, uri, useCopy, work.name)
+                        resumeEditWork(editSession, editPdfChanges, annotateViewModel, docEdit, keptStore.folder(work.id), payload, uri, useCopy, work.name, sameFile)
                     }
                     KeptKind.ORGANISE -> {
                         optionsMemory.removeState(PAGE_ORGANISE)
@@ -727,13 +733,19 @@ fun PdfToolsScreen(
     unsavedWork.onSaveCancelled = { handOverAfterSave = null; savingOnTop = null }
     /** Ends whatever is open, with its working copies: nothing stays under the tool that takes over. The person was asked. */
     fun closeOpenWork() {
-        savedKept(KeptKind.EDIT, null)
-        savedKept(KeptKind.FILL_SCAN, fillScanViewModel.state.value.uri?.toString())
-        savedKept(KeptKind.FORM, viewModel.form.value?.uri?.toString())
-        savedKept(KeptKind.ORGANISE, ui.pendingUri?.toString())
-        savedKept(KeptKind.IMAGES, "")
+        // An editor still reading its file could not say it holds work, so nobody was asked about it: it stays as a card (F787).
+        fun end(kind: KeptKind, uri: String?, keeping: WorkKeeping?) {
+            if (keeping == null || keeping.ready) savedKept(kind, uri)
+            else { keptIds.forget(kind); keptStore.detach(keeping.id) }
+        }
+        end(KeptKind.EDIT, null, editKeeping)
+        end(KeptKind.FILL_SCAN, fillScanViewModel.state.value.uri?.toString(), fillKeeping)
+        end(KeptKind.FORM, viewModel.form.value?.uri?.toString(), formKeeping)
+        end(KeptKind.ORGANISE, ui.pendingUri?.toString(), organiseKeeping)
+        end(KeptKind.IMAGES, "", imagesKeeping)
         ui.savingEditor = null
-        editPdfChanges.clear(); annotateViewModel.close(); editSession.close()
+        editPdfChanges.clear(); annotateViewModel.close(); docEdit.clear()
+        editSession.close(keep = editKeeping?.ready == false)
         viewModel.closeForm()
         viewModel.closeFileInfo()
         fillScanViewModel.close()
@@ -1147,6 +1159,14 @@ fun PdfToolsScreen(
             if (opens) { viewModel.rememberPdfs(listOf(uri)); continueKept(work, uri) } else viewModel.showMessage(keptFileMessage)
         }
     }
+    /** The person let [work] go: with it the document editor's own copy of the words, which would bring them back (F787). */
+    fun removeKept(work: KeptWork) {
+        keptStore.remove(work.id)
+        if (work.kind == KeptKind.EDIT) {
+            val folder = Uri.fromFile(keptStore.folder(work.id)).toString() + "/"
+            docEdit.forgetSteps(File(context.cacheDir, DocEditViewModel.STATE_PATH)) { it == work.uri || it.startsWith(folder) }
+        }
+    }
     fun askContinue(work: KeptWork) {
         recentScope.launch {
             when (keptStore.original(work)) {
@@ -1160,7 +1180,7 @@ fun PdfToolsScreen(
         val work = keptShown.firstOrNull { it.id == id }
         when {
             work == null -> LaunchedEffect(keptShown) { keptAsked = null }
-            question == KeptQuestion.REMOVE -> RemoveKeptSheet(work, onRemove = { keptAsked = null; keptStore.remove(id) }, onDismiss = { keptAsked = null })
+            question == KeptQuestion.REMOVE -> RemoveKeptSheet(work, onRemove = { keptAsked = null; removeKept(work) }, onDismiss = { keptAsked = null })
             else -> OriginalMissingSheet(
                 work, if (question == KeptQuestion.CHANGED) OriginalState.CHANGED else OriginalState.GONE,
                 onContinueAnyway = { keptAsked = null; continueKept(work) },
@@ -1177,7 +1197,7 @@ fun PdfToolsScreen(
     val nothingOpen = openIds.isEmpty() && ui.toolPageId == null && !toolRunning && lastResult == null
     if (keptShown.size > maxOf(KeptWorkStore.MAX_KEPT, keptAllAt) && nothingOpen && keptAsked == null) {
         val oldest = keptShown.last()
-        TooManyKeptSheet(oldest, onRemoveOldest = { keptStore.remove(oldest.id) }, onDismiss = { keptAllAt = keptShown.size })
+        TooManyKeptSheet(oldest, onRemoveOldest = { removeKept(oldest) }, onDismiss = { keptAllAt = keptShown.size })
     }
 
     val minimisedJob by viewModel.minimised.collectAsStateWithLifecycle()
@@ -1260,7 +1280,7 @@ fun PdfToolsScreen(
                     }
                     // Save to the original (PLAN-edit-3): offered only when the opened PDF can be written; a signed one warns first.
                     val original by produceState<Uri?>(null, session.source, session.locked) {
-                        value = withContext(Dispatchers.IO) { viewModel.originalToOverwrite(Uri.parse(session.source), session.locked) }
+                        value = withContext(Dispatchers.IO) { if (session.copyOnly) null else viewModel.originalToOverwrite(Uri.parse(session.source), session.locked) }
                     }
                     // Null until the check has finished (m10): the Save dialog waits for it, so a fast tap cannot skip the
                     // warning. Keyed on the source only, and reset with it, so a new file never shows the last one's answer.

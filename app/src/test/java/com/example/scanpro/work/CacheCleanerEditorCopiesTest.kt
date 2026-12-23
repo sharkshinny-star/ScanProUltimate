@@ -23,7 +23,8 @@ class CacheCleanerEditorCopiesTest {
             // The input copies of the tools added since F295.
             "wm_rm_9.pdf", "num_rm_10.pdf", "stamp_scan_11.pdf", "straighten_in_12.pdf", "straighten_scan_13.pdf",
             "sanitise_in_14.pdf", "sanitise_scan_15.pdf", "redact_find_16.pdf", "pdfa_in_17.pdf", "flatten_look_18.pdf",
-            "compress_est_19.pdf", "compare_a_20.pdf", "compare_b_21.pdf", "add_image_in_22.pdf", "survey_23.pdf", "meta_24.jpg"
+            "compress_est_19.pdf", "compare_a_20.pdf", "compare_b_21.pdf", "add_image_in_22.pdf", "survey_23.pdf", "meta_24.jpg",
+            "crop_marks_25.pdf", "add_scan_page_26.jpg"
         ).map { name -> File(cache, name).apply { writeText("x"); setLastModified(now - 2 * hour) } }
         val open = File(cache, "annot_work_open.pdf").apply { writeText("x"); setLastModified(now - 5 * 60 * 1000) }
         val unrelated = File(cache, "annotations.txt").apply { writeText("x"); setLastModified(now - 2 * hour) }

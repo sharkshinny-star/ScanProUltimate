@@ -197,18 +197,23 @@ fun openPdf(context: Context, document: ScanDocument) {
     }
 }
 
+/**
+ * A text clip marked sensitive: scans and codes often hold IDs, account numbers and Wi-Fi passwords, so Android 13+
+ * keeps the words out of its clipboard preview.
+ */
+fun sensitiveClip(label: String, text: String): ClipData = ClipData.newPlainText(label, text).apply {
+    description.extras = PersistableBundle().apply {
+        putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
+    }
+}
+
 fun copyText(context: Context, text: String) {
     if (text.length > MAX_INLINE_TEXT_CHARS) {
         Toast.makeText(context, context.getString(R.string.core_text_too_long_to_copy), Toast.LENGTH_LONG).show()
         return
     }
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clip = ClipData.newPlainText(context.getString(R.string.core_clip_recognized_text), text).apply {
-        // Scans often hold IDs and account numbers; keep them out of the clipboard preview on Android 13+.
-        description.extras = PersistableBundle().apply {
-            putBoolean(if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE", true)
-        }
-    }
+    val clip = sensitiveClip(context.getString(R.string.core_clip_recognized_text), text)
     val copied = try {
         clipboard.setPrimaryClip(clip)
         true
