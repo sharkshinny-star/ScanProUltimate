@@ -59,7 +59,8 @@ class PageShapeTest {
         for (tilt in listOf(15.0, 30.0, 45.0)) for (turn in listOf(0.0, 12.0, 90.0)) for (ratio in listOf(a4, 1.0, 2.5)) {
             val crop = outline(3000, 4000, tilt, turn, ratio, distance = if (ratio > 2) 4.0 else 2.8)
             val got = ratioOf(crop, 3000, 4000)
-            assertEquals("tilt $tilt turn $turn ratio $ratio", 1.0, got / ratio, 0.04)
+            // At the steepest a little of the correction is held back, for the corners may be off (F794).
+            assertEquals("tilt $tilt turn $turn ratio $ratio", 1.0, got / ratio, if (tilt > 40) 0.06 else 0.04)
         }
         // A lens a little longer or shorter than usual still comes far nearer than the mean of the sides (0.82 at 35 degrees).
         for (lens in listOf(0.55, 0.75)) assertEquals("lens $lens", 1.0, ratioOf(outline(3000, 4000, 35.0, 10.0, lens = lens), 3000, 4000) / a4, 0.05)
@@ -78,6 +79,23 @@ class PageShapeTest {
         assertEquals(1f, PageShape.stretch(cut, 3000, 4000), 0f)
         val folded = CropQuad(NormalizedPoint(0.1f, 0.1f), NormalizedPoint(0.9f, 0.1f), NormalizedPoint(0.5f, 0.12f), NormalizedPoint(0.1f, 0.9f))
         assertTrue(PageShape.stretch(folded, 3000, 4000) in 0.5f..2f)
+    }
+
+    @Test
+    fun `corners a little off do not spoil a narrow receipt`() {
+        // The corners as found, up to 0.7 % of the photo beside the true ones, on receipts seen from many angles.
+        val ratio = 4.0; val off = java.util.Random(7); var before = 0.0; var after = 0.0; var worst = 0.0; var n = 0
+        for (tilt in -40..40 step 8) for (turn in -20..20 step 8) repeat(4) {
+            val c = outline(3000, 4000, tilt.toDouble(), turn.toDouble(), ratio, distance = 6.0)
+            fun moved(p: NormalizedPoint) = NormalizedPoint(p.x + (off.nextFloat() - 0.5f) * 0.014f, p.y + (off.nextFloat() - 0.5f) * 0.014f)
+            val crop = CropQuad(moved(c.topLeft), moved(c.topRight), moved(c.bottomRight), moved(c.bottomLeft))
+            val now = kotlin.math.abs(kotlin.math.ln(ratioOf(crop, 3000, 4000) / ratio))
+            before += kotlin.math.abs(kotlin.math.ln(ratioOf(crop, 3000, 4000) / PageShape.stretch(crop, 3000, 4000) / ratio)); after += now
+            worst = maxOf(worst, now); n++
+        }
+        println("receipts: mean error ${before / n} as seen, ${after / n} now, worst $worst")
+        assertTrue("$after against $before", after < before * 0.8)
+        assertTrue("worst $worst", worst < 0.3)
     }
 
     @Test

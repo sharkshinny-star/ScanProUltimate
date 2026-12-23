@@ -576,30 +576,6 @@ object ImageProcessor {
         return finalBitmap to innerCrop
     }
 
-    /** Under this the bicubic reading skips pixels of the picture, and the ordinary scaling is used. */
-    private const val LEAST_CRISP_SCALE = 0.6f
-
-    /**
-     * [picture] made a little smaller with OpenCV's bicubic scaling, or null when that is not to be had. The platform's
-     * scaling is bilinear, which blurs 4 pt print by about a sixth of its finest detail when 4600 px become 3400.
-     */
-    private fun crisplySmaller(picture: Bitmap, width: Int, height: Int): Bitmap? {
-        if (DeviceMemory.isLow || !OpenCvRuntime.ensureLoaded()) return null
-        val from = Mat(); val to = Mat()
-        return try {
-            Utils.bitmapToMat(picture, from)
-            Imgproc.resize(from, to, CvSize(width.toDouble(), height.toDouble()), 0.0, 0.0, Imgproc.INTER_CUBIC)
-            from.release()
-            to.toBitmap()
-        } catch (_: OutOfMemoryError) {
-            null
-        } catch (_: CvException) {
-            null
-        } finally {
-            from.release(); to.release()
-        }
-    }
-
     fun decodeOrientedScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         return try {
             var bitmap = decodeScaled(path, maxDimension, pixelBudget) ?: return null
@@ -626,8 +602,7 @@ object ImageProcessor {
         return max(maxDimension, minOf(byArea, halfShortSide, MAX_LONG_SIDE))
     }
 
-    /** The picture at [path], at most [maxDimension] long; [crisp] keeps fine print sharper when it is made a little smaller ([crisplySmaller]). */
-    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L, crisp: Boolean = false): Bitmap? {
+    fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -666,9 +641,11 @@ object ImageProcessor {
         if (largest <= allowed) return decoded
         val scale = allowed.toFloat() / largest.toFloat()
         return try {
-            val width = (decoded.width * scale).toInt().coerceAtLeast(1)
-            val height = (decoded.height * scale).toInt().coerceAtLeast(1)
-            val scaled = (if (crisp && scale >= LEAST_CRISP_SCALE) crisplySmaller(decoded, width, height) else null) ?: decoded.scale(width, height, true)
+            val scaled = decoded.scale(
+                (decoded.width * scale).toInt().coerceAtLeast(1),
+                (decoded.height * scale).toInt().coerceAtLeast(1),
+                true
+            )
             if (scaled !== decoded && !decoded.isRecycled) decoded.recycle()
             scaled
         } catch (_: OutOfMemoryError) {
@@ -780,8 +757,9 @@ object ImageProcessor {
 
     /**
      * Straightens the outlined page: a curved outline is flattened, a straight one gets a perspective fix. With [free] the
-     * [source] is recycled as soon as OpenCV has its own copy, so reading it larger ([ONE_CUT_REACH]) needs no more memory at
-     * once than before; a cut that fails after that is thrown, and [renderPage] tries again at half the size.
+     * [source] is recycled as soon as OpenCV has its own copy and before the page's own memory is taken. A photo read larger
+     * ([ONE_CUT_REACH]) then needs about 3.4 page-sized copies at once, in place of 3; phones low on memory do not read it
+     * larger. A cut that fails after the source is gone is thrown, and [renderPage] tries again at half the size.
      */
     private fun cropPage(source: Bitmap, crop: CropQuad, fit: PageFit, free: Boolean = false): Bitmap =
         if (crop.isCurved) curvedCrop(source, crop, fit, free) else perspectiveCrop(source, crop, fit, free)
@@ -1023,6 +1001,7 @@ object ImageProcessor {
         // uncropped rather than failing the whole edit or producing a mirrored page.
         if (!isUsableQuad(src, source.width.toFloat() * source.height)) return source
 
+        var rescued: Bitmap? = null
         if (OpenCvRuntime.ensureLoaded()) {
             val opencvResult = runCatching {
                 val srcMat = MatOfPoint2f(
@@ -1039,7 +1018,7 @@ object ImageProcessor {
                 )
                 val transform = Imgproc.getPerspectiveTransform(srcMat, dstMat)
                 val sourceMat = Mat()
-                val outputMat = Mat(outputHeight, outputWidth, CvType.CV_8UC4)
+                val outputMat = Mat() // Its memory is taken by the cut, after the source is given back.
                 try {
                     Utils.bitmapToMat(source, sourceMat)
                     if (free) source.recycle()
@@ -1055,6 +1034,12 @@ object ImageProcessor {
                     val output = createBitmap(outputWidth, outputHeight)
                     Utils.matToBitmap(outputMat, output)
                     output
+                } catch (error: org.opencv.core.CvException) {
+                    // The canvas can still draw it: its pixels come back from OpenCV's copy when that is there.
+                    if (source.isRecycled && !sourceMat.empty()) {
+                        rescued = createBitmap(sourceMat.cols(), sourceMat.rows()).also { Utils.matToBitmap(sourceMat, it) }
+                    }
+                    throw error
                 } finally {
                     srcMat.release()
                     dstMat.release()
@@ -1064,19 +1049,24 @@ object ImageProcessor {
                 }
             }
             opencvResult.getOrNull()?.let { return it }
-            // Its pixels are already given back: nothing left to draw with the canvas instead.
-            if (source.isRecycled) throw opencvResult.exceptionOrNull()!!
+            // Its pixels are given back and were not to be had again: nothing left to draw with the canvas instead.
+            if (source.isRecycled && rescued == null) throw opencvResult.exceptionOrNull()!!
         }
 
         val matrix = Matrix()
-        if (!matrix.setPolyToPoly(src, 0, dst, 0, 4)) return source
-        val output = createBitmap(outputWidth, outputHeight)
-        Canvas(output).drawBitmap(
-            source,
-            matrix,
-            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        )
-        return output
+        val drawn = rescued ?: source
+        if (!matrix.setPolyToPoly(src, 0, dst, 0, 4)) return drawn
+        try {
+            val output = createBitmap(outputWidth, outputHeight)
+            Canvas(output).drawBitmap(
+                drawn,
+                matrix,
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+            return output
+        } finally {
+            rescued?.recycle()
+        }
     }
 
     /** True for a convex, consistently wound quad covering at least 1% of the image. */

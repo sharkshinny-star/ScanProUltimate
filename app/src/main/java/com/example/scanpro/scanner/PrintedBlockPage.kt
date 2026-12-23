@@ -69,6 +69,11 @@ internal object PrintedBlockPage {
     /** How close to the block's own paper the strip beside a side must be, as shares of the paper's level. */
     private const val PAPER_LOW = 0.88
     private const val PAPER_HIGH = 1.12
+    /** How much lighter, as a share of the paper's level, a sheet is than what it lies on, and how dark the shadow of its edge may be. */
+    private const val SHEET_STEP = 0.02
+    private const val SHADOW_LEAST = 0.02
+    private const val SHADOW_MOST = 0.12
+    private const val EDGE_SAMPLES = 48
     /** Where that strip lies, in px of the analysis picture: past the rule itself, inside a narrow margin. */
     private const val STRIP_NEAR = 6
     private const val STRIP_FAR = 10
@@ -93,6 +98,8 @@ internal object PrintedBlockPage {
         val cols = gray.cols(); val rows = gray.rows()
         val pixels = ByteArray(cols * rows).also { gray.get(0, 0, it) }
         val paper = paperBeside(block, pixels, cols, rows) ?: return null
+        // A sheet on another sheet, a receipt on a blank page, a page on a white folder: it is the page, not what lies under it.
+        if (isSheet(block, pixels, cols, rows, paper)) return null
         val half = Mat(); val edges = Mat(); val shade = Mat()
         val print = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(PRINT_SIZE, PRINT_SIZE))
         val grow = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(3.0, 3.0))
@@ -272,6 +279,43 @@ internal object PrintedBlockPage {
             beside++
         }
         return paper.takeIf { beside >= 2 }
+    }
+
+    /**
+     * True when [block] is a sheet of its own on something nearly as light. Its outline is then a step in the paper, lighter
+     * inside on every side (light that falls off across a page makes opposite sides differ the other way), or the thin, pale,
+     * unbroken shadow of its edge; a printed rule is much darker, and lines of words leave gaps.
+     */
+    private fun isSheet(block: List<Point>, pixels: ByteArray, cols: Int, rows: Int, paper: Double): Boolean {
+        val cx = block.sumOf { it.x } / 4; val cy = block.sumOf { it.y } / 4
+        var sides = 0; var steps = 0; var shadows = 0
+        for (i in 0 until 4) {
+            val a = block[i]; val b = block[(i + 1) % 4]
+            val length = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(1e-6)
+            var nx = -(b.y - a.y) / length; var ny = (b.x - a.x) / length
+            if ((cx - a.x) * nx + (cy - a.y) * ny > 0) { nx = -nx; ny = -ny } // (nx, ny) points outwards
+            val outside = ArrayList<Int>(); val within = ArrayList<Int>(); val drops = ArrayList<Double>()
+            for (k in 0 until EDGE_SAMPLES) {
+                val t = 0.05 + 0.9 * k / (EDGE_SAMPLES - 1)
+                /** The level [d] px outside the side, -1 outside the photo. */
+                fun at(d: Int): Int {
+                    val x = (a.x + (b.x - a.x) * t + nx * d).toInt(); val y = (a.y + (b.y - a.y) * t + ny * d).toInt()
+                    return if (x in 0 until cols && y in 0 until rows) pixels[y * cols + x].toInt() and 0xFF else -1
+                }
+                val out = (STRIP_NEAR..STRIP_FAR step 2).map(::at); val inn = (STRIP_NEAR..STRIP_FAR step 2).map { at(-it) }
+                if (out.any { it < 0 } || inn.any { it < 0 }) continue
+                outside += out; within += inn
+                // How much darker the outline is here than the darker of the papers beside it.
+                drops += (min(out.max(), inn.max()) - (1 - STRIP_NEAR until STRIP_NEAR).minOf(::at)) / paper
+            }
+            if (drops.size < EDGE_SAMPLES / 2) continue // on the frame
+            sides++
+            outside.sort(); within.sort(); drops.sort()
+            if (within[within.size * 85 / 100] - outside[outside.size * 85 / 100] >= paper * SHEET_STEP) steps++
+            if (drops[drops.size / 10] >= SHADOW_LEAST && drops[drops.size * 9 / 10] <= SHADOW_MOST) shadows++
+        }
+        val most = max(2, sides - 1)
+        return steps >= most || shadows >= most
     }
 
     /** The share of the inside of [block] that is print: what the closing wiped away. */

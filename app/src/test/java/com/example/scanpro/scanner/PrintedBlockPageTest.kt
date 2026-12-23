@@ -82,6 +82,72 @@ class PrintedBlockPageTest {
         listOf(wall, page, cluttered, pane).forEach { it.release() }
     }
 
+    /** A written sheet from [from] to [to] at [level], with a pale shadow line ([shadow]) along its edge when it has one. */
+    private fun Mat.sheet(from: Point, to: Point, level: Double, shadow: Double? = null, lineGap: Int = 14) = also {
+        Imgproc.rectangle(this, from, to, Scalar(level), -1)
+        if (shadow != null) Imgproc.rectangle(this, from, to, Scalar(shadow), 1)
+        val words = java.util.Random(3)
+        var y = from.y + 28
+        while (y + 6 < to.y - 25) {
+            var x = from.x + 14
+            while (x + 10 < to.x - 14) {
+                val w = 10 + words.nextInt(30)
+                Imgproc.rectangle(this, Point(x, y), Point(minOf(x + w, to.x - 14), y + 5), Scalar(60.0), -1); x += w + 8
+            }
+            y += lineGap
+        }
+    }
+
+    private fun corners(from: Point, to: Point) = listOf(from, Point(to.x, from.y), to, Point(from.x, to.y))
+
+    @Test
+    fun `a page on a larger light sheet stays the page`() {
+        val from = Point(200.0, 250.0); val to = Point(480.0, 650.0)
+        for ((more, level, shadow) in listOf(
+            Triple(40, 235.0, 213.0), Triple(80, 235.0, 213.0), Triple(120, 235.0, 213.0), Triple(80, 215.0, null), Triple(80, 215.0, 200.0),
+            Triple(120, 222.0, null), Triple(120, 222.0, 205.0), Triple(60, 228.0, null)
+        )) for (turn in listOf(0.0, 4.0)) {
+            val gray = Mat(900, 675, CvType.CV_8UC1, Scalar(70.0))
+            Imgproc.rectangle(gray, Point(from.x - more, from.y - more), Point(to.x + more, to.y + more), Scalar(level), -1)
+            gray.sheet(from, to, 235.0, shadow)
+            val block = turned(gray, corners(from, to), turn)
+            Imgproc.GaussianBlur(gray, gray, Size(5.0, 5.0), 0.0)
+            assertNull("$more px of $level round it, shadow $shadow, turned $turn", PrintedBlockPage.find(block, gray))
+            gray.release()
+        }
+    }
+
+    @Test
+    fun `a receipt on a blank page stays the receipt`() {
+        val from = Point(260.0, 250.0); val to = Point(400.0, 650.0)
+        for ((under, shadow) in listOf(232.0 to 205.0, 240.0 to 210.0, 230.0 to null)) {
+            val gray = Mat(900, 675, CvType.CV_8UC1, Scalar(70.0))
+            Imgproc.rectangle(gray, Point(110.0, 120.0), Point(570.0, 780.0), Scalar(under), -1)
+            gray.sheet(from, to, 240.0, shadow, lineGap = 10)
+            Imgproc.GaussianBlur(gray, gray, Size(5.0, 5.0), 0.0)
+            assertNull("on $under, shadow $shadow", PrintedBlockPage.find(corners(from, to), gray))
+            gray.release()
+        }
+    }
+
+    @Test
+    fun `light that falls off across the sheet does not make a table a sheet of its own`() {
+        val gray = scene(60.0, 235.0)
+        // From 100 % of the light on the left to 60 % on the right.
+        for (x in 0 until gray.cols()) gray.col(x).let { c -> c.convertTo(c, -1, 1.0 - 0.4 * x / gray.cols()); c.release() }
+        assertNotNull(PrintedBlockPage.find(table, gray))
+        gray.release()
+    }
+
+    /** Turns the picture [gray] by [degrees] round its middle, and gives where [points] went. */
+    private fun turned(gray: Mat, points: List<Point>, degrees: Double): List<Point> {
+        if (degrees == 0.0) return points
+        val turn = Imgproc.getRotationMatrix2D(Point(gray.cols() / 2.0, gray.rows() / 2.0), degrees, 1.0)
+        Imgproc.warpAffine(gray, gray, turn, gray.size(), Imgproc.INTER_LINEAR, org.opencv.core.Core.BORDER_REPLICATE)
+        fun row(r: Int, p: Point) = turn.get(r, 0)[0] * p.x + turn.get(r, 1)[0] * p.y + turn.get(r, 2)[0]
+        return points.map { Point(row(0, it), row(1, it)) }.also { turn.release() }
+    }
+
     @Test
     fun `the live camera keeps its answer for a few frames and moves it with the block`() {
         val sheet = listOf(Point(110.0, 120.0), Point(570.0, 120.0), Point(570.0, 780.0), Point(110.0, 780.0))
