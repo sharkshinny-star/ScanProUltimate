@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-221 open items: 1 P0, 60 P1, 106 P2, 54 P3.
+222 open items: 1 P0, 60 P1, 107 P2, 54 P3.
 
 ### P0
 
@@ -183,6 +183,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: TalkBack order and animations off; tapping a lit button; rotating during a tour; file pickers and coming back from the camera; pages from a protected PDF; dragging near the Add more cell; a failed Images to PDF save with camera pages. Known: Protect and Redact text show no tour in Tamil at 200 % text on 360x640; `ToolFlowIllustration` is unused.
 - **R372** (Device check and known limits: scan filters (F783); F783). Built and measured on a desktop only.
   - Next: Phone: a shadowed page, a page under coloured light, a book fold, faint pencil, coloured pens and stamps, a table with pale grey headers, a magazine page; time and memory of a full-size save (desktop CPU time about the same, up to 13 % more on picture pages; memory not measured again). Known: pale pictures washed out by glare fade more than before; a very light coloured box can turn white; the palest grey header can lose a piece at a shadow edge; an upright, sharp shadow can pass as a tint; Black and white specks 23 to 27 (lowering them costs pencil); print showing through is slightly stronger in Auto. DocScanner checks were skipped (photos not downloaded).
+- **R374** (Device check and known gaps: review fixes (F787); F787). Built and tested without a phone.
+  - Next: Phone: Edit PDF, change words, save, open the same PDF again (no old words come back); Remove an unfinished card, open its PDF again; change a PDF in another app and continue its card (no Save to the original); add pages of a protected PDF to Images to PDF, close the app and look (no card); redact a word in a slanted stamp; Remove hidden data on a real layered PDF. Known: a stamp chosen but not placed yet is not counted as a change, so going to another tool drops it without a question; content hidden in tiling patterns or Type 3 letters is not looked at; the new message `sanitise_err_layers` in Hindi, Kannada, Malayalam, Tamil and Telugu has not been read by a native speaker. For the owner: whether the Continue editing card may show the name of a PDF from a locked folder.
 - **F786** (Unfinished work, the gaps left in R368, and Replace all counting a joined line twice (R236 b); `feature/tools/HandOver.kt` (new), `feature/tools/image/MarkSetup.kt` (new), `PdfToolsScreen.kt`, …). Book split and the document watermark ask before changes are lost; Organise's Save goes on to the chosen mode or tool on the saved PDF; with two changed editors Save saves the top one, then asks about the other; drafts keep a stamp not placed yet, a mark being set up… (more in the row)
   - Next: `HandOverTest`, `KeptWorkStoreTest`, `DocumentLeaveQuestionLayoutTest`, `OrganizerOtherToolsTest`. `c565da87`, `59513abe`, `0b0e3643`, `13383ec2`
 - **R335** (UX build plan waves 3-5 and round 3 waves 6-10 (not yet built); `research_notes/app_debate_2026-12-17/ux3_build_plan.md`, …). Waves 1-3 built (F659, F663, F664, F666-F669, F671, F672, F674) and round 3 wave 6 (F673). Built in round 4: document page, folders, name suggestions, one search (F677-F681).
