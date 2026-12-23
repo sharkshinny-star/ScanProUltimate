@@ -41,6 +41,7 @@ import com.example.scanpro.scanner.ui.REVIEW_ACTION_RETAKE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_ACTION_ROTATE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_ACTION_ROW_TAG
 import com.example.scanpro.scanner.ui.REVIEW_EDITOR_CANCEL_TAG
+import com.example.scanpro.scanner.ui.REVIEW_MESSAGE_TAG
 import com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SCOPE_THIS_TAG
 import com.example.scanpro.scanner.ui.REVIEW_EDITOR_APPLY_ALL_TAG
@@ -263,6 +264,12 @@ class ScanReviewStepsLayoutTest {
         assertTrue("adjustments back to none: $adjustments", adjustments.isEmpty())
         assertTrue("filter back to none: $filters", filters.isEmpty())
         assertTrue("back on the main review", exists(REVIEW_NEXT_BUTTON_TAG))
+        // The message with Undo floats over the page: a tool under it would do nothing while it is up.
+        val message = bounds(REVIEW_MESSAGE_TAG)
+        assertTrue("the message is up: $message", message.bottom - message.top >= 40.dp)
+        for (tag in listOf(REVIEW_ACTION_CROP_TAG, REVIEW_ACTION_FILTERS_TAG, REVIEW_ACTION_ROTATE_TAG)) {
+            assertTrue("$tag is under the message: $message, ${bounds(tag)}", message.bottom <= bounds(tag).top + 0.5.dp)
+        }
         // Done keeps.
         compose.openReviewEditor()
         dragBrightnessUp()

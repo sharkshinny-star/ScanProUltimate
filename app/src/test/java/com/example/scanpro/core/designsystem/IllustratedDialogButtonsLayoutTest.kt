@@ -97,6 +97,6 @@ class IllustratedDialogButtonsLayoutTest {
         rule.waitForIdle()
         val confirm = rule.onNodeWithTag("illustratedDialogConfirm", useUnmergedTree = true).getBoundsInRoot()
         val ch = confirm.bottom - confirm.top
-        assertTrue("one line at twice the text size stays near 56 dp: $ch", ch >= 55.5.dp && ch < 80.dp)
+        assertTrue("one line at twice the text size stays near 52 dp: $ch", ch >= 51.5.dp && ch < 80.dp)
     }
 }

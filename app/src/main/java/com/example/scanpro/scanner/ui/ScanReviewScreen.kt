@@ -191,6 +191,16 @@ import kotlinx.coroutines.Job
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.conflate
 import com.example.scanpro.core.designsystem.MainButton
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.ui.unit.IntOffset
 
 /** Curve handles keep their warm colour so they stand apart from the corner handles. */
 internal val Amber = Color(0xFFFFB95C)
@@ -319,6 +329,8 @@ fun ScanReviewScreen(
     // removes the page at once and offers Undo; the photo file is deleted only when the message goes without Undo, or
     // when the review closes. The last page still asks first, because removing it closes the review.
     val reviewSnackbar = remember { SnackbarHostState() }
+    // How far the page's lower edge is above the window's: the messages sit there, over the page and never over the tools.
+    val pageLift = remember { mutableIntStateOf(0) }
     val undoLabel = stringResource(R.string.common_undo)
     // A save takes the pages and looks as they are when it starts, so an Undo after that would show in the review and
     // still be missing from the document: the message goes when a save starts, and an Undo that arrives later does nothing.
@@ -1649,7 +1661,13 @@ fun ScanReviewScreen(
                     ReviewPageAndTools(
                         regionHeight = region,
                         minPage = REVIEW_PAGE_MIN_HEIGHT,
-                        page = { stage(Modifier.fillMaxSize().padding(horizontal = 12.dp)) },
+                        page = {
+                            stage(
+                                Modifier.fillMaxSize()
+                                    .onGloballyPositioned { pageLift.intValue = it.findRootCoordinates().size.height - it.boundsInRoot().bottom.roundToInt() }
+                                    .padding(horizontal = 12.dp)
+                            )
+                        },
                         tools = { lowerControls() }
                     )
                 }
@@ -1659,10 +1677,16 @@ fun ScanReviewScreen(
             else if (!inCrop && panel != PANEL_REORDER) SaveArea(mainFoot)
         }
     }
-    // Above the save area, clear of Save, so Undo is in reach of the same thumb.
+    // Over the page's lower edge, clear of the tools and Save: at a fixed height it covered Crop, Filters and Rotate, which
+    // then did nothing while "Changes discarded" was up (F787). Without a page above the tools it sits over the save area.
+    val overPage = step != STEP_SAVE && !landscape
+    val bars = WindowInsets.systemBars
     SnackbarHost(
         reviewSnackbar,
-        Modifier.align(Alignment.BottomCenter).systemBarsPadding().padding(bottom = 132.dp)
+        Modifier.align(Alignment.BottomCenter)
+            .windowInsetsPadding(bars.only(WindowInsetsSides.Horizontal))
+            .offset { IntOffset(0, -maxOf(if (overPage) pageLift.intValue else 0, 132.dp.roundToPx() + bars.getBottom(this))) }
+            .testTag(REVIEW_MESSAGE_TAG)
     )
     }
 }
@@ -1670,6 +1694,7 @@ fun ScanReviewScreen(
 /** The pause after each live preview render of the finished page: bounds the rate while an edge slider is dragged. */
 private val PREVIEW_REST = 40.milliseconds
 
+internal const val REVIEW_MESSAGE_TAG = "review_message"
 internal const val REVIEW_SAVE_BUTTON_TAG = "review_save_button"
 internal const val REVIEW_SAVE_FORMAT_TAG = "review_save_format"
 internal const val REVIEW_MENU_REORDER_TAG = "review_menu_reorder"
