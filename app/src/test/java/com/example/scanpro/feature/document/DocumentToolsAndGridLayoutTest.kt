@@ -34,8 +34,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * UI audit row 24 on the real [DocumentDetailScreen] (row 10, the Pages grid, became the large page and strip in U31;
- * see [DocumentPageLayoutTest]): "More tools" opens the Tools tab from the phone's bottom bar
- * or, in a wide window without that bar, from the overflow menu.
+ * see [DocumentPageLayoutTest]): "More tools" opens the Tools tab from the page options
+ * sheet behind More in the phone's bottom bar, and from the overflow menu.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -117,21 +117,24 @@ class DocumentToolsAndGridLayoutTest {
 
     @Test
     @Config(fontScale = 2.0f)
-    fun phoneBarHasMoreToolsAsFourthActionInsideTheWidth() {
+    fun phoneBarHasMoreAsFourthActionInsideTheWidthAndMoreToolsBehindIt() {
         var opened = 0
         show(dark = true) { opened++ }
         val bar = rule.onNodeWithTag(DOC_ACTION_BAR_TAG).getBoundsInRoot()
         val share = rule.onNodeWithText(text(R.string.common_share)).getBoundsInRoot()
         val add = rule.onNodeWithText(text(R.string.doc_add_page)).getBoundsInRoot()
-        val more = rule.onNodeWithText(text(R.string.doc_more_tools)).getBoundsInRoot()
-        assertTrue("Share … Add page, then More tools: $share $add $more", share.right <= add.left && add.right <= more.left)
-        assertTrue("More tools inside 360 dp at 2× text: $more", more.left >= 0.dp && more.right <= 360.dp)
-        assertTrue("More tools inside the bar: $more in $bar", more.top >= bar.top && more.bottom <= bar.bottom)
-        rule.onNodeWithText(text(R.string.doc_more_tools)).performClick()
+        val sign = rule.onNodeWithText(text(R.string.doc_sign)).getBoundsInRoot()
+        val more = rule.onNodeWithText(text(R.string.common_more)).getBoundsInRoot()
+        assertTrue("Share, Add page, Sign, then More: $share $add $sign $more", share.right <= add.left && add.right <= sign.left && sign.right <= more.left)
+        assertTrue("More inside 360 dp at 2× text: $more", more.left >= 0.dp && more.right <= 360.dp)
+        assertTrue("More inside the bar: $more in $bar", more.top >= bar.top && more.bottom <= bar.bottom)
+        rule.onNodeWithText(text(R.string.common_more)).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(text(R.string.doc_more_tools)).performScrollTo().performClick()
         assertEquals(1, opened)
     }
 
-    // Design review 2026-12-16: at 2x text "Page options" and "Add page" wrap onto two lines and "Share" does not; the
+    // Design review 2026-12-16: at 2x text "Add page" wraps onto two lines and "Share" does not; the
     // icons were centred with their labels, so they sat at different heights. They now share one top line.
     @Test
     @Config(fontScale = 2.0f)

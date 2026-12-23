@@ -147,7 +147,7 @@ class DocumentMarkupChipTest {
         assertTrue("row ${node.boundsInRoot} wider than the screen", node.boundsInRoot.right <= 360f * density + 1f)
         assertTrue("row ${node.boundsInRoot} should wrap its chips' height", node.boundsInRoot.height < 80f * density)
         assertEquals(true, node.config[FadesEnd])
-        row.performScrollToIndex(8)
+        row.performScrollToIndex(6)
         compose.waitForIdle()
         assertEquals(false, row.fetchSemanticsNode().config[FadesEnd])
     }

@@ -24,7 +24,6 @@ import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
-import android.graphics.Bitmap
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -81,13 +80,10 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.only
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
-import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddToDrive
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.AutoFixOff
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Check
@@ -96,10 +92,8 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Gesture
@@ -109,13 +103,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.IosShare
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Output
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.RemoveCircleOutline
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Replay
-import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
@@ -200,7 +190,6 @@ import com.example.scanpro.core.designsystem.PasswordInputDialog
 import com.example.scanpro.core.designsystem.TextInputDialog
 import com.example.scanpro.core.designsystem.TopBarWithProgress
 import com.example.scanpro.core.ui.ContactDraft
-import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.core.ui.copyText
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.ui.openNewContactForm
@@ -247,11 +236,9 @@ import kotlinx.coroutines.withContext
 import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
-import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.SheetHeader
 import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.core.text.outOfSpaceMessageRes
-import com.example.scanpro.core.ui.FilterPreviewMemory
 import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.data.newMarkup
 import com.example.scanpro.imaging.PageTextSource
@@ -261,7 +248,7 @@ import com.example.scanpro.imaging.TextExportFormat
 
 /** Rotation is a physical direction, so this icon must not flip in right-to-left layouts (the AutoMirrored one would). */
 @Suppress("DEPRECATION")
-private val RotateRightIcon: ImageVector = Icons.Filled.RotateRight
+internal val RotateRightIcon: ImageVector = Icons.Filled.RotateRight
 
 /** The tabs under the top bar, in order. */
 internal enum class DocumentTab(@StringRes val labelRes: Int) {
@@ -781,8 +768,14 @@ internal fun DocumentDetailScreen(
                                 // Split and Merge are out of the page column (U31); the same conditions as before.
                                 MenuItem(stringResource(R.string.doc_split), Icons.AutoMirrored.Filled.CallSplit, !busy && document.pageCount > 1) { dialogs.menuOpen = false; dialogs.splitAllOpen = true }
                                 MenuItem(stringResource(R.string.doc_merge), Icons.Default.Merge, !busy && otherDocuments.isNotEmpty()) { dialogs.menuOpen = false; dialogs.mergeOpen = true }
-                                // A wide window has no bottom bar, so More tools (audit row 24) lives here.
-                                if (wide && onOpenTools != null) {
+                                // A wide window has no bottom bar with More, so the page's own tools are reached from here;
+                                // on a phone the watermark is here (a wide window has it beside the page).
+                                if (wide) {
+                                    MenuItem(stringResource(R.string.doc_page_options), Icons.Default.Tune, !busy && currentPage != null) { dialogs.menuOpen = false; currentPage?.let { ui.openPageOptions(it.id) } }
+                                } else {
+                                    MenuItem(stringResource(R.string.doc_watermark), Icons.AutoMirrored.Filled.BrandingWatermark, !busy && currentPage != null) { dialogs.menuOpen = false; dialogs.watermarkOpen = true }
+                                }
+                                if (onOpenTools != null) {
                                     MenuItem(stringResource(R.string.doc_more_tools), Icons.Default.Apps) { dialogs.menuOpen = false; onOpenTools() }
                                 }
                                 // A reminder set from the Scan saved sheet (W8-D) can be cancelled here.
@@ -809,10 +802,10 @@ internal fun DocumentDetailScreen(
                     enabled = !busy,
                     canEditPage = currentPage != null,
                     onShare = { dialogs.exportOpen = true },
-                    onEditPage = { currentPage?.let { ui.openPageOptions(it.id) } },
+                    onSign = { dialogs.signatureOpen = true },
+                    onMore = { currentPage?.let { ui.openPageOptions(it.id) } },
                     onAddWithCamera = onAddPagesWithCamera,
-                    onAddPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    onMoreTools = onOpenTools
+                    onAddPhotos = { appendLauncher.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
                 )
             }
         },
@@ -890,23 +883,25 @@ Measured("duplicates") {
                         }
                         item(key = "markup", contentType = "markup") {
 Measured("markup") {
-                            // S19: two labelled rows. "This page" holds what acts on the page shown; "All pages" what acts on the
-                            // whole document, so a watermark is not mistaken for a one-page tool.
+                            // On a phone one row of the everyday tools for the page shown, so the page itself gets the height;
+                            // Sign is in the bottom bar, and More there has every tool, the whole document's included.
+                            // A wide window has no such bar and keeps S19's two labelled groups: "This page" holds what
+                            // acts on the page shown, "All pages" what acts on the whole document.
                             val canMark = !busy && currentPage != null
-                            // The page tools are wider than a phone: the end fades while there are more to the right, so Pen,
-                            // Redact or Text off screen read as "scroll for more" rather than missing (E20).
+                            // The page tools are wider than a phone: the end fades while there are more to the right, so Text,
+                            // Highlight or Redact off screen read as "scroll for more" rather than missing (E20).
                             val chipRow = rememberLazyListState()
                             val moreToTheEnd = chipRow.canScrollForward
-                            // At large text a second row would push the page strip under the bottom bar, so the two groups share
-                            // one scrolling row, each still behind its own label.
-                            val twoRows = LocalDensity.current.fontScale <= 1.15f
+                            // At large text a second row would take the page's height, so the two groups share one scrolling
+                            // row, each still behind its own label.
+                            val twoRows = wide && LocalDensity.current.fontScale <= 1.15f
                             val thisPage: LazyListScope.() -> Unit = {
-                                item { SubHeaderSmall(stringResource(R.string.doc_this_page)) }
+                                if (wide) item { SubHeaderSmall(stringResource(R.string.doc_this_page)) }
                                 item { ActionChip(Icons.Default.Crop, stringResource(R.string.doc_crop), canMark) { dialogs.cropOpen = true } }
                                 item { ActionChip(Icons.Default.Tune, stringResource(R.string.doc_clean_up), canMark) { dialogs.adjustmentsOpen = true } }
                                 item { ActionChip(RotateRightIcon, stringResource(R.string.doc_rotate), canMark) { currentPage?.let { onRotate(it.id) } } }
                                 item { ActionChip(Icons.Default.Gesture, stringResource(R.string.doc_pen), canMark) { dialogs.penOpen = true } }
-                                item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { dialogs.signatureOpen = true } }
+                                if (wide) item { ActionChip(Icons.Default.Draw, stringResource(R.string.doc_sign), canMark) { dialogs.signatureOpen = true } }
                                 item { ActionChip(Icons.Default.TextFields, stringResource(R.string.doc_text), canMark) { dialogs.annotationTextOpen = true } }
                                 // Highlight and Redact open the mark-up editor with the new band selected, so it is moved onto
                                 // the right words before it is added; they used to drop a fixed bar across the middle (E05).
@@ -936,7 +931,7 @@ Measured("markup") {
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     thisPage()
-                                    if (!twoRows) allPages()
+                                    if (wide && !twoRows) allPages()
                                 }
                                 if (twoRows) {
                                     LazyRow(Modifier.testTag(DOC_ALL_PAGES_ROW_TAG), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { allPages() }
@@ -1406,86 +1401,40 @@ Measured("organise") {
         ModalBottomSheet(onDismissRequest = { dialogs.pageSheetOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             // Each tool closes the sheet first, so its dialog or result isn't hidden behind it.
             fun run(action: () -> Unit): () -> Unit = { dialogs.pageSheetOpen = false; action() }
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 24.dp)
-            ) {
-                Text(
-                    stringResource(R.string.viewer_page_of, currentIndex + 1, pages.size),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+            PageOptionsContent(
+                page = currentPage,
+                index = currentIndex,
+                pages = pages,
+                pageNumbers = document.pageNumbers,
+                enabled = !busy,
+                actions = PageOptionsActions(
+                    // A look and the page numbers show their result in the sheet or under it, so it stays open for them.
+                    filter = { onApplyFilter(currentPage.id, it) },
+                    filterOnAll = onApplyFilterToAll,
+                    crop = run { dialogs.cropOpen = true },
+                    adjust = run { dialogs.adjustmentsOpen = true },
+                    rotate = run { onRotate(currentPage.id) },
+                    pen = run { dialogs.penOpen = true },
+                    retake = run { onRetakePage(currentPage.id, currentIndex) },
+                    duplicate = run { onDuplicatePage(currentPage.id) },
+                    sign = run { dialogs.signatureOpen = true },
+                    addText = run { dialogs.annotationTextOpen = true },
+                    highlight = run { dialogs.openNewMarkup(AnnotationType.HIGHLIGHT) },
+                    redact = run { dialogs.openNewMarkup(AnnotationType.REDACT) },
+                    eraser = run { dialogs.eraserOpen = true },
+                    editText = run { dialogs.editTextOpen = true },
+                    editMarkup = run { dialogs.markupOpen = true },
+                    editRecognisedText = run { dialogs.ocrEditOpen = true },
+                    removeLast = run { onUndoAnnotation(currentPage.id) },
+                    reset = run { onResetPage(currentPage.id) },
+                    extract = run { onExtractPage(currentPage.id) },
+                    splitBook = run { dialogs.bookSplitOpen = true },
+                    watermark = run { dialogs.watermarkOpen = true },
+                    pageNumbers = onPageNumbers,
+                    moreTools = onOpenTools?.let { run(it) },
+                    delete = run { if (pages.size == 1) dialogs.deletePageOpen = true else { haptics.delete(); onDeletePage(currentPage.id) } }
                 )
-                Spacer(Modifier.height(12.dp))
-                SheetSection(stringResource(R.string.doc_section_look) + " \u00B7 " + stringResource(R.string.doc_filters))
-                Spacer(Modifier.height(8.dp))
-                // Each filter previewed on this page, made from the original photo so every look can be compared.
-                val previews by produceState<Map<PageFilter, Bitmap>>(
-                    emptyMap(), currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments
-                ) {
-                    // Previews already made (this page or one seen before, unchanged) come back at once instead of
-                    // decoding the photo and running every filter again (T52: several pages are kept, not only the last).
-                    val key = listOf("doc", currentPage.id, currentPage.sourcePath, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments)
-                    FilterPreviewMemory.get(key)?.let { value = it; return@produceState }
-                    value = withContext(BackgroundWork.previews) {
-                        runCatching {
-                            val photo = ImageProcessor.decodeOrientedScaled(currentPage.sourcePath, 900) ?: return@runCatching emptyMap()
-                            try {
-                                ImageProcessor.filterPreviews(photo, currentPage.crop, currentPage.rotationDegrees, currentPage.adjustments)
-                            } finally {
-                                photo.recycle()
-                            }
-                        }.getOrDefault(emptyMap())
-                    }.also { if (it.isNotEmpty()) FilterPreviewMemory.put(key, it) }
-                }
-                FilterStrip(
-                    previews = previews,
-                    selected = currentPage.filter,
-                    enabled = !busy,
-                    onSelect = { filter -> if (filter != currentPage.filter) onApplyFilter(currentPage.id, filter) },
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                if (pages.size > 1 && pages.any { it.filter != currentPage.filter }) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(
-                            enabled = !busy,
-                            onClick = { onApplyFilterToAll(currentPage.filter) },
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        ) {
-                            Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.scan_review_use_on_all, stringResource(currentPage.filter.labelRes)))
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                val hasMarkup = currentPage.annotations.isNotEmpty()
-                // The six everyday tools as big tiles; the sections below hold the rest, each tool once.
-                PageTileGrid(
-                    listOf(
-                        PageTile(Icons.Default.Crop, stringResource(R.string.doc_crop), !busy, run { dialogs.cropOpen = true }),
-                        PageTile(Icons.Default.Tune, stringResource(R.string.doc_clean_up), !busy, run { dialogs.adjustmentsOpen = true }),
-                        PageTile(RotateRightIcon, stringResource(R.string.doc_rotate), !busy, run { onRotate(currentPage.id) }),
-                        PageTile(Icons.Default.Gesture, stringResource(R.string.doc_pen), !busy, run { dialogs.penOpen = true }),
-                        PageTile(Icons.Default.CameraAlt, stringResource(R.string.doc_retake), !busy, run { onRetakePage(currentPage.id, currentIndex) }),
-                        PageTile(Icons.Default.FileCopy, stringResource(R.string.doc_duplicate), !busy, run { onDuplicatePage(currentPage.id) })
-                    ),
-                    Modifier.padding(horizontal = 16.dp)
-                )
-                SheetSection(stringResource(R.string.doc_section_mark_up))
-                SheetRow(Icons.Default.AutoFixOff, stringResource(R.string.doc_eraser), !busy, run { dialogs.eraserOpen = true })
-                SheetRow(Icons.Default.EditNote, stringResource(R.string.doc_edit_text), !busy, run { dialogs.editTextOpen = true })
-                SheetRow(Icons.Default.Edit, stringResource(R.string.doc_edit_markup), !busy && hasMarkup, run { dialogs.markupOpen = true })
-                SheetRow(Icons.AutoMirrored.Filled.Notes, stringResource(R.string.doc_edit_recognized_text), !busy, run { dialogs.ocrEditOpen = true })
-                SheetRow(Icons.Default.RemoveCircleOutline, stringResource(R.string.doc_remove_last), !busy && hasMarkup, run { onUndoAnnotation(currentPage.id) })
-                SheetSection(stringResource(R.string.doc_section_page))
-                SheetRow(Icons.Default.RestartAlt, stringResource(R.string.common_reset), !busy, run { onResetPage(currentPage.id) })
-                SheetRow(Icons.Default.Output, stringResource(R.string.doc_extract), !busy, run { onExtractPage(currentPage.id) })
-                SheetRow(Icons.AutoMirrored.Filled.MenuBook, stringResource(R.string.doc_split_book), !busy, run { dialogs.bookSplitOpen = true })
-                SheetSection(stringResource(R.string.doc_section_delete))
-                SheetRow(Icons.Default.Delete, stringResource(R.string.doc_delete_page), !busy, run { if (pages.size == 1) dialogs.deletePageOpen = true else { haptics.delete(); onDeletePage(currentPage.id) } }, tint = MaterialTheme.colorScheme.error)
-            }
+            )
         }
     }
 

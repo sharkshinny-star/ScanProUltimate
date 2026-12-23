@@ -37,7 +37,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * U6 (F396), thumb reach: on the review screen Retake and Delete sit in the bottom row with Rotate and Save; on a
- * phone the document screen has a bottom bar (Share, Page options, Add page) instead of Share in the top bar.
+ * phone the document screen has a bottom bar (Share, Add page, Sign, More) instead of Share in the top bar.
  * 360 dp wide, text at twice the size, dark.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -157,11 +157,12 @@ class ThumbReachTest {
         val bar = rule.onNodeWithTag(DOC_ACTION_BAR_TAG).getBoundsInRoot()
         inLowerThird(bar.top, "bottom bar")
         val share = rule.onNodeWithText(text(R.string.common_share)).getBoundsInRoot()
-        val edit = rule.onNodeWithText(text(R.string.doc_page_options)).getBoundsInRoot()
         val add = rule.onNodeWithText(text(R.string.doc_add_page)).getBoundsInRoot()
+        val sign = rule.onNodeWithText(text(R.string.doc_sign)).getBoundsInRoot()
+        val more = rule.onNodeWithText(text(R.string.common_more)).getBoundsInRoot()
         // Left to right, which is also the order TalkBack reads them in.
-        assertTrue("Share, Page options, Add page: $share $edit $add", share.right <= edit.left && edit.right <= add.left)
-        assertTrue("inside 360 dp at 2× text", share.left >= 0.dp && add.right <= 360.dp)
+        assertTrue("Share, Add page, Sign, More: $share $add $sign $more", share.right <= add.left && add.right <= sign.left && sign.right <= more.left)
+        assertTrue("inside 360 dp at 2× text", share.left >= 0.dp && more.right <= 360.dp)
         assertTrue("bar tall enough for a thumb: ${bar.bottom - bar.top}", bar.bottom - bar.top >= 56.dp)
         capture("u6_document_bottom_bar_dark_2x")
     }

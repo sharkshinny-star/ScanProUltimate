@@ -6,7 +6,8 @@ import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.core.designsystem.sideBarsPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Button
@@ -116,6 +117,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.unit.LayoutDirection
 import com.example.scanpro.core.designsystem.FitText
+import com.example.scanpro.core.designsystem.FitTextLines
 import com.example.scanpro.core.security.LocalDeviceUnlock
 import com.example.scanpro.intelligence.DocumentKind
 import kotlinx.coroutines.Dispatchers
@@ -207,7 +209,7 @@ internal fun DocumentTabs(selected: Int, onSelect: (Int) -> Unit) {
                 selected = isSelected,
                 onClick = { onSelect(index) },
                 // One line that shrinks to fit: "நுண்ணறிவு" used to wrap in the middle of the word (R46).
-                text = { FitText(stringResource(item.labelRes), fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium) },
+                text = { FitText(stringResource(item.labelRes), fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium, minScale = 0.5f) },
                 selectedContentColor = MaterialTheme.colorScheme.primary,
                 unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -265,20 +267,19 @@ internal fun ExportRow(icon: ImageVector, title: String, subtitle: String?, enab
 }
 
 /**
- * The document screen's bottom bar on a phone (U6, F396): Share (the export sheet), Page options (the current page's
- * tools) and Add page (camera or photos). Each is a 48 dp target with its label; the bar keeps clear of the
- * navigation bar.
+ * The document screen's bottom bar on a phone (U6, F396): Share (the export sheet), Add page (camera or photos), Sign
+ * and More (the page options sheet, which has every tool). Each is a 48 dp target with its label; the bar keeps clear
+ * of the navigation bar.
  */
 @Composable
 internal fun DocumentActionBar(
     enabled: Boolean,
     canEditPage: Boolean,
     onShare: () -> Unit,
-    onEditPage: () -> Unit,
     onAddWithCamera: (() -> Unit)?,
     onAddPhotos: () -> Unit,
-    /** Audit row 24: opens the Tools tab (every PDF tool); null hides the button. */
-    onMoreTools: (() -> Unit)? = null
+    onSign: () -> Unit,
+    onMore: () -> Unit
 ) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, tonalElevation = 2.dp) {
         Row(
@@ -292,8 +293,7 @@ internal fun DocumentActionBar(
             // the icons still sit in one line (design review 2026-12-16).
             verticalAlignment = Alignment.Top
         ) {
-            BarAction(Icons.Default.IosShare, stringResource(R.string.common_share), enabled, Modifier.weight(1f), onShare)
-            BarAction(Icons.Default.Edit, stringResource(R.string.doc_page_options), enabled && canEditPage, Modifier.weight(1f), onEditPage)
+            BarAction(Icons.Default.IosShare, stringResource(R.string.common_share), enabled, Modifier.weight(1f), onClick = onShare)
             Box(Modifier.weight(1f)) {
                 var choose by remember { mutableStateOf(false) }
                 BarAction(Icons.Default.Add, stringResource(R.string.doc_add_page), enabled, Modifier.fillMaxWidth()) {
@@ -313,9 +313,10 @@ internal fun DocumentActionBar(
                     )
                 }
             }
-            if (onMoreTools != null) {
-                BarAction(Icons.Default.Apps, stringResource(R.string.doc_more_tools), enabled, Modifier.weight(1f), onMoreTools)
-            }
+            // The short name the edit bars use: Tamil's full word for a signature does not fit a quarter of a phone at 200 %.
+            BarAction(Icons.Default.Draw, stringResource(R.string.edit_mode_short_sign), enabled && canEditPage, Modifier.weight(1f), onClick = onSign)
+            // A screen reader hears what More opens, as the top bar has a "More options" too.
+            BarAction(Icons.Default.MoreHoriz, stringResource(R.string.common_more), enabled && canEditPage, Modifier.weight(1f), stringResource(R.string.doc_page_options), onMore)
         }
     }
 }
@@ -329,12 +330,12 @@ internal const val DOC_BAR_ICON_TAG = "docBarIcon"
 internal const val DOC_PAGE_CELL_TAG = "docPageCell"
 
 @Composable
-private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, modifier: Modifier, clickLabel: String? = null, onClick: () -> Unit) {
     Column(
         modifier
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
             .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -342,7 +343,8 @@ private fun BarAction(icon: ImageVector, label: String, enabled: Boolean, modifi
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp).testTag(DOC_BAR_ICON_TAG))
         Spacer(Modifier.height(2.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        // Two lines, and smaller before a word is broken or cut: a quarter of a phone is narrow for a long word at 200 %.
+        FitTextLines(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, minScale = 0.6f)
     }
 }
 
