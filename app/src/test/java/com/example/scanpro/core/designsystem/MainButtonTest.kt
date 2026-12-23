@@ -65,9 +65,12 @@ class MainButtonTest(private val scale: Float, private val language: String) {
     private fun wholeLabel(text: String) {
         val results = mutableListOf<TextLayoutResult>()
         rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(results)
+        // Not hasVisualOverflow: a centred label's box shrinks to its line while the paragraph keeps the offered width.
         val r = results.single()
-        val lines = (0 until r.lineCount).map { "${r.getLineStart(it)}-${r.getLineEnd(it)} ${r.getLineLeft(it)}..${r.getLineRight(it)} bottom ${r.getLineBottom(it)}" }
-        assertFalse("'$text' is cut: size ${r.size} para ${r.multiParagraph.width}x${r.multiParagraph.height} w=${r.didOverflowWidth} h=${r.didOverflowHeight} $lines", r.hasVisualOverflow)
+        val widest = (0 until r.lineCount).maxOf { r.getLineRight(it) - r.getLineLeft(it) }
+        assertTrue("'$text': a line of $widest in a box of ${r.size}", widest <= r.size.width + 1f && !r.didOverflowHeight)
+        assertFalse("'$text' ends in dots", (0 until r.lineCount).any(r::isLineEllipsized))
+        assertEquals("'$text' is laid out to its last letter", text.length, r.getLineEnd(r.lineCount - 1))
     }
 
     /** The fill, read just inside the left end at half height, before the label starts. */
