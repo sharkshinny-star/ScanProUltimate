@@ -13,6 +13,8 @@
     <string name="unsaved_not_kept">This file is protected, so it can\'t be kept for later.</string>
     <!-- Unfinished work kept on the phone: the "Continue editing" card on the Tools tab and its questions. -->
     <string name="kept_continue_editing">Continue editing %1$s</string>
+    <!-- In place of the name of a PDF that was saved from a locked folder, in the kept_ sentences with a name. -->
+    <string name="kept_private_name">a private PDF</string>
     <string name="kept_continue_pictures">Continue your picture PDF</string>
     <string name="kept_remove">Remove</string>
     <string name="kept_keep">Keep</string>

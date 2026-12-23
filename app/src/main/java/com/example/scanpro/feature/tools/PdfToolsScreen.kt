@@ -1145,7 +1145,8 @@ fun PdfToolsScreen(
     val openIds = listOfNotNull(
         editKeeping?.id, fillKeeping?.id, formKeeping?.id, organiseKeeping?.id, imagesKeeping?.id, savingForm
     )
-    val keptShown = keptItems.filter { it.id !in openIds }
+    val keptMarked by keptWork.shown.collectAsStateWithLifecycle()
+    val keptShown = keptMarked.filter { it.id !in openIds }
     // The question about one kept work: its id, and which.
     var keptAsked by rememberSaveable { mutableStateOf<Pair<String, KeptQuestion>?>(null) }
     var choosingFor by rememberSaveable { mutableStateOf<String?>(null) }

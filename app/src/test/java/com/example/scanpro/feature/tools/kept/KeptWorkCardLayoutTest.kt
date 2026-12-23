@@ -80,6 +80,27 @@ class KeptWorkCardLayoutTest(private val language: String, private val scale: Fl
         rule.onNodeWithTag(KEPT_REMOVE_TAG).performClick(); assertEquals("remove w0", went)
     }
 
+    @Test fun aPrivateNameIsNowhere() {
+        val hidden = work(0).copy(isPrivate = true)
+        val named = androidx.compose.ui.test.hasText("Quarterly", substring = true)
+        val what = androidx.compose.runtime.mutableIntStateOf(0)
+        show {
+            when (what.intValue) {
+                0 -> KeptWorkCard(listOf(hidden), {}, {})
+                1 -> RemoveKeptSheet(hidden, {}, {})
+                2 -> OriginalMissingSheet(hidden, OriginalState.GONE, {}, {}, {}, {}, {})
+                3 -> OriginalMissingSheet(hidden, OriginalState.CHANGED, {}, {}, {}, {}, {})
+                else -> TooManyKeptSheet(hidden, {}, {})
+            }
+        }
+        val words = RuntimeEnvironment.getApplication().createConfigurationContext(RuntimeEnvironment.getApplication().resources.configuration).getString(com.example.scanpro.R.string.kept_private_name)
+        for (i in 0..4) {
+            what.intValue = i; rule.waitForIdle()
+            assertEquals("name shown in $i", 0, rule.onAllNodes(named).fetchSemanticsNodes().size)
+            assertTrue("said in $i", rule.onAllNodes(androidx.compose.ui.test.hasText(words, substring = true, ignoreCase = true)).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+
     @Test fun moreThanOneShowsTheNewestAndTheOthersOnRequest() {
         show { Box(Modifier.fillMaxWidth().padding(16.dp)) { KeptWorkCard(listOf(work(0), work(1)), {}, {}) } }
         inside(KEPT_CONTINUE_TAG, KEPT_ALL_TAG)

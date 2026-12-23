@@ -39,7 +39,9 @@ internal data class KeptWork(
     /** The size and date of the PDF when the work began, to notice that it was changed since. */
     val mark: String?,
     /** Edit PDF: a working copy with changes in it is kept too, so the work can go on when the PDF is gone. */
-    val hasCopy: Boolean = false
+    val hasCopy: Boolean = false,
+    /** For the screen only, never written: [name] is that of a scan in a closed locked folder ([PrivateNames]). */
+    val isPrivate: Boolean = false
 )
 
 /** What an editor hands over to be kept; both are worked out on the writer's thread. */

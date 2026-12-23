@@ -13,6 +13,7 @@
     <string name="unsaved_not_kept">இந்தக் கோப்பு கடவுச்சொல்லால் பாதுகாக்கப்பட்டது, எனவே இதைப் பிறகு தொடர வைத்திருக்க முடியாது.</string>
     <!-- Unfinished work kept on the phone: the "Continue editing" card on the Tools tab and its questions. -->
     <string name="kept_continue_editing">%1$s திருத்துவதைத் தொடர்</string>
+    <string name="kept_private_name">ஒரு தனிப்பட்ட PDF</string>
     <string name="kept_continue_pictures">உங்கள் படங்களின் PDF-ஐத் தொடர்</string>
     <string name="kept_remove">நீக்கு</string>
     <string name="kept_keep">வைத்திரு</string>

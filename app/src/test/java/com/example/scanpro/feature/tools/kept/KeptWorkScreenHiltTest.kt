@@ -13,10 +13,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.security.FolderLock
+import com.example.scanpro.data.DocumentDatabase
+import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.feature.tools.HiltHostActivity
 import com.example.scanpro.feature.tools.PdfToolsScreen
 import com.example.scanpro.feature.tools.edit.FillScanViewModel
 import com.example.scanpro.imaging.PdfFillScanTools.FillEntry
+import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ThemeMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -26,6 +30,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -57,6 +62,9 @@ class KeptWorkScreenHiltTest {
     @get:Rule val rules: RuleChain = RuleChain.outerRule(hilt).around(registerHost).around(rule)
 
     @Inject lateinit var store: KeptWorkStore
+    @Inject lateinit var db: DocumentDatabase
+    @Inject lateinit var settings: SettingsStore
+    @Inject lateinit var folderLock: FolderLock
     private val entries = listOf(FillEntry(0, 0.2f, 0.2f, 0.5f, 0.24f, "Ravi"))
     private lateinit var file: File
 
@@ -85,6 +93,17 @@ class KeptWorkScreenHiltTest {
         rule.waitUntil(20_000) { fill().state.value.uri != null }
         assertEquals(entries, fill().state.value.entries)
         rule.waitUntil(20_000) { !has(KEPT_CARD_TAG) }
+    }
+
+    @Test fun aClosedLockedFolderKeepsItsScansNameOffTheCard() {
+        val scan = ScanDocument(id = "locked", title = "Report", createdAt = 1, updatedAt = 1, pdfPath = "", pages = emptyList(), sizeBytes = 0, folderName = "Private")
+        runBlocking(Dispatchers.IO) { db.saveDocument(scan); settings.setFolderLocked(FolderLock.key("Private"), true) }
+        keep(); show()
+        val named = hasText("Report.pdf", substring = true)
+        rule.waitUntil(20_000) { rule.onAllNodes(hasText(rule.activity.getString(R.string.kept_private_name), substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, rule.onAllNodes(named).fetchSemanticsNodes().size)
+        folderLock.unlockForSession("Private")
+        rule.waitUntil(20_000) { rule.onAllNodes(named).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test fun leavingWithoutSavingCanBeUndoneAndIsThenKeptAgain() {

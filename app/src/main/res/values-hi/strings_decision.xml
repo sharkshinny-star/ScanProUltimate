@@ -13,6 +13,7 @@
     <string name="unsaved_not_kept">यह फ़ाइल पासवर्ड से सुरक्षित है, इसलिए इसे बाद के लिए नहीं रखा जा सकता।</string>
     <!-- Unfinished work kept on the phone: the "Continue editing" card on the Tools tab and its questions. -->
     <string name="kept_continue_editing">%1$s में बदलाव जारी रखें</string>
+    <string name="kept_private_name">एक निजी PDF</string>
     <string name="kept_continue_pictures">अपनी तस्वीरों वाली PDF जारी रखें</string>
     <string name="kept_remove">हटाएँ</string>
     <string name="kept_keep">रखें</string>

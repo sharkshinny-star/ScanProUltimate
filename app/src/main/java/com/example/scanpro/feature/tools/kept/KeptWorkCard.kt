@@ -60,9 +60,10 @@ internal fun KeptWorkCard(items: List<KeptWork>, onContinue: (KeptWork) -> Unit,
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeptRow(work: KeptWork, onContinue: (KeptWork) -> Unit, onRemove: (KeptWork) -> Unit) {
+    val name = work.shownName()
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
         Text(
-            if (work.name == null) stringResource(R.string.kept_continue_pictures) else stringResource(R.string.kept_continue_editing, work.name),
+            if (name == null) stringResource(R.string.kept_continue_pictures) else stringResource(R.string.kept_continue_editing, name),
             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(end = 8.dp)
         )
@@ -79,11 +80,15 @@ private fun KeptRow(work: KeptWork, onContinue: (KeptWork) -> Unit, onRemove: (K
     }
 }
 
+/** The name to show for [this], or null for the pictures of a new PDF: nothing of a closed locked folder's scan (F793). */
+@Composable
+private fun KeptWork.shownName(): String? = if (isPrivate) stringResource(R.string.kept_private_name) else name
+
 /** Asked once before kept work is deleted. */
 @Composable
 internal fun RemoveKeptSheet(work: KeptWork, onRemove: () -> Unit, onDismiss: () -> Unit) = DecisionSheet(
     title = stringResource(R.string.kept_remove_title),
-    body = if (work.name == null) stringResource(R.string.kept_remove_body_pictures) else stringResource(R.string.kept_remove_body, work.name),
+    body = work.shownName()?.let { stringResource(R.string.kept_remove_body, it) } ?: stringResource(R.string.kept_remove_body_pictures),
     actions = listOf(
         DecisionAction(stringResource(R.string.kept_keep), DecisionStyle.PRIMARY, "kept_keep", onDismiss),
         DecisionAction(stringResource(R.string.kept_remove), DecisionStyle.DESTRUCTIVE_TEXT, "kept_remove_confirm", onRemove)
@@ -95,8 +100,8 @@ internal fun RemoveKeptSheet(work: KeptWork, onRemove: () -> Unit, onDismiss: ()
 @Composable
 internal fun TooManyKeptSheet(oldest: KeptWork, onRemoveOldest: () -> Unit, onDismiss: () -> Unit) = DecisionSheet(
     title = stringResource(R.string.kept_too_many_title),
-    body = if (oldest.name == null) stringResource(R.string.kept_too_many_body_pictures, KeptWorkStore.MAX_KEPT)
-    else stringResource(R.string.kept_too_many_body, KeptWorkStore.MAX_KEPT, oldest.name),
+    body = oldest.shownName()?.let { stringResource(R.string.kept_too_many_body, KeptWorkStore.MAX_KEPT, it) }
+        ?: stringResource(R.string.kept_too_many_body_pictures, KeptWorkStore.MAX_KEPT),
     actions = listOf(
         DecisionAction(stringResource(R.string.kept_keep_all), DecisionStyle.PRIMARY, "kept_keep_all", onDismiss),
         DecisionAction(stringResource(R.string.kept_remove_oldest), DecisionStyle.DESTRUCTIVE_TEXT, "kept_remove_oldest", onRemoveOldest)
@@ -110,7 +115,8 @@ internal fun OriginalMissingSheet(
     work: KeptWork, state: OriginalState, onContinueAnyway: () -> Unit, onUseCopy: (() -> Unit)?, onChooseAgain: () -> Unit,
     onRemove: () -> Unit, onDismiss: () -> Unit
 ) {
-    val name = work.name.orEmpty()
+    // It starts the sentence.
+    val name = work.shownName().orEmpty().let { if (work.isPrivate) it.replaceFirstChar(Char::uppercase) else it }
     val changed = state == OriginalState.CHANGED
     DecisionSheet(
         title = stringResource(if (changed) R.string.kept_changed_title else R.string.kept_gone_title),

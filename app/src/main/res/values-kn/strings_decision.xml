@@ -13,6 +13,7 @@
     <string name="unsaved_not_kept">ಈ ಫೈಲ್ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿದೆ, ಆದ್ದರಿಂದ ಇದನ್ನು ನಂತರಕ್ಕಾಗಿ ಇರಿಸಲಾಗದು.</string>
     <!-- Unfinished work kept on the phone: the "Continue editing" card on the Tools tab and its questions. -->
     <string name="kept_continue_editing">%1$s ತಿದ್ದುವುದನ್ನು ಮುಂದುವರಿಸಿ</string>
+    <string name="kept_private_name">ಒಂದು ಖಾಸಗಿ PDF</string>
     <string name="kept_continue_pictures">ನಿಮ್ಮ ಚಿತ್ರಗಳ PDF ಮುಂದುವರಿಸಿ</string>
     <string name="kept_remove">ತೆಗೆದುಹಾಕಿ</string>
     <string name="kept_keep">ಇರಿಸಿ</string>
