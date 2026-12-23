@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools.image
 
 import com.example.scanpro.feature.tools.pages.OrganizerBanner
 import androidx.compose.ui.res.pluralStringResource
+import com.example.scanpro.feature.tools.kept.PROTECTED_PICTURES
 import com.example.scanpro.feature.tools.kept.pictureFolder
 import com.example.scanpro.feature.tools.kept.LocalWorkKeeping
 import com.example.scanpro.feature.tools.kept.imagesPayload
@@ -199,12 +200,17 @@ internal fun ImagesToPdfEditor(
     val scope = rememberCoroutineScope()
     val keeping = LocalWorkKeeping.current
     // With the kept work, so the arranged pictures are still there after the app was closed.
-    val stagingDirPath = rememberSaveable { (keeping?.pictureFolder() ?: File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}")).apply {
+    val keptDirPath = rememberSaveable { (keeping?.pictureFolder() ?: File(context.cacheDir, "img2pdf_order_${UUID.randomUUID()}")).apply {
         mkdirs()
         // R288: a killed app can restore this screen, so the cleaner keeps the pictures a day, not an hour.
         runCatching { File(this, CacheCleaner.RESTORABLE_MARKER).createNewFile() }
     }.absolutePath }
-    val stagingDir = remember(stagingDirPath) { File(stagingDirPath).apply { mkdirs() } }
+    // Pages of a protected PDF, and everything made after them, stay in the cache, and such work is not kept: nothing
+    // that shows what it holds may outlive the app (F787). The cleaner keeps the pictures a day, as above.
+    val protectedDirPath = rememberSaveable { File(context.cacheDir, "$PROTECTED_PICTURES${UUID.randomUUID()}").absolutePath }
+    var holdsProtected by rememberSaveable { mutableStateOf(initialUris.any { it.scheme == "file" && it.path.orEmpty().contains("/$PROTECTED_PICTURES") }) }
+    fun protectedDir() = File(protectedDirPath).apply { mkdirs(); runCatching { File(this, CacheCleaner.RESTORABLE_MARKER).createNewFile() } }
+    val stagingDir = remember(keptDirPath, holdsProtected) { if (holdsProtected) protectedDir() else File(keptDirPath).apply { mkdirs() } }
 
     val order = rememberSaveable(saver = OrderedImageListSaver) { mutableStateListOf<OrderedImage>().apply { startWith?.let(::addAll) } }
     var isLoading by remember { mutableStateOf(false) }
@@ -320,7 +326,7 @@ internal fun ImagesToPdfEditor(
     val finishAndClean = {
         val dir = stagingDir
         // Kept work is the screen's to remove: Undo can still bring the pictures back.
-        if (keeping == null) Thread { dir.deleteRecursively() }.start()
+        if (keeping == null || holdsProtected) Thread { dir.deleteRecursively() }.start()
         onDismiss()
     }
     // Pictures that come back from the options page are this editor's own copies, with the work already in them.
@@ -331,9 +337,9 @@ internal fun ImagesToPdfEditor(
         onSave = confirm.takeIf { !isLoading && !isProcessing && order.isNotEmpty() }
     )
     val requestClose = guard::close
-    KeepWork(order.toList(), changed, ready = !isLoading && initialLoaded) {
+    KeepWork(order.toList(), changed, holdsProtected, ready = !isLoading && initialLoaded) {
         val now = order.toList()
-        if (now.isNotEmpty() && guard.hasChanges()) WorkDraft({ 0 }) { imagesPayload(now) } else null
+        if (now.isNotEmpty() && !holdsProtected && guard.hasChanges()) WorkDraft({ 0 }) { imagesPayload(now) } else null
     }
 
     // One job at a time, each from the picture as it is when the job starts: two quick Rotate taps both turned the
@@ -665,8 +671,9 @@ internal fun ImagesToPdfEditor(
 
     addingPdf?.let { uri ->
         val name = remember(uri) { displayName(uri) }
-        PdfPagesForImages(uri, name, stagingDir, onDismiss = { addingPdf = null }) { drawn ->
+        PdfPagesForImages(uri, name, dirFor = { locked -> if (locked) protectedDir() else stagingDir }, onDismiss = { addingPdf = null }) { drawn, locked ->
             addingPdf = null
+            if (locked) holdsProtected = true
             order.addAll(drawn.map { (page, file) -> OrderedImage(file = file, name = "$name, ${page + 1}") })
             changed = true
         }

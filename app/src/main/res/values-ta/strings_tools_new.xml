@@ -470,6 +470,7 @@
     <string name="sanitise_body">முடிவு ஒரு புதிய நகல்; உங்கள் அசல் கோப்பு மாறாது. கடவுச்சொல் பாதுகாக்கப்பட்ட PDF முதலில் திறக்கப்பட்டு, முடிவு அதே கடவுச்சொல்லால் மீண்டும் பூட்டப்படும்.</string>
     <string name="sanitise_progress">மறைந்த தரவு அகற்றப்படுகிறது…</string>
     <string name="sanitise_err_failed">இந்த PDF-ஐச் சுத்தம் செய்ய முடியவில்லை</string>
+    <string name="sanitise_err_layers">ஒரு மறைந்த அடுக்கைப் படிக்க முடியவில்லை, எனவே எதுவும் அகற்றப்படவில்லை. மற்றவற்றை அகற்ற “மறைந்த அடுக்குகள்” என்பதன் டிக்கை நீக்கவும்.</string>
     <string name="sanitise_err_protected">இந்த PDF-க்குக் கட்டுப்பாடுகள் விதிக்கும் உரிமையாளர் கடவுச்சொல் உள்ளது. முதலில் Unlock PDF மூலம் கட்டுப்பாடுகளை அகற்றி, பின்னர் மறைந்த தரவை அகற்றவும்.</string>
     <string name="sanitise_scan_failed">இந்த PDF-ஐச் சரிபார்க்க முடியவில்லை</string>
     <string name="sanitise_scanning">மறைந்த தரவு தேடப்படுகிறது…</string>

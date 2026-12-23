@@ -175,6 +175,13 @@ class MetadataCoreTest {
         val bomb = zipWith("bomb.docx", listOf("docProps/core.xml" to evil.toByteArray()))
         val outcome = runCatching { OfficeMetadata.readOoxml(bomb) }
         ok(outcome.isFailure, "a part with a DOCTYPE is refused")
+        // Nor when a long comment pushes it past the first 4 KB, or UTF-16 hides it (F787). Asserted on the message, as
+        // the desktop's own parser refuses a DOCTYPE too and would hide a missing check.
+        val pushed = evil.replace("<!DOCTYPE", "<!--" + " ".repeat(8 * 1024) + "--><!DOCTYPE")
+        for ((what, part) in listOf("late" to pushed.toByteArray(), "UTF-16" to evil.toByteArray(Charsets.UTF_16LE))) {
+            val message = runCatching { OfficeMetadata.parse(part) }.exceptionOrNull()?.message
+            ok(message == "Unexpected DOCTYPE", "a $what DOCTYPE is refused before parsing: $message")
+        }
 
         // A part over the size limit is not read into memory.
         val huge = zipWith("huge.docx", listOf("docProps/core.xml" to ByteArray(5 * 1024 * 1024) { ' '.code.toByte() }))

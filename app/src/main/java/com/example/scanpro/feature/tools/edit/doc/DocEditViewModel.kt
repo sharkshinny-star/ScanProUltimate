@@ -162,6 +162,17 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         }
     }
 
+    /** Deletes the steps kept in [file] when they are for a PDF [of] accepts and no editor is open on it: their kept work was removed. */
+    fun forgetSteps(file: File, of: (source: String) -> Boolean) {
+        if (source?.let(of) == true) return
+        viewModelScope.launch(Dispatchers.IO) {
+            synchronized(writeLock) {
+                val kept = runCatching { org.json.JSONObject(file.readText()).getString("source") }.getOrNull()
+                if (kept != null && of(kept)) file.delete()
+            }
+        }
+    }
+
     fun snapshot(): DocSnapshot? {
         val s = stack ?: return null
         val (models, index) = s.snapshots()
@@ -431,6 +442,8 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     internal companion object {
         const val STEPS = 100
         const val COALESCE_MS = 1000L
+        /** Where the steps are kept, under the cache folder. */
+        const val STATE_PATH = "pdfedit_doc/state.json"
         private const val PART = ".part"
     }
 }

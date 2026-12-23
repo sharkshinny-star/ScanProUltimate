@@ -39,7 +39,9 @@ object CacheCleaner {
         "scan_jpg_", "hf_plan_", "signature_check", "edit_sign_in_", "translate_", "review_", "pn_preview_",
         "nup_preview_", "ocr-preview", "name-preview",
         // Review m6 (2026-12-22): the copy whose restrictions are read before sharing.
-        "share_limits_"
+        "share_limits_",
+        // F787: the copy Crop reads its printing marks from.
+        "crop_marks_"
     )
     private const val SESSION_MAX_AGE_MS = 24L * 60 * 60 * 1000
     // A scan whose import never finished is kept this long, so it can still be saved from "Unsaved scans".

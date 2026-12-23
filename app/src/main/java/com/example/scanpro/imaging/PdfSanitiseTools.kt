@@ -5,6 +5,7 @@ import android.net.Uri
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
 import com.tom_roush.pdfbox.contentstream.PDContentStream
 import com.tom_roush.pdfbox.contentstream.operator.Operator
@@ -617,20 +618,19 @@ object PdfSanitiseTools {
     private fun removeHiddenLayers(doc: PDDocument) {
         val hidden = hiddenGroups(doc)
         if (hidden.isEmpty()) return
-        val done = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
-        val use = ResourceUse()
+        val walk = LayerWalk(hidden)
         removeAnnotations(doc) { isHidden(it.getDictionaryObject(COSName.OC) as? COSDictionary, hidden) }
         for (page in doc.pages) {
-            strip(page, page.resources, hidden, done, use) { kept ->
+            walk.strip(page, page.resources, concealed = false) { kept ->
                 val stream = PDStream(doc)
                 stream.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
                 page.setContents(stream)
             }
             for (annotation in page.annotations) {
-                appearanceForms(annotation).forEach { form -> stripForm(form, hidden, done, use) }
+                appearanceForms(annotation).forEach { form -> walk.stripForm(form, null, concealed = false) }
             }
         }
-        use.prune()
+        walk.finish()
         val properties = doc.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES) ?: return
         fun prune(array: COSArray?, depth: Int = 0) {
             if (array == null || depth > 16) return
@@ -658,94 +658,111 @@ object PdfSanitiseTools {
     }
 
     /**
-     * Which pictures and forms each resource dictionary still draws and which it only drew inside hidden layers
-     * (R104): the second kind are left as unused resources (the bytes stay in the file) unless taken out.
+     * One pass over everything the document draws, looking for what the [hidden] layers draw. It also notes which pictures
+     * and forms each resource list still draws and which it only drew inside hidden layers (R104): the second kind would
+     * stay in the file as unused resources unless taken out. Nothing is changed before [finish], so a form drawn from
+     * several places is read in its original state each time.
      */
-    private class ResourceUse {
-        val dropped = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
-        val used = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
-        /** Set when a stream could not be read or has no resources of its own: nothing is pruned then. */
-        var unsure = false
-
-        fun note(into: IdentityHashMap<COSDictionary, MutableSet<COSName>>, resources: COSDictionary, name: COSName) {
-            into.getOrPut(resources) { HashSet() }.add(name)
+    private class LayerWalk(private val hidden: Set<COSDictionary>) {
+        private class Place(val form: COSBase, val resources: COSDictionary?, val concealed: Boolean) {
+            override fun hashCode() = System.identityHashCode(form)
+            override fun equals(other: Any?) =
+                other is Place && other.form === form && other.resources === resources && other.concealed == concealed
         }
 
-        fun prune() {
-            if (unsure) return
+        private val dropped = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
+        private val used = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
+        private val visited = HashSet<Place>()
+        private val verdicts = IdentityHashMap<COSBase, BooleanArray>()
+        private val writes = ArrayList<() -> Unit>()
+
+        /** Rewrites the streams that lose something, then takes out the pictures only hidden content drew. */
+        fun finish() {
+            writes.forEach { it() }
             for ((resources, names) in dropped) {
                 val xobjects = resources.getDictionaryObject(COSName.XOBJECT) as? COSDictionary ?: continue
                 val stillUsed = used[resources].orEmpty()
                 names.filter { it !in stillUsed }.forEach { xobjects.removeItem(it) }
             }
         }
-    }
 
-    private fun stripForm(form: PDFormXObject, hidden: Set<COSDictionary>, done: MutableSet<COSBase>, use: ResourceUse) {
-        if (!done.add(form.cosObject)) return
-        if (form.resources == null) use.unsure = true
-        strip(form, form.resources, hidden, done, use) { kept ->
-            form.cosObject.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
+        /** F787: a form without resources of its own draws from the list of whatever draws it ([inherited]). */
+        fun stripForm(form: PDFormXObject, inherited: PDResources?, concealed: Boolean) {
+            val resources = form.resources ?: inherited
+            if (!visited.add(Place(form.cosObject, resources?.cosObject, concealed))) return
+            strip(form, resources, concealed) { kept ->
+                form.cosObject.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
+            }
         }
-    }
 
-    /** Rewrites [content] without the parts drawn in hidden layers, and does the same inside the pictures it draws. */
-    private fun strip(
-        content: PDContentStream,
-        resources: PDResources?,
-        hidden: Set<COSDictionary>,
-        done: MutableSet<COSBase>,
-        use: ResourceUse,
-        write: (List<Any>) -> Unit
-    ) {
-        val tokens: List<Any> = runCatching { PDFStreamParser(content).also { it.parse() }.tokens }.getOrNull()
-            ?: run { use.unsure = true; return }
-        val drop = BooleanArray(tokens.size)
-        var changed = false
-        val stack = ArrayList<Pair<Int, Boolean>>()
-        var operandsFrom = 0
-        for ((i, token) in tokens.withIndex()) {
-            if (token !is Operator) continue
-            val operands = tokens.subList(operandsFrom, i)
-            when (token.name) {
-                "BDC", "BMC" -> {
-                    val tag = operands.firstOrNull() as? COSName
-                    val props: COSDictionary? = if (tag != COSName.OC) null else when (val p = operands.getOrNull(1)) {
-                        is COSDictionary -> p
-                        is COSName -> runCatching { resources?.getProperties(p)?.cosObject }.getOrNull()
-                        else -> null
+        /**
+         * Finds the parts of [content] drawn in hidden layers, and does the same inside the forms it draws. [concealed]:
+         * the content itself is only drawn from inside a hidden layer, so nothing it draws counts as still used.
+         */
+        fun strip(content: PDContentStream, resources: PDResources?, concealed: Boolean, write: (List<Any>) -> Unit) {
+            // Fails closed: with its layers deleted, hidden content left in an unreadable stream would be reported as
+            // removed, and would even be shown.
+            val tokens: List<Any> = runCatching { PDFStreamParser(content).also { it.parse() }.tokens }.getOrNull()
+                ?: userError(R.string.sanitise_err_layers)
+            val drop = BooleanArray(tokens.size)
+            val stack = ArrayList<Pair<Int, Boolean>>()
+            val resourceDictionary = resources?.cosObject
+            val drawn = ArrayList<Pair<Int, COSName>>()
+            var operandsFrom = 0
+            for ((i, token) in tokens.withIndex()) {
+                if (token !is Operator) continue
+                val operands = tokens.subList(operandsFrom, i)
+                when (token.name) {
+                    "BDC", "BMC" -> {
+                        val tag = operands.firstOrNull() as? COSName
+                        val props: COSDictionary? = if (tag != COSName.OC) null else when (val p = operands.getOrNull(1)) {
+                            is COSDictionary -> p
+                            is COSName -> runCatching { resources?.getProperties(p)?.cosObject }.getOrNull()
+                            else -> null
+                        }
+                        stack += operandsFrom to isHidden(props, hidden)
                     }
-                    stack += operandsFrom to isHidden(props, hidden)
-                }
-                "EMC" -> if (stack.isNotEmpty()) {
-                    val (start, hide) = stack.removeAt(stack.lastIndex)
-                    if (hide) { for (k in start..i) drop[k] = true; changed = true }
-                }
-                "Do" -> {
-                    val name = operands.lastOrNull() as? COSName
-                    val stream = name?.let { resources?.cosObject?.getCOSDictionary(COSName.XOBJECT)?.getDictionaryObject(it) } as? COSStream
-                    if (stream != null) {
-                        if (isHidden(stream.getDictionaryObject(COSName.OC) as? COSDictionary, hidden)) {
-                            for (k in operandsFrom..i) drop[k] = true
-                            changed = true
-                        } else if (stream.getCOSName(COSName.SUBTYPE) == COSName.FORM) {
-                            stripForm(PDFormXObject(stream), hidden, done, use)
+                    "EMC" -> if (stack.isNotEmpty()) {
+                        val (start, hide) = stack.removeAt(stack.lastIndex)
+                        if (hide) drop.fill(true, start, i + 1)
+                    }
+                    "Do" -> {
+                        val name = operands.lastOrNull() as? COSName
+                        if (name != null) drawn += i to name
+                        val stream = name?.let { resourceDictionary?.getCOSDictionary(COSName.XOBJECT)?.getDictionaryObject(it) } as? COSStream
+                        if (stream != null) {
+                            if (isHidden(stream.getDictionaryObject(COSName.OC) as? COSDictionary, hidden)) {
+                                drop.fill(true, operandsFrom, i + 1)
+                            }
+                            if (stream.getCOSName(COSName.SUBTYPE) == COSName.FORM) {
+                                stripForm(PDFormXObject(stream), resources, concealed || drop[i] || stack.any { it.second })
+                            }
                         }
                     }
                 }
+                operandsFrom = i + 1
             }
-            operandsFrom = i + 1
-        }
-        val resourceDictionary = resources?.cosObject
-        if (resourceDictionary != null) {
-            for ((k, token) in tokens.withIndex()) {
-                if (token !is Operator || token.name != "Do") continue
-                val name = tokens.getOrNull(k - 1) as? COSName ?: continue
-                use.note(if (drop[k]) use.dropped else use.used, resourceDictionary, name)
+            // A hidden part that is never closed is hidden to the end of the stream.
+            stack.firstOrNull { it.second }?.let { drop.fill(true, it.first, drop.size) }
+            if (resourceDictionary != null) {
+                for ((k, name) in drawn) {
+                    (if (concealed || drop[k]) dropped else used).getOrPut(resourceDictionary) { HashSet() }.add(name)
+                }
             }
+            // The same form read with another resource list must lose the same parts, or neither answer can be trusted.
+            val earlier = verdicts.put(content.cosStreamKey(), drop)
+            if (earlier != null) {
+                if (!earlier.contentEquals(drop)) userError(R.string.sanitise_err_layers)
+                return
+            }
+            if (drop.any { it }) writes += { write(tokens.filterIndexed { k, _ -> !drop[k] }) }
         }
-        if (!changed) return
-        write(tokens.filterIndexed { k, _ -> !drop[k] })
+
+        private fun PDContentStream.cosStreamKey(): COSBase = when (this) {
+            is PDFormXObject -> cosObject
+            is PDPage -> cosObject
+            else -> error("Unexpected content")
+        }
     }
 
     // ---- The tool --------------------------------------------------------------------------------------------------

@@ -470,6 +470,7 @@
     <string name="sanitise_body">ഫലം ഒരു പുതിയ പകർപ്പാണ്; നിങ്ങളുടെ യഥാർത്ഥ ഫയൽ മാറുന്നില്ല. പാസ്‌വേഡ് സംരക്ഷിത PDF ആദ്യം അൺലോക്ക് ചെയ്യുകയും ഫലം അതേ പാസ്‌വേഡ് കൊണ്ട് വീണ്ടും ലോക്ക് ചെയ്യുകയും ചെയ്യും.</string>
     <string name="sanitise_progress">മറഞ്ഞ ഡാറ്റ നീക്കുന്നു…</string>
     <string name="sanitise_err_failed">ഈ PDF വൃത്തിയാക്കാനായില്ല</string>
+    <string name="sanitise_err_layers">ഒരു മറഞ്ഞ ലെയർ വായിക്കാനായില്ല, അതിനാൽ ഒന്നും നീക്കിയിട്ടില്ല. ബാക്കിയുള്ളവ നീക്കാൻ “മറഞ്ഞ ലെയറുകൾ” എന്നതിലെ ടിക്ക് മാറ്റുക.</string>
     <string name="sanitise_err_protected">ഈ PDF-ന് നിയന്ത്രണങ്ങൾ വയ്ക്കുന്ന ഉടമ പാസ്‌വേഡ് ഉണ്ട്. ആദ്യം Unlock PDF ഉപയോഗിച്ച് നിയന്ത്രണങ്ങൾ നീക്കുക, തുടർന്ന് മറഞ്ഞ ഡാറ്റ നീക്കുക.</string>
     <string name="sanitise_scan_failed">ഈ PDF പരിശോധിക്കാനായില്ല</string>
     <string name="sanitise_scanning">മറഞ്ഞ ഡാറ്റ തിരയുന്നു…</string>

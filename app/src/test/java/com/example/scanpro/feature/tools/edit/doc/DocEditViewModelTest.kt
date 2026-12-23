@@ -132,6 +132,18 @@ class DocEditViewModelTest {
         file.delete()
     }
 
+    /** F787: kept work that is removed takes its editor steps with it, and nobody else's. */
+    @Test fun removedWorkLeavesNoSteps() {
+        val file = File.createTempFile("docstate", ".json").apply { writeText("""{"source":"file:///a.pdf"}""") }
+        val vm = DocEditViewModel()
+        vm.forgetSteps(file) { it == "file:///b.pdf" }
+        ShadowLooper.idleMainLooper(); Thread.sleep(300)
+        assertTrue("another PDF's steps stay", file.exists())
+        vm.forgetSteps(file) { it == "file:///a.pdf" }
+        val until = System.currentTimeMillis() + 10_000
+        while (file.exists()) { check(System.currentTimeMillis() < until) { "steps not deleted" }; ShadowLooper.idleMainLooper(); Thread.sleep(20) }
+    }
+
     @Test fun steppingBackIntoTheEditorUndoesTheLastChange() {
         val first = vm()
         first.typed(0, 1, "One"); now = 5000

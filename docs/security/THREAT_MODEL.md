@@ -72,6 +72,7 @@ become a message, and a crash report stays local).
 ### 2.6 Tools that are about removing information
 
 Redact (text and areas) rasterises the pages it changes and `verifyRedacted` reads the saved file back (S1 to S4, S7, S8).
+Remove hidden data stops with a message when a hidden layer cannot be read, rather than reporting it removed (F787).
 Remove hidden data and File info now share one metadata routine that also strips Exif, IPTC and comments inside embedded
 JPEGs (C04, C15), XFA scripts go with "Scripts" (C03) and associated files with "Attachments" (C05). Edit PDF text covers
 text it cannot cut out with a white box and says so in the result ("the old words are still in the file underneath",

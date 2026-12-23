@@ -470,6 +470,7 @@
     <string name="sanitise_body">ಫಲಿತಾಂಶ ಹೊಸ ಪ್ರತಿ; ನಿಮ್ಮ ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ. ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತ PDF ಅನ್ನು ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು ಫಲಿತಾಂಶವನ್ನು ಅದೇ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಮತ್ತೆ ಲಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ.</string>
     <string name="sanitise_progress">ಮರೆಮಾಡಿದ ಡೇಟಾ ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="sanitise_err_failed">ಈ PDF ಅನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
+    <string name="sanitise_err_layers">ಮರೆಮಾಡಿದ ಒಂದು ಪದರವನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನನ್ನೂ ತೆಗೆದುಹಾಕಿಲ್ಲ. ಉಳಿದದ್ದನ್ನು ತೆಗೆದುಹಾಕಲು “ಮರೆಮಾಡಿದ ಪದರಗಳು” ಟಿಕ್ ತೆಗೆಯಿರಿ.</string>
     <string name="sanitise_err_protected">ಈ PDF ಗೆ ನಿರ್ಬಂಧ ಹಾಕುವ ಮಾಲೀಕ ಪಾಸ್‌ವರ್ಡ್ ಇದೆ. ಮೊದಲು Unlock PDF ನಿಂದ ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆಯಿರಿ, ನಂತರ ಮರೆಮಾಡಿದ ಡೇಟಾ ತೆಗೆಯಿರಿ.</string>
     <string name="sanitise_scan_failed">ಈ PDF ಅನ್ನು ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ</string>
     <string name="sanitise_scanning">ಮರೆಮಾಡಿದ ಡೇಟಾ ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>

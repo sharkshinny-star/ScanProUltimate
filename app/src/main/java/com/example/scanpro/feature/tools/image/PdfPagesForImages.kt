@@ -46,6 +46,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.ui.rememberPdfPreviewSession
+import com.example.scanpro.feature.tools.WORKING_COPY_DIR
 import com.example.scanpro.feature.tools.edit.PageSetSaver
 import com.example.scanpro.feature.tools.edit.PasswordPurpose
 import com.example.scanpro.feature.tools.edit.SourcePasswordDialog
@@ -55,6 +56,7 @@ import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfToolsEngine
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -102,11 +104,12 @@ private sealed interface PickedPdf {
 
 /**
  * Pages from a PDF for Images to PDF: asks for the password of a protected file, then shows its pages (all chosen) so
- * only the wanted ones are added; a file of one page is added at once. [onPages] gets pictures drawn in [dir].
+ * only the wanted ones are added; a file of one page is added at once. [onPages] gets pictures drawn in the folder [dirFor]
+ * gives, which is told whether the PDF is a protected one: its pages and its unlocked copy never go where work is kept.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun PdfPagesForImages(uri: Uri, name: String, dir: File, onDismiss: () -> Unit, onPages: (List<Pair<Int, File>>) -> Unit) {
+internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean) -> File, onDismiss: () -> Unit, onPages: (pages: List<Pair<Int, File>>, locked: Boolean) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var state by remember(uri) { mutableStateOf<PickedPdf>(PickedPdf.Opening) }
@@ -124,18 +127,19 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dir: File, onDismiss: () 
     var drawing by remember { mutableStateOf(false) }
     val add: (List<Int>) -> Unit = { list ->
         val open = session
+        val locked = (state as? PickedPdf.Open)?.copy != null
         if (open != null && !drawing) {
             drawing = true
             scope.launch {
                 val drawn = try {
-                    drawPdfPages(open, list, dir)
+                    drawPdfPages(open, list, dirFor(locked))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Throwable) {
                     emptyList()
                 }
                 drawing = false
-                if (drawn.isEmpty()) state = PickedPdf.Unreadable else onPages(drawn)
+                if (drawn.isEmpty()) state = PickedPdf.Unreadable else onPages(drawn, locked)
             }
         }
     }
@@ -149,8 +153,10 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dir: File, onDismiss: () 
                 state = PickedPdf.Opening
                 attempt++
                 scope.launch {
-                    val copy = File(dir, "unlocked_${UUID.randomUUID()}.pdf")
+                    // Emptied at the next start, so the copy is gone even when the app is ended while the pages are chosen.
+                    val copy = File(File(context.cacheDir, WORKING_COPY_DIR), "unlocked_${UUID.randomUUID()}.pdf")
                     state = try {
+                        withContext(Dispatchers.IO) { copy.parentFile?.mkdirs() }
                         if (PdfToolsEngine.decryptCopy(context, uri, password, copy)) PickedPdf.Open(Uri.fromFile(copy), copy) else PickedPdf.Locked(true)
                     } catch (cancelled: CancellationException) {
                         copy.delete()

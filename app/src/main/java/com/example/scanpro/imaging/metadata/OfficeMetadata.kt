@@ -88,11 +88,12 @@ object OfficeMetadata {
     /**
      * Parses a property part. Parts of Office, OpenDocument and EPUB files never have a DOCTYPE or an entity, so one is
      * refused outright: Android's XML parser may ignore the feature switches above, and entities are how a "billion
-     * laughs" part blows up in memory.
+     * laughs" part blows up in memory. The whole part is looked at (its size is already capped), not only its start: a
+     * long comment could push the DOCTYPE further down. Zero bytes are left out, so a UTF-16 part cannot hide it either.
      */
-    private fun parse(bytes: ByteArray): Document {
-        val head = String(bytes, 0, minOf(bytes.size, 4096), Charsets.ISO_8859_1)
-        require(!head.contains("<!DOCTYPE", ignoreCase = true) && !head.contains("<!ENTITY", ignoreCase = true)) { "Unexpected DOCTYPE" }
+    internal fun parse(bytes: ByteArray): Document {
+        val text = String(bytes, Charsets.ISO_8859_1).replace("\u0000", "")
+        require(!text.contains("<!DOCTYPE", ignoreCase = true) && !text.contains("<!ENTITY", ignoreCase = true)) { "Unexpected DOCTYPE" }
         return secureFactory().newDocumentBuilder().parse(bytes.inputStream())
     }
 

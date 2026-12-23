@@ -2,7 +2,6 @@ package com.example.scanpro.scanner.ui
 
 import com.example.scanpro.scanner.ScannedCode
 import com.example.scanpro.scanner.codeSummary
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
@@ -42,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.sensitiveClip
 import com.example.scanpro.data.ScanHistoryCsv
 
 /** A short scanner beep through the notification stream (no permission); silent when the phone is on silent. */
@@ -89,7 +89,7 @@ internal fun QrBatchSheet(codes: List<ScannedCode>, onPick: (ScannedCode) -> Uni
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 8.dp)) {
                 OutlinedButton(onClick = {
                     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
-                        .setPrimaryClip(ClipData.newPlainText(title, batchText(codes)))
+                        .setPrimaryClip(sensitiveClip(title, batchText(codes)))
                     if (Build.VERSION.SDK_INT < 33) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
                 }, enabled = codes.isNotEmpty(), modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null)

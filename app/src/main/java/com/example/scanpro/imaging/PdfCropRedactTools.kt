@@ -44,6 +44,7 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.Job
@@ -583,8 +584,37 @@ object PdfRedactTools {
         val left = p.xDirAdj
         val right = p.xDirAdj + max(p.widthDirAdj, 0.1f)
         val baseline = p.yDirAdj
-        return PdfCropTools.frameRectToDisplay(left, baseline - ascent, right, baseline + descent, p.dir.toInt(), pageRotation, p.pageWidth, p.pageHeight)
+        val box = PdfCropTools.frameRectToDisplay(left, baseline - ascent, right, baseline + descent, p.dir.toInt(), pageRotation, p.pageWidth, p.pageHeight)
+        slantedGlyphBox(p, ascent, descent, pageRotation)?.let(box::union)
+        return box
     }
+
+    /**
+     * F787: PDFBox knows only four writing directions. A glyph written at another angle (a stamp across the page) leans out
+     * of the box above, so this is the box round its own four corners; null for level or upright text.
+     */
+    private fun slantedGlyphBox(p: TextPosition, ascent: Float, descent: Float, pageRotation: Int): RectF? {
+        val m = p.textMatrix
+        val along = hypot(m.scaleX, m.shearY)
+        val up = hypot(m.shearX, m.scaleY)
+        if (along <= 0f || up <= 0f) return null
+        val ax = m.scaleX / along
+        val ay = m.shearY / along
+        val ux = m.shearX / up
+        val uy = m.scaleY / up
+        if (min(abs(ax), abs(ay)) < SLANT_MIN && min(abs(ux), abs(uy)) < SLANT_MIN) return null
+        val length = hypot(p.endX - m.translateX, p.endY - m.translateY)
+        val xs = ArrayList<Float>(4)
+        val ys = ArrayList<Float>(4)
+        for (t in floatArrayOf(0f, length)) for (h in floatArrayOf(ascent, -descent)) {
+            xs += m.translateX + ax * t + ux * h
+            ys += m.translateY + ay * t + uy * h
+        }
+        return PdfCropTools.userRectToDisplay(xs.min(), ys.min(), xs.max(), ys.max(), pageRotation, p.pageWidth, p.pageHeight)
+    }
+
+    /** Sine of the angle (about one degree) from which text counts as slanted. */
+    private const val SLANT_MIN = 0.02f
 
     /**
      * The text as searched, with each character's glyph (-1 for a space). Spaces and line breaks become one space; a
@@ -881,6 +911,8 @@ object PdfRedactTools {
         terms: List<String> = emptyList(),
         /** Whether [terms] were searched as whole words, so the check of the written file looks for them the same way. */
         wholeWords: Boolean = true,
+        /** Whether [terms] were searched with their exact capitals: the same word in other capitals may then stay (F787). */
+        matchCase: Boolean = false,
         /**
          * E21: places (by [Match.occurrence]) the person chose to keep. Their page is still made a picture, so no
          * searched word stays in the file as text, but their boxes are not painted and the words stay readable.
@@ -945,7 +977,7 @@ object PdfRedactTools {
             }
             // Fail closed: the written file is read back and refused if anything in it leads past its own pages or
             // still holds a searched word.
-            verifyRedacted(outputFile, terms, wholeWords)
+            verifyRedacted(outputFile, terms, wholeWords, matchCase)
             return byPage.size
         } catch (error: Throwable) {
             outputFile.delete()
@@ -993,9 +1025,16 @@ object PdfRedactTools {
      */
     internal fun cleanResources(resources: PDResources?, content: PDContentStream, seen: MutableSet<COSBase>): PDResources? {
         if (resources == null) return null
-        val used = usedXObjects(content)
         val dict = COSDictionary(resources.cosObject)
         val xobjects = resources.cosObject.getDictionaryObject(COSName.XOBJECT) as? COSDictionary
+        val used = HashSet(usedXObjects(content))
+        // F787: a form without resources of its own draws from this list, so what it draws stays in it too.
+        val waiting = ArrayDeque(used)
+        while (xobjects != null && waiting.isNotEmpty()) {
+            val stream = xobjects.getDictionaryObject(COSName.getPDFName(waiting.removeLast())) as? COSStream ?: continue
+            if (stream.getCOSName(COSName.SUBTYPE) != COSName.FORM || stream.containsKey(COSName.RESOURCES)) continue
+            usedXObjects(PDFormXObject(PDStream(stream))).forEach { if (used.add(it)) waiting.addLast(it) }
+        }
         if (xobjects != null) {
             val kept = COSDictionary()
             for (name in xobjects.keySet()) {
@@ -1073,17 +1112,19 @@ object PdfRedactTools {
 
     /**
      * Reads [file] back and throws (the caller then deletes it) when an object reachable from it is a page that is not
-     * one of its own pages, or when a string or a decoded content stream still holds one of [terms] (ignoring case: plain
+     * one of its own pages, or when a string or a decoded content stream still holds one of [terms] (ignoring case unless [matchCase]: plain
      * ASCII words of three letters or more, and, in Unicode form, words with other letters of two or more; a word in a
      * font's own encoding is covered by extracting the text, the page-tree check and the rasterising).
      */
-    internal fun verifyRedacted(file: File, terms: List<String>, wholeWords: Boolean = true) {
+    internal fun verifyRedacted(file: File, terms: List<String>, wholeWords: Boolean = true, matchCase: Boolean = false) {
+        fun plain(text: String) = if (matchCase) text else text.lowercase()
+        fun fold(text: String) = foldForCheck(text, matchCase)
         val trimmed = terms.map { it.trim() }
-        val needles = trimmed.map { it.lowercase() }.filter { t -> t.length >= 3 && t.all { it.code in 32..126 } }
+        val needles = trimmed.map(::plain).filter { t -> t.length >= 3 && t.all { it.code in 32..126 } }
         // Terms with a letter outside ASCII (Hindi, Tamil, accents, Devanagari digits) are compared in Unicode form (NFKC,
         // lower case) so a decomposed spelling matches a composed one (#30). Two letters are enough: a term this short
         // that is still in a rebuilt, picture-only file is a leak, and refusing it is the safe side.
-        val unicodeNeedles = trimmed.map { foldForCheck(it) }.filter { t -> t.length >= 2 && t.any { it.code > 126 } }.distinct()
+        val unicodeNeedles = trimmed.map(::fold).filter { t -> t.length >= 2 && t.any { it.code > 126 } }.distinct()
         PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val seen: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())
             val stack = ArrayDeque<COSBase>()
@@ -1095,9 +1136,9 @@ object PdfRedactTools {
                 if (!seen.add(node)) continue
                 when (node) {
                     is COSString -> {
-                        leaked = needles.any { occurrences(node.string.lowercase(), it, wholeWords).isNotEmpty() }
+                        leaked = needles.any { occurrences(plain(node.string), it, wholeWords).isNotEmpty() }
                         if (!leaked && unicodeNeedles.isNotEmpty()) {
-                            val folded = foldForCheck(node.string)
+                            val folded = fold(node.string)
                             leaked = unicodeNeedles.any { occurrences(folded, it, wholeWords).isNotEmpty() }
                         }
                     }
@@ -1108,9 +1149,9 @@ object PdfRedactTools {
                             val fontProgram = FONT_PROGRAM_KEYS.any { node.containsKey(it) } || subtype in FONT_PROGRAM_SUBTYPES
                             if (subtype != "Image" && !fontProgram) {
                                 val bytes = node.createInputStream().use { it.readBytes() }
-                                val text = String(bytes, Charsets.ISO_8859_1).lowercase()
+                                val text = plain(String(bytes, Charsets.ISO_8859_1))
                                 leaked = needles.any { occurrences(text, it, wholeWords).isNotEmpty() }
-                                if (!leaked && unicodeNeedles.isNotEmpty()) leaked = streamHoldsUnicode(bytes, unicodeNeedles, wholeWords)
+                                if (!leaked && unicodeNeedles.isNotEmpty()) leaked = streamHoldsUnicode(bytes, unicodeNeedles, wholeWords, matchCase)
                             }
                         }
                         for (key in node.keySet()) node.getItem(key)?.let { stack.addLast(it) }
@@ -1124,7 +1165,7 @@ object PdfRedactTools {
             // extraction itself fails, the file is refused.
             if (!leaked && unicodeNeedles.isNotEmpty()) {
                 leaked = try {
-                    val extracted = foldForCheck(PDFTextStripper().getText(doc))
+                    val extracted = fold(PDFTextStripper().getText(doc))
                     unicodeNeedles.any { occurrences(extracted, it, wholeWords).isNotEmpty() }
                 } catch (error: Exception) {
                     true
@@ -1134,11 +1175,12 @@ object PdfRedactTools {
         }
     }
 
-    /** Unicode compatibility form, lower case: the shape in which a searched word and the written file's text are compared. */
-    private fun foldForCheck(text: String): String = Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase()
+    /** Unicode compatibility form, lower case unless [matchCase]: the shape in which a searched word and the written file's text are compared. */
+    private fun foldForCheck(text: String, matchCase: Boolean): String =
+        Normalizer.normalize(text, Normalizer.Form.NFKC).let { if (matchCase) it else it.lowercase() }
 
     /** True when [bytes] hold one of [needles] as UTF-8 or UTF-16 (either byte order, either alignment) text. */
-    private fun streamHoldsUnicode(bytes: ByteArray, needles: List<String>, wholeWords: Boolean): Boolean {
+    private fun streamHoldsUnicode(bytes: ByteArray, needles: List<String>, wholeWords: Boolean, matchCase: Boolean): Boolean {
         val views = ArrayList<String>(5)
         views += String(bytes, Charsets.UTF_8)
         views += String(bytes, Charsets.UTF_16BE)
@@ -1148,7 +1190,7 @@ object PdfRedactTools {
             views += String(bytes, 1, bytes.size - 1, Charsets.UTF_16LE)
         }
         return views.any { view ->
-            val folded = foldForCheck(view)
+            val folded = foldForCheck(view, matchCase)
             needles.any { occurrences(folded, it, wholeWords).isNotEmpty() }
         }
     }
@@ -1295,6 +1337,7 @@ object PdfRedactTools {
                                 matches = found.matches,
                                 terms = terms,
                                 wholeWords = wholeWords,
+                                matchCase = matchCase,
                                 kept = keptHere,
                                 onPicture = { pictures += it },
                                 pageSize = { i -> page(i).let { it.width.toFloat() to it.height.toFloat() } },

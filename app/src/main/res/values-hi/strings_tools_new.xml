@@ -470,6 +470,7 @@
     <string name="sanitise_body">परिणाम एक नई प्रति है; आपकी मूल फ़ाइल नहीं बदलती। पासवर्ड से सुरक्षित PDF पहले अनलॉक होती है और परिणाम उसी पासवर्ड से फिर लॉक किया जाता है।</string>
     <string name="sanitise_progress">छिपा डेटा हटाया जा रहा है…</string>
     <string name="sanitise_err_failed">इस PDF को साफ़ नहीं किया जा सका</string>
+    <string name="sanitise_err_layers">एक छिपी परत पढ़ी नहीं जा सकी, इसलिए कुछ भी नहीं हटाया गया। बाकी हटाने के लिए “छिपी परतें” से टिक हटाएँ।</string>
     <string name="sanitise_err_protected">इस PDF पर प्रतिबंध लगाने वाला स्वामी पासवर्ड है। पहले Unlock PDF से प्रतिबंध हटाएँ, फिर छिपा डेटा हटाएँ।</string>
     <string name="sanitise_scan_failed">इस PDF की जाँच नहीं हो सकी</string>
     <string name="sanitise_scanning">छिपा डेटा खोजा जा रहा है…</string>

@@ -470,6 +470,7 @@
     <string name="sanitise_body">ఫలితం ఒక కొత్త కాపీ; మీ అసలు ఫైల్ మారదు. పాస్‌వర్డ్ రక్షిత PDF ముందుగా అన్‌లాక్ చేయబడుతుంది, ఫలితం అదే పాస్‌వర్డ్‌తో మళ్లీ లాక్ చేయబడుతుంది.</string>
     <string name="sanitise_progress">దాచిన డేటా తీసివేస్తోంది…</string>
     <string name="sanitise_err_failed">ఈ PDFని శుభ్రం చేయలేకపోయాం</string>
+    <string name="sanitise_err_layers">దాచిన ఒక పొరను చదవలేకపోయాం, కాబట్టి ఏదీ తీసివేయలేదు. మిగతావి తీసివేయడానికి “దాచిన పొరలు” టిక్ తీసివేయండి.</string>
     <string name="sanitise_err_protected">ఈ PDFకి పరిమితులు విధించే యజమాని పాస్‌వర్డ్ ఉంది. ముందుగా Unlock PDFతో పరిమితులు తీసివేసి, ఆపై దాచిన డేటా తీసివేయండి.</string>
     <string name="sanitise_scan_failed">ఈ PDFని తనిఖీ చేయలేకపోయాం</string>
     <string name="sanitise_scanning">దాచిన డేటా కోసం వెతుకుతోంది…</string>
