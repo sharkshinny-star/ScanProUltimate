@@ -38,6 +38,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.ui.fileSheetRowTag
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.INLINE_RENAME_DONE_TAG
 import com.example.scanpro.core.ui.INLINE_RENAME_FIELD_TAG
@@ -194,7 +195,7 @@ class FilesRowGesturesTest {
         rule.onNodeWithText("Receipt number 3").performTouchInput { longClick() }
         rule.onNodeWithTag(docPreviewActionTag("more")).performClick()
         rule.waitForIdle()
-        listOf("open", "select", "rename", "move", "favourite", "share", "details", "trash").forEach { rule.onNodeWithTag(docSheetRowTag(it)).assertExists() }
+        listOf("open", "select", "rename", "move", "favourite", "share", "details", "trash").forEach { rule.onNodeWithTag(fileSheetRowTag(it)).assertExists() }
     }
 
     @Test fun selectOnThePreviewStartsMultiSelect() {

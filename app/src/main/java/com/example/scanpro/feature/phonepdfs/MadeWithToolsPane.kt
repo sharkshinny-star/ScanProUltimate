@@ -1,7 +1,6 @@
 package com.example.scanpro.feature.phonepdfs
 
 import com.example.scanpro.core.designsystem.centredWidth
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,15 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
@@ -36,14 +29,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.FileItemCard
@@ -58,12 +49,10 @@ import com.example.scanpro.core.ui.EmptyArt
 import com.example.scanpro.core.ui.EmptyState
 import com.example.scanpro.feature.library.SortButton
 import com.example.scanpro.feature.tools.FileThumbnail
-import com.example.scanpro.feature.tools.PDF_TOOLS
-import com.example.scanpro.feature.tools.CONVERT_TO_PDF_ID
+import com.example.scanpro.feature.tools.RecentPdfSheet
 import com.example.scanpro.feature.tools.RecentPdfsHeader
 import com.example.scanpro.feature.tools.ToolResultActions
-import com.example.scanpro.feature.tools.DeleteResultDialog
-import com.example.scanpro.feature.tools.nextToolsFor
+import com.example.scanpro.feature.tools.ToolResultSheet
 import com.example.scanpro.navigation.TopOnTabTap
 
 /** How Made with tools is ordered: newest first by default, like every other Files list. */
@@ -213,48 +202,18 @@ private fun ItemThumbnail(source: Any, extension: String, cacheKey: String, maxD
     FileThumbnail(source, extension, cacheKey, Modifier.fillMaxSize(), renderHeight)
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ResultItem(item: ToolResultFile, grid: Boolean, actions: ToolResultActions, modifier: Modifier = Modifier) {
     var menuOpen by remember { mutableStateOf(false) }
-    var toolsOpen by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf(false) }
-    val extension = item.file.extension
-    val nextTools = remember(extension) { nextToolsFor(extension, justUsed = null) }
     val model = FileItemModel(item.file.path, item.name, stringResource(R.string.phone_files_processed), item.sizeBytes, item.modifiedAt)
-    val thumbnail: @Composable (Int) -> Unit = { px -> ItemThumbnail(item.file, extension, "${item.file.path}|${item.modifiedAt}", px) }
+    val thumbnail: @Composable (Int) -> Unit = { px -> ItemThumbnail(item.file, item.file.extension, "${item.file.path}|${item.modifiedAt}", px) }
     Box(modifier.testTag(MADE_ITEM_TAG)) {
         if (grid) FileItemCard(model, thumbnail, onClick = { actions.open(item) }, onMore = { menuOpen = true })
         else FileItemRow(model, thumbnail, onClick = { actions.open(item) }, onMore = { menuOpen = true })
-        Box(Modifier.align(Alignment.TopEnd)) {
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_open)) }, onClick = { menuOpen = false; actions.open(item) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.common_share)) }, onClick = { menuOpen = false; actions.share(item) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.tools_results_save)) }, onClick = { menuOpen = false; actions.save(item) })
-                if (nextTools.isNotEmpty()) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_use_with_tool)) }, onClick = { menuOpen = false; toolsOpen = true })
-                }
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.tools_results_delete), color = MaterialTheme.colorScheme.error) },
-                    onClick = { menuOpen = false; deleting = true }
-                )
-            }
-            DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
-                nextTools.forEach { tool ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(tool.title)) },
-                        leadingIcon = { Icon(tool.icon, contentDescription = null) },
-                        onClick = { toolsOpen = false; actions.useWithTool(item, tool) }
-                    )
-                }
-            }
-        }
+        ToolResultSheet(item, actions, open = menuOpen, onDismiss = { menuOpen = false })
     }
-    if (deleting) DeleteResultDialog(item.name, onConfirm = { deleting = false; actions.delete(item) }, onDismiss = { deleting = false })
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun OpenedItem(
     pdf: RecentPdf,
@@ -265,40 +224,14 @@ private fun OpenedItem(
     modifier: Modifier = Modifier
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    var toolsOpen by remember { mutableStateOf(false) }
-    var removing by remember { mutableStateOf(false) }
     val model = FileItemModel(pdf.uri.toString(), pdf.name, stringResource(R.string.home_recent_opened), 0L, pdf.openedAt)
     val thumbnail: @Composable (Int) -> Unit = { px -> ItemThumbnail(pdf.uri, "pdf", "${pdf.uri}|${pdf.openedAt}", px) }
     Box(modifier.testTag(MADE_ITEM_TAG)) {
         if (grid) FileItemCard(model, thumbnail, onClick = { onOpen(pdf) }, onMore = { menuOpen = true })
         else FileItemRow(model, thumbnail, onClick = { onOpen(pdf) }, onMore = { menuOpen = true })
-        Box(Modifier.align(Alignment.TopEnd)) {
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_open)) }, onClick = { menuOpen = false; onOpen(pdf) })
-                DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_use_with_tool)) }, onClick = { menuOpen = false; toolsOpen = true })
-                HorizontalDivider()
-                DropdownMenuItem(text = { Text(stringResource(R.string.tools_recent_remove_from_recent)) }, onClick = { menuOpen = false; removing = true })
-            }
-            DropdownMenu(expanded = toolsOpen, onDismissRequest = { toolsOpen = false }) {
-                // Office to PDF takes a Word, Excel or text file, never a PDF.
-                PDF_TOOLS.filter { it.id !in setOf("merge", "img2pdf", "office", CONVERT_TO_PDF_ID) }.forEach { tool ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(tool.title)) },
-                        leadingIcon = { Icon(tool.icon, contentDescription = null) },
-                        onClick = { toolsOpen = false; onUseWith(pdf, tool.id) }
-                    )
-                }
-            }
-        }
-    }
-    if (removing) {
-        AlertDialog(
-            onDismissRequest = { removing = false },
-            title = { Text(stringResource(R.string.tools_recent_remove_title)) },
-            text = { Text(stringResource(R.string.tools_recent_remove_body, pdf.name)) },
-            confirmButton = { TextButton(onClick = { removing = false; onRemove(pdf) }) { Text(stringResource(R.string.tools_recent_remove)) } },
-            dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.common_cancel)) } }
+        RecentPdfSheet(
+            pdf, open = menuOpen, onDismiss = { menuOpen = false },
+            onOpen = { onOpen(pdf) }, onUseWithTool = { onUseWith(pdf, it) }, onRemove = { onRemove(pdf) }
         )
     }
 }
-

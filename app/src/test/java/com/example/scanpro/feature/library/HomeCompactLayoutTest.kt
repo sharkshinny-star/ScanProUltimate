@@ -126,7 +126,7 @@ abstract class HomeCompactLayoutBase {
         assertTrue("at least three rows composed: ${r.size}", r.size >= 3)
         r.take(3).forEachIndexed { i, n -> assertTrue("row ${i + 1} (${n.positionInRoot.y / px} to ${(n.positionInRoot.y + n.size.height) / px} dp, ${n.size.height / px} dp tall) is fully above the list's end at ${limit / px} dp", n.fullyShown(limit)) }
         // One list, no chips, no sideways row.
-        assertEquals(0, rule.onAllNodesWithText(text(R.string.home_recent_scans)).fetchSemanticsNodes().size)
+        assertEquals(0, rule.onAllNodesWithText(text(R.string.phone_files_tab_mine)).fetchSemanticsNodes().size)
         rule.onNodeWithText(text(R.string.lib_see_all)).assertExists()
         // A scan's row says what it is.
         assertTrue(rule.onAllNodesWithText(text(R.string.ux3_home_badge_scan), substring = true).fetchSemanticsNodes().isNotEmpty())

@@ -254,7 +254,6 @@
         <item quantity="other">%1$d രേഖകൾ പുനഃസ്ഥാപിച്ചു</item>
     </plurals>
     <string name="home_recent_opened">തുറന്നവ</string>
-    <string name="home_recent_scans">സ്കാനുകൾ</string>
     <string name="settings_section_about">ScanAnyTime-നെക്കുറിച്ച്</string>
     <string name="settings_group_more">കൂടുതൽ</string>
     <string name="settings_about_tagline">നിങ്ങളുടെ ഫോണിൽ ഓഫ്‌ലൈനായി പ്രവർത്തിക്കുന്ന ഡോക്യുമെന്റ് സ്കാനറും PDF ടൂൾകിറ്റും.</string>

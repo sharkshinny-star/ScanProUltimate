@@ -135,12 +135,11 @@ import com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.pagesLabel
+import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.feature.tools.HomeFileActions
-import com.example.scanpro.feature.tools.fileRecentItems
 import com.example.scanpro.feature.tools.mimeFor
-import com.example.scanpro.feature.tools.recentTime
 import com.example.scanpro.navigation.TopOnTabTap
 import com.example.scanpro.navigation.isWideWindow
 
@@ -361,6 +360,10 @@ internal fun HomeDashboard(
     toolResults: List<ToolResultFile> = emptyList(),
     onOpenPdfViewer: (Uri, String) -> Unit = { _, _ -> },
     fileActions: HomeFileActions? = null,
+    /** The ⋮ sheet of a scan in Recent, and the scan whose name is being edited there. */
+    scanMenu: ((DocumentSummary) -> DocumentCardMenu)? = null,
+    renamingId: String? = null,
+    onRenameDone: (String?) -> Unit = {},
     /** The one-time backup card (U23); null while it is not due. */
     backupCard: (@Composable () -> Unit)? = null
 ) {
@@ -476,7 +479,10 @@ internal fun HomeDashboard(
                 onOpenDocument = onOpenDocument,
                 onToggleSelection = onToggleSelection,
                 onOpenPdf = onOpenPdfViewer,
-                actions = fileActions
+                actions = fileActions,
+                scanMenu = scanMenu,
+                renamingId = renamingId,
+                onRenameDone = onRenameDone
             )
             quickActionsItem(busy, onImportImages, onImportPdf, onOpenTools)
         }

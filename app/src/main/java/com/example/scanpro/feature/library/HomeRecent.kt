@@ -17,7 +17,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -28,6 +27,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.THUMBNAIL_MEDIUM
 import com.example.scanpro.core.ui.FileItemModel
 import com.example.scanpro.core.ui.FileItemRow
+import com.example.scanpro.core.ui.InlineRenameField
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.pagesLabel
 import com.example.scanpro.data.DocumentSummary
@@ -35,8 +35,8 @@ import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.feature.tools.FileThumbnail
 import com.example.scanpro.feature.tools.HomeFileActions
-import com.example.scanpro.feature.tools.RecentPdfMenu
-import com.example.scanpro.feature.tools.ToolResultMenu
+import com.example.scanpro.feature.tools.RecentPdfSheet
+import com.example.scanpro.feature.tools.ToolResultSheet
 import com.example.scanpro.feature.tools.mimeFor
 import java.io.File
 
@@ -119,7 +119,12 @@ internal fun LazyListScope.homeRecentItems(
     onOpenDocument: (String) -> Unit,
     onToggleSelection: (String) -> Unit,
     onOpenPdf: (Uri, String) -> Unit,
-    actions: HomeFileActions?
+    actions: HomeFileActions?,
+    /** The ⋮ sheet of a scan, the same as on its card in Files; null hides the button. */
+    scanMenu: ((DocumentSummary) -> DocumentCardMenu)? = null,
+    /** The scan whose name is being edited on its row; [onRenameDone] gets the new name, or null when cancelled. */
+    renamingId: String? = null,
+    onRenameDone: (String?) -> Unit = {}
 ) {
     // Five rows at most, so one item holding a column (8 dp apart: tighter than the list's 12 dp) is simpler than five lazy items.
     item(key = "recent_rows", contentType = "home_recent_rows") {
@@ -130,7 +135,7 @@ internal fun LazyListScope.homeRecentItems(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             entries.forEach { entry ->
-                key(entry.key) { HomeRecentRow(entry, selected, selecting, now, onOpenDocument, onToggleSelection, onOpenPdf, actions) }
+                key(entry.key) { HomeRecentRow(entry, selected, selecting, now, onOpenDocument, onToggleSelection, onOpenPdf, actions, scanMenu, renamingId, onRenameDone) }
             }
         }
     }
@@ -145,11 +150,19 @@ private fun HomeRecentRow(
     onOpenDocument: (String) -> Unit,
     onToggleSelection: (String) -> Unit,
     onOpenPdf: (Uri, String) -> Unit,
-    actions: HomeFileActions?
+    actions: HomeFileActions?,
+    scanMenu: ((DocumentSummary) -> DocumentCardMenu)?,
+    renamingId: String?,
+    onRenameDone: (String?) -> Unit
 ) {
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
     val density = LocalDensity.current
+    // While selecting, and while a name is edited on a row, no row opens its sheet; the button's place stays free, so the
+    // names do not move under the finger that just held a row.
+    val hasSheet = if (entry is HomeRecentEntry.Scan) scanMenu != null else actions != null
+    val openSheet: (() -> Unit)? = if (hasSheet && !selecting && renamingId == null) ({ menuOpen = true }) else null
+    val moreActions = stringResource(R.string.home_recent_more_actions)
     Box(Modifier.padding(horizontal = 16.dp).testTag(HOME_RECENT_ROW_TAG)) {
         when (entry) {
             is HomeRecentEntry.Scan -> {
@@ -163,8 +176,13 @@ private fun HomeRecentRow(
                     onClick = { if (selecting) onToggleSelection(doc.id) else onOpenDocument(doc.id) },
                     onLongClick = { onToggleSelection(doc.id) },
                     selected = doc.id in selected,
-                    selectionOrder = selected.indexOf(doc.id) + 1
+                    selectionOrder = selected.indexOf(doc.id) + 1,
+                    onLongClickLabel = stringResource(if (doc.id in selected) R.string.lib_card_deselect else R.string.lib_card_select),
+                    onMore = openSheet,
+                    reserveMore = hasSheet && renamingId != doc.id,
+                    titleEditor = if (renamingId == doc.id) ({ InlineRenameField(doc.title, onRenameDone) }) else null
                 )
+                if (menuOpen && scanMenu != null) DocumentActionsSheet(doc, scanMenu(doc), onDismiss = { menuOpen = false })
             }
             is HomeRecentEntry.Made -> {
                 val result = entry.result
@@ -178,9 +196,12 @@ private fun HomeRecentRow(
                         if (file.extension.equals("pdf", ignoreCase = true)) onOpenPdf(Uri.fromFile(file), file.name)
                         else openFile(context, file.absolutePath, mimeFor(file), file.name)
                     },
-                    onLongClick = if (actions != null) ({ menuOpen = true }) else null
+                    onLongClick = openSheet,
+                    onLongClickLabel = moreActions,
+                    onMore = openSheet,
+                    reserveMore = hasSheet
                 )
-                if (actions != null) Box(Modifier.align(Alignment.TopEnd)) { ToolResultMenu(result, actions.results, menuOpen) { menuOpen = false } }
+                if (actions != null) ToolResultSheet(result, actions.results, open = menuOpen, onDismiss = { menuOpen = false })
             }
             is HomeRecentEntry.Opened -> {
                 val pdf = entry.pdf
@@ -188,19 +209,18 @@ private fun HomeRecentRow(
                     model = FileItemModel(entry.key, pdf.name, stringResource(R.string.home_recent_opened), 0L, pdf.openedAt),
                     thumbnail = { px -> FileThumbnail(pdf.uri, "pdf", "${pdf.uri}|${pdf.openedAt}", Modifier.fillMaxSize(), with(density) { px.toDp() }) },
                     onClick = { onOpenPdf(pdf.uri, pdf.name) },
-                    onLongClick = if (actions != null) ({ menuOpen = true }) else null
+                    onLongClick = openSheet,
+                    onLongClickLabel = moreActions,
+                    onMore = openSheet,
+                    reserveMore = hasSheet
                 )
-                if (actions != null) Box(Modifier.align(Alignment.TopEnd)) {
-                    RecentPdfMenu(
-                        name = pdf.name,
-                        expanded = menuOpen,
-                        onDismiss = { menuOpen = false },
-                        onOpen = { onOpenPdf(pdf.uri, pdf.name) },
-                        onUseWithTool = { tool -> actions.onUseRecentWithTool(pdf, tool) },
-                        onRemove = { actions.onForgetRecent(pdf) },
-                        onClear = actions.onClearRecent
-                    )
-                }
+                if (actions != null) RecentPdfSheet(
+                    pdf, open = menuOpen, onDismiss = { menuOpen = false },
+                    onOpen = { onOpenPdf(pdf.uri, pdf.name) },
+                    onUseWithTool = { tool -> actions.onUseRecentWithTool(pdf, tool) },
+                    onRemove = { actions.onForgetRecent(pdf) },
+                    onClear = actions.onClearRecent
+                )
             }
         }
     }

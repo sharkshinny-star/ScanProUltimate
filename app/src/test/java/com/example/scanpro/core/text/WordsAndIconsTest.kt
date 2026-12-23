@@ -61,7 +61,6 @@ class WordsAndIconsTest {
         assertEquals("On this phone", en["phone_files_tab_phone"])
         for ((locale, s) in all()) {
             assertEquals("$locale Files", s["nav_tab_files"], s["lib_title_files"])
-            assertEquals("$locale Scans", s["home_recent_scans"], s["phone_files_tab_mine"])
             assertEquals("$locale Made with tools: one name in both places", s["phone_files_processed"], s["tools_results_title"])
         }
     }

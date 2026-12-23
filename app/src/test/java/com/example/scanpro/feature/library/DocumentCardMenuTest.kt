@@ -10,6 +10,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.core.ui.FILE_SHEET_TAG
+import com.example.scanpro.core.ui.fileSheetRowTag
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.DocumentSummary
@@ -55,7 +57,7 @@ class DocumentCardMenuTest {
             }
         }
         compose.onNodeWithContentDescription(app.getString(R.string.lib_cd_more_options)).performClick()
-        compose.onNodeWithTag(docSheetRowTag(key)).performScrollTo().performClick()
+        compose.onNodeWithTag(fileSheetRowTag(key)).performScrollTo().performClick()
     }
 
     @Test
@@ -67,7 +69,7 @@ class DocumentCardMenuTest {
         compose.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentActionsSheet(doc, menu, onDismiss = {}) } }
         expected.forEach { (key, call) ->
             calls.clear()
-            compose.onNodeWithTag(docSheetRowTag(key)).performScrollTo().performClick()
+            compose.onNodeWithTag(fileSheetRowTag(key)).performScrollTo().performClick()
             assertEquals(key, listOf(call), calls)
         }
     }
@@ -96,11 +98,11 @@ class DocumentCardMenuTest {
         compose.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { DocumentListCard(doc, selected = false, onClick = { calls += "click" }, onLongClick = { calls += "longpress" }, menu = menu) } }
         compose.onNodeWithText("Lease agreement").performTouchInput { longClick() }
         compose.onNodeWithTag(DOC_PREVIEW_TAG).assertExists()
-        compose.onNodeWithTag(DOC_SHEET_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(FILE_SHEET_TAG).assertDoesNotExist()
         assertEquals(emptyList<String>(), calls)
         // More on the card opens the full sheet, so every action it offered is still reachable.
         compose.onNodeWithTag(docPreviewActionTag("more")).performClick()
-        compose.onNodeWithTag(DOC_SHEET_TAG).assertExists()
+        compose.onNodeWithTag(FILE_SHEET_TAG).assertExists()
         compose.onNodeWithTag(DOC_PREVIEW_TAG).assertDoesNotExist()
     }
 

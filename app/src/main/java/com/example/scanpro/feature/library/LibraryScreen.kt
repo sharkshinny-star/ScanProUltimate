@@ -207,7 +207,7 @@ fun LibraryRoute(
         )
     }
     val openCloud = rememberCloudPicker(phoneFileActions)
-    // Home's file cards (long-press): what the lists on the Tools tab used to offer, now here and in Files > Processed.
+    // The ⋮ sheet of a tool's file and of an opened PDF, on Home and in Files > Made with tools.
     val toolResultActions = rememberToolResultActions(snackbarHostState, onOpenPdfViewer, onOpenTools)
     val homeFileActions = remember(toolResultActions, viewModel, onOpenTools) {
         HomeFileActions(
@@ -898,8 +898,8 @@ internal fun LibraryScreen(
                     onOpenTools = onOpenTools,
                     onSearch = onSearch,
                     onSeeAll = { onTab(ScanProDestinations.FILES) },
-                    onOpenDocument = onOpenDocument,
-                    onToggleSelection = ::toggleSelection,
+                    onOpenDocument = ::openOrToggle,
+                    onToggleSelection = ::holdRow,
                     showTips = showTips,
                     onHideTips = onHideTips,
                     onTipAction = onTipAction,
@@ -907,6 +907,9 @@ internal fun LibraryScreen(
                     toolResults = toolResults,
                     onOpenPdfViewer = onOpenPdfViewer,
                     fileActions = homeFileActions,
+                    scanMenu = ::cardMenu,
+                    renamingId = renamingId,
+                    onRenameDone = ::finishRename,
                     backupCard = homeBackupCard
                 )
             } else {

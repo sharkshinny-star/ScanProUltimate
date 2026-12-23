@@ -94,16 +94,17 @@ fun fileExtensionBadge(name: String): String? {
 fun fileMetaLine(where: String, size: String?, whenText: String?): String =
     listOfNotNull(where.takeIf { it.isNotBlank() }, size?.takeIf { it.isNotBlank() }, whenText?.takeIf { it.isNotBlank() }).joinToString(" · ")
 
+/** [fileMetaLine] for a file of [sizeBytes] last changed (or opened) at [time]; 0 leaves either out. Rows and the file's sheet share it. */
 @Composable
-private fun rememberMeta(model: FileItemModel): String {
+internal fun rememberFileMeta(where: String, sizeBytes: Long, time: Long): String {
     val context = LocalContext.current
     // Read as a composable string, so a language change gives the new word.
-    val justNow = androidx.compose.ui.res.stringResource(R.string.common_just_now)
-    return remember(model, justNow) {
+    val justNow = stringResource(R.string.common_just_now)
+    return remember(where, sizeBytes, time, justNow) {
         fileMetaLine(
-            model.where,
-            model.sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
-            model.modifiedAt.takeIf { it > 0 }?.let { recentTime(it, System.currentTimeMillis(), justNow = justNow) }
+            where,
+            sizeBytes.takeIf { it > 0 }?.let { Formatter.formatShortFileSize(context, it) },
+            time.takeIf { it > 0 }?.let { recentTime(it, System.currentTimeMillis(), justNow = justNow) }
         )
     }
 }
@@ -137,11 +138,17 @@ fun FileItemRow(
     onLongClick: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null,
     /** The item's place in the pick order while [selected] (1, 2, 3); 0 when the caller keeps no order. */
-    selectionOrder: Int = 0
+    selectionOrder: Int = 0,
+    /** What TalkBack says a press and hold does. */
+    onLongClickLabel: String? = null,
+    /** Keeps the More button's 48 dp free while [onMore] is null, so the name does not reflow when a selection starts. */
+    reserveMore: Boolean = false,
+    /** Stands in the name's place while the file is renamed on its own row. */
+    titleEditor: (@Composable () -> Unit)? = null
 ) {
     val title = remember(model.name, model.badge) { if (model.badge != null) model.name else fileTitleWithoutExtension(model.name) }
     val badge = remember(model.name, model.badge) { model.badge ?: fileExtensionBadge(model.name) }
-    val meta = rememberMeta(model)
+    val meta = rememberFileMeta(model.where, model.sizeBytes, model.modifiedAt)
     val thumbPx = with(LocalDensity.current) { FILE_ROW_THUMB_HEIGHT.roundToPx() }
     val shape = RoundedCornerShape(16.dp)
     Row(
@@ -158,13 +165,13 @@ fun FileItemRow(
         Row(
             Modifier
                 .weight(1f)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = onLongClickLabel)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     this.selected = selected
                     contentDescription = listOfNotNull(title, badge, meta.takeIf { it.isNotBlank() }).joinToString(", ")
                 }
-                .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = if (onMore != null) 0.dp else 12.dp),
+                .padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = if (onMore != null || reserveMore) 0.dp else 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.requiredSize(FILE_ROW_THUMB_WIDTH, FILE_ROW_THUMB_HEIGHT).clip(RoundedCornerShape(8.dp)).testTag("file-item-thumb")) {
@@ -174,7 +181,8 @@ fun FileItemRow(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                FileNameText(title, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, Modifier.testTag("file-item-title"))
+                if (titleEditor != null) titleEditor()
+                else FileNameText(title, MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 2, Modifier.testTag("file-item-title"))
                 if (meta.isNotBlank()) {
                     Text(meta, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("file-item-meta"))
                 }
@@ -184,7 +192,7 @@ fun FileItemRow(
             IconButton(onClick = onMore, modifier = Modifier.requiredSize(48.dp).testTag("file-item-more")) {
                 Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.phone_pdfs_more, title))
             }
-        }
+        } else if (reserveMore) Spacer(Modifier.requiredSize(48.dp))
     }
 }
 
@@ -208,7 +216,7 @@ fun FileItemCard(
 ) {
     val title = remember(model.name, model.badge) { if (model.badge != null) model.name else fileTitleWithoutExtension(model.name) }
     val badge = remember(model.name, model.badge) { model.badge ?: fileExtensionBadge(model.name) }
-    val meta = rememberMeta(model)
+    val meta = rememberFileMeta(model.where, model.sizeBytes, model.modifiedAt)
     val shape = RoundedCornerShape(16.dp)
     Box(
         modifier
