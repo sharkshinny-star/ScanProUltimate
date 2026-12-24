@@ -3,6 +3,7 @@ package com.example.scanpro.data
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -30,6 +31,9 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
     /** Replaceable in tests, which have no Android context. */
     internal var dirProvider: () -> File = { File(context.filesDir, DIR) }
 
+    /** Replaceable in tests, to stand in for a full disk. */
+    internal var copyFile: (File, File) -> Unit = { from, to -> from.copyTo(to) }
+
     /** Files the user deleted but can still bring back with Undo: off the list, still on disk (F433). */
     private val hidden = HashSet<String>()
 
@@ -48,19 +52,28 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
         if (!output.isFile) return output
         val dir = dir()
         if (output.parentFile?.canonicalPath == dir.canonicalPath) return output.also { refresh() }
-        val target = freeName(dir, output.name)
         // Copied, not renamed: a rename keeps the cache folder's storage group, so Android would go on counting the
-        // file as cache in the app's storage figures.
-        val moved = runCatching {
-            output.copyTo(target)
-            output.delete()
-            true
-        }.getOrElse {
-            target.delete()
-            false
-        }
+        // file as cache in the app's storage figures. The copy has a hidden name until it is whole, so a process that ends
+        // half-way never leaves a cut-off file in the list; CacheCleaner removes what is left of it.
+        val partial = File(dir, ".restoring_${UUID.randomUUID()}")
+        val copied = runCatching { copyFile(output, partial) }.isSuccess
+        val kept = if (copied) place(partial, dir, output.name) else null
+        if (kept != null) output.delete() else partial.delete()
+        // The copy needs the file's size free a second time. On a nearly full phone the file itself is moved instead (same
+        // volume, no extra space): counted as cache in the storage figures, but not deleted with the cache after a day.
+        val result = kept ?: place(output, dir, output.name) ?: output
         refresh()
-        return if (moved) target else output
+        return result
+    }
+
+    /** Renames [from] into [dir] under a free version of [name]; null, with [from] left as it was, if that fails. */
+    private fun place(from: File, dir: File, name: String): File? {
+        // With no space at all even the empty claim cannot be created, while a rename may still work.
+        val claim = runCatching { claimFreeName(dir, name) }.getOrNull()
+        val target = claim ?: freeName(dir, name)
+        if (from.renameTo(target)) return target
+        claim?.delete()
+        return null
     }
 
     @Synchronized

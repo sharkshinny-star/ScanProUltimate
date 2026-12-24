@@ -3,6 +3,7 @@ package com.example.scanpro.data
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,6 +47,52 @@ class ToolResultsStoreTest {
         val kept = store.keep(output("b.pdf"))
         assertEquals(kept, store.keep(kept))
         assertEquals(1, store.items.value.size)
+    }
+
+    @Test
+    fun `with no space for a copy the finished file itself is moved out of the cache`() {
+        val made = output("full.pdf", "the whole file")
+        store.copyFile = { _, to ->
+            to.writeText("the")
+            throw IOException("No space left on device")
+        }
+        val kept = store.keep(made)
+        assertEquals(store.dir().canonicalPath, kept.parentFile!!.canonicalPath)
+        assertEquals("the whole file", kept.readText())
+        assertFalse("left in the cache, where it is deleted after a day", made.exists())
+        assertEquals(listOf("full.pdf"), store.items.value.map { it.name })
+        assertEquals("no partial copy left", listOf("full.pdf"), store.dir().list()!!.toList())
+    }
+
+    @Test
+    fun `with no space for a copy an earlier result of the same name is not replaced`() {
+        val first = store.keep(output("same.pdf", "first"))
+        store.copyFile = { _, _ -> throw IOException("No space left on device") }
+        val second = store.keep(output("same.pdf", "second"))
+        assertEquals("same (2).pdf", second.name)
+        assertEquals("first", first.readText())
+        assertEquals("second", second.readText())
+    }
+
+    @Test
+    fun `a half-copied result is never listed and the cache file stays whole until the copy is`() {
+        val made = output("big.pdf", "the whole file")
+        var halfWay: List<String>? = null
+        var partialName = ""
+        store.copyFile = { from, to ->
+            to.writeText("the")
+            // What the next start would find if the process ended here.
+            partialName = to.name
+            halfWay = ToolResultsStore(context).apply { refresh() }.items.value.map { it.name }
+            assertFalse(File(store.dir(), "big.pdf").exists())
+            assertEquals("the whole file", made.readText())
+            from.copyTo(to, overwrite = true)
+        }
+        val kept = store.keep(made)
+        assertEquals(emptyList<String>(), halfWay)
+        assertTrue("CacheCleaner sweeps this name: $partialName", partialName.matches(Regex("""\.restoring_[0-9a-fA-F-]{36}""")))
+        assertEquals("the whole file", kept.readText())
+        assertEquals(listOf("big.pdf"), store.dir().list()!!.toList())
     }
 
     @Test
