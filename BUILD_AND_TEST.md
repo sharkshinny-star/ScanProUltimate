@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2026-12-24 (better scanning F794 and private names F793: full suite on `a3b6f250`, in five parts: 5,974 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` 0 errors, 231 warnings; `bundleRelease` 67.3 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned; page finder bench (before the last change to the page shape, which it does not use): "extra noml hard" floors kept, DocScanner val 112 found and 101 within 2 %, SmartDoc dev 584 and 565. Not run: a phone, the filter bench, CI.)
+
 Last updated: 2026-12-23 (design ideas F788-F792, merged with F787: full suite on `c471eb94`, in five parts: 5,946 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` 0 errors, 231 warnings; `bundleRelease` 67.3 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.0 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Not run: a phone, scan bench, CI.)
 
 Last updated: 2026-12-23 (review fixes F787: full suite on `2e01a2b`, in five parts: 5,872 tests, 0 failed, 201 skipped, no test class without a result; `lintDebug` 0 errors, 232 warnings; source audit passed; release build: `assembleRelease` (sideload) and `bundleRelease` 67.3 MB (`allowMissingPolicy`, so not for upload) built, R8 keep check passed. Not run: a phone, 16 KB alignment check, scan bench, CI. In a cloud container the Maven Central mirror script must also cover the root `buildscript` repositories: `allprojects { buildscript.repositories.mirror() }`.)
