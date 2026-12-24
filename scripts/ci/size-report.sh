@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Prints a Markdown table of the release outputs' sizes and fails when the arm64 APK is over budget.
+# Prints a Markdown table of the release outputs' sizes. It only reports: there is no size limit
+# (owner decision, 2026-12-05). It fails only when there is no arm64 APK, because the build is then incomplete.
 # Usage: scripts/ci/size-report.sh <apk-dir> <bundle-dir>
 set -euo pipefail
 APK_DIR=$1
 BUNDLE_DIR=$2
-# Raise this deliberately, in the same change that adds the bytes, so growth is a decision rather than drift.
-ARM64_BUDGET_MB=40
 
 mb() {
   local bytes
@@ -24,9 +23,4 @@ done
 echo
 
 arm64=$(ls "$APK_DIR"/*arm64-v8a*.apk | head -1)
-size=$(mb "$arm64")
-if awk -v s="$size" -v b="$ARM64_BUDGET_MB" 'BEGIN { exit !(s > b) }'; then
-  echo "**The arm64 APK is ${size} MB, over the ${ARM64_BUDGET_MB} MB budget in scripts/ci/size-report.sh.**"
-  exit 1
-fi
-echo "arm64 APK: ${size} MB (budget ${ARM64_BUDGET_MB} MB)"
+echo "arm64 APK: $(mb "$arm64") MB"
