@@ -129,6 +129,7 @@ object InsertPagesEngine {
                 PdfStructureCarry.appendAttachments(result, source)
             }
             with(PdfToolsEngine) { result.dropLinksToMissingPages() }
+            PdfStructureCarry.copyInformation(result, opened)
             result.save(outputFile)
 
             val inserted = chosen.size

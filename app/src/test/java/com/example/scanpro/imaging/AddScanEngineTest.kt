@@ -102,6 +102,30 @@ class AddScanEngineTest {
         }
     }
 
+    /** pdfout-9: the result is built from an empty document, which has no title or author of its own. */
+    @Test
+    fun theDocumentKeepsItsTitleAuthorSubjectAndKeywords() = runBlocking<Unit> {
+        val base = pdf("base.pdf", listOf(100f, 200f))
+        val described = File(dir, "described.pdf")
+        PDDocument.load(File(base.path!!)).use { doc ->
+            doc.documentInformation.title = "Annual report"
+            doc.documentInformation.author = "A. Writer"
+            doc.documentInformation.subject = "Accounts"
+            doc.documentInformation.keywords = "2026, accounts"
+            doc.save(described)
+        }
+        val out = File(dir, "out.pdf")
+
+        AddScanEngine.appendImages(context, Uri.fromFile(described), listOf(picture("scan.png")), out)
+
+        PDDocument.load(out).use { doc ->
+            assertEquals("Annual report", doc.documentInformation.title)
+            assertEquals("A. Writer", doc.documentInformation.author)
+            assertEquals("Accounts", doc.documentInformation.subject)
+            assertEquals("2026, accounts", doc.documentInformation.keywords)
+        }
+    }
+
     @Test
     fun aScannedPageRemovedOnThePlacementScreenIsNotCountedAsInserted() = runBlocking<Unit> {
         val base = pdf("base.pdf", listOf(100f, 200f))

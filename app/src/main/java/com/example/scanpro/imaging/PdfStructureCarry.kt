@@ -37,10 +37,11 @@ import java.util.IdentityHashMap
 internal object PdfStructureCarry {
 
     /**
-     * Copies [source]'s Title, Author, Subject and Keywords into [target], which Merge, Split, Extract and Organise
-     * build from an empty document and so left blank (#26). Only fields that are set are copied, and [target]'s own
-     * are kept when the source has none. Creator, Producer, dates and XMP are not carried: they describe how the
-     * source was made, not the document. Best effort, a damaged information dictionary never stops the tool.
+     * Copies [source]'s Title, Author, Subject and Keywords into [target], which Merge, Split, Extract, Organise,
+     * Insert pages and Add scan build from an empty document and so left blank (#26). Only fields that are set
+     * are copied, and [target]'s own are kept when the source has none. Creator, Producer, dates and XMP are not
+     * carried: they describe how the source was made, not the document. Best effort, a damaged information dictionary
+     * never stops the tool.
      */
     fun copyInformation(target: PDDocument, source: PDDocument) {
         runCatching {

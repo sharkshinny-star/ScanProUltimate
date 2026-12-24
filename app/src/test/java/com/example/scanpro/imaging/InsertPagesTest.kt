@@ -87,6 +87,34 @@ class InsertPagesTest {
         PDDocument.load(output).use { assertEquals(90, it.getPage(0).rotation) }
     }
 
+    /** pdfout-9: the result is still the same document, so it keeps its own title and author, not the second PDF's. */
+    @Test
+    fun theDocumentKeepsItsTitleAuthorSubjectAndKeywords() {
+        val described = File(dir, "described.pdf")
+        PDDocument.load(File(base.path!!)).use { doc ->
+            doc.documentInformation.title = "Annual report"
+            doc.documentInformation.author = "A. Writer"
+            doc.documentInformation.subject = "Accounts"
+            doc.documentInformation.keywords = "2026, accounts"
+            doc.save(described)
+        }
+        val other = File(dir, "other.pdf")
+        PDDocument.load(File(extra.path!!)).use { doc ->
+            doc.documentInformation.title = "Something else"
+            doc.save(other)
+        }
+        base = Uri.fromFile(described)
+
+        insert(PageInsertion(Uri.fromFile(other), null, afterPosition = 0))
+
+        PDDocument.load(output).use { doc ->
+            assertEquals("Annual report", doc.documentInformation.title)
+            assertEquals("A. Writer", doc.documentInformation.author)
+            assertEquals("Accounts", doc.documentInformation.subject)
+            assertEquals("2026, accounts", doc.documentInformation.keywords)
+        }
+    }
+
     @Test
     fun theFilesReadAreLeftUntouched() {
         val before = File(base.path!!).readBytes()
