@@ -1,8 +1,8 @@
-// NOT PART OF THE APP. Kept outside the build on purpose (docs/planning/PLUS_SWITCH_ON.md says how to switch it on).
+// NOT PART OF THE APP. Kept outside the build on purpose (`docs/planning/PLUS_SWITCH_ON.md` says how to switch it on).
 // Never compiled and never run: written against Google Play Billing Library 7 from its documentation as remembered in
 // December 2026. Check every call against the current library before use; treat it as a careful draft, not tested code.
 //
-// To use: copy to app/src/main/java/com/example/scanpro/plus/PlayBillingPlan.kt and follow PLUS_SWITCH_ON.md.
+// To use: copy to app/src/main/java/com/example/scanpro/plus/PlayBillingPlan.kt and follow `docs/planning/PLUS_SWITCH_ON.md`.
 package com.example.scanpro.plus
 
 import android.app.Activity
