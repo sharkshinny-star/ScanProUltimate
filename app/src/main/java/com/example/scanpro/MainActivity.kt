@@ -1,5 +1,6 @@
 package com.example.scanpro
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -879,14 +880,14 @@ class MainActivity : FragmentActivity() {
                 BiometricManager.Authenticators.DEVICE_CREDENTIAL
         }
 
-        when (BiometricManager.from(this).canAuthenticate(authenticators)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> Unit
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+        when (unlockReadiness(BiometricManager.from(this).canAuthenticate(authenticators), hasScreenLock(this))) {
+            UnlockReadiness.PROMPT -> Unit
+            UnlockReadiness.NO_SCREEN_LOCK -> {
                 if (onNoScreenLock != null) onNoScreenLock()
                 else viewModel.showMessage(getString(R.string.main_set_up_screen_lock))
                 return
             }
-            else -> {
+            UnlockReadiness.UNAVAILABLE -> {
                 viewModel.showMessage(getString(R.string.main_device_auth_unavailable))
                 return
             }
@@ -970,6 +971,25 @@ class MainActivity : FragmentActivity() {
 
 /** Everything that decides the app's colours; a change to any of it crossfades the screen. */
 private data class AppTheme(val dark: Boolean, val palette: AccentPalette, val dynamicColor: Boolean)
+
+/** What the app can do when it needs the person to unlock it. */
+internal enum class UnlockReadiness { PROMPT, NO_SCREEN_LOCK, UNAVAILABLE }
+
+/**
+ * Reads [canAuthenticate], the answer of BiometricManager for "biometric or screen lock". When the phone has no PIN,
+ * pattern or password, Android 12 and later can report the sensor's own error (no hardware, unavailable) instead of
+ * "none enrolled" if its only biometric is weaker than class 3, so [deviceSecure] decides whether a screen lock is
+ * missing. With a screen lock set, any such error keeps the app locked.
+ */
+internal fun unlockReadiness(canAuthenticate: Int, deviceSecure: Boolean): UnlockReadiness = when {
+    canAuthenticate == BiometricManager.BIOMETRIC_SUCCESS -> UnlockReadiness.PROMPT
+    canAuthenticate == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED || !deviceSecure -> UnlockReadiness.NO_SCREEN_LOCK
+    else -> UnlockReadiness.UNAVAILABLE
+}
+
+/** Whether a PIN, pattern or password is set. If Android cannot say, it counts as set, so the app stays locked. */
+internal fun hasScreenLock(context: Context): Boolean =
+    context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure ?: true
 
 /**
  * Whether the launch screen steps aside at once instead of fading (performance audit 2026-12-22, finding 5): only when
