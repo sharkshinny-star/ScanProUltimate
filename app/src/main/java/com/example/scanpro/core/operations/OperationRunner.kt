@@ -327,7 +327,7 @@ class OperationRunner @Inject constructor(
                     } catch (skipped: OperationSkipped) {
                         skipped.message?.let { _message.value = UiMessage(it) }
                     } catch (cancelled: CancellationException) {
-                        _message.value = UiMessage(context.getString(R.string.common_stopped))
+                        _message.value = (cancelled as? OperationStopped)?.shown ?: UiMessage(context.getString(R.string.common_stopped))
                     } catch (error: Throwable) {
                         val text = operationFailureText(context, error)
                         _message.value = UiMessage(text, isError = true)
@@ -360,6 +360,12 @@ internal fun operationFailureText(context: Context, error: Throwable): String {
     if (outOfSpace == null && !isAppMessage(error)) SafeLog.w("ScanProOps", "Operation failed", error)
     return failureText(error, context.getString(R.string.common_something_went_wrong), outOfSpace)
 }
+
+/**
+ * Thrown by an action that was stopped after part of its work was saved: the runner shows [shown], which can offer Undo
+ * for that part, instead of the plain "Stopped".
+ */
+class OperationStopped(val shown: UiMessage) : CancellationException(shown.text)
 
 /** Thrown by an action that found nothing to do: the runner shows [message] (if any) instead of the success message. */
 class OperationSkipped(message: String?) : Exception(message)
