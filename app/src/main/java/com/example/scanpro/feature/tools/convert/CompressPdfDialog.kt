@@ -114,13 +114,9 @@ internal fun CompressPdfDialog(
     val originalSize = facts?.sizeBytes?.takeIf { it > 0 } ?: est?.originalBytes ?: 0L
 
     val customBytes: Long? = remember(targetInput, targetUnit) {
-        val number = targetInput.trim().toDoubleOrNull()
-        if (number != null && number > 0.0) {
-            // Same unit as the sizes the page shows (decimal kB/MB on Android 8+), or "170 KB" would be
-            // rejected against a file shown as 171 kB.
-            val unit = displayedKiloByte()
-            if (targetUnit == "MB") (number * unit * unit).toLong() else (number * unit).toLong()
-        } else null
+        // Same unit as the sizes the page shows (decimal kB/MB on Android 8+), or "170 KB" would be
+        // rejected against a file shown as 171 kB.
+        customTargetBytes(targetInput, targetUnit, displayedKiloByte())
     }
 
     val isTargetTooLarge = isCustomTarget && customBytes != null && originalSize > 0 && customBytes >= originalSize
@@ -233,7 +229,7 @@ internal fun CompressPdfDialog(
                     OutlinedTextField(
                         value = targetInput,
                         onValueChange = { text ->
-                            if (text.length <= 8 && (text.isEmpty() || text.matches(Regex("""^\d*\.?\d*$""")))) targetInput = text
+                            if (text.length <= 8 && (text.isEmpty() || text.matches(Regex("""^\d*[.,]?\d*$""")))) targetInput = text
                         },
                         label = { Text(stringResource(R.string.tools_compress_custom_target_hint)) },
                         singleLine = true,
@@ -329,6 +325,20 @@ private val CompressionPreset.descriptionRes: Int
  */
 internal fun compressTextMayGo(estimate: CompressPdfEngine.CompressEstimate, target: Long): Boolean =
     estimate.hasText && target < estimate.originalBytes && (estimate.imageBytes <= 0L || target < estimate.smallestBytes)
+
+/** "1,500": a comma before exactly three digits groups thousands, unless the number starts with 0 ("0,500" is a half). */
+private val THOUSANDS_COMMA = Regex("""^[1-9]\d{0,2},\d{3}$""")
+
+/**
+ * The typed custom target in bytes, [kiloByte] (1000 or 1024) per kB; null when [input] is not a number above zero.
+ * Any comma that does not group thousands is a decimal comma, so "1,5" MB is one and a half megabytes.
+ */
+internal fun customTargetBytes(input: String, unit: String, kiloByte: Double): Long? {
+    val typed = input.trim()
+    val plain = if (typed.matches(THOUSANDS_COMMA)) typed.replace(",", "") else typed.replace(',', '.')
+    val number = plain.toDoubleOrNull()?.takeIf { it > 0.0 } ?: return null
+    return if (unit == "MB") (number * kiloByte * kiloByte).toLong() else (number * kiloByte).toLong()
+}
 
 /** The target sizes offered as chips: 100, 200, 500 kB and 1, 2, 5 MB, counted [kiloByte] (1000 or 1024) per kB (C09). */
 internal fun compressSizeSuggestions(kiloByte: Double): List<Long> =
