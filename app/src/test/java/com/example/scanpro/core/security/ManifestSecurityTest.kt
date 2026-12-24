@@ -1,5 +1,6 @@
 package com.example.scanpro.core.security
 
+import android.Manifest
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -68,6 +69,23 @@ class ManifestSecurityTest {
             action.getAttribute("android:name") to data?.getAttribute("android:mimeType")
         }.toSet()
         assertEquals(setOf(Intent.ACTION_SEND to "application/pdf", TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE to null), asked)
+    }
+
+    @Test fun noCameraFeatureIsRequired() {
+        // The CAMERA permission alone makes Google Play require a back camera, and hide the app from Chromebooks and
+        // tablets without one, unless each feature is declared as not required.
+        val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        fun elements(tag: String) = manifest.getElementsByTagName(tag).let { list -> (0 until list.length).map { list.item(it) as Element } }
+        assertTrue(elements("uses-permission").any { it.getAttribute("android:name") == Manifest.permission.CAMERA })
+        val camera = elements("uses-feature").filter { it.getAttribute("android:name").startsWith("android.hardware.camera") }
+            .associate { it.getAttribute("android:name") to it.getAttribute("android:required") }
+        val expected = listOf(
+            PackageManager.FEATURE_CAMERA_ANY,
+            PackageManager.FEATURE_CAMERA,
+            PackageManager.FEATURE_CAMERA_AUTOFOCUS,
+            PackageManager.FEATURE_CAMERA_FLASH,
+        ).associateWith { "false" }
+        assertEquals(expected, camera)
     }
 
     @Test fun aUpiCodeAlwaysShowsItsAddress() {
