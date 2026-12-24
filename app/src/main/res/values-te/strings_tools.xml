@@ -313,7 +313,7 @@
     <string name="tools_watermark_color_blue">నీలం</string>
     <string name="tools_watermark_color_black">నలుపు</string>
     <string name="tools_watermark_opacity_label">పారదర్శకత: %1$d%%</string>
-    <string name="tools_watermark_size_label">వచన పరిమాణం</string>
+    <string name="tools_watermark_size_value">వచన పరిమాణం: %1$d pt</string>
     <string name="tools_watermark_action">వాటర్‌మార్క్ జోడించండి</string>
     <string name="tools_progress_watermarking">PDFకి వాటర్‌మార్క్ వర్తింపజేస్తోంది…</string>
     <plurals name="tools_watermark_success">

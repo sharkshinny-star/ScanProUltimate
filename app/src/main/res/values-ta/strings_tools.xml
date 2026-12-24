@@ -313,7 +313,7 @@
     <string name="tools_watermark_color_blue">நீலம்</string>
     <string name="tools_watermark_color_black">கருப்பு</string>
     <string name="tools_watermark_opacity_label">ஒளிபுகாமை: %1$d%%</string>
-    <string name="tools_watermark_size_label">உரை அளவு</string>
+    <string name="tools_watermark_size_value">உரை அளவு: %1$d pt</string>
     <string name="tools_watermark_action">வாட்டர்மார்க் சேர்க்கவும்</string>
     <string name="tools_progress_watermarking">PDF இல் வாட்டர்மார்க் சேர்க்கப்படுகிறது…</string>
     <plurals name="tools_watermark_success">

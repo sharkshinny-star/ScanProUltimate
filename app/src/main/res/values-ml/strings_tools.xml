@@ -313,7 +313,7 @@
     <string name="tools_watermark_color_blue">നീല</string>
     <string name="tools_watermark_color_black">കറുപ്പ്</string>
     <string name="tools_watermark_opacity_label">സുതാര്യത: %1$d%%</string>
-    <string name="tools_watermark_size_label">ടെക്സ്റ്റ് വലുപ്പം</string>
+    <string name="tools_watermark_size_value">ടെക്സ്റ്റ് വലുപ്പം: %1$d pt</string>
     <string name="tools_watermark_action">വാട്ടർമാർക്ക് ചേർക്കുക</string>
     <string name="tools_progress_watermarking">PDF-ൽ വാട്ടർമാർക്ക് പ്രയോഗിക്കുന്നു…</string>
     <plurals name="tools_watermark_success">

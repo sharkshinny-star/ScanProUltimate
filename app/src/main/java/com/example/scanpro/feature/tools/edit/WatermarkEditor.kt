@@ -531,9 +531,10 @@ internal fun WatermarkEditor(
                                     }
                                 }
 
-                                Text("${stringResource(R.string.tools_watermark_size_label)}: ${sizePt.toInt()} pt", style = MaterialTheme.typography.bodyMedium)
-                                val sizeName = stringResource(R.string.tools_watermark_size_label)
-                                Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = SIZE_RANGE, modifier = Modifier.fillMaxWidth().semantics { contentDescription = sizeName })
+                                // One formatted string per language, so the colon, the order and the unit are translated too.
+                                val sizeText = stringResource(R.string.tools_watermark_size_value, sizePt.toInt())
+                                Text(sizeText, style = MaterialTheme.typography.bodyMedium)
+                                Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = SIZE_RANGE, modifier = Modifier.fillMaxWidth().semantics { contentDescription = sizeText })
                                 Text(stringResource(R.string.tools_watermark_opacity_label, opacity.toInt()), style = MaterialTheme.typography.bodyMedium)
                                 val opacityName = stringResource(R.string.tools_watermark_opacity_label, opacity.toInt())
                                 Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 10f..90f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = opacityName })
