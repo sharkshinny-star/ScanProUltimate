@@ -19,4 +19,14 @@ class ShutterEnabledTest {
 
     @Test fun retakingIgnoresPageLimit() =
         assertTrue(shutterEnabled(false, false, true, 5, 5, true))
+
+    /** After a photo the camera never answered it is bound again; a signal then must re-arm the gate, not be lost. */
+    @Test fun anAutomaticShotNeedsABoundCamera() {
+        fun starts(bound: Boolean, auto: Boolean = true, reviewing: Boolean = false) =
+            autoShotStarts(auto, reviewing, shutterEnabled(false, false, false, 0, 5, imageCaptureBound = bound))
+        assertTrue(starts(bound = true))
+        assertFalse(starts(bound = false))
+        assertFalse(starts(bound = true, auto = false))
+        assertFalse(starts(bound = true, reviewing = true))
+    }
 }

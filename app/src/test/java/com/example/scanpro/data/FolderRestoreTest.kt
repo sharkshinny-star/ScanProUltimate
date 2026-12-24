@@ -7,6 +7,7 @@ import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.R
+import com.example.scanpro.feature.settings.folderRestoreMessage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -171,6 +172,68 @@ class FolderRestoreTest : RepositoryTestBase() {
         val again = repository.restoreBackupFolder(listed(), password, DuplicateChoice.SKIP)
         assertEquals(2, again.restored)
         assertEquals(1, again.skippedDuplicates)
+        assertEquals(listOf("Alpha", "Beta", "Gamma"), activeTitles())
+    }
+
+    /** A 256 MB package (sparse, so it costs nothing) of a later day, so it is read first. */
+    private fun bigPackage(): BackupFile {
+        val file = File(context.cacheDir, "big.scanpro").apply { java.io.RandomAccessFile(this, "rw").use { it.setLength(256L * 1024 * 1024) } }
+        return BackupFile(Uri.fromFile(file), "Big_2099-01-01.scanpro", file.length())
+    }
+
+    @Test fun aPackageTooBigForTheSpaceLeftIsCounted_andTheSmallerOnesComeBack() = runBlocking {
+        backedUpAndEmptied()
+        StorageSpace.availableBytes = { 900L * 1024 * 1024 }
+
+        val outcome = repository.restoreBackupFolder(listOf(bigPackage()) + listed(), password, DuplicateChoice.SKIP)
+
+        assertEquals(FolderRestoreOutcome(restored = 3, skippedDuplicates = 0, replaced = 0, failed = 0, toolResults = 0, folders = emptyList(), noRoom = 1), outcome)
+        assertEquals(listOf("Alpha", "Beta", "Gamma"), activeTitles())
+        val message = folderRestoreMessage(context.resources, outcome)
+        assertTrue(message, message.startsWith("Restored 3 documents.") && message.endsWith(context.getString(R.string.err_backup_no_space)))
+    }
+
+    @Test fun whenNoPackageFitsTheNoSpaceMessageIsShown() = runBlocking {
+        StorageSpace.availableBytes = { 900L * 1024 * 1024 }
+        try {
+            val outcome = repository.restoreBackupFolder(listOf(bigPackage()), password, DuplicateChoice.SKIP)
+            fail("Nothing fitted, reported as $outcome")
+        } catch (expected: UserFacingException) {
+            assertEquals(R.string.err_backup_no_space, expected.messageRes)
+        }
+    }
+
+    /** [count] documents backed up with another password, dated [day]. */
+    private fun backedUpWithAnotherPassword(count: Int, day: String) = runBlocking(Dispatchers.IO) {
+        val before = folder.files.keys.toSet()
+        repeat(count) { newDocument(1, title = "Other $it") }
+        assertEquals(count, repository.backupAll(tree, "another password").written)
+        folder.files.keys.filterNot { it in before }.forEach { folder.files[it] = dated(day)(folder.files.getValue(it)) }
+        emptyLibrary()
+    }
+
+    @Test fun aWrongPasswordIsReportedAfterAFewPackages_notAfterAllOfThem() = runBlocking {
+        backedUpWithAnotherPassword(6, "2026-12-01")
+        var tried = 0
+        try {
+            repository.restoreBackupFolder(listed(), password, DuplicateChoice.SKIP) { _, _ -> tried++ }
+            fail("Wrong password accepted")
+        } catch (expected: UserFacingException) {
+            assertEquals(R.string.err_backup_wrong_password, expected.messageRes)
+        }
+        assertEquals(3, tried)
+    }
+
+    @Test fun manyNewerPackagesWithAnotherPasswordDoNotHideAnOlderBackup() = runBlocking {
+        backedUpAndEmptied()
+        backedUpWithAnotherPassword(6, "2099-01-01")
+        val progress = mutableListOf<Int>()
+
+        val outcome = repository.restoreBackupFolder(listed(), password, DuplicateChoice.SKIP) { done, _ -> progress += done }
+
+        assertEquals(3, outcome.restored)
+        assertEquals(6, outcome.failed)
+        assertEquals((1..9).toList(), progress)
         assertEquals(listOf("Alpha", "Beta", "Gamma"), activeTitles())
     }
 

@@ -2,6 +2,7 @@ package com.example.scanpro.feature.settings
 
 import com.example.scanpro.core.launchPreferenceWrite
 import android.content.Context
+import android.content.res.Resources
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -227,18 +228,8 @@ class SettingsViewModel @Inject constructor(
             val outcome = repository.restoreBackupFolder(pending.preview.files, pending.password, choice)
             if (outcome.folders.isNotEmpty()) outcome.folders.forEach { settings.addListedFolder(it) }
             if (outcome.toolResults > 0) toolResults.refresh()
-            operations.showMessage(folderRestoreMessage(outcome))
+            operations.showMessage(folderRestoreMessage(context.resources, outcome))
         }
-    }
-
-    private fun folderRestoreMessage(outcome: FolderRestoreOutcome): String {
-        val res = context.resources
-        val parts = mutableListOf(res.getQuantityString(R.plurals.r7_restore_done_restored, outcome.restored, outcome.restored))
-        if (outcome.replaced > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_replaced, outcome.replaced, outcome.replaced)
-        if (outcome.skippedDuplicates > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_skipped, outcome.skippedDuplicates, outcome.skippedDuplicates)
-        if (outcome.toolResults > 0) parts += res.getQuantityString(R.plurals.toolbackup_ux3_restored, outcome.toolResults, outcome.toolResults)
-        if (outcome.failed > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_failed, outcome.failed, outcome.failed)
-        return parts.joinToString(" ")
     }
 
     /** When the library was last backed up (0 if never), for the line at the top of Backup. */
@@ -305,6 +296,17 @@ class SettingsViewModel @Inject constructor(
 /** H12: a read backup folder and the password typed for it, kept only until the person answers. */
 data class PendingFolderRestore(val preview: BackupPreview, val password: String) {
     override fun toString() = "PendingFolderRestore(files=${preview.files.size})"
+}
+
+/** H12: what a folder restore did, as one message; ends with the no-space message when a package did not fit. */
+internal fun folderRestoreMessage(res: Resources, outcome: FolderRestoreOutcome): String {
+    val parts = mutableListOf(res.getQuantityString(R.plurals.r7_restore_done_restored, outcome.restored, outcome.restored))
+    if (outcome.replaced > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_replaced, outcome.replaced, outcome.replaced)
+    if (outcome.skippedDuplicates > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_skipped, outcome.skippedDuplicates, outcome.skippedDuplicates)
+    if (outcome.toolResults > 0) parts += res.getQuantityString(R.plurals.toolbackup_ux3_restored, outcome.toolResults, outcome.toolResults)
+    if (outcome.failed > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_failed, outcome.failed, outcome.failed)
+    if (outcome.noRoom > 0) parts += res.getString(R.string.err_backup_no_space)
+    return parts.joinToString(" ")
 }
 
 /** m6: a backup counts for "Last backed up" only when it wrote something and skipped nothing. */

@@ -1857,14 +1857,19 @@ fun CameraScannerScreen(
     LaunchedEffect(autoCaptureActive) { if (!autoCaptureActive) countdownNumber = 0 }
 
     LaunchedEffect(autoCaptureSignal) {
-        if (autoCaptureSignal > 0 && autoCapture && !scanState.capturing && !scanState.reviewing && (retaking || pages.size < pageLimit)) {
+        if (autoCaptureSignal > 0 && autoShotStarts(
+                autoCapture, scanState.reviewing,
+                shutterEnabled(scanState.barcodeMode, scanState.capturing, retaking, pages.size, pageLimit, imageCapture != null)
+            )
+        ) {
             scanState.markAutoHintSeen()
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             // auto = true (F602): an automatic shot already waited for a steady, sharp frame; it used to take the
             // manual shutter's extra steady wait as well.
             capturePage(auto = true)
         } else if (autoCaptureSignal > 0) {
-            // The gate disarmed when it signalled; this shot was dropped (already capturing, reviewing, page limit), so
+            // The gate disarmed when it signalled; this shot was dropped (already capturing, reviewing, page limit,
+            // or the camera is being bound again after a photo it never answered), so
             // arm it again, or it would refuse the same page as "already taken" and no page would be saved.
             analyzer.rearm()
         }
@@ -3328,6 +3333,10 @@ internal fun shutterEnabled(
     pageLimit: Int,
     imageCaptureBound: Boolean
 ): Boolean = imageCaptureBound && !barcodeMode && !capturing && (retaking || pageCount < pageLimit)
+
+/** Whether auto-capture's signal takes a photo now. If not, the gate must be armed again: it disarmed when it signalled. */
+internal fun autoShotStarts(autoCapture: Boolean, reviewing: Boolean, shutterReady: Boolean): Boolean =
+    autoCapture && !reviewing && shutterReady
 
 /** How far the portrait viewfinder may rise under the hint chips so its 4:3 frame fills the width (no black side bars). */
 internal val PREVIEW_MAX_RISE = 56.dp

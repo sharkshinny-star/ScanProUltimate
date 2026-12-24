@@ -342,9 +342,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
      * and only then the one in the library goes to the Recycle bin through [moveToTrash], so it can still be brought
      * back and nothing is lost if the restore fails half-way. A folder can hold several backups of one document: the
      * packages are read newest first and only the newest version comes back, counted once. A full
-     * phone stops the run with the no-space message (what came back stays, and a second run skips it). A package that is
-     * damaged, has another password or cannot be rebuilt is counted as failed and the rest go on; only when no package
-     * opened at all is the password reported as wrong.
+     * phone stops the run with the no-space message (what came back stays, and a second run skips it); a package that is
+     * only too big for the space left is counted ([FolderRestoreOutcome.noRoom]) and the smaller ones after it still come
+     * back. A package that is damaged, has another password or cannot be rebuilt is counted as failed and the rest go on.
+     * Only when no package opened at all is the password reported as wrong; until one opens, at most
+     * [WRONG_PASSWORD_TRIES] packages of each backup day are tried, so a typo does not copy and unlock a whole folder.
      */
     suspend fun restoreBackupFolder(
         files: List<BackupFile>,
@@ -369,7 +371,20 @@ internal class DocumentImporter(private val store: DocumentStore) {
         val handled = mutableListOf<HandledDocument>()
         var opened = false
         var wrongPassword: Exception? = null
-        packages.forEachIndexed { i, file ->
+        var tooBig: Exception? = null
+        var noRoom = 0
+        val queue = ArrayDeque(packages)
+        // Not read yet, because the first few of their backup day had another password. They are read once any package opens.
+        val putOff = mutableListOf<BackupFile>()
+        val wrongPerDay = HashMap<String, Int>()
+        var done = 0
+        while (queue.isNotEmpty()) {
+            val file = queue.removeFirst()
+            val day = backupStamp(file.name).first
+            if (!opened && (wrongPerDay[day] ?: 0) >= WRONG_PASSWORD_TRIES) {
+                putOff += file
+                continue
+            }
             // The library's copy that this package replaced, for the Recycle bin once the new one is saved.
             var replacedId: String? = null
             try {
@@ -405,21 +420,35 @@ internal class DocumentImporter(private val store: DocumentStore) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                if (noRoom(error)) throw error
-                if (wrongPassword == null && (error as? UserFacingException)?.messageRes == R.string.err_backup_wrong_password) wrongPassword = error
-                failed++
+                if (isOutOfSpace(error)) throw error
+                if (refusedForSpace(error)) {
+                    // Refused by the size check before the work. With no head-room left nothing else fits either.
+                    if (StorageSpace.availableBytes(context.cacheDir) < StorageSpace.MARGIN_BYTES) throw error
+                    if (tooBig == null) tooBig = error
+                    noRoom++
+                } else {
+                    if ((error as? UserFacingException)?.messageRes == R.string.err_backup_wrong_password) {
+                        if (wrongPassword == null) wrongPassword = error
+                        wrongPerDay[day] = (wrongPerDay[day] ?: 0) + 1
+                    }
+                    failed++
+                }
             }
             // Outside the catch: a failure here is not a file that could not be read.
             replacedId?.let { moveToTrash(it) }
-            onProgress(i + 1, packages.size)
+            if (opened && putOff.isNotEmpty()) {
+                queue.addAll(0, putOff)
+                putOff.clear()
+            }
+            onProgress(++done, packages.size)
         }
-        if (!opened) wrongPassword?.let { throw it }
-        FolderRestoreOutcome(restoredCount, skipped, replaced, failed, toolResults, folders.toList())
+        if (!opened) (wrongPassword ?: tooBig)?.let { throw it }
+        FolderRestoreOutcome(restoredCount, skipped, replaced, failed, toolResults, folders.toList(), noRoom)
     }
 
-    /** The phone is full, as the system's own error or as the app's message (which [isOutOfSpace] leaves out on purpose). */
-    private fun noRoom(error: Exception): Boolean =
-        (error as? UserFacingException)?.messageRes.let { it == R.string.err_backup_no_space || it == R.string.err_no_space } || isOutOfSpace(error)
+    /** The app's own no-space message: an up-front size check, unless [isOutOfSpace] finds the system's error behind it. */
+    private fun refusedForSpace(error: Exception): Boolean =
+        (error as? UserFacingException)?.messageRes.let { it == R.string.err_backup_no_space || it == R.string.err_no_space }
 
     /**
      * Puts restored tool results into filesDir/tool_results. A file already there with the same bytes under the same name
@@ -881,6 +910,9 @@ internal fun backupStamp(name: String): Pair<String, Int> {
 internal val newestBackupFirst: Comparator<BackupFile> =
     compareByDescending<BackupFile> { backupStamp(it.name).first }.thenByDescending { backupStamp(it.name).second }
 
+/** How many packages of one backup day a folder restore tries with a password that has opened nothing yet. */
+private const val WRONG_PASSWORD_TRIES = 3
+
 /** A document a folder restore has dealt with; [restoredId] is null when the library's own copy was kept. */
 private class HandledDocument(val title: String, val createdAt: Long, var updatedAt: Long, var restoredId: String?)
 
@@ -896,14 +928,15 @@ data class BackupPreview(val files: List<BackupFile>, val bytes: Long, val creat
     val hasSummary: Boolean get() = documents >= 0
 }
 
-/** H12: what a folder restore did, counted, for the message at the end. */
+/** H12: what a folder restore did, counted, for the message at the end. [noRoom] packages were too big for the free space. */
 data class FolderRestoreOutcome(
     val restored: Int,
     val skippedDuplicates: Int,
     val replaced: Int,
     val failed: Int,
     val toolResults: Int,
-    val folders: List<String>
+    val folders: List<String>,
+    val noRoom: Int = 0
 )
 
 /**
