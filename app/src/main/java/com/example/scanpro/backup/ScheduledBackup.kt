@@ -171,8 +171,11 @@ object ScheduledBackupFolders {
     fun nameFor(now: Long): String =
         "ScanAnyTime backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
 
+    /** Whether [name] is a folder the scheduled backup makes; the restore looks inside those when their parent is picked. */
+    internal fun isOurs(name: String): Boolean = pattern.matches(name)
+
     /** The part of a name that orders it in time (the date and any " (n)"), so the two prefixes sort together. */
-    private fun ageKey(name: String): String = name.substringAfter(" backup ")
+    internal fun ageKey(name: String): String = name.substringAfter(" backup ")
 
     /**
      * BUG-data-1: a complete run prunes freely. If a document was skipped (unreadable pages) or nothing was written, the
@@ -189,7 +192,7 @@ object ScheduledBackupFolders {
      * sorts as the oldest, and the run would otherwise delete the backup it had just written.
      */
     fun toPrune(names: List<String>, keep: Int = KEEP, protect: String? = null, current: String? = null): List<String> =
-        names.filter(pattern::matches).sortedByDescending(::ageKey).drop(keep)
+        names.filter(::isOurs).sortedByDescending(::ageKey).drop(keep)
             .filterNot { name -> listOfNotNull(protect, current).any { name == it || name.startsWith("$it (") } }
 }
 

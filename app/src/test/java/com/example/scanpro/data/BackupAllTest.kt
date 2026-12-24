@@ -25,7 +25,7 @@ import org.robolectric.Robolectric
  * A folder the user picked, reduced to the two calls the app makes on it: create a file, and delete one. Files live
  * in [dir]; [files] maps a document id to the name it was created with.
  */
-class FakeTreeProvider : ContentProvider() {
+open class FakeTreeProvider : ContentProvider() {
     lateinit var dir: File
     val files = LinkedHashMap<String, String>()
     /** The packages the backup wrote, without its summary (H12), which the tests of the packages themselves leave out. */
