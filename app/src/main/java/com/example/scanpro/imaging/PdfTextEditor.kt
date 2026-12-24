@@ -1722,6 +1722,9 @@ internal object PdfTextEditor {
      * another 1 to 1.6 font sizes apart. So two columns never join (their left edges differ), nor does a heading with
      * the text under it (another size or weight). Just [index] when it stands alone; empty when there is no such line.
      * One style for the whole paragraph: a word in bold inside it is a line of its own font and ends the paragraph.
+     * List items, address lines and one-word table cells set like that are not one paragraph (R236 a, [endsBefore]).
+     * Known limits: a line whose next word would not have fitted after it still joins the next one (the line after the
+     * longest line of an address), and so do table cells of several words that fill their column.
      */
     fun paragraphOf(spans: List<Span>, index: Int): List<Int> {
         val start = spans.firstOrNull { it.index == index } ?: return emptyList()
@@ -1734,13 +1737,40 @@ internal object PdfTextEditor {
             val gap = (other.top - line.top) * step
             other !== line && alike(line, other) && gap >= line.fontSize * 0.95f && gap <= line.fontSize * 1.65f
         }.minByOrNull { abs(it.top - line.top) }
-        val out = ArrayList<Span>()
-        out += start
+        val chain = ArrayList<Span>()
+        chain += start
         var line: Span? = next(start, -1)
-        while (line != null && line !in out) { out.add(0, line); line = next(line, -1) }
+        while (line != null && line !in chain) { chain.add(0, line); line = next(line, -1) }
         line = next(start, 1)
-        while (line != null && line !in out) { out += line; line = next(line, 1) }
-        return out.map { it.index }
+        while (line != null && line !in chain) { chain += line; line = next(line, 1) }
+        // The column's right edge as far as these lines tell, then only the lines around [index] nothing ends between.
+        val right = chain.maxOf { it.right }
+        var from = chain.indexOf(start)
+        var to = from
+        while (from > 0 && !endsBefore(spans, chain[from - 1], chain[from], right)) from--
+        while (to < chain.lastIndex && !endsBefore(spans, chain[to], chain[to + 1], right)) to++
+        return chain.subList(from, to + 1).map { it.index }
+    }
+
+    /**
+     * Whether a paragraph ends between line [a] and the line [b] under it, though they are set alike: [b] is a list item
+     * (its marker in its words, or drawn apart to their left), [a] was broken early (the first word of [b] would have
+     * fitted before [right], the column's edge), or both are one word with other text on their rows (table cells).
+     */
+    private fun endsBefore(spans: List<Span>, a: Span, b: Span, right: Float): Boolean {
+        fun besides(line: Span) = spans.filter { o ->
+            o !== line && !o.invisible && o.page == line.page &&
+                minOf(o.bottom, line.bottom) - maxOf(o.top, line.top) > 0.5f * minOf(line.bottom - line.top, o.bottom - o.top)
+        }
+        val above = a.text.trim()
+        val below = b.text.trim()
+        val size = b.fontSize
+        if (com.example.scanpro.imaging.doc.DocExtractor.listMarker(below) != null) return true
+        if (besides(b).any { it.right <= b.left + 1f && b.left - it.right <= 4f * size && com.example.scanpro.imaging.doc.DocExtractor.MARK_ALONE.matches(it.text.trim()) }) return true
+        val firstWord = (b.right - b.left) * below.substringBefore(' ').length / below.length.coerceAtLeast(1)
+        if (!above.endsWith('-') && a.right + 0.3f * size + 1.25f * firstWord < right - 1f) return true
+        fun cell(line: Span, text: String) = text.none { it.isWhitespace() } && besides(line).isNotEmpty()
+        return cell(a, above) && cell(b, below)
     }
 
     /**

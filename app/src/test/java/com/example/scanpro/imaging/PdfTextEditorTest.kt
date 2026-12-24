@@ -722,6 +722,59 @@ class PdfTextEditorTest {
         }
     }
 
+    /** Words drawn one by one where they are asked for, 11 pt, and the paragraph each line of [asked] is taken to be in. */
+    private fun paragraphsOf(vararg words: Triple<Float, Float, String>, asked: List<String>): List<List<String>> {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            for ((x, y, word) in words) {
+                // A bullet comes from another font, as Word draws it.
+                cs.beginText(); cs.setFont(if (word == "\u2022") PDType1Font.TIMES_ROMAN else PDType1Font.HELVETICA, 11f)
+                cs.newLineAtOffset(x, y); cs.showText(word); cs.endText()
+            }
+        }
+        return reload(doc).use { d ->
+            val spans = PdfTextEditor.spans(d, 0)
+            asked.map { a -> PdfTextEditor.paragraphOf(spans, spans.first { it.text == a }.index).map { i -> spans.first { it.index == i }.text } }
+        }
+    }
+
+    @Test fun listItemsAreNotOneParagraph() {
+        val numbered = listOf("1. Apples", "2. Pears and plums", "3. Figs")
+        assertEquals(
+            numbered.map { listOf(it) },
+            paragraphsOf(*numbered.mapIndexed { i, t -> Triple(72f, 700f - i * 14f, t) }.toTypedArray(), asked = numbered)
+        )
+        // Items as wide as each other, so only the bullet drawn apart from the words tells them apart.
+        val bulleted = listOf("Pears and plums", "Plums and pears", "Pears and grapes")
+        assertEquals(
+            bulleted.map { listOf(it) },
+            paragraphsOf(*bulleted.flatMapIndexed { i, t -> listOf(Triple(72f, 700f - i * 14f, "\u2022"), Triple(90f, 700f - i * 14f, t)) }.toTypedArray(), asked = bulleted)
+        )
+    }
+
+    @Test fun anAddressLineBrokenEarlyStandsAlone() {
+        val address = listOf("Mr Rao", "12 Long Garden Street East", "Kochi")
+        assertEquals(
+            listOf(listOf("Mr Rao")),
+            paragraphsOf(*address.mapIndexed { i, t -> Triple(72f, 700f - i * 14f, t) }.toTypedArray(), asked = address.take(1))
+        )
+    }
+
+    @Test fun oneWordTableCellsAreNotOneParagraph() {
+        val rows = listOf(listOf("Rent", "January", "900"), listOf("Food", "January", "250"), listOf("Travel", "March", "75"))
+        val cells = rows.flatMapIndexed { i, row -> row.mapIndexed { c, t -> Triple(72f + c * 120f, 700f - i * 14f, t) } }
+        val asked = rows.map { it[0] } + "900"
+        assertEquals(asked.map { listOf(it) }, paragraphsOf(*cells.toTypedArray(), asked = asked))
+    }
+
+    @Test fun aWrappedParagraphWithATextBesideItStaysWhole() {
+        val lines = listOf("The rent is due on the first day of", "every month and is paid by bank", "transfer to the account shown in", "the letter.")
+        val drawn = lines.mapIndexed { i, t -> Triple(72f, 700f - i * 14f, t) } + Triple(330f, 700f, "Beside") + Triple(330f, 686f, "it")
+        assertEquals(lines.map { lines }, paragraphsOf(*drawn.toTypedArray(), asked = lines))
+    }
+
     @Test fun aParagraphKeepsTheChangesAlreadyMadeToItsLines() {
         blocks().use { doc ->
             val spans = PdfTextEditor.spans(doc, 0)
