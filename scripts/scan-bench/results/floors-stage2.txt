@@ -93,6 +93,3 @@ pencil_light+blue page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.
 weak_printer+pink page true  | glare cells  0 lift 0.00 paper 226 | ghost share 0.000 depth 0.000 step 4.0 paper 1.00 lifted false
 weak_soft+yellow page true  | glare cells  0 lift 0.00 paper 0 | ghost share 0.000 depth 0.000 step 4.0 paper 0.99 lifted false
 
-== fires on real photos: 14 photos (DocScanner dev and owner's own), 11 taken for pages
-glare fired on 0/14, show-through lifted on 1/14; ghost share median 0.057 p90 0.146 max 0.148
-fired: owner-07 ghost 0.095 depth 0.073 paper 0.95 print 0.73

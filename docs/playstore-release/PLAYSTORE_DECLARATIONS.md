@@ -22,7 +22,7 @@ collection ([Data safety](https://support.google.com/googleplay/android-develope
 | Does the app collect or share any required user data types? | **Yes** (collected by ML Kit) | |
 | Is all user data encrypted in transit? | **Yes** | ML Kit: "encrypts the data in transit using HTTPS"; the app itself transmits nothing |
 | Do you provide a way for users to request deletion? | **No** (no account, nothing held by the developer; Google holds ML Kit diagnostics) | **OWNER**; NOT VERIFIED which answer fits best |
-| App info and performance → Diagnostics | Collected; not shared; processed ephemerally: No; **required** (no switch); purpose **Analytics** | NOT VERIFIED whether to add "App functionality" |
+| App info and performance → Diagnostics | Collected; shared with Google through ML Kit (decided 2026-12-11); processed ephemerally: No; **required** (no switch); purpose **Analytics** | NOT VERIFIED whether to add "App functionality" |
 | App info and performance → Other app performance data | Collected (latency, configuration, input/output size); same answers | The privacy policy already names this |
 | Device or other IDs | Collected (per-installation identifier; device identifier for Play-services features); same answers | |
 | App activity → Other actions | Optional: ML Kit "event type". Add only if the owner reads it as app activity | **OWNER** |
@@ -47,7 +47,7 @@ is off by default.
 
 | Question | Draft | Status |
 |---|---|---|
-| Target age groups | 13–15, 16–17, 18 and over; not designed for children | Decided by the owner 2026-11-19 (F218); matches the policy's children section. Choosing under-13 groups brings the Families policy |
+| Target age groups | 18 and over only | Decided 2026-12-11 (delegated by the owner; it replaces 13 and over of 2026-11-19, F218); fits the policy's children section. Choosing under-13 groups brings the Families policy |
 | Appeals to children? | No (document scanner and PDF tools) | **OWNER** |
 
 ## 5. Foreground service (dataSync)

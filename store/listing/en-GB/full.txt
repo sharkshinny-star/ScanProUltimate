@@ -8,6 +8,7 @@ WHAT YOU GET, ALL FREE
 • Image to PDF: turn photos and pictures into a PDF
 • Filters that tidy shadows and colour before you save
 • OCR scanner: text recognition for searchable PDFs, so you can search inside your scans (Latin and Devanagari scripts, including Hindi)
+• Edit PDF: change the words, tables and pictures in a PDF
 • More than 45 PDF tools: merge PDF, split PDF, compress PDF, convert, password-protect, add your signature, annotate, fill forms, redact and more
 • A PDF reader to view and search the PDFs you open
 • Folders, tags, favourites, full-text search and a recycle bin

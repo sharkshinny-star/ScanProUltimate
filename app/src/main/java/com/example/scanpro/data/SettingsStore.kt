@@ -57,8 +57,8 @@ private val Context.scanProSettings by preferencesDataStore(
     corruptionHandler = ReplaceFileCorruptionHandler { settingsAfterCorruption() }
 )
 
-/** The scanner a plain Scan opens until the person chooses one in Settings (F812). */
-val DEFAULT_SCANNER_ENGINE = ScannerEngine.GOOGLE_ML_KIT
+/** The scanner a plain Scan opens until the person chooses one in Settings: the app's own (the owner's decision, F819). */
+val DEFAULT_SCANNER_ENGINE = ScannerEngine.SCANPRO_NATIVE
 
 @Singleton
 class SettingsStore @Inject constructor(@ApplicationContext private val context: Context) {
@@ -82,10 +82,9 @@ class SettingsStore @Inject constructor(@ApplicationContext private val context:
     private val keyScannerEngine = stringPreferencesKey("scanner_engine")
 
     /**
-     * What a plain Scan opens: Google's scanner or the app's own camera. Until the person chooses, Google's (the owner's
-     * decision of 2026-12-24, F812: its pages look better; before that the app's own was the default). Where it cannot run
-     * (no Google Play services, its part not downloaded yet) the app's camera opens, and ID card, Book, Text and QR
-     * always use the app's camera: see `scanDestination` and `scanRequestDestination`.
+     * What a plain Scan opens: the app's own camera or Google's scanner. Until the person chooses, the app's own (the
+     * owner's decision of 2026-12-24, F819; for a few hours that day it was Google's, F812). Google's opens only where it
+     * can run; ID card, Book, Text and QR always use the app's camera: see `scanDestination` and `scanRequestDestination`.
      */
     val scannerEngine: Flow<ScannerEngine> = preferences.map { p ->
         p[keyScannerEngine]?.let { name -> runCatching { ScannerEngine.valueOf(name) }.getOrNull() }
