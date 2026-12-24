@@ -18,7 +18,10 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification
 import com.tom_roush.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
@@ -87,6 +90,62 @@ class PdfStructureCarryTest {
             val fields = doc.documentCatalog.acroForm.fields
             assertEquals(listOf("Name", "Name_2"), fields.map { it.partialName })
             assertEquals(listOf("A", "B"), fields.map { it.valueAsString })
+        }
+    }
+
+    /**
+     * One page with a form that asks readers to draw its answers, and whose text style and font (/F9) are set on the
+     * form only. Field "First" holds a Hindi answer, which /F9 cannot draw: with [drawn] it has a look showing it.
+     */
+    private fun askingToDraw(name: String, drawn: Boolean): File {
+        val file = folder.newFile(name)
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle.A4).also(doc::addPage)
+            val form = PDAcroForm(doc)
+            doc.documentCatalog.acroForm = form
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("F9"), PDType1Font.TIMES_ROMAN) }
+            form.defaultAppearance = "/F9 11 Tf 0 g"
+            form.needAppearances = true
+            val field = PDTextField(form).apply { partialName = "First" }
+            val widget = field.widgets.first().apply { rectangle = PDRectangle(50f, 50f, 200f, 20f); this.page = page }
+            page.annotations = listOf(widget)
+            field.cosObject.setString(COSName.V, HINDI)
+            if (drawn) {
+                val look = PDAppearanceStream(doc).apply { bBox = PDRectangle(200f, 20f); resources = PDResources() }
+                look.contentStream.createOutputStream().use { it.write("/Tx BMC /Im0 Do EMC".toByteArray()) }
+                widget.appearance = PDAppearanceDictionary().also { it.setNormalAppearance(look) }
+            }
+            form.fields = listOf(field)
+            doc.save(file)
+        }
+        return file
+    }
+
+    @Test fun mergeKeepsTheSecondFormsLookSettings() = runBlocking {
+        val out = File(folder.root, "forms.pdf")
+        // The third file asks for nothing, and must not undo what the second one needs.
+        val files = listOf(source("f1.pdf", "A", 1), askingToDraw("f2.pdf", drawn = false), source("f3.pdf", "C", 1))
+        PdfToolsEngine.mergePdfs(context, files.map(Uri::fromFile), out)
+        PDDocument.load(out).use { doc ->
+            val form = doc.documentCatalog.getAcroForm(null)
+            assertTrue("the undrawn answer must still ask to be drawn", form.needAppearances)
+            assertEquals("Times-Roman", form.defaultResources.getFont(COSName.getPDFName("F9"))?.name)
+            assertEquals("Helvetica", form.defaultResources.getFont(COSName.getPDFName("Helv"))?.name)
+            assertEquals("/Helv 0 Tf 0 g", form.defaultAppearance)
+            val field = form.getField("First") as PDTextField
+            assertEquals(HINDI, field.value)
+            assertEquals("/F9 11 Tf 0 g", field.defaultAppearance)
+        }
+    }
+
+    @Test fun mergeDoesNotAskForRedrawingWhenTheSecondFormsAnswersAreDrawn() = runBlocking {
+        val out = File(folder.root, "drawn.pdf")
+        val files = listOf(source("d1.pdf", "A", 1), askingToDraw("d2.pdf", drawn = true))
+        PdfToolsEngine.mergePdfs(context, files.map(Uri::fromFile), out)
+        PDDocument.load(out).use { doc ->
+            val form = doc.documentCatalog.getAcroForm(null)
+            assertFalse(form.needAppearances)
+            assertEquals("/F9 11 Tf 0 g", (form.getField("First") as PDTextField).defaultAppearance)
         }
     }
 
@@ -286,5 +345,9 @@ class PdfStructureCarryTest {
         } finally {
             PdfExporter.writeStep = writer
         }
+    }
+
+    private companion object {
+        const val HINDI = "\u0928\u092E\u0938\u094D\u0924\u0947"
     }
 }

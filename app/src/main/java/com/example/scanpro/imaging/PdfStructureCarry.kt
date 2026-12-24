@@ -1,5 +1,6 @@
 package com.example.scanpro.imaging
 
+import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSDictionary
@@ -7,10 +8,12 @@ import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
 import com.tom_roush.pdfbox.cos.COSObject
 import com.tom_roush.pdfbox.cos.COSString
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDDocumentNameDictionary
 import com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification
 import com.tom_roush.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentProperties
 import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
@@ -23,9 +26,11 @@ import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.P
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDButton
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDNonTerminalField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDVariableText
 import java.util.Collections
 import java.util.IdentityHashMap
 
@@ -113,7 +118,8 @@ internal object PdfStructureCarry {
     /**
      * Adds [source]'s form fields that show on a page kept in [target] to [target]'s form (made from the source's
      * look settings when [target] has none). A field whose name is taken already gets a number added, so two merged
-     * copies of the same form stay two sets of fields instead of one field shown twice.
+     * copies of the same form stay two sets of fields instead of one field shown twice. When [target] has a form already,
+     * [source]'s look settings are added to it ([addLookSettings]).
      */
     fun appendForm(target: PDDocument, source: PDDocument) {
         val sourceForm = runCatching { source.documentCatalog.acroForm }.getOrNull() ?: return
@@ -123,7 +129,11 @@ internal object PdfStructureCarry {
         target.pages.forEach { page -> runCatching { page.annotations }.getOrNull()?.forEach { keptAnnotations += it.cosObject } }
         val shown = fields.filter { field -> widgetsOf(field).any { it.cosObject in keptAnnotations } }
         if (shown.isEmpty()) return
-        val form = target.documentCatalog.acroForm ?: PDAcroForm(target).also { created ->
+        // Read as it is: PDFBox's usual fix-up redraws every answer when the form asks for that, and can blank the ones
+        // drawn as pictures.
+        val present = target.documentCatalog.getAcroForm(null)
+        if (present != null) addLookSettings(present, sourceForm, shown)
+        val form = present ?: PDAcroForm(target).also { created ->
             sourceForm.defaultAppearance?.let { created.defaultAppearance = it }
             runCatching { sourceForm.defaultResources }.getOrNull()?.let { created.defaultResources = it }
             created.needAppearances = runCatching { sourceForm.needAppearances }.getOrDefault(false)
@@ -141,6 +151,52 @@ internal object PdfStructureCarry {
             added += field
         }
         form.fields = added
+    }
+
+    /**
+     * Gives [target], a form made from an earlier file, what the [added] fields of [source] took from their own form:
+     * its fonts (a name that is taken keeps [target]'s font), its default text style, written on each text or choice field
+     * without one, and its "draw the answers" flag. The flag makes readers redraw every field, the earlier files' too, so
+     * it is set only when an added answer has no look of its own.
+     */
+    private fun addLookSettings(target: PDAcroForm, source: PDAcroForm, added: List<PDField>) {
+        val fields = added.flatMap { terminalsOf(it) }
+        runCatching {
+            if (source.needAppearances && fields.any(::hasUndrawnAnswer)) target.needAppearances = true
+        }
+        runCatching {
+            val from = source.defaultResources?.cosObject?.getCOSDictionary(COSName.FONT) ?: return@runCatching
+            val resources = target.defaultResources ?: PDResources().also { target.defaultResources = it }
+            val to = resources.cosObject.getCOSDictionary(COSName.FONT)
+                ?: COSDictionary().also { resources.cosObject.setItem(COSName.FONT, it) }
+            from.keySet().filterNot(to::containsKey).forEach { to.setItem(it, from.getItem(it)) }
+        }
+        runCatching {
+            val style = source.defaultAppearance.takeIf { it.isNotEmpty() } ?: return@runCatching
+            for (field in fields.filterIsInstance<PDVariableText>()) {
+                val styled = generateSequence<PDField>(field) { it.parent }.any { it.cosObject.containsKey(COSName.DA) }
+                if (!styled) field.defaultAppearance = style
+            }
+        }
+    }
+
+    /** True when [field] has an answer that one of its visible widgets does not draw. */
+    private fun hasUndrawnAnswer(field: PDTerminalField): Boolean = runCatching {
+        val widgets = field.widgets.filter { !it.isHidden && !it.isNoView }
+        when (field) {
+            is PDVariableText -> field.valueAsString.isNotBlank() && widgets.any { !drawsAnswer(it) }
+            is PDButton -> field.valueAsString !in listOf("", COSName.Off.name) && widgets.any { it.appearance?.normalAppearance == null }
+            else -> false
+        }
+    }.getOrDefault(false)
+
+    /**
+     * Whether [widget]'s look shows text or a picture. PDFBox leaves a look with only the field's background and border
+     * behind when it cannot draw the answer, so having one is not enough.
+     */
+    private fun drawsAnswer(widget: PDAnnotationWidget): Boolean {
+        val look = widget.normalAppearanceStream ?: return false
+        return runCatching { PDFStreamParser(look).also { it.parse() }.tokens.any { (it as? Operator)?.name in SHOWING } }.getOrDefault(true)
     }
 
     /**
@@ -272,12 +328,19 @@ internal object PdfStructureCarry {
         return PDPageFitDestination().apply { this.page = page }
     }
 
-    private fun widgetsOf(field: PDField, depth: Int = 0): List<PDAnnotationWidget> = when {
+    private fun widgetsOf(field: PDField): List<PDAnnotationWidget> =
+        terminalsOf(field).flatMap { runCatching { it.widgets }.getOrDefault(emptyList()) }
+
+    /** [field] itself, or the fields that hold the answers under it. */
+    private fun terminalsOf(field: PDField, depth: Int = 0): List<PDTerminalField> = when {
         depth > MAX_DEPTH -> emptyList()
-        field is PDTerminalField -> runCatching { field.widgets }.getOrDefault(emptyList())
-        field is PDNonTerminalField -> runCatching { field.children }.getOrDefault(emptyList()).flatMap { widgetsOf(it, depth + 1) }
+        field is PDTerminalField -> listOf(field)
+        field is PDNonTerminalField -> runCatching { field.children }.getOrDefault(emptyList()).flatMap { terminalsOf(it, depth + 1) }
         else -> emptyList()
     }
+
+    /** The instructions that show text or a picture. */
+    private val SHOWING = setOf("Tj", "TJ", "'", "\"", "Do")
 
     /** Guards against a damaged file whose bookmarks, fields or attached files loop back on themselves. */
     private const val MAX_DEPTH = 32
