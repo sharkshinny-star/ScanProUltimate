@@ -832,7 +832,9 @@ fun PdfToolsScreen(
     LaunchedEffect(printFallback) {
         val (html, name, paper) = printFallback ?: return@LaunchedEffect
         viewModel.clearPrintFallback()
-        HtmlToPdf.printWithDialog(activityContext, html, name, paper)
+        if (!HtmlToPdf.printWithDialog(activityContext, html, name, paper)) {
+            viewModel.showMessage(resources.getString(R.string.msg_tools_office_failed))
+        }
     }
     val singlePdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val tool = ui.selectedTool

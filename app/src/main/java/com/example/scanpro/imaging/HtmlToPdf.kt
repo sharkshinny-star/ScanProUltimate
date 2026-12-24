@@ -12,17 +12,24 @@ import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintManager
 import android.print.ScanProPdfPrinter
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.VisibleForTesting
 import com.example.scanpro.core.util.findActivity
 import com.example.scanpro.model.PdfPageSize
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
@@ -34,6 +41,29 @@ import kotlinx.coroutines.withContext
 object HtmlToPdf {
     /** Thrown when the print engine can't be driven directly; the caller then offers the system print dialogue. */
     class DirectPrintUnavailable(cause: Throwable) : Exception(cause)
+
+    /**
+     * Thrown when there is no WebView to lay the pages out: Android ended its renderer (often to free memory) or the
+     * phone has WebView turned off. The print dialogue needs a WebView too, so it is no way round this one.
+     */
+    class RendererGone(cause: Throwable? = null) : Exception(cause)
+
+    /** Makes the offscreen WebView; a test puts a stand-in here. */
+    @VisibleForTesting
+    internal var newWebView: (Context) -> WebView = { WebView(it) }
+
+    /** A loaded page. [gone] fails with [RendererGone] once Android has ended the renderer; the view is then unusable. */
+    private class Page(val view: WebView) {
+        val gone = CompletableDeferred<Nothing>()
+        private val destroyed = AtomicBoolean(false)
+
+        /** Destroys the view once, however many callers ask, and always on the main thread that made it. */
+        fun destroy() {
+            if (!destroyed.compareAndSet(false, true)) return
+            if (Looper.myLooper() == Looper.getMainLooper()) view.destroy()
+            else Handler(Looper.getMainLooper()).post { view.destroy() }
+        }
+    }
 
     val A4: PrintAttributes = paper(PdfPageSize.A4, landscape = false)
 
@@ -53,46 +83,51 @@ object HtmlToPdf {
 
     /** Writes [html] to [output] as a PDF on [paper]. Must be able to reach the main thread (the WebView lives there). */
     suspend fun write(context: Context, html: String, output: File, paper: PrintAttributes = A4) {
-        val webView = withContext(Dispatchers.Main) { load(context.applicationContext, html) }
+        val page = withContext(Dispatchers.Main) { load(context.applicationContext, html) }
         try {
             withContext(Dispatchers.Main) {
-                val adapter = webView.createPrintDocumentAdapter(output.nameWithoutExtension)
-                try {
-                    ScanProPdfPrinter.write(adapter, paper, output)
-                } catch (error: LinkageError) {
-                    throw DirectPrintUnavailable(error)
-                } catch (error: SecurityException) {
-                    throw DirectPrintUnavailable(error)
+                // The renderer may have gone between loading and here; a destroyed view must not be printed.
+                if (page.gone.isCompleted) page.gone.await()
+                coroutineScope {
+                    // The print callbacks may never come once the renderer has gone, so its end stops the wait.
+                    val watch = launch(start = CoroutineStart.UNDISPATCHED) { page.gone.await() }
+                    val adapter = page.view.createPrintDocumentAdapter(output.nameWithoutExtension)
+                    try {
+                        ScanProPdfPrinter.write(adapter, paper, output)
+                    } catch (error: LinkageError) {
+                        throw DirectPrintUnavailable(error)
+                    } catch (error: SecurityException) {
+                        throw DirectPrintUnavailable(error)
+                    }
+                    watch.cancel()
                 }
             }
+        } catch (error: RendererGone) {
+            output.delete() // Half a PDF is not a result.
+            throw error
         } finally {
-            withContext(Dispatchers.Main) { webView.destroy() }
+            page.destroy()
         }
     }
 
     /**
      * Fallback: opens the system print dialogue for [html] (the user picks "Save as PDF"). [context] is resolved
-     * to an Activity, as the dialogue needs one.
+     * to an Activity, as the dialogue needs one. False when the dialogue could not be opened.
      */
-    suspend fun printWithDialog(context: Context, html: String, jobName: String, paper: PrintAttributes = A4) {
-        val activity = context.findActivity() ?: (context as? Activity) ?: return
-        val webView = withContext(Dispatchers.Main) { load(activity, html) }
-        withContext(Dispatchers.Main) {
+    suspend fun printWithDialog(context: Context, html: String, jobName: String, paper: PrintAttributes = A4): Boolean {
+        val activity = context.findActivity() ?: (context as? Activity) ?: return false
+        val page = try {
+            withContext(Dispatchers.Main) { load(activity, html) }
+        } catch (_: RendererGone) {
+            return false
+        }
+        return withContext(Dispatchers.Main) {
             val manager = activity.getSystemService(PrintManager::class.java)
-            if (manager == null) {
-                webView.destroy()
-                return@withContext
+            if (manager == null || page.gone.isCompleted) {
+                page.destroy()
+                return@withContext false
             }
-            val destroyed = AtomicBoolean(false)
-            fun destroyOnce() {
-                if (!destroyed.compareAndSet(false, true)) return
-                if (Looper.myLooper() == Looper.getMainLooper()) {
-                    webView.destroy()
-                } else {
-                    Handler(Looper.getMainLooper()).post { webView.destroy() }
-                }
-            }
-            val delegate = webView.createPrintDocumentAdapter(jobName)
+            val delegate = page.view.createPrintDocumentAdapter(jobName)
             val adapter = object : PrintDocumentAdapter() {
                 override fun onStart() {
                     delegate.onStart()
@@ -105,7 +140,8 @@ object HtmlToPdf {
                     callback: LayoutResultCallback?,
                     extras: Bundle?
                 ) {
-                    delegate.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras)
+                    if (page.gone.isCompleted) callback?.onLayoutFailed(null)
+                    else delegate.onLayout(oldAttributes, newAttributes, cancellationSignal, callback, extras)
                 }
 
                 override fun onWrite(
@@ -114,24 +150,31 @@ object HtmlToPdf {
                     cancellationSignal: CancellationSignal?,
                     callback: WriteResultCallback?
                 ) {
-                    delegate.onWrite(pages, destination, cancellationSignal, callback)
+                    if (page.gone.isCompleted) callback?.onWriteFailed(null)
+                    else delegate.onWrite(pages, destination, cancellationSignal, callback)
                 }
 
                 override fun onFinish() {
                     try {
                         delegate.onFinish()
                     } finally {
-                        destroyOnce()
+                        page.destroy()
                     }
                 }
             }
             val started = runCatching { manager.print(jobName, adapter, paper) }.isSuccess
-            if (!started) destroyOnce()
+            if (!started) page.destroy()
+            started
         }
     }
 
-    private suspend fun load(context: Context, html: String): WebView = suspendCancellableCoroutine { continuation ->
-        val view = WebView(context)
+    private suspend fun load(context: Context, html: String): Page = suspendCancellableCoroutine { continuation ->
+        val view = try {
+            newWebView(context)
+        } catch (error: Exception) {
+            throw RendererGone(error) // WebView, and whatever could stand in for it, is turned off or missing.
+        }
+        val page = Page(view)
         view.settings.apply {
             javaScriptEnabled = false
             allowFileAccess = false
@@ -150,11 +193,19 @@ object HtmlToPdf {
             override fun shouldOverrideUrlLoading(target: WebView?, request: WebResourceRequest?) = true
 
             override fun onPageFinished(loaded: WebView?, url: String?) {
-                if (continuation.isActive) continuation.resume(view)
+                if (continuation.isActive) continuation.resume(page)
+            }
+
+            // Without this Android closes the whole app, with every other running job, when it ends the renderer.
+            override fun onRenderProcessGone(target: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                val error = RendererGone()
+                page.destroy()
+                page.gone.completeExceptionally(error)
+                if (continuation.isActive) continuation.resumeWithException(error)
+                return true
             }
         }
-        // The cancel can arrive on any thread, and a WebView may only be destroyed on the one that made it (main).
-        continuation.invokeOnCancellation { Handler(Looper.getMainLooper()).post { view.destroy() } }
+        continuation.invokeOnCancellation { page.destroy() } // The cancel can arrive on any thread.
         view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
     }
 }
