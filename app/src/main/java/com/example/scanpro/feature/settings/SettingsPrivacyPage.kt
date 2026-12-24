@@ -161,7 +161,7 @@ internal fun PrivacyDialog(onDismiss: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 PrivacyFactRow(Icons.Rounded.Block, R.string.r7_privacy_account_title, R.string.r7_privacy_account_body)
                 PrivacyFactRow(Icons.Rounded.PhoneAndroid, R.string.r7_privacy_storage_title, R.string.r7_privacy_storage_body)
-                // The one place the internet is used, labelled as such (H23).
+                // What uses the internet (H23): Google's downloads and ML Kit's diagnostic data, as the privacy policy says.
                 PrivacyFactRow(Icons.Rounded.Translate, R.string.r7_privacy_translation_title, R.string.r7_privacy_translation_body)
                 PrivacyFactRow(Icons.Rounded.PhotoCamera, R.string.r7_privacy_camera_title, R.string.r7_privacy_camera_body)
             }

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="r7_privacy_account_title">கணக்கு இல்லை, விளம்பரங்கள் இல்லை</string>
-    <string name="r7_privacy_account_body">கண்காணிப்பு அல்லது பகுப்பாய்வு இல்லை. டெவலப்பருக்கு எதுவும் அனுப்பப்படுவதில்லை.</string>
+    <string name="r7_privacy_account_body">ScanAnyTime-க்குச் சொந்தமாகக் கண்காணிப்பு அல்லது பகுப்பாய்வு இல்லை. டெவலப்பருக்கு எதுவும் அனுப்பப்படுவதில்லை.</string>
     <string name="r7_privacy_storage_title">உங்கள் ஃபோனிலேயே இருக்கும்</string>
     <string name="r7_privacy_storage_body">ஆவணங்களும் அடையாளம் காணப்பட்ட உரையும் தனிப்பட்ட சேமிப்பகத்தில் இருக்கும். நீங்கள் பகிர்ந்தாலோ, அச்சிட்டாலோ, ஏற்றுமதி அல்லது காப்புப்பிரதி செய்தாலோ மட்டுமே அவை வெளியே செல்லும்.</string>
-    <string name="r7_privacy_translation_title">மொழிபெயர்ப்பு: இணையம் மொழிப் பொதிகளுக்கு மட்டும்</string>
-    <string name="r7_privacy_translation_body">மொழிபெயர்ப்பு ஃபோனிலேயே நடக்கும். Google-இலிருந்து மொழிப் பொதியைப் பதிவிறக்க மட்டுமே இணையம் பயன்படும்.</string>
+    <string name="r7_privacy_translation_title">மொழிபெயர்ப்பு: மொழிப் பொதிகளுக்கு இணையம்</string>
+    <string name="r7_privacy_translation_body">மொழிபெயர்ப்பு ஃபோனிலேயே நடக்கும். Google இன் ML Kit சாதன அடையாளங்காட்டி உட்பட கண்டறிதல் தரவை அனுப்பலாம்; ஆனால் உங்கள் படங்களையோ உரையையோ ஒருபோதும் அனுப்பாது.</string>
     <string name="r7_privacy_camera_title">கேமரா ஸ்கேன் செய்ய மட்டும்</string>
     <string name="r7_privacy_camera_body">இறக்குமதி செய்த கோப்புகள் கணினி தேர்வி வழியாக வரும்.</string>
     <string name="r7_stays_on_phone">உங்கள் ஃபோனிலேயே இருக்கும்</string>

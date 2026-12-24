@@ -94,6 +94,27 @@ class R7FirstRunUi3Test {
 
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun privacyDialogFitsInTamilAtScaleTwo() = privacyDialogFits(2f)
 
+    /** The dialog must agree with the privacy policy: Google's ML Kit may send diagnostic data. */
+    private fun privacyDialogNamesMlKit() {
+        withScale(1f) { PrivacyDialog(onDismiss = {}) }
+        compose.onNodeWithText("ML Kit", substring = true).assertExists()
+    }
+
+    @Test fun privacyDialogNamesMlKitInEnglish() {
+        privacyDialogNamesMlKit()
+        compose.onNodeWithText("used only to download a language pack", substring = true).assertDoesNotExist()
+    }
+
+    @Test @Config(qualifiers = "hi-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInHindi() = privacyDialogNamesMlKit()
+
+    @Test @Config(qualifiers = "kn-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInKannada() = privacyDialogNamesMlKit()
+
+    @Test @Config(qualifiers = "ml-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInMalayalam() = privacyDialogNamesMlKit()
+
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInTamil() = privacyDialogNamesMlKit()
+
+    @Test @Config(qualifiers = "te-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInTelugu() = privacyDialogNamesMlKit()
+
     private fun privacyPageFits(scale: Float) {
         var remember = true
         withScale(scale) { PrivacyPage(appLock = false, onAppLockChange = {}, rememberSearches = remember, onRememberSearchesChange = { remember = it }) }
