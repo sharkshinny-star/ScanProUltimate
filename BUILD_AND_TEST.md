@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-24 (run 12, F851-F854: suite once in five parts on `1eb9797a` plus the 31 classes lost in a test process crash run again: together 6,589 tests, 0 failed, 204 skipped, not one clean pass; `lintDebug` 0 errors on `cb56f9a6`, which fixes the 1 error found on `1eb9797a`. Also recorded: the check of the merged and pushed run 11, `c8ae8c19`. See "Latest results (2026-12-24, run 12)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (run 11, F846-F850, on `7783335a`: suite once in five parts plus part 4 again after a test process crash: together 6,487 tests, 1 failed, 203 skipped, from two runs and not one clean pass; `lintDebug` 0 errors. The bundle built on `d4f6803b` must not be used for the closed test, F846. See "Latest results (2026-12-24, run 11)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (run 10 merged with F819-F821, `7ed91aef`: full suite in five parts: 6,443 tests, 1 failed, 203 skipped, no test file without a result; `lintDebug` 0 errors; the SQLite open error did not come back. The failure was timing in `EditPdfShellTest` (the PDF was read before the check), fixed in `d4f6803b` (test file only), its 23 tests then passed 3 times in a row; the whole suite was not repeated. On `d4f6803b`: `bundleRelease` OK, 67.6 MB, unsigned; R8 keep check PASS. Not run: a phone, sideload build, 16 KB check, scan bench, CI.)
 Last updated: 2026-12-24 (run 10, fixes F842-F845 on `b585cdec` to `9e902f9c`: full suite once, in five parts, on `9e902f9c`: 6,441 tests, 201 skipped; 90 failed in part 5 from a native SQLite open error in Robolectric, and part 5 re-run in full passed 1,658 with 0 failures; lint 0 errors. So not one clean full run. See "Latest results (2026-12-24, run 10)". Not run: a phone, a release build, the scan bench, CI.)
@@ -77,6 +78,24 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-24, run 12: F851-F854)
+
+- Full unit suite, once, in five parts on `1eb9797a` (22:47 to 23:15 UTC, working tree clean): 6,385 tests, 0 failures, 0 errors, 204 skipped; 915 classes, no duplicates. Parts 1, 2, 3 and 5 exited 0. **Not one clean pass:** the test process of part 4 (`scanner`, `work`) aborted with exit value 134, `JniConstants: Class not found: java/nio/FloatBuffer`, the known Robolectric fault (see Known errors).
+- The 31 classes lost in the crash (27 test files, and 4 classes a check by file does not see) run again: 204 tests, 0 failures, 0 errors, 0 skipped.
+- Both together: 6,589 tests, 0 failures, 0 errors, 204 skipped, 946 classes; no compiled test class is left without a result.
+- `:app:lintDebug` on `1eb9797a`: 1 error, `ViewModelConstructorInComposable` in `EditPdfShellTest.kt:418`, from `7bb60cfb`. Fixed in `cb56f9a6` (test file only): `EditPdfShellTest` 24 tests, 0 failures; lint again on that commit: exit 0, 0 errors (23:19:38).
+- The full suite was not repeated on `cb56f9a6`.
+- Per-fix targeted tests: see F851-F854 in `AUDIT_FINDINGS.md`.
+- Not run: a phone (R411), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+
+## Latest results (2026-12-24, run 11 merged and pushed: `c8ae8c19`)
+
+- Parts 1 to 3: passed.
+- Part 4: aborted twice with the known Robolectric `FloatBuffer` crash. It passed with 979 tests, 0 failed, once each test JVM was limited to 40 classes (Gradle `forkEvery = 40` with `maxParallelForks = 2`, in a local init script); it was also faster.
+- Part 5: 108 failures from the native SQLite open error; run again it passed in full: 1,689 tests, 0 failed, 197 skipped.
+- Lint: 0 errors.
+- Not run: a phone, a release build. (The other session's merge `fc885c6c`, which holds this commit, has both suite and release build results below.)
 
 ## Latest results (2026-12-24, run 11: F846-F850)
 
@@ -1080,7 +1099,8 @@ documents/PDF (`PageRangesTest`, `PdfTextLayerMathTest`, `WordPlacementTest`, `F
 | Lint `TrustAllX509TrustManager` in `bcpkix-jdk15to18` | Suppressed in `app/lint.xml`: BouncyCastle's TLS tooling is never reached (PDFBox uses it only for certificate-encrypted PDFs). |
 | Material3 `@OptIn` "unnecessary" hints in the IDE | Keep them in `DocumentScreen`, `LibraryScreen` and two `PdfToolsScreen` functions: the compiler needs them. |
 | OpenCV Java wrapper warnings | Ignore: generated from upstream by `scripts/opencv`; edits would be overwritten. |
-| `SQLiteException: not an error (code 0 SQLITE_OK): Could not register Android SQL functions` in many `data` tests at once | Seen once (2026-12-24, run 10): Robolectric's native SQLite could not open a database in one test JVM. Cause not found (R407). Keep the results, then run the failed classes and the whole part again; both passed. |
+| Test JVM aborts (exit 134, `JniConstants: Class not found: java/nio/FloatBuffer`), mostly in the `scanner` and `work` part | Robolectric native graphics; comes back often, cause not found. Give each test JVM fewer classes with a local init script (`--init-script`, not committed): `allprojects { tasks.withType(Test).configureEach { maxParallelForks = 2; forkEvery = 40 } }`. With it part 4 passed on `c8ae8c19` after two aborts, and faster. Classes after the crash have no result: compare with the compiled classes, not only the test files, and run the missing ones again. |
+| `SQLiteException: not an error (code 0 SQLITE_OK): Could not register Android SQL functions` in many `data` tests at once | Seen twice (2026-12-24: run 10, 90 failures; the check of `c8ae8c19`, 108 failures in part 5): Robolectric's native SQLite could not open a database in one test JVM. Cause not found (R407). Keep the results, then run the whole part again; it passed both times. The `forkEvery = 40` init script of the row above should help here too, as fewer classes share a JVM, but it has not been tried on this error. |
 | Building while files are mid-edit | Release builds compile whatever is on disk; rerun after edits finish. |
 
 ## How to record a new run
