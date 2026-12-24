@@ -1080,6 +1080,20 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // Document mode (2026-12-24): an outline that takes in a strip of an open book's facing page is cut at the fold
+            // ([BookFoldCut]). It asks far more than F415's cut below, because here a wrong cut loses part of a normal page: the
+            // dark line over the whole height, the facing page's paper brightening away from it in a ramp, a darker strip and no
+            // text at the fold; a kink in the book's edge as well where the frame cuts the strip off. A printed rule, a table, a
+            // tinted band, a shadow or a crease shows less than that (the bench's `fold` scenes; DocScanner dev 101 -> 107 of 112).
+            if (mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
+                runCatching { BookFoldCut.find(chosen.points, processed.cols(), processed.rows()) { processedBytes } }.getOrNull()?.let { cut ->
+                    // Not when the page alone is too small to be used as the crop where page and strip together are:
+                    // a crop with a strip of the next page is better than no crop.
+                    fun share(p: List<Point>) = QuadGeometry.normalisedArea(p.map { QuadGeometry.P(it.x / frameWidth, it.y / frameHeight) })
+                    if (share(cut.points) >= DocumentDetection.MIN_PAGE_AREA || share(chosen.points) < DocumentDetection.MIN_PAGE_AREA) best = chosen.copy(points = cut.points)
+                }
+            }
+
             // F415: an open book's outline that runs along its outer edge on the binding side is cut at the gutter. Book mode
             // only (T96 final review): on a flat page a shadow over the edge or a tinted margin band next to a printed margin
             // rule looks like a shaded facing page, and the cut would drop real content.

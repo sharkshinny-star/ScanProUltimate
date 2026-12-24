@@ -6,7 +6,7 @@
 #   --update   run the bench and replace the baseline (only after a change you meant, recorded in AUDIT_FINDINGS.md)
 # Timing lines, "Picked up" lines and the DocScanner section (it needs the downloaded dataset, which not every machine
 # has) are left out of the comparison.
-# Then the page-finder floors (P2-7, about 35 seconds): "extra noml hard" must keep every page, card and hard scene and crop
+# Then the page-finder floors (P2-7, about 35 seconds): "extra noml hard fold" must keep every page, card and hard scene and crop
 # no no-page scene, and the DocScanner val split (only when datasets/docscanner/ is downloaded; skipped with a note if not)
 # must find at least as many pages, and as many under 2% error, as on 2026-12-10. These floors are fixed numbers below:
 # --update does not change them; raise them by hand when the finder gets better, lower them only with a reason in
@@ -39,10 +39,14 @@ FINDER_FLOORS=(
   "card cases (grey-only):|under 2% err: 9/9"
   "hard cases (T72):|under 2% err: 12/12"
   "extra:|under 2% err: 21/21"
+  # The book-fold cut of Document mode (F818): flat pages with a rule, columns, a table, a crease or a second sheet stay
+  # whole, open books are cut at the fold, and the fold finder alone agrees on every scene.
+  "book fold scenes (BookFoldCut):|must not be cut, whole (under 2% err): 13/13 (finder alone, no cut: 13/13)"
+  "book fold scenes (BookFoldCut):|must be cut at the fold (under 2% err): 4/4 (finder alone: 4/4)"
 )
 DOCSCANNER_FOUND_MIN=112      # of 112 val photos with an outline (F552: 111 with the tint source; F549: 110 -> 109, D14-S4: a tighter correct outline of 10.6% of the frame is refused by the 12% area gate)
-DOCSCANNER_UNDER2_MIN=101     # of 112 with under 2% corner error
-gradle -q run --args="extra noml hard" >"$RAW" 2>&1 || { echo "FAILED: the page-finder bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
+DOCSCANNER_UNDER2_MIN=107     # of 112 with under 2% corner error (F818: 101 -> 107, the six open-textbook photos D21 and D22 cut at the fold)
+gradle -q run --args="extra noml hard fold" >"$RAW" 2>&1 || { echo "FAILED: the page-finder bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
 # True only for a non-empty run of digits, so an empty or garbled count is a floor breach, not a pass (R240).
 is_int() { case "${1:-}" in ''|*[!0-9]*) return 1 ;; *) return 0 ;; esac; }
 fbad=0
@@ -51,7 +55,7 @@ for entry in "${FINDER_FLOORS[@]}"; do
   line="$(grep -F -- "$start" "$RAW" | grep -v '^[a-z]_' | head -1 || true)"
   case "$line" in *"$want"*) ;; *) echo "Page-finder floor broken: wanted \"$want\" in the \"$start\" line, got: ${line:-no such line}" >&2; fbad=1 ;; esac
 done
-[ "$fbad" = 0 ] && echo "Page-finder floors, extra noml hard: kept (${#FINDER_FLOORS[@]} gates)." || bad=1
+[ "$fbad" = 0 ] && echo "Page-finder floors, extra noml hard fold: kept (${#FINDER_FLOORS[@]} gates)." || bad=1
 if [ -n "$(ls -A datasets/docscanner/dev 2>/dev/null)" ]; then
   gradle -q run --args="docscanner split=val" >"$RAW" 2>&1 || { echo "FAILED: the DocScanner val bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
   # The "all" row: all | n | found/n | err% med | err% mean | under 2%/n | ...

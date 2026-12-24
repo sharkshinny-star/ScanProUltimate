@@ -6,7 +6,8 @@
  * Arguments: "extra" adds shadow cases (x_) and scenes with no page (n_); "only=<text>" filters scenes by name;
  * "dump=<dir>" writes each scene with the true outline (green) and the detected one (red); "time" prints detection time;
  * "colour" also runs every scene with its colour map, as the app does for a captured photo (the live camera has none),
- * and prints that result on a second line (F175).
+ * and prints that result on a second line (F175). "fold" adds the book-fold scenes (f_, FoldScenes.kt): flat pages that
+ * must not be cut and open books that must be cut at the fold, with the fold finder's own verdict on each.
  */
 import com.example.scanpro.imaging.OpenCvRuntime
 import com.example.scanpro.scanner.DocumentEdgeDetector
@@ -486,11 +487,12 @@ fun main(args: Array<String>) {
     val only = args.firstOrNull { it.startsWith("only=") }?.removePrefix("only=")
     log("scene | found | err% | IoU | ms | conf | mlPage")
     class Gate { var total = 0; var kept = 0; var keptBefore = 0 }
-    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate(); val gateHard = Gate(); val gateSmall = Gate(); val gateMargin = Gate(); val gateStack = Gate()
+    val gatePages = Gate(); val gateCards = Gate(); val gateNegatives = Gate(); val gateHard = Gate(); val gateSmall = Gate(); val gateMargin = Gate(); val gateStack = Gate(); val gateFold = Gate()
+    val foldFinder = mutableMapOf<String, Boolean>()
     val rows = mutableListOf<Triple<String, Double, Double>>()
     val colourRows = mutableListOf<Triple<String, Double, Double>>()
     // T72: "hard" adds the r_ scenes (HardScenes.kt), counted on their own.
-    (scenes(extra) + (if ("hard" in args) hardScenes() else emptyList()) + (if ("smallobj" in args) smallObjectScenes() else emptyList()) + (if ("marginrule" in args) marginRuleScenes() else emptyList()) + (if ("stack" in args) stackScenes() else emptyList())).filter { only == null || only in it.name }.forEach { s ->
+    (scenes(extra) + (if ("hard" in args) hardScenes() else emptyList()) + (if ("smallobj" in args) smallObjectScenes() else emptyList()) + (if ("marginrule" in args) marginRuleScenes() else emptyList()) + (if ("stack" in args) stackScenes() else emptyList()) + (if ("fold" in args) foldScenes() else emptyList())).filter { only == null || only in it.name }.forEach { s ->
         val segGrey = inferBenchSeg(benchModel, s.gray, null)
         // T70: ID-card scenes (k_) run in ID-card mode, as the camera does; "docmode" runs them in document mode (the old numbers).
         // T96 review of F414: `mode=RECEIPT` (BOOK, WHITEBOARD, TEXT, DOCUMENT) runs every scene but the ID cards in that mode.
@@ -508,6 +510,7 @@ fun main(args: Array<String>) {
             s.name.startsWith("k_") -> gateCards
             s.name.startsWith("r_") -> gateHard
             s.name.startsWith("t_") -> gateStack
+            s.name.startsWith("f_") -> gateFold
             else -> gatePages
         }
         gate.total++
@@ -528,6 +531,21 @@ fun main(args: Array<String>) {
         if (s.name.startsWith("s_")) { log("${s.name} | SMALL conf ${"%.2f".format(det.confidence)} area ${"%.3f".format(det.areaRatio)} object ${det.looksLikeObject} framed ${det.framedSides} usable ${det.isUsableOutline()}"); return@forEach }
         if (s.name.startsWith("n_")) { log("${s.name} | NEG conf ${"%.2f".format(det.confidence)} convincing ${det.isConvincingPage} mlPage ${"%.2f".format(det.mlPageScore)} area ${"%.2f".format(det.areaRatio)} framed ${det.framedSides}"); return@forEach }
         log("${s.name} | true | ${"%.2f".format(err)} | ${"%.3f".format(o)} | ${"%.1f".format(times[3])} | ${"%.2f".format(det.confidence)} | framed ${det.framedSides} | mlPage ${"%.2f".format(det.mlPageScore)}${if (det.looksLikeObject) " | OBJECT" else ""}")
+        if (s.name.startsWith("f_")) {
+            // The fold finder alone, on the scene's outline before any cut, at the detector's working size (900 px, 5 x 5 blur).
+            val scale = 900.0 / max(W, H)
+            val work = Mat(); Imgproc.resize(s.gray, work, Size(W * scale, H * scale), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            Imgproc.GaussianBlur(work, work, Size(5.0, 5.0), 0.0)
+            val bytes = ByteArray(work.cols() * work.rows()).also { work.get(0, 0, it) }
+            val whole = foldWholes.getValue(s.name).map { Point(it.x * scale, it.y * scale) }
+            val measured = com.example.scanpro.scanner.BookFoldCut.measure(whole, work.cols(), work.rows()) { bytes }
+            val cut = com.example.scanpro.scanner.BookFoldCut.find(whole, work.cols(), work.rows()) { bytes }
+            val cutErr = cut?.let { c -> s.truth.indices.map { hypot(c.points[it].x / scale - s.truth[it].x, c.points[it].y / scale - s.truth[it].y) }.average() / hypot(W.toDouble(), H.toDouble()) * 100 }
+            foldFinder[s.name] = if (s.name.startsWith("f_cut_")) cutErr != null && cutErr < 2.0 else cut == null
+            log("    fold finder on the outline before the cut: ${if (cut == null) "no cut" else "cut, err ${"%.2f".format(cutErr)}"}" + measured.joinToString("") { c -> val e = c.evidence
+                " | side ${e.side}${if (e.onBorder) " (frame)" else ""} at ${"%.3f..%.3f".format(e.insetStart, e.insetEnd)} line ${"%.1f".format(e.lineScore)} valley ${e.valley} ramp ${e.ramp} inkFree ${e.inkFree} shade ${"%.1f".format(e.shade)} kink ${"%.1f".format(e.kink)}" })
+            work.release()
+        }
         var colourFound: List<P>? = null
         if (colour) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
@@ -566,7 +584,13 @@ fun main(args: Array<String>) {
     if (gateSmall.total > 0) log("small light objects (T97, no page, 5-12% of the frame): cropped ${gateSmall.kept}/${gateSmall.total} (confidence only: ${gateSmall.keptBefore})")
     val tRows = rows.filter { it.first.startsWith("t_") }
     if (tRows.isNotEmpty()) log("stack scenes (T120): under 2% err: ${tRows.count { it.second < 2.0 }}/${tRows.size}, mean IoU ${"%.3f".format(tRows.map { it.third }.average())}, cropped ${gateStack.kept}/${gateStack.total}")
-    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_", "t_") }
+    val fRows = rows.filter { it.first.startsWith("f_") }
+    if (fRows.isNotEmpty()) {
+        val keep = fRows.filter { it.first.startsWith("f_keep_") }; val cutRows = fRows.filter { it.first.startsWith("f_cut_") }
+        log("book fold scenes (BookFoldCut): must not be cut, whole (under 2% err): ${keep.count { it.second < 2.0 }}/${keep.size} (finder alone, no cut: ${keep.count { foldFinder[it.first] == true }}/${keep.size}); " +
+            "must be cut at the fold (under 2% err): ${cutRows.count { it.second < 2.0 }}/${cutRows.size} (finder alone: ${cutRows.count { foldFinder[it.first] == true }}/${cutRows.size}); cropped ${gateFold.kept}/${gateFold.total}")
+    }
+    val bench = rows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_", "t_", "f_") }
     if (bench.isEmpty()) return
     log("post-capture gate (area >= ${DocumentDetection.MIN_PAGE_AREA}, cards 0): pages cropped ${gatePages.kept}/${gatePages.total} (confidence only: ${gatePages.keptBefore}), cards cropped ${gateCards.kept}/${gateCards.total} (${gateCards.keptBefore}), no-page scenes cropped ${gateNegatives.kept}/${gateNegatives.total} (${gateNegatives.keptBefore})")
     log("bench: mean IoU ${"%.3f".format(bench.map { it.third }.average())}, worst err ${"%.2f".format(bench.maxOf { it.second })}")
@@ -575,7 +599,7 @@ fun main(args: Array<String>) {
     if (colour) {
         val cc = colourRows.filter { it.first.startsWith("c_") }
         if (cc.isNotEmpty()) log("colour cases (colour): mean IoU ${"%.3f".format(cc.map { it.third }.average())}, under 2% err: ${cc.count { it.second < 2.0 }}/${cc.size}")
-        val cb = colourRows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_") }
+        val cb = colourRows.filter { it.first.take(2) !in listOf("x_", "n_", "c_", "k_", "r_", "s_", "m_", "f_") }
         val cx = colourRows.filter { it.first.startsWith("x_") }
         log("colour bench: mean IoU ${"%.3f".format(cb.map { it.third }.average())}, worst err ${"%.2f".format(cb.maxOf { it.second })}")
         if (cx.isNotEmpty()) log("colour extra: mean IoU ${"%.3f".format(cx.map { it.third }.average())}, under 2% err: ${cx.count { it.second < 2.0 }}/${cx.size}")

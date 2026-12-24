@@ -623,6 +623,8 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Viewer bars (F795): `feature/viewer/ViewerBars.kt` holds the reading top bar (`ViewerTitleBar`), the line for a PDF that is not in
   the library, the bottom bar of named actions and its Tools sheet; `PdfViewerScreen` keeps the search bar and the menu. Pages are
   drawn on `BackgroundWork.viewerPages`, one thread of their own (F797).
+- `BookFoldCut` in `scanner/GutterFinder.kt` (F818): Document mode cuts an open book's outline at the fold; `DocumentEdgeDetector` calls it
+  on the outline it found. It sits in that file because the scan bench compiles a fixed list of sources.
 - Edit PDF, document mode (F814-F816): `imaging/doc/DocScanStyle.kt` reads a scanned line's family and weight for `DocScanPatch`;
   `DocTables.Strict` decides which text-only tables get cells; `DocImages.kt` lists a page's pictures in drawing order and `DocSaver`
   re-places, removes or swaps them, dropping a picture's resource when nothing draws it any more.

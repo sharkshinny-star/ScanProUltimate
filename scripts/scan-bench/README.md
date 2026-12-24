@@ -23,6 +23,11 @@ an edge, a page cut off by the frame (truth clamped to the frame), a white page 
 band, a page on newsprint and coloured blocks, and low light with strong noise. They are summarised on their own line
 ("hard cases") so the standard numbers stay comparable; baseline in `results/t72-baseline.txt`.
 
+`fold` (F818) adds the book-fold scenes (`f_`, `src/FoldScenes.kt`) for the cut Document mode makes at an open book's fold
+(`scanner/GutterFinder.kt`, `BookFoldCut`): 13 flat pages that must stay whole (a full-height rule, two columns, a ruled table, two
+sheets side by side, a crease, sidebars, shadow bands) and 4 open books that must be cut. One summary line gives both counts and
+the fold finder's own verdict on each scene; `check-floors.sh` holds it at 13/13 and 4/4.
+
 `gradle -q run --args="enhance"` scores the page filters (`MatFilters.kt`, compiled unchanged) instead: a known page
 is degraded (the T50 scenes: clean, warm cast, ramp, corner shadow, dim noise, glare, dark room, hard shadow, colour
 cast, low contrast) and each filter's default look is measured for text contrast against the unfiltered page (target:
