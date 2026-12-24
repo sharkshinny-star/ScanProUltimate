@@ -164,8 +164,9 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
     val widthPt = f?.pageWidthPt?.toFloat() ?: 0f
     val heightPt = f?.pageHeightPt?.toFloat() ?: 0f
     // Whether existing text is in the way, and what making room does about it (the same plan the tool will use).
-    val plan by produceState<RoomPlan?>(null, uri, config) {
-        value = null
+    // It reads the text of the whole PDF, so it is worked out again only for what can change it (not the words or the
+    // alignment). The last answer stays until the next one is ready.
+    val plan by produceState<RoomPlan?>(null, uri, header.isNotBlank(), footer.isNotBlank(), sizePt, skipFirst, room) {
         if (!config.hasAny || config.roomMode == RoomMode.OVERLAY) { value = RoomPlan(); return@produceState }
         delay(300)
         value = PdfHeaderFooterTools.planRoom(context, uri, config)

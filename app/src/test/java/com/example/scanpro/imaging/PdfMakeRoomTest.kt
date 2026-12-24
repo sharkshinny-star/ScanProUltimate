@@ -20,9 +20,12 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import java.util.Collections
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -327,5 +330,28 @@ class PdfMakeRoomTest {
             }
             assertEquals(width(0), width(1), 0.05f)
         }
+    }
+
+    @Test
+    fun planRoomIsNullForAPdfThatCannotBeCopiedOrOpened() = runBlocking {
+        val config = PdfHeaderFooterTools.HeaderFooterConfig(headerText = "A")
+        val damaged = File(dir, "damaged.pdf").apply { writeBytes(kotlin.random.Random(7).nextBytes(4096)) }
+        assertNull(PdfHeaderFooterTools.planRoom(context, Uri.fromFile(damaged), config))
+        assertNull(PdfHeaderFooterTools.planRoom(context, Uri.fromFile(File(dir, "missing.pdf")), config))
+        assertEquals(emptyList<String>(), context.cacheDir.list().orEmpty().filter { it.startsWith("hf_plan_") })
+    }
+
+    @Test
+    fun prepareRoomStopsBetweenPagesWhenCancelled() {
+        var calls = 0
+        PDDocument().use { doc ->
+            repeat(5) { doc.addPage(PDPage(PDRectangle.A4)) }
+            assertThrows(CancellationException::class.java) {
+                PdfHeaderFooterTools.prepareRoom(doc, PdfHeaderFooterTools.HeaderFooterConfig(headerText = "A")) {
+                    if (++calls == 2) throw CancellationException("stopped")
+                }
+            }
+        }
+        assertEquals(2, calls)
     }
 }

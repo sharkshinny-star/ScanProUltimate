@@ -20,6 +20,7 @@ import com.example.scanpro.R
 import com.example.scanpro.feature.tools.edit.HeaderFooterDialog
 import com.example.scanpro.feature.tools.edit.WatermarkEditor
 import com.example.scanpro.imaging.PageNumbersConfig
+import com.example.scanpro.imaging.PdfHeaderFooterTools
 import com.example.scanpro.feature.tools.pages.rememberPageNumberStyle
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -156,5 +157,37 @@ class ToolPolishTest {
         rule.onNodeWithContentDescription("Close").performClick()
         rule.waitForIdle()
         assertEquals(2, closed)
+    }
+
+    private val headerField get() = hasSetTextAction() and hasText(context.getString(R.string.tools_hf_header_label))
+
+    /** Types [text] as the header, then lets the 300 ms pause pass and the plan's background read finish. */
+    private fun typeHeaderAndPause(field: androidx.compose.ui.test.SemanticsMatcher, text: String, reads: Int) {
+        rule.onNode(field).performTextReplacement(text)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitUntil(10_000) { PdfHeaderFooterTools.planRoomReads.get() >= reads }
+        // The read runs on a background thread: give its answer (or its exception) time to come back to the screen.
+        repeat(10) { Thread.sleep(30); rule.waitForIdle() }
+    }
+
+    @Test fun headerFooterStaysOpenWhenThePdfIsDamaged() {
+        val file = File(context.cacheDir, "damaged_${System.nanoTime()}.pdf").apply { writeBytes(kotlin.random.Random(7).nextBytes(4096)) }
+        val before = PdfHeaderFooterTools.planRoomReads.get()
+        rule.setContent { MaterialTheme { HeaderFooterDialog(Uri.fromFile(file), onDismiss = {}, onConfirm = {}) } }
+        rule.waitForIdle()
+        typeHeaderAndPause(headerField, "A", before + 1)
+        rule.onNode(hasSetTextAction() and hasText("A")).assertExists()
+    }
+
+    @Test fun headerFooterReadsThePdfOnceWhileTheHeaderIsTyped() {
+        val uri = pdf()
+        val before = PdfHeaderFooterTools.planRoomReads.get()
+        rule.setContent { MaterialTheme { HeaderFooterDialog(uri, onDismiss = {}, onConfirm = {}) } }
+        rule.waitForIdle()
+        typeHeaderAndPause(headerField, "A", before + 1)
+        typeHeaderAndPause(hasSetTextAction() and hasText("A"), "AB", before + 1)
+        typeHeaderAndPause(hasSetTextAction() and hasText("AB"), "ABC", before + 1)
+        assertEquals(1, PdfHeaderFooterTools.planRoomReads.get() - before)
     }
 }

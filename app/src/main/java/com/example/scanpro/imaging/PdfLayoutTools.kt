@@ -2,6 +2,7 @@ package com.example.scanpro.imaging
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.VisibleForTesting
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.text.AppStrings
@@ -17,8 +18,11 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.util.Matrix
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.coroutineContext
 import kotlin.math.min
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.text.UserFacingException
@@ -322,12 +326,14 @@ object PdfHeaderFooterTools {
     /**
      * Takes out this tool's earlier lines from the pages to be stamped, then finds out whether the text already on them
      * collides with the new header or footer, and what [PdfMakeRoom] would do about it. Nothing is moved here.
+     * [checkCancelled] is called before each page and throws to stop: reading the text of a long PDF takes a while.
      */
-    internal fun prepareRoom(doc: PDDocument, config: HeaderFooterConfig): RoomPrep {
+    internal fun prepareRoom(doc: PDDocument, config: HeaderFooterConfig, checkCancelled: () -> Unit = {}): RoomPrep {
         val sizes = HashMap<Int, Pair<Float, Float>>()
         val inputs = ArrayList<PageRoomInput>()
         var othersKept = false
         for (i in 0 until doc.numberOfPages) {
+            checkCancelled()
             if (config.skipFirstPage && i == 0) continue
             val page = doc.getPage(i)
             if (PdfStampTools.removeEdgeStamps(doc, page, header = config.headerText.isNotBlank(), footer = config.footerText.isNotBlank())) othersKept = true
@@ -348,14 +354,27 @@ object PdfHeaderFooterTools {
         return RoomPrep(PdfMakeRoom.plan(config.roomMode, inputs), sizes, othersKept)
     }
 
-    /** The plan the PDF at [inputUri] would get (read only), for the screen's notice and preview. Null if it cannot be read. */
+    /** How many times [planRoom] has read a PDF, so a test can see that typing does not read it again. */
+    @VisibleForTesting
+    internal val planRoomReads = AtomicInteger()
+
+    /**
+     * The plan the PDF at [inputUri] would get (read only), for the screen's notice and preview. Null if it cannot be
+     * copied or read (storage nearly full, damaged file): the screen works without it, and the tool itself says why.
+     */
     suspend fun planRoom(context: Context, inputUri: Uri, config: HeaderFooterConfig, password: String = ""): RoomPlan? = withContext(BackgroundWork.tools) {
         if (!config.hasAny || config.roomMode == RoomMode.OVERLAY) return@withContext RoomPlan()
-        val temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "hf_plan_${UUID.randomUUID()}.pdf")
+        planRoomReads.incrementAndGet()
+        var temp: File? = null
         try {
-            PdfToolsEngine.openPdf(temp, password).use { doc -> runCatching { prepareRoom(doc, config).plan }.getOrNull() }
+            temp = PdfToolsEngine.copyUriToTemp(context, inputUri, "hf_plan_${UUID.randomUUID()}.pdf")
+            PdfToolsEngine.openPdf(temp, password).use { doc -> prepareRoom(doc, config) { ensureActive() }.plan }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
         } finally {
-            temp.delete()
+            temp?.delete()
         }
     }
 
@@ -403,7 +422,7 @@ object PdfHeaderFooterTools {
                 total = doc.numberOfPages
                 userRequire(total > 0, R.string.tools_err_no_pages)
                 // Text already where the lines go is moved out of the way first ("make room"), the same for every page.
-                val prep = prepareRoom(doc, config)
+                val prep = prepareRoom(doc, config) { ensureActive() }
                 roomPlan = prep.plan
                 othersKept = prep.othersKept
                 if (roomPlan.any) for (i in 0 until total) if (!(config.skipFirstPage && i == 0)) PdfMakeRoom.apply(doc, doc.getPage(i), roomPlan)
