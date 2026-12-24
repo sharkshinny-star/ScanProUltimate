@@ -456,8 +456,7 @@ fun CameraScannerScreen(
     var qrReaderAnswers by remember { mutableStateOf<Boolean?>(null) }
     val qrProblem = qrReaderProblem(
         bundled = com.example.scanpro.BuildConfig.BUNDLED_ML,
-        playServicesReady = showCompatScanner,
-        playServicesUpdating = playServices == PlayServicesState.UPDATING,
+        playServices = if (showCompatScanner) PlayServicesState.READY else playServices,
         readerAnswers = qrReaderAnswers
     )
     val resources = LocalResources.current
@@ -1127,10 +1126,7 @@ fun CameraScannerScreen(
             onFailed = { readerUnavailable ->
                 barcodeAnalyzer.resume()
                 status = resources.getString(
-                    qrPictureFailureMessage(
-                        needsPlayServices = qrProblem == R.string.scan_qr_needs_play_services,
-                        readerUnavailable = readerUnavailable || qrProblem == R.string.scan_qr_downloading
-                    )
+                    qrPictureFailureMessage(qrProblem, readerUnavailable)
                 )
             }
         ) { codes ->

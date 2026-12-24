@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
+import com.example.scanpro.core.util.PlayServicesState
 import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.common.MlKit
@@ -88,10 +89,16 @@ class QrPictureMessageTest {
 
     @Test
     fun `the message names the cause`() {
-        assertEquals(R.string.scan_qr_needs_play_services, qrPictureFailureMessage(needsPlayServices = true, readerUnavailable = true))
-        assertEquals(R.string.scan_qr_needs_play_services, qrPictureFailureMessage(needsPlayServices = true, readerUnavailable = false))
-        assertEquals(R.string.scan_qr_downloading, qrPictureFailureMessage(needsPlayServices = false, readerUnavailable = true))
-        assertEquals(R.string.scan_qr_none_in_image, qrPictureFailureMessage(needsPlayServices = false, readerUnavailable = false))
+        val missing = R.string.scan_qr_needs_play_services
+        val off = R.string.scan_qr_play_services_off
+        val downloading = R.string.scan_qr_downloading
+        for (unavailable in listOf(true, false)) {
+            assertEquals(missing, qrPictureFailureMessage(missing, readerUnavailable = unavailable))
+            assertEquals(off, qrPictureFailureMessage(off, readerUnavailable = unavailable))
+            assertEquals(downloading, qrPictureFailureMessage(downloading, readerUnavailable = unavailable))
+        }
+        assertEquals(downloading, qrPictureFailureMessage(null, readerUnavailable = true))
+        assertEquals(R.string.scan_qr_none_in_image, qrPictureFailureMessage(null, readerUnavailable = false))
     }
 
     /** The hint said "still downloading" until the camera was reopened, although codes were being read again. */
@@ -126,15 +133,27 @@ class QrPictureMessageTest {
 
     @Test
     fun `the viewfinder believes the reader over the state read when the camera opened`() {
-        fun problem(ready: Boolean, updating: Boolean, answers: Boolean?, bundled: Boolean = false) =
-            qrReaderProblem(bundled, playServicesReady = ready, playServicesUpdating = updating, readerAnswers = answers)
-        assertEquals(R.string.scan_qr_downloading, problem(ready = false, updating = true, answers = null))
-        assertEquals(R.string.scan_qr_downloading, problem(ready = false, updating = true, answers = false))
-        assertEquals(null, problem(ready = false, updating = true, answers = true))
-        assertEquals(R.string.scan_qr_needs_play_services, problem(ready = false, updating = false, answers = false))
-        assertEquals(null, problem(ready = false, updating = false, answers = true))
-        assertEquals(null, problem(ready = true, updating = false, answers = null))
-        assertEquals(R.string.scan_qr_downloading, problem(ready = true, updating = false, answers = false))
-        assertEquals(null, problem(ready = false, updating = false, answers = null, bundled = true))
+        fun problem(state: PlayServicesState, answers: Boolean?, bundled: Boolean = false) =
+            qrReaderProblem(bundled, playServices = state, readerAnswers = answers)
+        assertEquals(R.string.scan_qr_downloading, problem(PlayServicesState.UPDATING, answers = null))
+        assertEquals(R.string.scan_qr_downloading, problem(PlayServicesState.UPDATING, answers = false))
+        assertEquals(R.string.scan_qr_needs_play_services, problem(PlayServicesState.MISSING, answers = null))
+        assertEquals(R.string.scan_qr_needs_play_services, problem(PlayServicesState.MISSING, answers = false))
+        assertEquals(null, problem(PlayServicesState.READY, answers = null))
+        assertEquals(R.string.scan_qr_downloading, problem(PlayServicesState.READY, answers = false))
+        for (state in PlayServicesState.entries) {
+            assertEquals("$state", null, problem(state, answers = true))
+            assertEquals("$state, reader inside the app", null, problem(state, answers = null, bundled = true))
+        }
+    }
+
+    /** The hint said "which this phone does not have" for a phone that has them, only turned off or too old. */
+    @Test
+    fun `Play services turned off or out of date are not called missing`() {
+        fun problem(answers: Boolean?) =
+            qrReaderProblem(bundled = false, playServices = PlayServicesState.NEEDS_USER, readerAnswers = answers)
+        assertEquals(R.string.scan_qr_play_services_off, problem(answers = null))
+        assertEquals(R.string.scan_qr_play_services_off, problem(answers = false))
+        assertEquals("turned on again meanwhile", null, problem(answers = true))
     }
 }
