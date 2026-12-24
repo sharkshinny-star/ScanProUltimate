@@ -277,6 +277,16 @@ class PdfToolsViewModel @Inject constructor(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
+    private val runMarker = ToolRunMarker(context)
+
+    // After _message, which it sets: a tool that was running when the whole app was ended says so once, here.
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            val label = runMarker.recover() ?: return@launch
+            _message.value = context.getString(R.string.r3_tool_ended_with_app, label.trimEnd('…', '.', ' '))
+        }
+    }
+
     /** Why the last tool run could not finish. Held until the user answers it (try again, another file, close). */
     private val _failure = MutableStateFlow<String?>(null)
     val failure: StateFlow<String?> = _failure.asStateFlow()
@@ -442,14 +452,20 @@ class PdfToolsViewModel @Inject constructor(
                 // being copied after the progress reaches 100%, and that copy must survive the user switching apps too.
                 val result = operations.keepAlive(label) {
                     withContext(BackgroundWork.tools) {
-                        val sourceLimits = limits?.invoke() ?: PdfLimits.NONE
-                        val done = work()?.let { restoreProtection(it, sourceLimits, lockedWith) } ?: return@withContext null
-                        val after = afterProtection
-                            ?: return@withContext keepAll(done)
-                        // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
-                        // half-way or report a cancel over a file that was already replaced.
-                        commitUncancellable(done, onCommitted = { committed = it }) { finished ->
-                            after(finished).let { it.copy(outputFile = results.keep(it.outputFile)) }
+                        // Left behind only when the process ends before the result is kept.
+                        val run = runMarker.begin(label)
+                        try {
+                            val sourceLimits = limits?.invoke() ?: PdfLimits.NONE
+                            val done = work()?.let { restoreProtection(it, sourceLimits, lockedWith) } ?: return@withContext null
+                            val after = afterProtection
+                                ?: return@withContext keepAll(done)
+                            // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
+                            // half-way or report a cancel over a file that was already replaced.
+                            commitUncancellable(done, onCommitted = { committed = it }) { finished ->
+                                after(finished).let { it.copy(outputFile = results.keep(it.outputFile)) }
+                            }
+                        } finally {
+                            runMarker.end(run)
                         }
                     }
                 }

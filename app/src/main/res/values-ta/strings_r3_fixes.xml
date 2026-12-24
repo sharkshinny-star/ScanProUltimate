@@ -4,5 +4,6 @@
     <string name="r3_saving_hint">நீங்கள் இந்தத் திரையை விட்டு வெளியேறலாம். உங்கள் ஸ்கேன் தொடர்ந்து சேமிக்கப்படும்; தயாரானதும் உங்களுக்குத் தெரிவிக்கப்படும்.</string>
     <string name="r3_saving_still">இன்னும் சேமிக்கப்படுகிறது…</string>
     <string name="r3_tool_stopped_in_background">ஒரு PDF கருவி முடிவதற்கு முன்பே நிறுத்தப்பட்டது.</string>
+    <string name="r3_tool_ended_with_app">ScanAnyTime மூடப்பட்டதால் “%1$s” முடிவடையவில்லை. அதை மீண்டும் தொடங்கவும்.</string>
     <string name="r3_google_try_again">Google ஐ மீண்டும் முயலவும்</string>
 </resources>
