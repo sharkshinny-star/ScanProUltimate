@@ -38,7 +38,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
- * F807, on the real Tools screen at 360 x 640 dp: under a plan that does not include a tool, opening it (from its tile or
+ * F813, on the real Tools screen at 360 x 640 dp: under a plan that does not include a tool, opening it (from its tile or
  * with a file handed over) shows the Plus sheet and the tool stays shut; under the plan the app ships with, the tool opens
  * and no sheet is ever shown. The sheet's three choices are whole and reachable at normal and double text, in English and
  * Tamil, and do what they say.

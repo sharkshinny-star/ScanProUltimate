@@ -37,7 +37,7 @@ class SettingsDefaultsTest {
         assertTrue(com.example.scanpro.core.ui.trashCountdown(now - 8 * day, now) is com.example.scanpro.core.ui.TrashCountdown.Days)
     }
 
-    /** F806: until the person chooses, a plain Scan opens Google's scanner (the app's camera where that cannot run). */
+    /** F812: until the person chooses, a plain Scan opens Google's scanner (the app's camera where that cannot run). */
     @Test fun aPlainScanOpensGooglesScannerUntilThePersonChooses() = runBlocking {
         assertEquals(com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT, store.scannerEngine.first())
         // Without Google Play services the app's own camera opens all the same, and a mode always uses it.

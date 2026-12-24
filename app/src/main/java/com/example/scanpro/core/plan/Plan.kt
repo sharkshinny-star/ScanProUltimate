@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * What the person's plan includes (F807). Every "may this tool be used?" in the app goes through this one interface, so
+ * What the person's plan includes (F813). Every "may this tool be used?" in the app goes through this one interface, so
  * no screen decides for itself and a paid tier can be switched on in one place.
  *
  * **Today everything is free**: the app ships with [FreePlan] and nothing else, there is no billing code in the build, no

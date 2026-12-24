@@ -30,7 +30,7 @@ import com.example.scanpro.core.ui.DecisionStyle
 import com.example.scanpro.core.util.findActivity
 
 /**
- * Shown when a tool that needs Plus is opened without it (F807). It never appears today: the app's only plan allows every
+ * Shown when a tool that needs Plus is opened without it (F813). It never appears today: the app's only plan allows every
  * tool (`core/plan/Plan.kt`). One honest sheet: what Plus adds, one payment with its price when the store has given it,
  * Restore purchase, and Not now. It closes by itself once Plus is owned. Never shown at start-up or over unsaved work:
  * it stands only where a tool would have opened.

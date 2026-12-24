@@ -316,7 +316,7 @@ fun PdfToolsScreen(
     val optionsMemory = rememberSaveableStateHolder()
     // Unfinished work kept on the phone while it is edited, for the "Continue editing" card after the app was closed.
     val keptStore = keptWork.store
-    // What the person's plan includes, and the tool the Plus sheet is up for (F807; everything is free today).
+    // What the person's plan includes, and the tool the Plus sheet is up for (F813; everything is free today).
     val plan = LocalPlan.current
     var plusFor by rememberSaveable { mutableStateOf<String?>(null) }
     val keptItems by keptStore.items.collectAsStateWithLifecycle()
@@ -776,7 +776,7 @@ fun PdfToolsScreen(
     }
     /** A file from another screen ([request]: the tool, then its files): opened at once, or after the question while work is open here. */
     fun openOrAskFor(request: List<String>) {
-        // A tool that needs Plus, handed a file from the viewer or a file's menu: the Plus sheet in its place (F807).
+        // A tool that needs Plus, handed a file from the viewer or a file's menu: the Plus sheet in its place (F813).
         if (!plan.allows(request[0])) { plusFor = request[0]; return }
         val ends = handOverEndsOpenWork(Uri.parse(request[1]), editSession.state.value?.source, unsavedWork.changed.isNotEmpty())
         if (ends) handOverAsked = request else takeHandOver(request)
@@ -1033,7 +1033,7 @@ fun PdfToolsScreen(
         if (pickKindFor(tool.id) != null && pickFiles.isNotEmpty()) pickSheetTool = tool.id else browseFor(tool)
     }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
-        // The one gate of a plan (F807): a tool the plan does not include shows the Plus sheet where it would have opened.
+        // The one gate of a plan (F813): a tool the plan does not include shows the Plus sheet where it would have opened.
         // Today's only plan includes every tool, so this never happens.
         if (!plan.allows(tool.id)) plusFor = tool.id
         else {

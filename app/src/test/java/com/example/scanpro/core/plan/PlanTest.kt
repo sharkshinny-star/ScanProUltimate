@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** F807: the app ships with one plan, under which every tool is free and nothing is for sale. */
+/** F813: the app ships with one plan, under which every tool is free and nothing is for sale. */
 class PlanTest {
     @Test fun `every tool is free under the plan the app ships with`() {
         assertTrue(ALL_TOOLS.isNotEmpty())

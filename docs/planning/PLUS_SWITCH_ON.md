@@ -1,7 +1,7 @@
 # Switching on ScanAnyTime Plus (paid tools)
 
 Status: **switched off.** Everything in the app is free. This file says what is already in place and what to do on the
-day the owner decides to sell Plus. Owner's request of 2026-12-24 (finding F807). The thinking behind it (what stays
+day the owner decides to sell Plus. Owner's request of 2026-12-24 (finding F813). The thinking behind it (what stays
 free, the watermark question, ways to charge) is in `docs/planning/FUTURE_PREMIUM_EDIT_PDF.md`.
 
 Honest size of the job: about a day, not a minute. The app side is ready; payments also need a product in Play Console,
