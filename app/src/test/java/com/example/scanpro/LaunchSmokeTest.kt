@@ -112,6 +112,8 @@ class LaunchSmokeTest {
         // A language already chosen, so the first-run picker does not stand in front of the app's screens.
         ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("app_locale", Context.MODE_PRIVATE)
             .edit().putString("tag", "en").putBoolean("chosen", true).commit()
+        // And past "Allow access", which otherwise comes back first on a cold start (lifecycle-1).
+        com.example.scanpro.data.FirstRunHints.markSeen(ApplicationProvider.getApplicationContext(), com.example.scanpro.data.FirstRunHints.CAMERA_FIRST)
         val share = Intent(Intent.ACTION_SEND).setType("image/jpeg")
             .putExtra(Intent.EXTRA_STREAM, android.net.Uri.parse("content://com.other.gallery/photos/1"))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

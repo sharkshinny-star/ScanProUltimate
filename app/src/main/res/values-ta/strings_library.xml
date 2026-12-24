@@ -75,9 +75,15 @@
     <string name="trash_delete_dialog_message">இந்த ஆவணம் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>
     <string name="trash_empty_dialog_title">குப்பைத் தொட்டியைக் காலி செய்யவா?</string>
     <plurals name="trash_empty_dialog_message">
-        <item quantity="one">குப்பைத் தொட்டியில் உள்ள %d ஆவணம் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</item>
-        <item quantity="other">குப்பைத் தொட்டியில் உள்ள %d ஆவணங்கள் நிரந்தரமாக நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</item>
+        <item quantity="one">குப்பைத் தொட்டியில் உள்ள %d ஆவணம் நிரந்தரமாக நீக்கப்படும்.</item>
+        <item quantity="other">குப்பைத் தொட்டியில் உள்ள %d ஆவணங்கள் நிரந்தரமாக நீக்கப்படும்.</item>
     </plurals>
+    <!-- Machine-drafted; not yet checked by a native speaker. -->
+    <plurals name="trash_empty_dialog_files">
+        <item quantity="one">கோப்பின் %d முந்தைய பதிப்பு நிரந்தரமாக நீக்கப்படும்.</item>
+        <item quantity="other">கோப்புகளின் %d முந்தைய பதிப்புகள் நிரந்தரமாக நீக்கப்படும்.</item>
+    </plurals>
+    <string name="trash_empty_dialog_undo">இதைத் திரும்பப் பெற முடியாது.</string>
     <string name="settings_feedback">கருத்து தெரிவி</string>
     <string name="settings_request_features">அம்சத்தைப் பரிந்துரை</string>
     <string name="settings_pdf_quality_title">இயல்புநிலை PDF தரம்</string>

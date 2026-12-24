@@ -134,4 +134,23 @@ class QuadMathTest {
         // The same path gives the same floats, so an untouched outline compares equal after Rotate in the editor.
         assertEquals(turnQuad(skewed, 2), turnQuad(turnQuad(skewed, 1), 1))
     }
+
+    @Test
+    fun `the as-seen flag survives encoding for straight and bent outlines`() {
+        for (quad in listOf(skewed, bent)) for (seen in listOf(true, false)) {
+            val decoded = decodeQuad(encodeQuads(mapOf("file:///a|b.jpg" to quad.copy(asSeen = seen))).single())!!
+            assertEquals("file:///a|b.jpg", decoded.first)
+            assertEquals(seen, decoded.second.asSeen)
+            assertEquals(quad.isCurved, decoded.second.isCurved)
+            assertSame(quad, decoded.second)
+        }
+    }
+
+    @Test
+    fun `strings saved before the as-seen marker still decode`() {
+        val old = decodeQuad("k|0.1,0.2,0.9,0.1,0.8,0.9,0.2,0.8")!!
+        assertEquals("k", old.first)
+        assertEquals(false, old.second.asSeen)
+        assertSame(skewed, old.second)
+    }
 }

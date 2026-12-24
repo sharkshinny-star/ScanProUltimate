@@ -314,7 +314,7 @@
     <string name="tools_watermark_color_blue">नीला</string>
     <string name="tools_watermark_color_black">काला</string>
     <string name="tools_watermark_opacity_label">पारदर्शिता: %1$d%%</string>
-    <string name="tools_watermark_size_label">टेक्स्ट साइज़</string>
+    <string name="tools_watermark_size_value">टेक्स्ट साइज़: %1$d pt</string>
     <string name="tools_watermark_action">वाटरमार्क जोड़ें</string>
     <string name="tools_progress_watermarking">PDF पर वाटरमार्क लगाया जा रहा है…</string>
     <plurals name="tools_watermark_success">

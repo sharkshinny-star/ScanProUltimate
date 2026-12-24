@@ -75,9 +75,15 @@
     <string name="trash_delete_dialog_message">ഈ ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
     <string name="trash_empty_dialog_title">റീസൈക്കിൾ ബിൻ ശൂന്യമാക്കണോ?</string>
     <plurals name="trash_empty_dialog_message">
-        <item quantity="one">റീസൈക്കിൾ ബിന്നിലെ %d ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</item>
-        <item quantity="other">റീസൈക്കിൾ ബിന്നിലെ %d ഡോക്യുമെന്റുകൾ എന്നേക്കുമായി ഡിലീറ്റ് ആകും. ഇത് പഴയപടിയാക്കാനാവില്ല.</item>
+        <item quantity="one">റീസൈക്കിൾ ബിന്നിലെ %d ഡോക്യുമെന്റ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും.</item>
+        <item quantity="other">റീസൈക്കിൾ ബിന്നിലെ %d ഡോക്യുമെന്റുകൾ എന്നേക്കുമായി ഡിലീറ്റ് ആകും.</item>
     </plurals>
+    <!-- Machine-drafted; not yet checked by a native speaker. -->
+    <plurals name="trash_empty_dialog_files">
+        <item quantity="one">ഫയലിന്റെ %d പഴയ പതിപ്പ് എന്നേക്കുമായി ഡിലീറ്റ് ആകും.</item>
+        <item quantity="other">ഫയലുകളുടെ %d പഴയ പതിപ്പുകൾ എന്നേക്കുമായി ഡിലീറ്റ് ആകും.</item>
+    </plurals>
+    <string name="trash_empty_dialog_undo">ഇത് പഴയപടിയാക്കാനാവില്ല.</string>
     <string name="settings_feedback">അഭിപ്രായം അറിയിക്കുക</string>
     <string name="settings_request_features">ഒരു ഫീച്ചർ നിർദ്ദേശിക്കുക</string>
     <string name="settings_pdf_quality_title">ഡിഫോൾട്ട് PDF ഗുണനിലവാരം</string>

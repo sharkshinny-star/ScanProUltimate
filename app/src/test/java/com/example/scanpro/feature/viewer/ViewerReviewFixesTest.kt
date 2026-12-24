@@ -95,7 +95,7 @@ class ViewerReviewFixesTest {
                 var requested by remember { mutableStateOf(true) }
                 // As in PdfViewerScreen: composed whether or not markup mode is on.
                 MarkupSaveFlow(
-                    markup = markup, pdfUri = Uri.fromFile(source), openedFile = null, title = "report.pdf",
+                    markup = markup, pdfUri = Uri.fromFile(source), openedFile = null, password = null, title = "report.pdf",
                     pageSizePt = { 612f to 792f }, sheetRequested = requested, onSheetDismiss = { requested = false },
                     snackbar = snackbar, onFinished = { markup.reset() },
                     saverFor = { context -> ViewerMarkupSaver(context, { it.also(kept::add) }) }
@@ -159,7 +159,7 @@ class ViewerReviewFixesTest {
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 MarkupSaveFlow(
-                    markup = markup, pdfUri = Uri.parse("content://test.named.pdf/7"), openedFile = null, title = "shared.pdf",
+                    markup = markup, pdfUri = Uri.parse("content://test.named.pdf/7"), openedFile = null, password = null, title = "shared.pdf",
                     pageSizePt = { 612f to 792f }, sheetRequested = requested, onSheetDismiss = { requested = false },
                     snackbar = remember { SnackbarHostState() }, onFinished = {}
                 )

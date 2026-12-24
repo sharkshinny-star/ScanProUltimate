@@ -28,6 +28,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.gestures.detectTransformGestures
 import com.example.scanpro.imaging.StampGesture
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -65,6 +67,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -511,25 +514,28 @@ internal fun WatermarkEditor(
                                     }
                                 }
                                 if (!picture) LabelledRow(stringResource(R.string.tools_watermark_color_label)) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    // A radio group: 48 dp touch targets round the 36 dp circles, and TalkBack reads which colour is chosen.
+                                    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         SWATCHES.forEachIndexed { index, (label, rgb) ->
                                             val name = stringResource(label)
                                             Box(
                                                 Modifier
+                                                    .minimumInteractiveComponentSize()
                                                     .size(36.dp)
                                                     .clip(CircleShape)
                                                     .background(Color(0xFF000000 or rgb.toLong()))
                                                     .then(if (index == colourIndex) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
-                                                    .clickable(role = Role.RadioButton) { colourIndex = index }
+                                                    .selectable(selected = index == colourIndex, role = Role.RadioButton) { colourIndex = index }
                                                     .semantics { contentDescription = name }
                                             )
                                         }
                                     }
                                 }
 
-                                Text("${stringResource(R.string.tools_watermark_size_label)}: ${sizePt.toInt()} pt", style = MaterialTheme.typography.bodyMedium)
-                                val sizeName = stringResource(R.string.tools_watermark_size_label)
-                                Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = SIZE_RANGE, modifier = Modifier.fillMaxWidth().semantics { contentDescription = sizeName })
+                                // One formatted string per language, so the colon, the order and the unit are translated too.
+                                val sizeText = stringResource(R.string.tools_watermark_size_value, sizePt.toInt())
+                                Text(sizeText, style = MaterialTheme.typography.bodyMedium)
+                                Slider(value = sizePt, onValueChange = { sizePt = it }, valueRange = SIZE_RANGE, modifier = Modifier.fillMaxWidth().semantics { contentDescription = sizeText })
                                 Text(stringResource(R.string.tools_watermark_opacity_label, opacity.toInt()), style = MaterialTheme.typography.bodyMedium)
                                 val opacityName = stringResource(R.string.tools_watermark_opacity_label, opacity.toInt())
                                 Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 10f..90f, modifier = Modifier.fillMaxWidth().semantics { contentDescription = opacityName })

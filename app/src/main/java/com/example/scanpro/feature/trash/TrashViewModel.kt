@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.R
 import com.example.scanpro.core.operations.OperationRunner
+import com.example.scanpro.core.operations.OperationSkipped
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
@@ -60,8 +61,15 @@ class TrashViewModel @Inject constructor(
     // A document deleted for ever takes its date reminders with it (created on first use: WorkManager is not touched before).
     private val reminders by lazy { DateReminders(context) }
 
-    fun restore(id: String) = operations.run(null, context.getString(R.string.msg_file_restored)) { repository.restore(id) }
+    // Like Empty and Restore all below, one document is acted on only while the user can see it: a folder re-locked while
+    // a dialog stayed open hides the document, and it is then skipped instead of being restored or deleted unseen.
+    private fun requireVisible(id: String) { if (documents.value.none { it.id == id }) throw OperationSkipped(null) }
+    fun restore(id: String) = operations.run(null, context.getString(R.string.msg_file_restored)) {
+        requireVisible(id)
+        repository.restore(id)
+    }
     fun deleteForever(id: String) = operations.run(null, context.getString(R.string.msg_document_permanently_deleted)) {
+        requireVisible(id)
         repository.deleteForever(id)
         reminders.cancelAll(id)
     }

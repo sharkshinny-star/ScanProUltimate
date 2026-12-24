@@ -33,6 +33,7 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignatureState
 import com.example.scanpro.imaging.answerWithin
 import com.example.scanpro.imaging.canWriteOriginal
+import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.isEncryptedOrUnreadable
 import com.example.scanpro.imaging.signatureState
 import dagger.hilt.EntryPoint
@@ -64,6 +65,34 @@ internal fun appMarkupSaver(context: Context): ViewerMarkupSaver {
  */
 internal fun markupFailureText(error: Throwable, generic: String, damaged: (keptName: String) -> String): String =
     if (error is MarkupOriginalDamaged) damaged(error.keptName) else generic
+
+/**
+ * A marked-up copy of a protected PDF keeps its protection, as Share (M6, F765) and Sign (F760) do: locked again with
+ * [password] (the one the user typed to open [original]) and the limits [original] has when opened with it, or, for a
+ * PDF that opens freely but has limits, given the same permission flags. Any failure, including limits that cannot be
+ * read, deletes [file] and is thrown, so a copy with less protection than [original] is never kept. Not [protectedPdf]:
+ * [file] as it is.
+ */
+internal suspend fun lockMarkedUpCopy(context: Context, file: File, original: Uri, protectedPdf: Boolean, password: String?): File {
+    if (!protectedPdf) return file
+    try {
+        val limits = if (password == null) sourceRestrictions(context, original) else restrictionsWithPassword(context, original, password)
+        return lockSharedCopy(file, password, limits)
+    } catch (error: Throwable) {
+        file.delete()
+        throw error
+    }
+}
+
+/**
+ * The limits [original] has when opened with [password] (an open password with a different owner password that forbids
+ * printing, copying or editing), or null when that password gives every right. Throws when they cannot be read.
+ */
+private suspend fun restrictionsWithPassword(context: Context, original: Uri, password: String): Int? = withContext(Dispatchers.IO) {
+    val limits = PdfSecurity.limits(context, original, password)
+    if (limits.unknown) throw java.io.IOException("The limits of the protected PDF could not be read")
+    limits.flags
+}
 
 /** What decides which Save choices are offered for a PDF. */
 internal data class SaveFacts(val writable: Boolean, val protectedPdf: Boolean, val signed: SignatureState, val baseName: String)
@@ -100,6 +129,8 @@ internal fun MarkupSaveFlow(
     markup: ViewerMarkup,
     pdfUri: Uri,
     openedFile: File?,
+    /** The password [openedFile] was unlocked with; a copy saved from it is locked with it again. */
+    password: String?,
     title: String,
     pageSizePt: (Int) -> Pair<Float, Float>,
     sheetRequested: Boolean,
@@ -158,7 +189,9 @@ internal fun MarkupSaveFlow(
                     onFinished(true)
                     snackbar.showSnackbar(savedOver)
                 } else {
-                    val file = saver.saveAsCopy(source, request.fileName.ifBlank { markedUpName(known.baseName) }, annotations, flatten, author)
+                    val file = saver.saveAsCopy(source, request.fileName.ifBlank { markedUpName(known.baseName) }, annotations, flatten, author) { written ->
+                        lockMarkedUpCopy(context, written, pdfUri, known.protectedPdf, password)
+                    }
                     saving = false
                     savedCopy = file
                     onFinished(false)

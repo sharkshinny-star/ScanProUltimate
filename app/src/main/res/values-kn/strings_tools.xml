@@ -314,7 +314,7 @@
     <string name="tools_watermark_color_blue">ನೀಲಿ</string>
     <string name="tools_watermark_color_black">ಕಪ್ಪು</string>
     <string name="tools_watermark_opacity_label">ಅಪಾರದರ್ಶಕತೆ: %1$d%%</string>
-    <string name="tools_watermark_size_label">ಪಠ್ಯ ಗಾತ್ರ</string>
+    <string name="tools_watermark_size_value">ಪಠ್ಯ ಗಾತ್ರ: %1$d pt</string>
     <string name="tools_watermark_action">ವಾಟರ್‌ಮಾರ್ಕ್ ಸೇರಿಸಿ</string>
     <string name="tools_progress_watermarking">PDF ಗೆ ವಾಟರ್‌ಮಾರ್ಕ್ ಅನ್ವಯಿಸಲಾಗುತ್ತಿದೆ…</string>
     <plurals name="tools_watermark_success">

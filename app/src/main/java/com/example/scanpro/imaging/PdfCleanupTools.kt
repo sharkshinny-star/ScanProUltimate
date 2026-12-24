@@ -813,6 +813,8 @@ object PdfCleanupTools {
     internal fun flattenDocument(doc: PDDocument, pages: Set<Int>? = null): FlattenCount {
         var fields = 0
         val form = doc.documentCatalog.acroForm
+        // Widgets of fields that stay on other pages: drawn in with the comments but not counted as comments.
+        val sharedWidgets = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
         // With [pages] (0-based) only the fields and comments on those pages are drawn in; the rest stay as they are.
         val onChosen: Set<COSBase>? = pages?.let { chosen ->
             val found = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
@@ -829,7 +831,20 @@ object PdfCleanupTools {
             // Flattening draws each field's appearance, so every appearance must be current first, and a value that
             // cannot be drawn stops the flatten before anything is removed (B05).
             prepareFormForFlatten(form, alreadyDrawn = { !chosenField(it) })
-            if (onChosen == null) form.flatten() else form.flatten(picked, false)
+            if (onChosen == null) {
+                form.flatten()
+            } else {
+                // PDFBox flattens every widget of a field it is given, on every page, and then drops the field. A field
+                // that also shows on pages not chosen (a name repeated on each page) keeps those widgets and its value:
+                // only its widgets on the chosen pages are drawn in, by the comment loop below, and taken off it here.
+                val (whole, shared) = picked.partition { field -> field.widgets.all { it.cosObject in onChosen } }
+                form.flatten(whole, false)
+                for (field in shared) {
+                    val (here, elsewhere) = field.widgets.partition { it.cosObject in onChosen }
+                    here.forEach { sharedWidgets += it.cosObject }
+                    field.widgets = elsewhere
+                }
+            }
             // No fields are left: drop the form (and any XFA with it), so readers do not offer to fill it.
             if (form.fields.isEmpty()) doc.documentCatalog.acroForm = null
         }
@@ -860,7 +875,7 @@ object PdfCleanupTools {
                         cs.transform(transform)
                         cs.drawForm(annotation.normalAppearanceStream)
                         cs.restoreGraphicsState()
-                        annotations++
+                        if (annotation.cosObject !in sharedWidgets) annotations++
                     }
                 }
             }

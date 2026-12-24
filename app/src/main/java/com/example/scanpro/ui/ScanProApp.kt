@@ -231,6 +231,15 @@ fun ScanProApp(
         var introStep by rememberSaveable { mutableIntStateOf(if (AppLocale.needsPicker(context)) 0 else 3) }
         var scanAfterIntro by rememberSaveable { mutableStateOf(false) }
         var firstRunDone by rememberSaveable { mutableStateOf(false) }
+        // Back on "Allow access", or the app swiped away there, leaves the language chosen but the welcome flag unset. A
+        // cold start then returns to "Allow access" rather than the old welcome (lifecycle-1). The flag loads
+        // asynchronously, so this waits for its first value.
+        val cameraHintSeen = remember { !FirstRunHints.isUnseen(context, FirstRunHints.CAMERA_FIRST) }
+        LaunchedEffect(welcomeSeen) {
+            if (introStep == FirstRunStep.APP && !firstRunDone &&
+                FirstRunStep.start(AppLocale.needsPicker(context), welcomeSeen, cameraHintSeen) == FirstRunStep.PERMISSIONS
+            ) introStep = FirstRunStep.PERMISSIONS
+        }
         Crossfade(
             targetState = introStep,
             animationSpec = tween(durationMillis = MotionTokens.MEDIUM_MS),
@@ -251,6 +260,8 @@ fun ScanProApp(
                     onPickLanguage = { introStep = 1 }
                 )
             } else if (step == 2) {
+                // Back returns to the intro instead of closing the app partway through the first run (lifecycle-1).
+                BackHandler { introStep = FirstRunStep.INTRO }
                 PermissionsIntroScreen(onDone = {
                     FirstRunHints.markSeen(context, FirstRunHints.CAMERA_FIRST)
                     viewModel.markWelcomeSeen()
@@ -258,6 +269,8 @@ fun ScanProApp(
                     introStep = FirstRunStep.next(FirstRunStep.PERMISSIONS)
                 })
             } else if (step == 1) {
+                // The language list is a side trip from the intro: Back goes back there, not out of the app.
+                BackHandler { introStep = FirstRunStep.INTRO }
                 LanguagePickerScreen(
                     initial = AppLocale.current(context)
                         ?: AppLocale.suggested()
@@ -412,7 +425,8 @@ fun ScanProApp(
                 // Wide windows keep navigation at the side of the content instead of along the bottom.
                 val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
                 val showRail = isWideWindow() && currentRoute in ScanProDestinations.topLevel
-                val welcomeShowing = welcomeSeen == false && !firstRunDone
+                // Never for someone still owed "Allow access": that step replaces the welcome (H14, lifecycle-1).
+                val welcomeShowing = welcomeSeen == false && !firstRunDone && cameraHintSeen
                 Box(Modifier.fillMaxSize()) {
                     // While the welcome covers the app, screen readers must not reach the controls underneath.
                     val scannerEngine by viewModel.scannerEngine.collectAsStateWithLifecycle()
@@ -672,6 +686,17 @@ internal object FirstRunStep {
         INTRO -> PERMISSIONS
         PERMISSIONS -> APP
         else -> step
+    }
+
+    /**
+     * The step a cold start opens on (lifecycle-1): the intro until a language is chosen; "Allow access" while the welcome
+     * flag is still unset and the camera explainer unseen (Back or a swipe away left the first run there); otherwise the
+     * app. [welcomeSeen] is null until the setting has loaded, and then counts as not owed yet.
+     */
+    fun start(needsPicker: Boolean, welcomeSeen: Boolean?, cameraHintSeen: Boolean): Int = when {
+        needsPicker -> INTRO
+        welcomeSeen == false && !cameraHintSeen -> PERMISSIONS
+        else -> APP
     }
 }
 

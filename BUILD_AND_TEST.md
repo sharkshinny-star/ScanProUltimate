@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-24 (run 6, fixes F800-F804 on `8016a520` to `c6489c36`: full suite and lint once on `8974df8f`: 5,994 tests, 2 failed, 0 errors, 201 skipped; lint 0 errors (SARIF 245 results, none at error level). See "Latest results (2026-12-24, run 6)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (viewer bars F795, review fixes F796, speed F797, kept PDF pictures F798, name fix F799: full suite on `e5d78260`, in five parts: 6,029 tests, 1 failed, 201 skipped, no test file without a result. The failure, `EveryEditorAsksBeforeLeavingTest.saveSavesAndDoesNotLeaveOnItsOwn[straighten]` (a 60 s wait that ran out while two test workers shared the machine), passed when its class was run again alone on the same commit: 80 tests, 0 failed. Two earlier full runs the same day each had one failure of their own, both fixed before this run: a tablet test that looked for Share in the viewer's old place, and the ID copy test that expected the old creator name; one run hit the known Compose flake "recordModificationsOf and applyChanges concurrently" in `A11yToolsTest`, after which the filter tiles were made to write their state on the main thread only. `lintDebug` 0 errors, 232 warnings; `bundleRelease` 67.4 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Not run: a phone, the scan bench floors, CI.)
 
 Last updated: 2026-12-24 (better scanning F794 and private names F793: full suite on `a3b6f250`, in five parts: 5,974 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` 0 errors, 231 warnings; `bundleRelease` 67.3 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned; page finder bench (before the last change to the page shape, which it does not use): "extra noml hard" floors kept, DocScanner val 112 found and 101 within 2 %, SmartDoc dev 584 and 565. Not run: a phone, the filter bench, CI.)
@@ -63,6 +64,14 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-24, run 6: F800-F804)
+
+- Full unit suite and `lintDebug`, once, on `8974df8f`: 5,994 tests run, 2 failed, 0 errors, 201 skipped. Lint 0 errors; the SARIF has 245 results, none at error level. Gradle ended with exit 1 only because of the two test failures.
+- Failure 1: `FirstRunBackTest.backOnAFirstRunStepReturnsToTheIntroAndAColdStartSkipsTheWelcome` (new in this run) depended on test order: `AppLockAfterStoreTest` leaves the app lock on in the shared settings store. Fixed in `c6489c36` (test `@Before` turns the lock off and resets the welcome flag). Re-run after the fix: `AppLockAfterStoreTest`, `FirstRunBackTest`, `LaunchSmokeTest`, `AppLockRelockTest` together 79 tests, 0 failed.
+- Failure 2: `IdCardTwoSidesFlowTest.aSideShotAgainIsAskedAboutAgain` timed out under suite load; passed when its class was re-run alone. Not from this run's commits; no change (R379).
+- Per-fix targeted tests: see F800-F804 in `AUDIT_FINDINGS.md`.
+- Not run: the full suite after `c6489c36`, a phone (R378), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
 
 ## Latest results (2026-12-12, confidence gate 0.42, dev only, no code change)
 

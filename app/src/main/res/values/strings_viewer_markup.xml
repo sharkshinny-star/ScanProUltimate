@@ -31,7 +31,7 @@
     <string name="viewer_mk_clear_confirm">Clear</string>
     <string name="viewer_mk_flatten">Flatten markup</string>
     <string name="viewer_mk_flatten_body">Burns the marks into the page. They can\'t be edited later.</string>
-    <string name="viewer_mk_note_protected">This PDF is protected. The copy is saved without the password.</string>
+    <string name="viewer_mk_note_protected">This PDF is protected. The copy keeps the same password and restrictions.</string>
     <string name="viewer_mk_note_signed">This PDF has a digital signature. The signature is not valid in the copy; the original stays signed.</string>
     <string name="viewer_mk_saving">Saving your markup…</string>
     <string name="viewer_mk_saved_copy">Saved as \"%1$s\"</string>

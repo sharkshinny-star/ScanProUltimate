@@ -354,7 +354,7 @@
     <string name="tools_watermark_color_blue">Blue</string>
     <string name="tools_watermark_color_black">Black</string>
     <string name="tools_watermark_opacity_label">Opacity: %1$d%%</string>
-    <string name="tools_watermark_size_label">Text size</string>
+    <string name="tools_watermark_size_value">Text size: %1$d pt</string>
     <string name="tools_watermark_action">Add Watermark</string>
     <string name="tools_progress_watermarking">Applying watermark to PDF…</string>
     <plurals name="tools_watermark_success">
