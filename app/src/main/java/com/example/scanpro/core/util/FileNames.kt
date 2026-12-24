@@ -1,5 +1,7 @@
 package com.example.scanpro.core.util
 
+import com.example.scanpro.core.text.takeWhole
+
 // Moved from data/DocumentRepository.kt (R311): imaging and data both use it, and imaging may not depend on data.
 
 /**
@@ -10,6 +12,6 @@ private val UNSAFE_FILE_CHARS = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]+")
 
 fun fileSafeName(value: String): String {
     // Cut to length first, then trimmed: a cut that lands after a space or dot left "name ." or "name " as a file name.
-    val cleaned = value.replace(UNSAFE_FILE_CHARS, "_").trim().trim('.').take(80).trim().trim('.')
+    val cleaned = value.replace(UNSAFE_FILE_CHARS, "_").trim().trim('.').takeWhole(80).trim().trim('.')
     return cleaned.ifBlank { "Document" }
 }

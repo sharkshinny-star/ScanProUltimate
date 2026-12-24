@@ -1,6 +1,7 @@
 package com.example.scanpro.imaging
 
 import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.UserFacingPluralException
@@ -296,7 +297,7 @@ object PdfToolsEngine {
                         parts.forEachIndexed { idx, part ->
                             if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
                             onProgress(idx + 1, parts.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, parts.size))
-                            val title = part.title?.let { com.example.scanpro.core.util.fileSafeName(it).take(60).trim() }
+                            val title = part.title?.let { com.example.scanpro.core.util.fileSafeName(it).takeWhole(60).trim() }
                             val number = (idx + 1).toString().padStart(digits, '0')
                             val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else AppStrings.get(R.string.tools_split_name_chapter, base, number, part.pages.first, part.pages.last) + ".pdf")
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it

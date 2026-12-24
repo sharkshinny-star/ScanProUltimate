@@ -1316,7 +1316,7 @@ internal fun LibraryScreen(
             confirmLabel = stringResource(R.string.common_rename),
             onDismiss = { renameFolderSource = null }
         ) { target ->
-            val clean = target.trim().take(80)
+            val clean = target.trim().takeWhole(80)
             scope.launch {
                 val merges = !clean.equals(source, ignoreCase = true) && folderExists(clean)
                 if (merges) {

@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -143,5 +144,14 @@ class ScanReviewNamingTest {
         show(nameable = false)
         compose.onNodeWithText(automatic).assertDoesNotExist()
         compose.onNodeWithText(noFolder).assertDoesNotExist()
+    }
+
+    @Test
+    fun `a typed name is never cut in the middle of an emoji`() {
+        show()
+        compose.openReviewSaveStep()
+        compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_NAME_FIELD_TAG).performTextReplacement("a".repeat(119) + "\uD83D\uDE00tail")
+        compose.waitForIdle()
+        assertEquals("a".repeat(119), name)
     }
 }

@@ -254,4 +254,15 @@ class DocumentRepositoryTest : RepositoryTestBase() {
         assertNotNull(load(active.id))
         withContext(Dispatchers.IO) { assertEquals(listOf(active.id), db.loadAll().map { it.id }) }
     }
+
+    /** A name or folder longer than the limit is never cut in the middle of an emoji. */
+    @Test fun longNamesAndFoldersAreCutAtAWholeCharacter() = runBlocking {
+        val doc = newDocument(1)
+        repository.rename(doc.id, "a".repeat(119) + "\uD83D\uDE00tail")
+        repository.setFolder(doc.id, "b".repeat(79) + "\uD83D\uDE00tail")
+        assertEquals("a".repeat(119), load(doc.id)!!.title)
+        assertEquals("b".repeat(79), load(doc.id)!!.folderName)
+        repository.renameFolder("b".repeat(79), "c".repeat(79) + "\uD83D\uDE00tail")
+        assertEquals("c".repeat(79), load(doc.id)!!.folderName)
+    }
 }

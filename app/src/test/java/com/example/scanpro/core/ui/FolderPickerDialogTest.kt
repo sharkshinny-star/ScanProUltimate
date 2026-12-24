@@ -70,4 +70,10 @@ class FolderPickerDialogTest {
         rule.onNodeWithText("Work").performClick()
         assertEquals("Work", fieldText())
     }
+
+    @Test fun aLongNewNameIsNeverCutInTheMiddleOfAnEmoji() {
+        show(withPick = true)
+        rule.onNodeWithTag(FOLDER_NAME_FIELD_TAG).performTextInput("a".repeat(79) + "\uD83D\uDE00tail")
+        assertEquals("a".repeat(79), fieldText())
+    }
 }

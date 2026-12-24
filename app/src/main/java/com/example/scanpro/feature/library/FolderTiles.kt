@@ -6,6 +6,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.draw.clip
 import com.example.scanpro.core.designsystem.FileNameText
+import com.example.scanpro.core.text.takeWhole
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -363,7 +364,7 @@ internal fun InFolderLine(name: String, locked: Boolean, modifier: Modifier = Mo
 }
 
 /** The name asked for by "New folder", trimmed and cut to the length a folder name may have. */
-internal fun cleanNewFolderName(raw: String): String = raw.trim().take(80).trim()
+internal fun cleanNewFolderName(raw: String): String = raw.trim().takeWhole(80).trim()
 
 /** What "New folder" does with a typed name: nothing, make the folder, or open the one that already has that name (any case). */
 internal sealed interface NewFolderOutcome {

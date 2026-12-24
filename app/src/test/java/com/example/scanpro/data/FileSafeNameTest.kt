@@ -23,4 +23,11 @@ class FileSafeNameTest {
         assertEquals("a".repeat(79), cut)
         assertEquals(80, fileSafeName("b".repeat(200)).length)
     }
+
+    @Test
+    fun `a name is never cut in the middle of an emoji`() {
+        assertEquals("a".repeat(79), fileSafeName("a".repeat(79) + "\uD83D\uDE00tail"))
+        // One that fits stays whole.
+        assertEquals("a".repeat(78) + "\uD83D\uDE00", fileSafeName("a".repeat(78) + "\uD83D\uDE00tail"))
+    }
 }

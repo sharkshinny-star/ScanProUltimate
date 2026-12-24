@@ -1,5 +1,6 @@
 package com.example.scanpro.core.ui
 
+import com.example.scanpro.core.text.takeWhole
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,7 +114,7 @@ internal fun FolderPickerFields(
     Column {
         OutlinedTextField(
             value = name,
-            onValueChange = { onNameChange(it.take(80)) },
+            onValueChange = { onNameChange(it.takeWhole(80)) },
             label = { Text(stringResource(R.string.lib_rename_folder_label)) },
             placeholder = { Text(stringResource(R.string.lib_folder_name_placeholder)) },
             singleLine = true,

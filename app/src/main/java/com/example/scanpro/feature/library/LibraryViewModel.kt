@@ -24,6 +24,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.ui.copyFileToUri
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
@@ -190,7 +191,7 @@ class LibraryViewModel @Inject constructor(
 
     /** "New folder": the name joins the stored list, so the folder shows even with no document in it. */
     fun createFolder(name: String) {
-        val clean = name.trim().take(MAX_FOLDER_NAME)
+        val clean = name.trim().takeWhole(MAX_FOLDER_NAME)
         if (clean.isNotBlank()) savePreference { settings.addListedFolder(clean) }
     }
 

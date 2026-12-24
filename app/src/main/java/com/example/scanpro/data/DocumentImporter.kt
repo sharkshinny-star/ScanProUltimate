@@ -733,7 +733,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
 
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)
             // The typed name (or the one the review showed) wins; otherwise the naming rule, from every page's text.
-            val typedTitle = userTitle?.trim()?.takeIf { it.isNotEmpty() }?.take(MAX_TITLE_LENGTH)
+            val typedTitle = userTitle?.trim()?.takeIf { it.isNotEmpty() }?.takeWhole(MAX_TITLE_LENGTH)
             val pattern = settings.namePattern.first()
             // Deferred, the text is not there yet: the date-based name stands in and is replaced once the text is read.
             val title = typedTitle ?: newScanTitle(pattern, autoTitle, allText, mode, created)
@@ -749,7 +749,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 searchablePdf = pages.isNotEmpty(),
                 scanMode = mode,
                 ocrScript = defaultScript,
-                folderName = userFolder?.trim().orEmpty().take(80)
+                folderName = userFolder?.trim().orEmpty().takeWhole(80)
             )
             // Before the record, so a document is never listed without the note that its text is still to be read.
             // The same note when the text was to be read now but its model is still downloading: it is read once that arrives.
