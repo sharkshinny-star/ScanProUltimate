@@ -196,12 +196,27 @@ object ScheduledBackupFolders {
 object ScheduledBackupScheduler {
     const val UNIQUE_NAME = "scanpro-scheduled-backup"
 
-    fun schedule(context: Context, everyDays: Int) {
+    fun schedule(context: Context, everyDays: Int) = enqueue(context, everyDays, ExistingPeriodicWorkPolicy.UPDATE)
+
+    /**
+     * Called at app start: puts the job back when automatic backup is on but its job is missing. A phone-to-phone
+     * transfer moves these settings but not WorkManager's queue, so on the new phone the backup read as on and never
+     * ran. The run then finds the folder or password lost and says so. KEEP leaves an existing job and its timing alone.
+     */
+    fun ensure(
+        context: Context,
+        enqueue: (everyDays: Int, policy: ExistingPeriodicWorkPolicy) -> Unit = { days, policy -> enqueue(context, days, policy) }
+    ) {
+        val state = ScheduledBackupStore(context).state()
+        if (state.enabled) enqueue(state.everyDays, ExistingPeriodicWorkPolicy.KEEP)
+    }
+
+    private fun enqueue(context: Context, everyDays: Int, policy: ExistingPeriodicWorkPolicy) {
         val request = PeriodicWorkRequestBuilder<ScheduledBackupWorker>(everyDays.toLong(), TimeUnit.DAYS)
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).setRequiresStorageNotLow(true).build())
             .setInitialDelay(1, TimeUnit.HOURS)
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(UNIQUE_NAME, ExistingPeriodicWorkPolicy.UPDATE, request)
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(UNIQUE_NAME, policy, request)
     }
 
     fun cancel(context: Context) { WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_NAME) }

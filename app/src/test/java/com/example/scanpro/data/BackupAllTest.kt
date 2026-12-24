@@ -10,6 +10,7 @@ import android.provider.DocumentsContract
 import com.example.scanpro.backup.EncryptedDocumentPackage
 import java.io.File
 import java.io.FileNotFoundException
+import java.security.GeneralSecurityException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -149,6 +150,21 @@ class BackupAllTest : RepositoryTestBase() {
             // A user-facing error (R.string.err_could_not_create_file_in_folder); the text itself is not set in unit tests.
         }
         assertTrue(folder.files.isEmpty())
+        assertTrue(cacheLeftovers().isEmpty())
+    }
+
+    @Test fun aRunThatCannotMakeItsKeyLeavesNoEmptyFolderBehind() = runBlocking {
+        newDocument(1)
+        val platform = EncryptedDocumentPackage.platformKeyFactory
+        EncryptedDocumentPackage.platformKeyFactory = { throw GeneralSecurityException("no key") }
+        try {
+            repository.backupAll(tree, password, subfolder = "ScanPro backup")
+            fail("expected the key error")
+        } catch (expected: GeneralSecurityException) {
+        } finally {
+            EncryptedDocumentPackage.platformKeyFactory = platform
+        }
+        assertTrue("an empty folder was left behind: ${folder.files.values}", folder.files.isEmpty())
         assertTrue(cacheLeftovers().isEmpty())
     }
 

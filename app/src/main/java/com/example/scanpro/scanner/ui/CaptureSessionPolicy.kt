@@ -2,9 +2,11 @@ package com.example.scanpro.scanner.ui
 
 import android.app.Activity
 import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.example.scanpro.R
+import com.example.scanpro.scanner.ShotTimedOut
 
 /**
  * Whether the camera screen's session folder (the pages shot so far) is deleted when the screen leaves composition.
@@ -135,3 +137,22 @@ internal fun quitSaveRoute(needsComposing: Boolean, idCropsPending: Boolean): Qu
  * again and, with the page steady in view, fired again and again. Any other failure is a one-off and re-arms as before.
  */
 internal fun rearmAfterCaptureError(errorCode: Int): Boolean = errorCode != ImageCapture.ERROR_FILE_IO
+
+/** What the camera screen does after a photo failed. */
+internal data class FailedShotSteps(
+    /** Auto-capture may try the page again; if not, it goes off for this scan (the saved setting stays). */
+    val rearm: Boolean,
+    /** Bind the camera again: CameraX takes one photo at a time, so the next one would queue behind the stuck one. */
+    val rebind: Boolean = false,
+    /** Flash off for this scan (the saved setting stays). */
+    val flashOff: Boolean = false
+)
+
+/**
+ * The steps after [error]. A photo the camera never answered ([ShotTimedOut]) hangs again with the same flash, so the
+ * flash goes off if it could have fired; auto-capture tries once more, but not after a second one in the same scan
+ * ([timeoutsBefore] counts the earlier ones).
+ */
+internal fun stepsAfterFailedShot(error: ImageCaptureException, timeoutsBefore: Int, flashMayFire: Boolean): FailedShotSteps =
+    if (error is ShotTimedOut) FailedShotSteps(rearm = timeoutsBefore == 0, rebind = true, flashOff = flashMayFire)
+    else FailedShotSteps(rearm = rearmAfterCaptureError(error.imageCaptureError))

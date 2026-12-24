@@ -580,11 +580,24 @@ internal fun NavHostController.showSavingScan(pages: Int, session: String, leavi
  */
 internal fun NavHostController.openSavedScan(id: String) {
     val onSaving = currentBackStackEntry?.destination?.route == ScanProDestinations.SAVING_SCAN_ROUTE
+    if (onSaving && previousBackStackEntry.showsDocument(id)) popBackStack()
+    else openDocument(id, replacing = if (onSaving) ScanProDestinations.SAVING_SCAN_ROUTE else null)
+}
+
+/**
+ * Opens document [id] over the current screen, or in place of the [replacing] route. Not launchSingleTop: another document
+ * on top would be reused with its view model, so it stayed on screen instead of [id]. Already showing [id], it does nothing.
+ */
+internal fun NavHostController.openDocument(id: String, replacing: String? = null) {
+    if (currentBackStackEntry.showsDocument(id)) return
     navigate(ScanProDestinations.document(id)) {
-        if (onSaving) popUpTo(ScanProDestinations.SAVING_SCAN_ROUTE) { inclusive = true }
-        launchSingleTop = true
+        if (replacing != null) popUpTo(replacing) { inclusive = true }
     }
 }
+
+private fun NavBackStackEntry?.showsDocument(id: String): Boolean =
+    this?.destination?.route == ScanProDestinations.DOCUMENT &&
+        arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG) == id
 
 /** Switches bottom-bar tabs the standard way: one copy of each tab, with its state saved and restored. A tap on a tab is [openTab]. */
 fun NavHostController.navigateToTopLevel(route: String) {

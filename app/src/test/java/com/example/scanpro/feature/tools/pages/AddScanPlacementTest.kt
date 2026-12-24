@@ -5,15 +5,20 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.feature.tools.ToolScanPages
 import com.example.scanpro.imaging.AddScanEngine
 import com.example.scanpro.imaging.PageSpec
+import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ThemeMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -50,6 +55,36 @@ class AddScanPlacementTest {
         assertEquals(listOf(0, 1, 2, 3, 4), ids(placeNewPages(start, 3, Int.MAX_VALUE)))
         // Their own order is kept (page 4 moved before 3 stays so).
         assertEquals(listOf(0, 4, 3, 1, 2), ids(placeNewPages(list(0, 1, 2, 4, 3), 3, 1)))
+    }
+
+    /** Android restarts the activity (closed in the background, display size, font size or bold text changed). */
+    @Test
+    fun theArrangementSurvivesARestartAndIsNotFilledTwice() {
+        val scan = ToolScanPages(
+            listOf(Uri.parse("file:///s/a.jpg"), Uri.parse("file:///s/b.jpg")),
+            listOf(CropQuad.DEFAULT, CropQuad.DEFAULT), listOf(PageFilter.AUTO, PageFilter.AUTO), listOf(null, null)
+        )
+        val tester = StateRestorationTester(rule)
+        lateinit var pages: SnapshotStateList<ThumbnailPageModel>
+        tester.setContent { pages = rememberPlacementPages(Uri.parse("content://test/base.pdf"), scan) }
+        val arranged = listOf(ThumbnailPageModel(3, 90), ThumbnailPageModel(0), ThumbnailPageModel(1, selected = false), ThumbnailPageModel(2), ThumbnailPageModel(4))
+        rule.runOnIdle {
+            startPlacement(pages, 5)
+            assertEquals(list(0, 1, 2, 3, 4), pages.toList())
+            pages.clear(); pages.addAll(arranged)
+        }
+        val before = pages
+        tester.emulateSavedInstanceStateRestore()
+        rule.runOnIdle {
+            assertTrue("a new list was made from what was saved", pages !== before)
+            assertEquals(arranged, pages.toList())
+            // The files open again: the arrangement stays, with no page added a second time.
+            startPlacement(pages, 5)
+            assertEquals(arranged, pages.toList())
+            // The PDF has another number of pages by now: the usual start for it.
+            startPlacement(pages, 4)
+            assertEquals(list(0, 1, 2, 3), pages.toList())
+        }
     }
 
     @Test

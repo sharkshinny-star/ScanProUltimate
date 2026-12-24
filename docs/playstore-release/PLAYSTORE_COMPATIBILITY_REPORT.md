@@ -16,7 +16,7 @@ Related: [Policy changelog §1, §4](PLAYSTORE_POLICY_CHANGELOG.md) · [Test rep
 | ABIs | `arm64-v8a`, `armeabi-v7a`, `x86_64` (`ndk.abiFilters`) | same | 32-bit x86 left out deliberately |
 | Shrinking | R8 (`isMinifyEnabled`) + resource shrinking, `proguard-android-optimize.txt` | same | PASS (config) |
 | Delivery | AAB with on-demand `:translate` feature module; language splits off (`bundle.language.enableSplit = false`); sideload APKs with `-Pscanpro.sideload=true` | same | PASS (config) |
-| Camera | `android.hardware.camera.any` `required="false"` | `AndroidManifest.xml` | Installs on camera-less tablets and Chromebooks; import still works |
+| Camera | `android.hardware.camera` and its `.any`, `.autofocus` and `.flash`, all `required="false"` | `AndroidManifest.xml` | Google Play does not require a camera, so tablets and Chromebooks without a back camera can install it (`.any` alone was not enough; Play device list not checked); import still works |
 
 ## 2. Behaviour changes that touch this code (Android 7 to 17)
 

@@ -65,6 +65,7 @@ import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.navigation.ScanProNavHost
 import com.example.scanpro.navigation.ScanProNavigationRail
 import com.example.scanpro.navigation.navigateToTopLevel
+import com.example.scanpro.navigation.openDocument
 import com.example.scanpro.navigation.openSavedScan
 import com.example.scanpro.navigation.showSavingScan
 import android.content.pm.PackageManager
@@ -332,7 +333,7 @@ fun ScanProApp(
                     }
                     when (action) {
                         OpenRequestAction.OPEN -> {
-                            navController.navigate(ScanProDestinations.document(id)) { launchSingleTop = true }
+                            navController.openDocument(id)
                             viewModel.clearOpenDocumentRequest()
                         }
                         OpenRequestAction.GIVE_UP -> {

@@ -105,6 +105,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -159,6 +160,12 @@ internal data class ThumbnailPageModel(
     val selected: Boolean = true
 )
 
+/** Page order, turns and selections as flat numbers, for `rememberSaveable` (Organise, and where scanned pages are placed). */
+internal val thumbnailPagesSaver = listSaver<SnapshotStateList<ThumbnailPageModel>, Int>(
+    save = { list -> list.flatMap { listOf(it.index, it.rotation, if (it.selected) 1 else 0) } },
+    restore = { flat -> mutableStateListOf<ThumbnailPageModel>().apply { flat.chunked(3).forEach { (i, r, sel) -> add(ThumbnailPageModel(i, r, sel == 1)) } } }
+)
+
 /**
  * Removes the newest Undo step when it equals [current]: the drag that recorded it ended with the pages where they were
  * (a long press with no move, or a page carried back). Returns whether a step was removed.
@@ -191,13 +198,7 @@ internal fun PdfPageOrganizerSheet(
     // Extract starts with nothing chosen; Organise and Delete pages start with every page kept (tap one to delete it).
     val defaultSelected = mode != "extract"
     // Page order, rotations and selections survive rotation and window changes; thumbnails are re-rendered on demand.
-    val pages = rememberSaveable(
-        uri,
-        saver = listSaver(
-            save = { list -> list.flatMap { listOf(it.index, it.rotation, if (it.selected) 1 else 0) } },
-            restore = { flat -> mutableStateListOf<ThumbnailPageModel>().apply { flat.chunked(3).forEach { (i, r, sel) -> add(ThumbnailPageModel(i, r, sel == 1)) } } }
-        )
-    ) { mutableStateListOf<ThumbnailPageModel>().apply { startWith?.let(::addAll) } }
+    val pages = rememberSaveable(uri, saver = thumbnailPagesSaver) { mutableStateListOf<ThumbnailPageModel>().apply { startWith?.let(::addAll) } }
     // W2-D: pages selected by tapping in Organise (by original index); the bar at the foot acts on them. Survives rotation.
     val picked = rememberSaveable(
         uri,

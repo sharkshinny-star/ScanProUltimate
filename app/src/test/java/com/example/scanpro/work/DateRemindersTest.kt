@@ -181,7 +181,32 @@ class DateRemindersTest {
             DateReminders.noticeFor(due, 1, due.plusDays(-1).atHourMillis(9, utc), utc, dayReminderQueued = true)
         )
         assertEquals(DateReminders.Notice.TODAY, DateReminders.noticeFor(due, 0, due.atHourMillis(9, utc), utc, dayReminderQueued = false))
-        assertNull(DateReminders.noticeFor(due, 1, due.plusDays(1).atHourMillis(0, utc), utc, dayReminderQueued = false))
-        assertNull(DateReminders.noticeFor(due, 0, due.plusDays(1).atHourMillis(0, utc), utc, dayReminderQueued = false))
+    }
+
+    @Test
+    fun `a reminder that runs after its day says the date has passed, for 30 days, once per date`() {
+        val due = CalendarDate(2027, 1, 12)
+        fun notice(lead: Int, daysLate: Int, hour: Int, queued: Boolean = false) =
+            DateReminders.noticeFor(due, lead, due.plusDays(daysLate).atHourMillis(hour, utc), utc, dayReminderQueued = queued)
+        for (lead in DateReminders.LEADS) {
+            assertEquals(DateReminders.Notice.PASSED, notice(lead, 1, 0))
+            assertEquals(DateReminders.Notice.PASSED, notice(lead, 30, 23))
+            assertNull(notice(lead, 31, 0))
+        }
+        assertNull("the day's own reminder will say it", notice(1, 1, 9, queued = true))
+        assertEquals(DateReminders.Notice.PASSED, notice(0, 1, 9, queued = true))
+    }
+
+    @Test
+    fun `only a reminder over 36 hours late on a phone that was on counts as held back`() {
+        val hour = 60L * 60 * 1000
+        assertFalse(DateReminders.heldBack(35 * hour, 100 * hour))
+        assertTrue(DateReminders.heldBack(36 * hour, 36 * hour))
+        assertFalse("the phone was off for part of the wait", DateReminders.heldBack(36 * hour, 35 * hour))
+        // Each kind is measured from its own 09:00.
+        val due = CalendarDate(2027, 1, 12)
+        val now = due.plusDays(1).atHourMillis(21, utc)
+        assertEquals(36 * hour, DateReminders.lateMs(due, 0, now, utc))
+        assertEquals(60 * hour, DateReminders.lateMs(due, 1, now, utc))
     }
 }

@@ -201,9 +201,9 @@ internal class DocumentStore(
      * Renders the page and, when [runOcr], reads its text again. [wordsMoved] is false for an edit that leaves every
      * word where it was (filter, adjustments, a signature), so earlier word boxes stay valid. [redactionChanged] means a redaction was added,
      * moved or removed: the page is then always read again, even over hand-corrected text, because the old text
-     * may include words that are now covered.
+     * may include words that are now covered. [onTextFailure] is told why the text could not be read; the page is still returned.
      */
-    internal suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true): ScanPage {
+    internal suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true, onTextFailure: ((Exception) -> Unit)? = null): ScanPage {
         ThumbnailStore.forget(context, page.imagePath)
         // Marker first (S15): a kill between the new picture landing and the record being saved must not leave the PDF
         // looking current while a page image has changed. A needless rebuild is the worst a stray marker costs. A
@@ -237,6 +237,7 @@ internal class DocumentStore(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
+                onTextFailure?.invoke(error)
                 null
             }
             when {

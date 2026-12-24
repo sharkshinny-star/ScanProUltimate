@@ -838,7 +838,9 @@ fun PdfToolsScreen(
     LaunchedEffect(printFallback) {
         val (html, name, paper) = printFallback ?: return@LaunchedEffect
         viewModel.clearPrintFallback()
-        HtmlToPdf.printWithDialog(activityContext, html, name, paper)
+        if (!HtmlToPdf.printWithDialog(activityContext, html, name, paper)) {
+            viewModel.showMessage(resources.getString(R.string.msg_tools_office_failed))
+        }
     }
     val singlePdfPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val tool = ui.selectedTool
@@ -1506,7 +1508,7 @@ fun PdfToolsScreen(
                         startTool(next.id, Uri.fromFile(file))
                     },
                     onSaveAs = { saveCopy(result.outputFile) },
-                    onSaveAll = { saveAllLauncher.launch(null) },
+                    onSaveAll = { saveAllLauncher.launchOrExplain(context, null) },
                     // The dialog stays, so the next part can be opened when the person comes back.
                     onOpenPart = { part -> onOpenPdfViewer(Uri.fromFile(part), part.name) },
                     offerSaveToPhotos = ui.selectedTool == "pdf2img" || ui.selectedTool == "extract_images",

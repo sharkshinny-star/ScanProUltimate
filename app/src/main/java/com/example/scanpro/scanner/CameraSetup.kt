@@ -1,5 +1,7 @@
 package com.example.scanpro.scanner
 
+import android.os.Build
+import android.os.SystemClock
 import androidx.camera.core.CameraState
 
 /**
@@ -86,5 +88,52 @@ internal class CameraErrorRecovery {
         if (retried.add(setup)) return Step.RetrySame
         return setup.next(hdCapture)?.let { Step.StepDown(it) }
             ?: if (hdCapture && setup.highResolution) Step.DropHd else Step.ShowError
+    }
+}
+
+/**
+ * How long to wait before binding the camera again on phones that must close it fully first (oem-camera-2).
+ *
+ * On the Snapdragon Galaxy S22, S23 and S24 with Android 16 or later, a new capture session on a camera device that was
+ * not closed can stop delivering frames, with no exception and no camera error (Google b/538140458). CameraX 1.7 closes
+ * the device by itself one second after it is released, so a new binding within that second (HD switched, Retry, a very
+ * short review, the scanner reopened) reuses the open device. Waiting out that second makes every binding a clean open.
+ * Other phones never wait.
+ *
+ * Remove this once the app is on a stable CameraX 1.8 or later, which closes the device itself on these phones
+ * (CloseCameraDeviceOnCameraGraphCloseQuirk).
+ */
+internal object CameraReopen {
+    /** CameraX's one-second idle close, plus a margin for the close itself. */
+    const val FULL_CLOSE_MS = 1_500L
+
+    private val models = listOf("SM-S901", "SM-S906", "SM-S908", "SM-S911", "SM-S916", "SM-S918", "SM-S921", "SM-S926", "SM-S928")
+
+    /** When a bound camera was last released. Process-wide, so closing and reopening the scanner counts too. */
+    @Volatile
+    private var releasedAtMs: Long? = null
+
+    /** Call right after releasing a camera that was bound. */
+    fun onReleased(nowMs: Long = SystemClock.elapsedRealtime()) {
+        releasedAtMs = nowMs
+    }
+
+    /** Whether this phone must have its camera closed before it is bound again. */
+    fun needsFullClose(manufacturer: String?, sdk: Int, hardware: String?, model: String?): Boolean =
+        sdk >= 36 && manufacturer.equals("samsung", ignoreCase = true) && hardware.equals("qcom", ignoreCase = true) &&
+            models.any { model.orEmpty().startsWith(it, ignoreCase = true) }
+
+    /** [needsFullClose] for the phone the app runs on. */
+    fun needsFullClose(): Boolean = needsFullClose(Build.MANUFACTURER, Build.VERSION.SDK_INT, Build.HARDWARE, Build.MODEL)
+
+    /** The rest of [FULL_CLOSE_MS] to wait before binding at [nowMs]; 0 when no camera was released before. */
+    fun pauseMs(needsFullClose: Boolean = needsFullClose(), nowMs: Long = SystemClock.elapsedRealtime()): Long {
+        val releasedAt = releasedAtMs
+        if (!needsFullClose || releasedAt == null) return 0L
+        return (FULL_CLOSE_MS - (nowMs - releasedAt)).coerceIn(0L, FULL_CLOSE_MS)
+    }
+
+    internal fun resetForTest() {
+        releasedAtMs = null
     }
 }

@@ -219,5 +219,59 @@ class ScanTextAfterSaveTest : RepositoryTestBase() {
         assertFalse(repository.hasPendingText(doc.id))
     }
 
+    private suspend fun saveTextScan(causes: MutableList<TextFailure>, vararg names: String = arrayOf("a.jpg", "b.jpg")): ScanDocument =
+        repository.importImages(photos(*names), PdfQuality.BALANCED, autoTitle = true, mode = ScanMode.TEXT, onTextFailure = { causes += it })
+
+    @Test fun aTextScanWhoseModelIsStillDownloadingIsReadLater() = runBlocking {
+        ocr.readFailure = com.example.scanpro.core.text.UserFacingException(com.example.scanpro.R.string.msg_ocr_model_downloading, "Latin")
+        val causes = mutableListOf<TextFailure>()
+        val doc = saveTextScan(causes)
+        assertEquals(listOf(TextFailure.MODEL_NOT_READY), causes)
+        assertEquals("the scan is saved all the same", 2, repository.loadDocument(doc.id)!!.pages.size)
+        assertTrue("its text is still to be read", repository.hasPendingText(doc.id))
+        ocr.readFailure = null
+        ocr.text = invoice
+        assertEquals(0, repository.readScanText(doc.id).failed)
+        assertTrue(repository.loadDocument(doc.id)!!.pages.all { it.ocrText == invoice })
+        assertFalse(repository.hasPendingText(doc.id))
+    }
+
+    @Test fun aModelStillDownloadingIsWaitedForEvenAfterAnotherFailure() = runBlocking {
+        ocr.beforeRead = { call ->
+            if (call == 1) throw IllegalStateException("recognition failed")
+            throw com.example.scanpro.core.text.UserFacingException(com.example.scanpro.R.string.msg_ocr_model_downloading, "Latin")
+        }
+        val causes = mutableListOf<TextFailure>()
+        val doc = saveTextScan(causes)
+        assertEquals(listOf(TextFailure.MODEL_NOT_READY), causes)
+        assertTrue(repository.hasPendingText(doc.id))
+    }
+
+    @Test fun aTextScanWithoutPlayServicesIsSavedAndNotWaitedFor() = runBlocking {
+        ocr.readFailure = com.example.scanpro.core.text.UserFacingException(com.example.scanpro.R.string.msg_ocr_needs_play_services)
+        val causes = mutableListOf<TextFailure>()
+        val doc = saveTextScan(causes)
+        assertEquals(listOf(TextFailure.NO_PLAY_SERVICES), causes)
+        assertEquals(2, repository.loadDocument(doc.id)!!.pages.size)
+        assertFalse(repository.hasPendingText(doc.id))
+    }
+
+    @Test fun aTextScanThatFailedForAnotherReasonSaysSoAndIsNotWaitedFor() = runBlocking {
+        ocr.failing = true
+        val causes = mutableListOf<TextFailure>()
+        val doc = saveTextScan(causes)
+        assertEquals(listOf(TextFailure.OTHER), causes)
+        assertFalse(repository.hasPendingText(doc.id))
+    }
+
+    @Test fun aBlankTextScanThatWasReallyReadReportsNoFailure() = runBlocking {
+        ocr.text = ""
+        val causes = mutableListOf<TextFailure>()
+        val doc = saveTextScan(causes)
+        assertEquals(emptyList<TextFailure>(), causes)
+        assertEquals(2, ocr.calls)
+        assertFalse(repository.hasPendingText(doc.id))
+    }
+
     private fun ScanDocument.hasCurrentPdfFile() = File(pdfPath).isFile && !File("$pdfPath.stale").exists()
 }

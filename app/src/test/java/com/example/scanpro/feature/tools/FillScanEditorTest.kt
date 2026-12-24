@@ -10,6 +10,8 @@ import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -174,5 +177,45 @@ class FillScanEditorTest {
         // Close with unsaved entries asks first.
         rule.onNodeWithContentDescription("Close").performClick()
         rule.onAllNodesWithText("Save your changes?").onFirst().assertExists()
+    }
+
+    @Test fun tappingElsewhereKeepsWhatIsBeingTyped() {
+        val vm = viewModel()
+        vm.open(Uri.fromFile(pdf()))
+        rule.setContent { MaterialTheme { FillScanEditor(vm, onDismiss = { vm.close() }, onConfirm = { _, _ -> }, images = pictures) } }
+        rule.waitUntil(60_000) { vm.state.value.fields[0] != null }
+        rule.waitForIdle()
+        val line = vm.state.value.fields[0]!!.first { it.kind == FieldKind.LINE }
+        fun tapLine() = tapPage((line.left + line.right) / 2f, line.bottom - 0.005f)
+
+        // New words, then a tap elsewhere without Done: kept on the line, and an empty field opens for the new place.
+        tapLine()
+        rule.onNodeWithTag("fill_scan_field").performTextInput("Jane Doe")
+        tapPage(0.5f, 0.8f)
+        val typed = vm.state.value.entries.single()
+        assertEquals("Jane Doe", typed.text)
+        assertEquals(line.left, typed.left, 0.0001f)
+        assertEquals(line.bottom, typed.bottom, 0.0001f)
+        assertEquals("", rule.onNodeWithTag("fill_scan_field").fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text)
+
+        // Nothing typed there: a tap back on the line leaves nothing behind and reopens its words; the change is kept.
+        tapLine()
+        assertEquals(1, vm.state.value.entries.size)
+        rule.onNodeWithTag("fill_scan_field").performTextReplacement("Jane Smith")
+        tapPage(0.5f, 0.8f)
+        assertEquals("Jane Smith", vm.state.value.entries.single().text)
+
+        // Reopened but not changed: no empty Undo step.
+        val steps = vm.state.value.undo.size
+        tapLine()
+        tapPage(0.5f, 0.8f)
+        assertEquals("Jane Smith", vm.state.value.entries.single().text)
+        assertEquals(steps, vm.state.value.undo.size)
+
+        // Emptied: the entry goes, as with Done.
+        tapLine()
+        rule.onNodeWithTag("fill_scan_field").performTextReplacement("")
+        tapPage(0.5f, 0.8f)
+        assertEquals(0, vm.state.value.entries.size)
     }
 }

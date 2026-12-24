@@ -199,24 +199,54 @@ internal class DarkRoomExposure(
     }
 }
 
+/**
+ * The longest a photo may take. CameraX's own limits add up to about 7 s, plus a slow HD photo; but where it uses the
+ * torch as the flash, 1.7.0 waits without end for a camera that never confirms the torch, and the scanner froze.
+ */
+internal const val SHOT_TIMEOUT_MS = 20_000L
+
+/** The camera neither saved the photo nor reported an error within [SHOT_TIMEOUT_MS]. */
+internal class ShotTimedOut : ImageCaptureException(androidx.camera.core.ImageCapture.ERROR_CAPTURE_FAILED, "No answer from the camera", null)
+
+/**
+ * Waits for the photo that [shoot] starts: null once it is saved into [file], the error it reports, or [ShotTimedOut]
+ * after [SHOT_TIMEOUT_MS] (also inside NonCancellable). An answer that comes later is ignored and its file deleted: the
+ * page was already reported as not captured.
+ */
+internal suspend fun awaitShot(
+    file: java.io.File,
+    shoot: (answer: (ImageCaptureException?) -> Unit) -> Unit,
+): ImageCaptureException? {
+    var error: ImageCaptureException? = null
+    val answered = withTimeoutOrNull(SHOT_TIMEOUT_MS) {
+        suspendCancellableCoroutine { done ->
+            shoot { result ->
+                if (done.isActive) {
+                    error = result
+                    done.resumeWith(Result.success(true))
+                } else if (done.isCancelled) {
+                    file.delete()
+                }
+            }
+        }
+    }
+    return if (answered == null) ShotTimedOut() else error
+}
+
 // ------------------------------------------------------------------ CameraX side (not unit-tested; see PHONE_PASS)
 
-/** One photo into [file]: null when it was saved, else the capture error. */
+/** One photo into [file]: null when it was saved, [ShotTimedOut] when the camera never answered, else the capture error. */
 internal suspend fun androidx.camera.core.ImageCapture.shootInto(
     file: java.io.File,
     executor: Executor,
-): ImageCaptureException? = suspendCancellableCoroutine { done ->
+): ImageCaptureException? = awaitShot(file) { answer ->
     takePicture(
         androidx.camera.core.ImageCapture.OutputFileOptions.Builder(file).build(),
         executor,
         object : androidx.camera.core.ImageCapture.OnImageSavedCallback {
-            override fun onImageSaved(outputFileResults: androidx.camera.core.ImageCapture.OutputFileResults) {
-                if (done.isActive) done.resumeWith(Result.success(null))
-            }
+            override fun onImageSaved(outputFileResults: androidx.camera.core.ImageCapture.OutputFileResults) = answer(null)
 
-            override fun onError(exception: ImageCaptureException) {
-                if (done.isActive) done.resumeWith(Result.success(exception))
-            }
+            override fun onError(exception: ImageCaptureException) = answer(exception)
         }
     )
 }

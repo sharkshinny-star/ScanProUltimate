@@ -2,9 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-feature
-        android:name="android.hardware.camera.any"
-        android:required="false" />
+    <!-- Declared as not required because the CAMERA permission alone makes Google Play require a back camera,
+         which hides the app from Chromebooks and tablets without one. Importing works without any camera. -->
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.flash" android:required="false" />
 
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- For ML Kit Translate language packs, the Google Play services downloads of text-recognition models and
@@ -49,6 +52,10 @@
         <intent>
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="application/pdf" />
+        </intent>
+        <!-- Read aloud: without this, Android 11 and newer hide the installed speech engines from the app. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
     </queries>
 

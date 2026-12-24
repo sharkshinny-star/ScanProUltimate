@@ -119,6 +119,16 @@ object QrPayloads {
         return text.toDoubleOrNull()
     }
 
+    /** The typed coordinate with its leading minus added or taken away (a leading plus becomes a minus); empty stays empty. */
+    fun toggleSign(value: String): String {
+        val text = value.trim()
+        return when {
+            text.isEmpty() -> value
+            text.startsWith('-') -> text.drop(1)
+            else -> "-" + text.removePrefix("+")
+        }
+    }
+
     fun isValidLatitude(value: String): Boolean = parseCoordinate(value)?.let { it in -90.0..90.0 } == true
     fun isValidLongitude(value: String): Boolean = parseCoordinate(value)?.let { it in -180.0..180.0 } == true
 

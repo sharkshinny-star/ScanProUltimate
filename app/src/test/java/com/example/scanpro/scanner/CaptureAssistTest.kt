@@ -1,14 +1,26 @@
 package com.example.scanpro.scanner
 
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
+import java.io.File
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** T71: the decisions around the shutter (focus on the page, best of a burst, dark-room exposure). Unmeasured on a phone. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CaptureAssistTest {
     private fun quad(vararg xy: Float) = CropQuad(
         NormalizedPoint(xy[0], xy[1]), NormalizedPoint(xy[2], xy[3]), NormalizedPoint(xy[4], xy[5]), NormalizedPoint(xy[6], xy[7])
@@ -143,5 +155,37 @@ class CaptureAssistTest {
         assertFalse(SharpestOfBurst.needsSharper(PageQuality.BLUR_LIMIT))
         // And an unreadable first photo loses to any extra one that could be read.
         assertEquals(1, SharpestOfBurst.sharpest(listOf(null, 10.0)))
+    }
+
+    // ---------------------------------------------------------------- a photo the camera never answers
+
+    private val photo = File.createTempFile("shot", ".jpg").apply { deleteOnExit() }
+
+    @Test
+    fun aShotThatNeverAnswersEndsAtTheLimitEvenWhenNotCancellable() = runTest {
+        var result: ImageCaptureException? = null
+        launch(NonCancellable) { result = awaitShot(photo) { } }
+        advanceTimeBy(SHOT_TIMEOUT_MS)
+        assertNull("not before the limit", result)
+        runCurrent()
+        assertTrue(result is ShotTimedOut)
+    }
+
+    @Test
+    fun anAnswerJustBeforeTheLimitCounts() = runTest {
+        assertNull(awaitShot(photo) { answer -> launch { delay(SHOT_TIMEOUT_MS - 1); answer(null) } })
+        assertTrue("a saved photo stays", photo.exists())
+        val error = ImageCaptureException(ImageCapture.ERROR_FILE_IO, "full", null)
+        assertSame(error, awaitShot(photo) { answer -> answer(error) })
+    }
+
+    @Test
+    fun anAnswerAfterTheLimitIsIgnoredAndItsFileDeleted() = runTest {
+        lateinit var late: (ImageCaptureException?) -> Unit
+        assertTrue(awaitShot(photo) { late = it } is ShotTimedOut)
+        photo.writeText("late")
+        late(null)
+        assertFalse(photo.exists())
+        late(ImageCaptureException(ImageCapture.ERROR_CAMERA_CLOSED, "aborted", null))
     }
 }

@@ -7,6 +7,7 @@
     <string name="r4_remind_notice_title">दस्तावेज़ रिमाइंडर</string>
     <string name="r4_remind_body_today">आपके एक दस्तावेज़ की तारीख आज है (%1$s)। खोलने के लिए टैप करें।</string>
     <string name="r4_remind_body_tomorrow">आपके एक दस्तावेज़ की तारीख कल है (%1$s)। खोलने के लिए टैप करें।</string>
+    <string name="r4_remind_body_passed">आपके एक दस्तावेज़ की तारीख %1$s को थी। खोलने के लिए टैप करें।</string>
     <string name="r4_remind_channel">दस्तावेज़ रिमाइंडर</string>
     <string name="r4_remind_channel_description">दस्तावेज़ की किसी तारीख पर आपके माँगे हुए रिमाइंडर</string>
     <string name="r4_remind_notifications_off">इस ऐप के लिए सूचनाएँ बंद हैं, इसलिए रिमाइंडर सेट नहीं हुआ। फ़ोन की सेटिंग्स में सूचनाएँ चालू करें।</string>

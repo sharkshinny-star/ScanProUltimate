@@ -8,6 +8,7 @@
     <string name="qrgen_field_message">ಸಂದೇಶ (ಐಚ್ಛಿಕ)</string>
     <string name="qrgen_field_latitude">ಅಕ್ಷಾಂಶ</string>
     <string name="qrgen_field_longitude">ರೇಖಾಂಶ</string>
+    <string name="qrgen_switch_sign">%1$s: ಪ್ಲಸ್ ಮತ್ತು ಮೈನಸ್ ನಡುವೆ ಬದಲಿಸಿ</string>
     <string name="qrgen_field_place">ಸ್ಥಳದ ಹೆಸರು (ಐಚ್ಛಿಕ)</string>
     <string name="qrgen_field_event_title">ಈವೆಂಟ್ ಶೀರ್ಷಿಕೆ</string>
     <string name="qrgen_field_start_date">ಆರಂಭದ ದಿನಾಂಕ</string>

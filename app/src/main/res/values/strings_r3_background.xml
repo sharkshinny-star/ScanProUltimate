@@ -5,6 +5,7 @@
     <string name="bg_stop_cause_restricted">Its battery settings restrict ScanAnyTime, so a scan could not finish while you were away.</string>
     <string name="bg_stop_cause_saver">It paused ScanAnyTime to save battery, so a scan waited until you came back.</string>
     <string name="bg_stop_cause_delayed">A scan waited a long time before it could be saved, because the phone held ScanAnyTime back.</string>
+    <string name="bg_stop_cause_reminder">A document reminder came late, because the phone held ScanAnyTime back.</string>
     <string name="bg_stop_steps_xiaomi">To stop this: Settings &gt; Apps &gt; Manage apps &gt; ScanAnyTime &gt; Battery saver &gt; No restrictions, and turn on Autostart.</string>
     <string name="bg_stop_steps_oppo">To stop this: Settings &gt; Apps &gt; App management &gt; ScanAnyTime &gt; Battery usage, then allow background activity and auto launch.</string>
     <string name="bg_stop_steps_vivo">To stop this: Settings &gt; Battery &gt; Background power consumption management &gt; ScanAnyTime &gt; Don\'t restrict background power usage.</string>

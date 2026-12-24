@@ -7,6 +7,7 @@
     <string name="r4_remind_notice_title">పత్రం రిమైండర్</string>
     <string name="r4_remind_body_today">మీ పత్రాలలో ఒకదానిలోని తేదీ ఈ రోజే (%1$s). తెరవడానికి ట్యాప్ చేయండి.</string>
     <string name="r4_remind_body_tomorrow">మీ పత్రాలలో ఒకదానిలోని తేదీ రేపు (%1$s). తెరవడానికి ట్యాప్ చేయండి.</string>
+    <string name="r4_remind_body_passed">మీ పత్రాలలో ఒకదానిలోని తేదీ (%1$s) గడిచిపోయింది. తెరవడానికి ట్యాప్ చేయండి.</string>
     <string name="r4_remind_channel">పత్రం రిమైండర్లు</string>
     <string name="r4_remind_channel_description">పత్రంలోని తేదీకి మీరు కోరిన రిమైండర్లు</string>
     <string name="r4_remind_notifications_off">ఈ యాప్‌కు నోటిఫికేషన్లు ఆఫ్‌లో ఉన్నాయి, కాబట్టి రిమైండర్ సెట్ చేయలేదు. వాటిని ఫోన్ సెట్టింగ్‌లలో ఆన్ చేయండి.</string>

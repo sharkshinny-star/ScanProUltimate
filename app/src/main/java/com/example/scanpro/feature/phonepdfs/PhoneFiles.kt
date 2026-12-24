@@ -56,7 +56,8 @@ object PhoneFiles {
         PhoneFileKind.WORD to listOf(
             "application/msword",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            "application/rtf"
+            "application/rtf",
+            "text/rtf"
         ),
         PhoneFileKind.EXCEL to listOf(
             "application/vnd.ms-excel",
@@ -81,6 +82,9 @@ object PhoneFiles {
         "txt" to PhoneFileKind.TEXT
     )
 
+    /** File name endings of the document kinds (all but images), for a MediaStore that has no type for them. */
+    val DOCUMENT_EXTENSIONS: List<String> = EXTENSIONS.filterValues { it != PhoneFileKind.IMAGE }.keys.toList()
+
     private val EXTENSION_MIME: Map<String, String> = mapOf(
         "pdf" to PDF_MIME, "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp",
         "heic" to "image/heic", "heif" to "image/heif", "doc" to "application/msword",
@@ -89,6 +93,9 @@ object PhoneFiles {
         "csv" to "text/csv", "ppt" to "application/vnd.ms-powerpoint",
         "pptx" to "application/vnd.openxmlformats-officedocument.presentationml.presentation", "txt" to "text/plain"
     )
+
+    /** Whether [mimeType] is one MediaStore is asked for, so not blank and not an old name like application/mspowerpoint. */
+    fun isListedMime(mimeType: String): Boolean = mimeType.lowercase().let { mime -> MIME_TYPES.values.any { mime in it } }
 
     /** The kind of a file from its MIME type, else from its name's extension; null for anything this view doesn't list. */
     fun kindOf(mimeType: String?, name: String): PhoneFileKind? {

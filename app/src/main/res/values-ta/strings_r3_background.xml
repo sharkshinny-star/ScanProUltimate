@@ -4,6 +4,7 @@
     <string name="bg_stop_cause_restricted">ஃபோனின் பேட்டரி அமைப்புகள் ScanAnyTime-ஐக் கட்டுப்படுத்துகின்றன, அதனால் நீங்கள் வெளியே இருந்தபோது ஒரு ஸ்கேன் முடியவில்லை.</string>
     <string name="bg_stop_cause_saver">பேட்டரியைச் சேமிக்க ஃபோன் ScanAnyTime-ஐ இடைநிறுத்தியது, அதனால் நீங்கள் திரும்பும் வரை ஒரு ஸ்கேன் காத்திருந்தது.</string>
     <string name="bg_stop_cause_delayed">ஃபோன் ScanAnyTime-ஐத் தடுத்து வைத்ததால், ஒரு ஸ்கேன் சேமிக்கப்படும் முன் நீண்ட நேரம் காத்திருந்தது.</string>
+    <string name="bg_stop_cause_reminder">ஃபோன் ScanAnyTime-ஐத் தடுத்து வைத்ததால், ஓர் ஆவண நினைவூட்டல் தாமதமாக வந்தது.</string>
     <string name="bg_stop_steps_xiaomi">இதைத் தடுக்க: அமைப்புகள் &gt; ஆப்ஸ் &gt; ஆப்ஸை நிர்வகி &gt; ScanAnyTime &gt; பேட்டரி சேமிப்பான் &gt; கட்டுப்பாடுகள் இல்லை, மேலும் ஆட்டோஸ்டார்ட்டை இயக்கவும்.</string>
     <string name="bg_stop_steps_oppo">இதைத் தடுக்க: அமைப்புகள் &gt; ஆப்ஸ் &gt; ஆப் நிர்வாகம் &gt; ScanAnyTime &gt; பேட்டரி பயன்பாடு, பின்னர் பின்னணிச் செயல்பாட்டையும் ஆட்டோ லாஞ்சையும் அனுமதிக்கவும்.</string>
     <string name="bg_stop_steps_vivo">இதைத் தடுக்க: அமைப்புகள் &gt; பேட்டரி &gt; பின்னணி மின் நுகர்வு நிர்வாகம் &gt; ScanAnyTime &gt; பின்னணி மின் பயன்பாட்டைக் கட்டுப்படுத்த வேண்டாம்.</string>

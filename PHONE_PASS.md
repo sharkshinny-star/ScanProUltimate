@@ -537,6 +537,8 @@ opened once on a phone) are not phone checks. R50 was closed (dropped, not in th
 F436 after the owner's decision; its phone check is R203. R59 and R84 are recorded in S20 for the
 owner's decision. R61 is recorded as seen in S21; its fixes are separate tasks.
 
+Checks that need another maker's phone (Samsung, Xiaomi, Pixel, Huawei, Oppo, Vivo, old or small devices) are grouped by maker in R401 of `AUDIT_FINDINGS.md`.
+
 ## 5. What a pass or a fail means
 
 - **PASS**: you did the step as written and saw the "Pass" result; evidence is a number, a screenshot path or logcat lines.

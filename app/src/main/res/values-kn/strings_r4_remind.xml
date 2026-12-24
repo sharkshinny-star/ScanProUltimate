@@ -7,6 +7,7 @@
     <string name="r4_remind_notice_title">ದಾಖಲೆ ಜ್ಞಾಪನೆ</string>
     <string name="r4_remind_body_today">ನಿಮ್ಮ ಒಂದು ದಾಖಲೆಯಲ್ಲಿನ ದಿನಾಂಕ ಇಂದು (%1$s). ತೆರೆಯಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="r4_remind_body_tomorrow">ನಿಮ್ಮ ಒಂದು ದಾಖಲೆಯಲ್ಲಿನ ದಿನಾಂಕ ನಾಳೆ (%1$s). ತೆರೆಯಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="r4_remind_body_passed">ನಿಮ್ಮ ಒಂದು ದಾಖಲೆಯಲ್ಲಿನ ದಿನಾಂಕ %1$s ರಂದು ಇತ್ತು. ತೆರೆಯಲು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="r4_remind_channel">ದಾಖಲೆ ಜ್ಞಾಪನೆಗಳು</string>
     <string name="r4_remind_channel_description">ದಾಖಲೆಯಲ್ಲಿನ ದಿನಾಂಕಕ್ಕೆ ನೀವು ಕೇಳಿದ ಜ್ಞಾಪನೆಗಳು</string>
     <string name="r4_remind_notifications_off">ಈ ಆ್ಯಪ್‌ಗೆ ಅಧಿಸೂಚನೆಗಳು ಆಫ್ ಆಗಿವೆ, ಆದ್ದರಿಂದ ಜ್ಞಾಪನೆ ಹೊಂದಿಸಿಲ್ಲ. ಫೋನ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಅವುಗಳನ್ನು ಆನ್ ಮಾಡಿ.</string>

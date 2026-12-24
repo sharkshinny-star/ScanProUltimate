@@ -50,7 +50,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -90,6 +92,21 @@ internal fun keptOwnPages(pages: List<ThumbnailPageModel>, newFrom: Int): List<T
 /** The count for the Save button: pages in the file and how many of them are new. */
 internal fun newPageCount(pages: List<ThumbnailPageModel>, newFrom: Int): Int = pages.count { it.index >= newFrom && it.selected }
 
+/** The arrangement of [scan]'s pages in [baseUri]; it survives Android restarting the activity (closed in the background, display or font size changed). */
+@Composable
+internal fun rememberPlacementPages(baseUri: Uri, scan: ToolScanPages): SnapshotStateList<ThumbnailPageModel> =
+    rememberSaveable(baseUri, scan, saver = thumbnailPagesSaver) { mutableStateListOf() }
+
+/**
+ * Once the files are open and [total] pages are known: the new pages go after the last page, already kept, and the user
+ * moves them from here. An arrangement brought back stays as it is, unless it is not of exactly these pages.
+ */
+internal fun startPlacement(pages: MutableList<ThumbnailPageModel>, total: Int) {
+    if (pages.isNotEmpty() && pages.map { it.index }.sorted() == (0 until total).toList()) return
+    pages.clear()
+    pages.addAll((0 until total).map { ThumbnailPageModel(it) })
+}
+
 /**
  * Add scan to PDF, after scanning: the PDF's pages and the new ones (marked "New") in the shared preview, with quick
  * placement (start, end, after a page), Move up and down, turn and remove per page, Undo, and the final Save, which
@@ -110,7 +127,7 @@ internal fun AddScanPlacementScreen(
     var session by remember { mutableStateOf<PdfPreviewSession?>(null) }
     var drawn by remember { mutableStateOf<List<Uri>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    val pages = remember { mutableStateListOf<ThumbnailPageModel>() }
+    val pages = rememberPlacementPages(baseUri, scan)
     val undoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
     // What Undo took back, newest last; any new change empties it.
     val redoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
@@ -132,8 +149,7 @@ internal fun AddScanPlacementScreen(
                 session = preview
                 drawn = files
                 newFrom = preview.pageCount
-                // The new pages go after the last page, already kept; the user moves them from here.
-                pages.addAll((0 until preview.pageCount + files.size).map { ThumbnailPageModel(it) })
+                startPlacement(pages, preview.pageCount + files.size)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -239,7 +255,8 @@ internal fun AddScanPlacementScreen(
                 Column(Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner)) {
                     when {
                         failed -> Text(stringResource(R.string.tools_organizer_open_failed), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
-                        pages.isEmpty() -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
+                        // An arrangement brought back is there before its files are open again.
+                        pages.isEmpty() || drawn == null -> FileLoadingState(stringResource(R.string.tools_organizer_opening), Modifier.fillMaxSize())
                         else -> {
                             Text(
                                 stringResource(R.string.orgp_place_hint),

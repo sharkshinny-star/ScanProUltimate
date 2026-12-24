@@ -125,6 +125,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.imaging.PageRanges
@@ -479,7 +480,7 @@ internal fun WatermarkEditor(
                                     selected = picture,
                                     onSelect = { picture = it; if (it) tiled = false }
                                 )
-                                if (picture) OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth().testTag("wm_choose_picture")) {
+                                if (picture) OutlinedButton(onClick = { picker.launchOrExplain(context, "image/*") }, modifier = Modifier.fillMaxWidth().testTag("wm_choose_picture")) {
                                     Text(stringResource(if (pictureUri == null) R.string.add_image_choose_picture else R.string.add_image_change_picture))
                                 }
                                 if (!picture) OutlinedTextField(

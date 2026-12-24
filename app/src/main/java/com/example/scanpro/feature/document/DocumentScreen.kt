@@ -1699,10 +1699,7 @@ Measured("organise") {
         var mergeQuery by rememberSaveable { mutableStateOf("") }
         var mergeId by rememberSaveable { mutableStateOf<String?>(null) }
         var mergeAtStart by rememberSaveable { mutableStateOf(false) }
-        val candidates = remember(otherDocuments, mergeQuery) {
-            otherDocuments.filter { mergeQuery.isBlank() || it.title.contains(mergeQuery, ignoreCase = true) }
-                .sortedByDescending { it.updatedAt }
-        }
+        val candidates = remember(otherDocuments, mergeQuery, mergeId) { mergeCandidates(otherDocuments, mergeQuery, mergeId) }
         ModalBottomSheet(onDismissRequest = { dialogs.mergeOpen = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             MergeSheetContent(
                 currentPages = pages.size,

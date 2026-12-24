@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -50,6 +52,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -89,16 +92,19 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -468,9 +474,22 @@ private fun KindFields(kind: QrKind, values: Map<String, String>, value: (String
                 set(QrForm.LATITUDE, latitude)
                 set(QrForm.LONGITUDE, longitude)
             })
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) { F(QrForm.LATITUDE, R.string.qrgen_field_latitude, KeyboardType.Decimal, Examples.LATITUDE) }
-                Box(Modifier.weight(1f)) { F(QrForm.LONGITUDE, R.string.qrgen_field_longitude, KeyboardType.Decimal, Examples.LONGITUDE) }
+            @Composable
+            fun Coordinate(key: String, @StringRes label: Int, example: String) =
+                F(key, label, KeyboardType.DecimalSigned, example, trailing = { SignButton(label, value(key)) { set(key, it) } })
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Side by side only when a whole "-122.419416" fits beside the sign button, at the chosen text size.
+                if (maxWidth >= 360.dp * LocalDensity.current.fontScale) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)) { Coordinate(QrForm.LATITUDE, R.string.qrgen_field_latitude, Examples.LATITUDE) }
+                        Box(Modifier.weight(1f)) { Coordinate(QrForm.LONGITUDE, R.string.qrgen_field_longitude, Examples.LONGITUDE) }
+                    }
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Coordinate(QrForm.LATITUDE, R.string.qrgen_field_latitude, Examples.LATITUDE)
+                        Coordinate(QrForm.LONGITUDE, R.string.qrgen_field_longitude, Examples.LONGITUDE)
+                    }
+                }
             }
             F(QrForm.PLACE, R.string.qrgen_field_place, capitalise = true)
             val mapContext = LocalContext.current
@@ -507,6 +526,19 @@ private fun KindFields(kind: QrKind, values: Map<String, String>, value: (String
             F(QrForm.EAN, R.string.qrgen_field_ean13, KeyboardType.Number, Examples.EAN, helper = added?.let { stringResource(R.string.qrgen_ean_check_added, it) })
         }
         QrKind.CODE_128 -> F(QrForm.CODE_128, R.string.qrgen_field_code128, KeyboardType.Ascii, Examples.CODE_128)
+    }
+}
+
+/** The +/- button of a coordinate field: some number pads (Samsung's among them) have no minus key. */
+@Composable
+private fun SignButton(@StringRes field: Int, value: String, onChange: (String) -> Unit) {
+    val label = stringResource(R.string.qrgen_switch_sign, stringResource(field))
+    IconButton(
+        onClick = { onChange(QrPayloads.toggleSign(value)) },
+        enabled = value.isNotBlank(),
+        modifier = Modifier.requiredSize(48.dp).semantics { contentDescription = label }
+    ) {
+        Icon(Icons.Default.Exposure, contentDescription = null)
     }
 }
 
@@ -584,9 +616,18 @@ private fun Field(
     trailing: (@Composable () -> Unit)?
 ) {
     val supporting = problem?.let { problemText(it, values) } ?: helper
+    var field by remember { mutableStateOf(TextFieldValue(value)) }
+    if (field.text != value) {
+        // Changed from outside (the sign button): the cursor stays before the same character, so typing goes on where it was.
+        field = TextFieldValue(value, TextRange((value.length - (field.text.length - field.selection.end)).coerceIn(0, value.length)))
+    }
     OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
+        value = field,
+        onValueChange = {
+            val typed = it.text != field.text
+            field = it
+            if (typed) onChange(it.text)
+        },
         label = { Text(stringResource(label)) },
         placeholder = placeholder?.let { { Text(it) } },
         singleLine = singleLine,

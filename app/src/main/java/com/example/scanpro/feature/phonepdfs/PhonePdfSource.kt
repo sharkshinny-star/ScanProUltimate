@@ -30,7 +30,8 @@ import kotlinx.coroutines.withContext
  *
  * Needs "All files access" (MANAGE_EXTERNAL_STORAGE) on Android 11 and later, or READ_EXTERNAL_STORAGE up to Android
  * 10; the user grants it after an explainer, never at launch. MediaStore's Files collection answers, filtered by MIME
- * type, newest first and capped; a capped walk of the storage is only the fallback below Android 11 when MediaStore
+ * type (and by file name ending below Android 10, whose index has no type for most Office files), newest first and
+ * capped; a capped walk of the storage is only the fallback below Android 11 when MediaStore
  * has nothing (an unindexed card), never on Android 11 and later, where MediaStore indexes every file.
  */
 object PhonePdfSource {
@@ -86,7 +87,8 @@ object PhonePdfSource {
         val documentMimes = PhoneFileKind.entries.filter { it != PhoneFileKind.IMAGE }.flatMap { PhoneFiles.MIME_TYPES.getValue(it) }
         val imageMimes = PhoneFiles.MIME_TYPES.getValue(PhoneFileKind.IMAGE)
         val indexed = runCatching {
-            query(resolver, documentMimes, PhoneFiles.DOCUMENT_CAP) + query(resolver, imageMimes, PhoneFiles.IMAGE_CAP)
+            query(resolver, documentMimes, PhoneFiles.DOCUMENT_CAP, PhoneFiles.DOCUMENT_EXTENSIONS) +
+                query(resolver, imageMimes, PhoneFiles.IMAGE_CAP)
         }.getOrNull()
         coroutineContext.ensureActive()
         when {
@@ -99,9 +101,13 @@ object PhonePdfSource {
     /**
      * The files MediaStore knows of with one of [mimeTypes], newest first, at most [limit]. With All files access this
      * covers every indexed file, not only those ScanPro made.
+     *
+     * Below Android 10 the media scanner stores no type for DOCX, XLSX, PPTX, CSV and RTF files, and
+     * application/mspowerpoint for PPT, so files whose name ends in one of [extensions] are asked for as well. Those
+     * rows follow the walk's folder rules, which keeps other apps' private files and hidden folders out.
      */
     @Suppress("DEPRECATION") // DATA gives the folder before Android 10, which has no RELATIVE_PATH.
-    fun query(resolver: ContentResolver, mimeTypes: List<String>, limit: Int): List<PhoneFile> {
+    fun query(resolver: ContentResolver, mimeTypes: List<String>, limit: Int, extensions: List<String> = emptyList()): List<PhoneFile> {
         val collection = collection
         val hasRelativePath = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
         val projection = arrayOf(
@@ -112,8 +118,10 @@ object PhonePdfSource {
             MediaStore.MediaColumns.MIME_TYPE,
             if (hasRelativePath) MediaStore.MediaColumns.RELATIVE_PATH else MediaStore.MediaColumns.DATA
         )
-        val selection = "${MediaStore.MediaColumns.MIME_TYPE} IN (${mimeTypes.joinToString(",") { "?" }})"
-        val args = mimeTypes.toTypedArray()
+        val endings = if (hasRelativePath) emptyList() else extensions.map { "%.$it" }
+        val selection = "${MediaStore.MediaColumns.MIME_TYPE} IN (${mimeTypes.joinToString(",") { "?" }})" +
+            endings.joinToString("") { " OR ${MediaStore.MediaColumns.DATA} LIKE ?" }
+        val args = (mimeTypes + endings).toTypedArray()
         val order = "${MediaStore.MediaColumns.DATE_MODIFIED} DESC"
         val cursor = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             // Android 11+ takes the limit as a query argument, so MediaStore never builds the rows past it.
@@ -142,11 +150,14 @@ object PhonePdfSource {
                 if (name.startsWith(".")) continue
                 val mime = it.getString(mimeCol).orEmpty()
                 val kind = PhoneFiles.kindOf(mime, name) ?: continue
+                val typed = PhoneFiles.isListedMime(mime)
+                // Found by its name only: a folder can be called "x.docx" too, and has no type either.
+                if (!typed && !hasRelativePath && (!PhoneFiles.shouldEnterDir(folderOnVolume(place)) || File(place).isDirectory)) continue
                 result += PhoneFile(
                     uri = ContentUris.withAppendedId(collection, it.getLong(idCol)),
                     name = name,
                     kind = kind,
-                    mimeType = mime.ifBlank { PhoneFiles.mimeForName(name) },
+                    mimeType = if (typed) mime else PhoneFiles.mimeForName(name),
                     size = it.getLong(sizeCol).coerceAtLeast(0),
                     modified = it.getLong(dateCol).coerceAtLeast(0) * 1000,
                     folder = if (hasRelativePath) place.trim('/') else folderFromAbsolute(place)
@@ -161,6 +172,9 @@ object PhonePdfSource {
         val relative = if (root.isNotEmpty() && path.startsWith(root)) path.removePrefix(root) else path
         return PhoneFiles.folderOf(relative)
     }
+
+    /** The folder of [path] from the top of its own storage: the phone's, or a memory card's at /storage/<id>. */
+    private fun folderOnVolume(path: String): String = folderFromAbsolute(path).replace(Regex("^storage/[^/]+(/|$)"), "")
 
     /**
      * Walks [root] when MediaStore has nothing (below Android 11 only): skips hidden folders and other apps'

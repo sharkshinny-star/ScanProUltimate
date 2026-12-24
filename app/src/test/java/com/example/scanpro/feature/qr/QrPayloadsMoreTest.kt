@@ -98,4 +98,12 @@ class QrPayloadsMoreTest {
         assertFalse(QrPayloads.looksLikeEmail("asha@example"))
         assertFalse(QrPayloads.looksLikeEmail("asha example.in"))
     }
+
+    @Test
+    fun `the sign button adds and takes away the minus`() {
+        assertEquals("-74.006", QrPayloads.toggleSign("74.006"))
+        assertEquals("74.006", QrPayloads.toggleSign("-74.006"))
+        assertEquals("-12", QrPayloads.toggleSign("+12"))
+        assertEquals("", QrPayloads.toggleSign(""))
+    }
 }

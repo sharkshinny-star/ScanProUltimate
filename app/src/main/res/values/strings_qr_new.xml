@@ -9,6 +9,7 @@
     <string name="qrgen_field_message">Message (optional)</string>
     <string name="qrgen_field_latitude">Latitude</string>
     <string name="qrgen_field_longitude">Longitude</string>
+    <string name="qrgen_switch_sign">%1$s: switch between plus and minus</string>
     <string name="qrgen_field_place">Place name (optional)</string>
     <string name="qrgen_field_event_title">Event title</string>
     <string name="qrgen_field_start_date">Start date</string>

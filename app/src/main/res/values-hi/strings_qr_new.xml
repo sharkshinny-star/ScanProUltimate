@@ -8,6 +8,7 @@
     <string name="qrgen_field_message">संदेश (वैकल्पिक)</string>
     <string name="qrgen_field_latitude">अक्षांश</string>
     <string name="qrgen_field_longitude">देशांतर</string>
+    <string name="qrgen_switch_sign">%1$s: धन और ऋण चिह्न बदलें</string>
     <string name="qrgen_field_place">जगह का नाम (वैकल्पिक)</string>
     <string name="qrgen_field_event_title">इवेंट का शीर्षक</string>
     <string name="qrgen_field_start_date">शुरू होने की तारीख</string>

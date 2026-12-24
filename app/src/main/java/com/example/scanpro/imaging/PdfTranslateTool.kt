@@ -101,6 +101,8 @@ object PdfTranslateTool {
             throw cancelled
         } catch (_: HtmlToPdf.DirectPrintUnavailable) {
             false
+        } catch (_: HtmlToPdf.RendererGone) {
+            false
         } finally {
             word.delete()
         }

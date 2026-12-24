@@ -62,8 +62,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
     private val settings get() = store.settings
     private val rootDir get() = store.rootDir
     private fun regenerateAndSave(document: ScanDocument, touch: Boolean = true) = store.regenerateAndSave(document, touch)
-    private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null) =
-        store.renderAndOcr(page, runOcr, redactionChanged, script)
+    private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, onTextFailure: ((Exception) -> Unit)? = null) =
+        store.renderAndOcr(page, runOcr, redactionChanged, script, onTextFailure = onTextFailure)
     private fun copyUri(source: Uri, destination: File) = store.copyUri(source, destination)
 
     private val encryptedPackages = EncryptedDocumentPackage(context)
@@ -114,10 +114,16 @@ internal class DocumentImporter(private val store: DocumentStore) {
          * read the save fails instead, and the photos stay where they are.
          */
         onPagesSkipped: ((Int) -> Unit)? = null,
+        /**
+         * Told once, when the document is saved, why text could not be read from a page (only without [deferText], whose
+         * later read has its own result). For a model still downloading, the text-pending note is left as well, so
+         * [readScanText] reads those pages later.
+         */
+        onTextFailure: ((TextFailure) -> Unit)? = null
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
         // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = detectCrops, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText, onPagesSkipped = onPagesSkipped)
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = detectCrops, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText, onPagesSkipped = onPagesSkipped, onTextFailure = onTextFailure)
     }
 
     /** Test seam: cuts the page out of [source] at preview size into [destination] for the name preview; null uses [ImageProcessor]. */
@@ -315,8 +321,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
         userRequire(packages.isNotEmpty(), R.string.r7_restore_err_no_backup)
         val (summaries, contents) = packages.partition { it.name.startsWith(BACKUP_INDEX_PREFIX) }
         val bytes = contents.sumOf { it.size.coerceAtLeast(0L) }
-        // The newest summary, if a resumed run left two; its name ends with the run's date.
-        val summary = summaries.maxByOrNull { it.name }
+        // The newest summary, if the folder holds more than one run or a resumed run left two.
+        val summary = summaries.minWithOrNull(newestBackupFirst)
             ?: return@withContext BackupPreview(contents, bytes, createdAt = 0L, documents = -1, duplicates = -1)
         val index = when (val restored = encryptedPackages.importAny(summary.uri, password.toCharArray())) {
             is EncryptedDocumentPackage.RestoredBackupIndex -> restored.also { it.tempDir.deleteRecursively() }.index
@@ -334,8 +340,13 @@ internal class DocumentImporter(private val store: DocumentStore) {
      * H12: restores every package of a backup folder. A document already in the library (same name, made at the same
      * moment) is skipped with [DuplicateChoice.SKIP]; with [DuplicateChoice.REPLACE] the backup's copy is restored first
      * and only then the one in the library goes to the Recycle bin through [moveToTrash], so it can still be brought
-     * back and nothing is lost if the restore fails half-way. A wrong password or a full phone stops the run; any other
-     * damaged package is counted and the rest go on.
+     * back and nothing is lost if the restore fails half-way. A folder can hold several backups of one document: the
+     * packages are read newest first and only the newest version comes back, counted once. A full
+     * phone stops the run with the no-space message (what came back stays, and a second run skips it); a package that is
+     * only too big for the space left is counted ([FolderRestoreOutcome.noRoom]) and the smaller ones after it still come
+     * back. A package that is damaged, has another password or cannot be rebuilt is counted as failed and the rest go on.
+     * Only when no package opened at all is the password reported as wrong; until one opens, at most
+     * [WRONG_PASSWORD_TRIES] packages of each backup day are tried, so a typo does not copy and unlock a whole folder.
      */
     suspend fun restoreBackupFolder(
         files: List<BackupFile>,
@@ -349,6 +360,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH
         )
         val packages = files.filter { it.name.endsWith(".scanpro", ignoreCase = true) && !it.name.startsWith(BACKUP_INDEX_PREFIX) }
+            .sortedWith(newestBackupFirst)
         userRequire(packages.isNotEmpty(), R.string.r7_restore_err_no_backup)
         var restoredCount = 0
         var skipped = 0
@@ -356,40 +368,87 @@ internal class DocumentImporter(private val store: DocumentStore) {
         var failed = 0
         var toolResults = 0
         val folders = LinkedHashSet<String>()
-        packages.forEachIndexed { i, file ->
-            val restored = try {
-                encryptedPackages.importAny(file.uri, password.toCharArray())
+        val handled = mutableListOf<HandledDocument>()
+        var opened = false
+        var wrongPassword: Exception? = null
+        var tooBig: Exception? = null
+        var noRoom = 0
+        val queue = ArrayDeque(packages)
+        // Not read yet, because the first few of their backup day had another password. They are read once any package opens.
+        val putOff = mutableListOf<BackupFile>()
+        val wrongPerDay = HashMap<String, Int>()
+        var done = 0
+        while (queue.isNotEmpty()) {
+            val file = queue.removeFirst()
+            val day = backupStamp(file.name).first
+            if (!opened && (wrongPerDay[day] ?: 0) >= WRONG_PASSWORD_TRIES) {
+                putOff += file
+                continue
+            }
+            // The library's copy that this package replaced, for the Recycle bin once the new one is saved.
+            var replacedId: String? = null
+            try {
+                val restored = encryptedPackages.importAny(file.uri, password.toCharArray())
+                opened = true
+                when (restored) {
+                    is EncryptedDocumentPackage.RestoredDocument -> {
+                        val earlier = handled.firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
+                        if (earlier != null) {
+                            // Another backup of a document this run has dealt with: already counted, and used only when it is
+                            // newer after all (the names cannot tell when the phone's clock was changed between the backups).
+                            val ownCopy = earlier.restoredId
+                            if (ownCopy == null || restored.updatedAt <= earlier.updatedAt) restored.tempDir.deleteRecursively()
+                            else {
+                                earlier.restoredId = restoreDocument(restored).id
+                                earlier.updatedAt = restored.updatedAt
+                                replacedId = ownCopy
+                            }
+                        } else {
+                            val existing = db.loadSummaries().firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
+                            val restoredId = when {
+                                existing == null -> restoreDocument(restored).id.also { restoredCount++ }
+                                choice == DuplicateChoice.SKIP -> { restored.tempDir.deleteRecursively(); skipped++; null }
+                                else -> restoreDocument(restored).id.also { replacedId = existing.id; replaced++ }
+                            }
+                            handled += HandledDocument(restored.title, restored.createdAt, restored.updatedAt, restoredId)
+                        }
+                    }
+                    is EncryptedDocumentPackage.RestoredToolResults -> toolResults += restoreToolResults(restored).added
+                    is EncryptedDocumentPackage.RestoredLibraryState -> { restored.tempDir.deleteRecursively(); folders += restored.listedFolders }
+                    is EncryptedDocumentPackage.RestoredBackupIndex -> restored.tempDir.deleteRecursively()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                val wrongPassword = (error as? UserFacingException)?.messageRes == R.string.err_backup_wrong_password
-                if (wrongPassword || EncryptedDocumentPackage.isOutOfSpace(error) || error.cause?.let(EncryptedDocumentPackage::isOutOfSpace) == true) throw error
-                failed++
-                onProgress(i + 1, packages.size)
-                return@forEachIndexed
-            }
-            when (restored) {
-                is EncryptedDocumentPackage.RestoredDocument -> {
-                    // Looked up again for each package: two copies of one document in the same backup count once.
-                    val existing = db.loadSummaries().firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
-                    when {
-                        existing == null -> { restoreDocument(restored); restoredCount++ }
-                        choice == DuplicateChoice.SKIP -> { restored.tempDir.deleteRecursively(); skipped++ }
-                        else -> {
-                            restoreDocument(restored)
-                            moveToTrash(existing.id)
-                            replaced++
-                        }
+                if (isOutOfSpace(error)) throw error
+                if (refusedForSpace(error)) {
+                    // Refused by the size check before the work. With no head-room left nothing else fits either.
+                    if (StorageSpace.availableBytes(context.cacheDir) < StorageSpace.MARGIN_BYTES) throw error
+                    if (tooBig == null) tooBig = error
+                    noRoom++
+                } else {
+                    if ((error as? UserFacingException)?.messageRes == R.string.err_backup_wrong_password) {
+                        if (wrongPassword == null) wrongPassword = error
+                        wrongPerDay[day] = (wrongPerDay[day] ?: 0) + 1
                     }
+                    failed++
                 }
-                is EncryptedDocumentPackage.RestoredToolResults -> toolResults += restoreToolResults(restored).added
-                is EncryptedDocumentPackage.RestoredLibraryState -> { restored.tempDir.deleteRecursively(); folders += restored.listedFolders }
-                is EncryptedDocumentPackage.RestoredBackupIndex -> restored.tempDir.deleteRecursively()
             }
-            onProgress(i + 1, packages.size)
+            // Outside the catch: a failure here is not a file that could not be read.
+            replacedId?.let { moveToTrash(it) }
+            if (opened && putOff.isNotEmpty()) {
+                queue.addAll(0, putOff)
+                putOff.clear()
+            }
+            onProgress(++done, packages.size)
         }
-        FolderRestoreOutcome(restoredCount, skipped, replaced, failed, toolResults, folders.toList())
+        if (!opened) (wrongPassword ?: tooBig)?.let { throw it }
+        FolderRestoreOutcome(restoredCount, skipped, replaced, failed, toolResults, folders.toList(), noRoom)
     }
+
+    /** The app's own no-space message: an up-front size check, unless [isOutOfSpace] finds the system's error behind it. */
+    private fun refusedForSpace(error: Exception): Boolean =
+        (error as? UserFacingException)?.messageRes.let { it == R.string.err_backup_no_space || it == R.string.err_no_space }
 
     /**
      * Puts restored tool results into filesDir/tool_results. A file already there with the same bytes under the same name
@@ -564,7 +623,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
         /** See [importImages]. */
         deferText: Boolean = false,
         /** See [importImages]. */
-        onPagesSkipped: ((Int) -> Unit)? = null
+        onPagesSkipped: ((Int) -> Unit)? = null,
+        /** See [importImages]. */
+        onTextFailure: ((TextFailure) -> Unit)? = null
     ): ScanDocument {
         val defaultScript = settings.defaultOcrScript.first()
         val created = now()
@@ -581,6 +642,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             val pages = mutableListOf<ScanPage>()
             var skipped = 0
             var firstFailure: Throwable? = null
+            var textFailure: TextFailure? = null
             imageUris.forEachIndexed { index, uri ->
                 coroutineContext.ensureActive()
                 onPage?.invoke(index + 1, imageUris.size)
@@ -598,6 +660,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
                         script = defaultScript,
                         // Deferred: the page is drawn now and read later, so the document exists as soon as the PDF does.
                         runOcr = !deferText,
+                        onTextFailure = { error ->
+                            // The first cause, except that a model still downloading wins: only that one is worth waiting for.
+                            val cause = textFailureOf(error)
+                            if (textFailure == null || cause == TextFailure.MODEL_NOT_READY) textFailure = cause
+                        },
                         page = ScanPage(
                             id = pageId,
                             documentId = id,
@@ -658,9 +725,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 folderName = userFolder?.trim().orEmpty().take(80)
             )
             // Before the record, so a document is never listed without the note that its text is still to be read.
-            if (deferText) TextPending.write(folder, TextPending(title, rename = typedTitle == null && titleReadsPageText(autoTitle, pattern), autoTitle = autoTitle))
+            // The same note when the text was to be read now but its model is still downloading: it is read once that arrives.
+            if (deferText || textFailure == TextFailure.MODEL_NOT_READY) TextPending.write(folder, TextPending(title, rename = typedTitle == null && titleReadsPageText(autoTitle, pattern), autoTitle = autoTitle))
             db.saveDocument(doc)
             ImportMarker.finish(folder)
+            textFailure?.let { onTextFailure?.invoke(it) }
             return doc
         } catch (error: Throwable) {
             folder.deleteRecursively()
@@ -788,7 +857,8 @@ internal const val TEXT_CHECKPOINT_PAGES = 5
 /** How the text of a saved scan was read: [failed] pages could not be read, and whether the cause was the model or Play services. */
 internal class TextReadResult(val failed: Int, val modelNotReady: Boolean = false, val needsPlayServices: Boolean = false)
 
-internal enum class TextFailure { MODEL_NOT_READY, NO_PLAY_SERVICES, OTHER }
+/** Why a page's text could not be read; see [textFailureOf]. */
+enum class TextFailure { MODEL_NOT_READY, NO_PLAY_SERVICES, OTHER }
 
 /** What a failed read of one page says about the cause, looking through wrapped errors. */
 internal fun textFailureOf(error: Throwable): TextFailure {
@@ -825,6 +895,27 @@ internal class TextPending(val title: String, val rename: Boolean, val autoTitle
 /** H12: one file in a backup folder, as the folder lists it (nothing is read from it yet). */
 data class BackupFile(val uri: Uri, val name: String, val size: Long)
 
+private val BACKUP_STAMP = Regex("""_(\d{4}-\d{2}-\d{2})(?: ?\((\d+)\))?\.scanpro$""", RegexOption.IGNORE_CASE)
+
+/**
+ * The day in a backup file's name, and the number the folder added when that name was already taken that day
+ * ("Lease_2026-12-24 (1).scanpro"); an empty day when the name has none.
+ */
+internal fun backupStamp(name: String): Pair<String, Int> {
+    val match = BACKUP_STAMP.find(name) ?: return "" to 0
+    return match.groupValues[1] to (match.groupValues[2].toIntOrNull() ?: 0)
+}
+
+/** Backup files of the latest run first; files without a day in their name last. */
+internal val newestBackupFirst: Comparator<BackupFile> =
+    compareByDescending<BackupFile> { backupStamp(it.name).first }.thenByDescending { backupStamp(it.name).second }
+
+/** How many packages of one backup day a folder restore tries with a password that has opened nothing yet. */
+private const val WRONG_PASSWORD_TRIES = 3
+
+/** A document a folder restore has dealt with; [restoredId] is null when the library's own copy was kept. */
+private class HandledDocument(val title: String, val createdAt: Long, var updatedAt: Long, var restoredId: String?)
+
 /** H12: what to do with a backed-up document that is already in the library. */
 enum class DuplicateChoice { SKIP, REPLACE }
 
@@ -837,14 +928,15 @@ data class BackupPreview(val files: List<BackupFile>, val bytes: Long, val creat
     val hasSummary: Boolean get() = documents >= 0
 }
 
-/** H12: what a folder restore did, counted, for the message at the end. */
+/** H12: what a folder restore did, counted, for the message at the end. [noRoom] packages were too big for the free space. */
 data class FolderRestoreOutcome(
     val restored: Int,
     val skippedDuplicates: Int,
     val replaced: Int,
     val failed: Int,
     val toolResults: Int,
-    val folders: List<String>
+    val folders: List<String>,
+    val noRoom: Int = 0
 )
 
 /**
