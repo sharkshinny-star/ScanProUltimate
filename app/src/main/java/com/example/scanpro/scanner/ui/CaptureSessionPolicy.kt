@@ -63,7 +63,8 @@ internal fun shouldIgnoreRepeatedCode(raw: String, lastRaw: String?, lastClosedA
  * (hand-over claim taken when the work is queued, then the pending-import marker); the screen's hold used to stay until
  * the process died, so a scan whose save failed was missing from "Unsaved scans". Not on a screen turn (the next
  * incarnation claims again), and not for Add page, a retake or pages handed to a tool ([handedToImport] false): those
- * clean the folder up themselves and must not show up as a scan meanwhile.
+ * must not show up as a scan meanwhile. They delete the folder themselves once the pages are in, or let go of it when
+ * they are not ([com.example.scanpro.work.ImportScanWorker.keepUnsaved]).
  */
 internal fun releaseClaimOnDispose(completed: Boolean, changingConfigurations: Boolean, handedToImport: Boolean): Boolean =
     completed && !changingConfigurations && handedToImport

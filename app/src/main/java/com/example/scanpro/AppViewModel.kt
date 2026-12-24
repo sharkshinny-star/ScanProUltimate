@@ -706,7 +706,8 @@ class AppViewModel @Inject constructor(
                 // The photos exist nowhere else: keep them under "Unsaved scans" rather than deleting them.
                 ImportScanWorker.keepUnsaved(
                     ImportScanWorker.inputFor(imageUris, ScanMode.DOCUMENT, crops, filters, adjustments),
-                    error.takeUnless { it is CancellationException }
+                    error.takeUnless { it is CancellationException },
+                    letGo = true
                 )
                 throw error
             }
@@ -729,7 +730,8 @@ class AppViewModel @Inject constructor(
             } catch (error: Throwable) {
                 ImportScanWorker.keepUnsaved(
                     ImportScanWorker.inputFor(listOf(imageUri), ScanMode.DOCUMENT, listOf(crop), listOf(filter), listOf(adjustments)),
-                    error.takeUnless { it is CancellationException }
+                    error.takeUnless { it is CancellationException },
+                    letGo = true
                 )
                 throw error
             }

@@ -7,7 +7,9 @@ import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ScanSessionClaims
 import java.io.File
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,6 +26,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class KeepUnsavedTest {
     @get:Rule val temp = TemporaryFolder()
+
+    @After fun clear() = ScanSessionClaims.clearForTests()
 
     private fun cameraSession(photos: Int): Pair<File, List<Uri>> {
         val root = File(temp.root, SESSION_ROOT).apply { mkdirs() }
@@ -66,5 +70,21 @@ class KeepUnsavedTest {
 
         assertFalse(File(elsewhere, SESSION_PENDING_IMPORT).exists())
         assertTrue(File(elsewhere, "a.jpg").exists())
+    }
+
+    @Test
+    fun `photos the camera screen still held are listed once the job lets go of them, and not before`() {
+        val (root, uris) = cameraSession(photos = 2)
+        val input = ImportScanWorker.inputFor(uris, ScanMode.DOCUMENT, List(2) { CropQuad.DEFAULT }, List(2) { PageFilter.BW })
+        fun listed() = KeptScanStore.collect(root, emptySet(), ScanSessionClaims.sessions.value).map { it.id }
+        ScanSessionClaims.claim("add-page", ScanSessionClaims.SCREEN)
+
+        ImportScanWorker.keepUnsaved(input, error = null)
+        assertTrue("still in use", ScanSessionClaims.isHeld("add-page"))
+        assertEquals(emptyList<String>(), listed())
+
+        ImportScanWorker.keepUnsaved(input, IllegalStateException("boom"), letGo = true)
+        assertFalse(ScanSessionClaims.isHeld("add-page"))
+        assertEquals(listOf("add-page"), listed())
     }
 }

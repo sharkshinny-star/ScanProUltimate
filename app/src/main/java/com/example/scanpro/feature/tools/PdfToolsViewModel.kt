@@ -1328,7 +1328,11 @@ class PdfToolsViewModel @Inject constructor(
             keepScanUnsaved(scan)
             return
         }
-        launchTool(R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed, limitsOf = baseUri) {
+        launchTool(
+            R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed,
+            // Failed at any step or cancelled: only now are the photos free to be listed under "Unsaved scans".
+            onNotKept = { ImportScanWorker.letGoOfSession(scan.toImportRequest()) }, limitsOf = baseUri
+        ) {
             withContext(NonCancellable + Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
             val dir = File(context.cacheDir, "add_scan_pages_${UUID.randomUUID()}").apply { mkdirs() }
             try {
@@ -1379,9 +1383,12 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    /** Pages scanned for Add scan to PDF that have no PDF to go to: kept under "Unsaved scans", and the user is told. */
+    /**
+     * Pages scanned for a tool that have no PDF to go to: kept under "Unsaved scans", and the user is told. With [tell]
+     * false the tool still uses them: they are only marked, and not listed until it has finished with them.
+     */
     fun keepScanUnsaved(scan: ToolScanPages, tell: Boolean = true) {
-        viewModelScope.launch(Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
+        viewModelScope.launch(Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null, letGo = tell) }
         if (tell) _message.value = context.getString(R.string.msg_tools_scan_kept)
     }
 

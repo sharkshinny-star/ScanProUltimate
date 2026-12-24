@@ -389,8 +389,10 @@ class ImportScanWorker @AssistedInject constructor(
          * Keeps a camera session whose photos could not be added to an existing document (Add page, Retake) under
          * "Unsaved scans", so they can still be saved as a scan, shared or discarded instead of being lost.
          * [error] is the reason shown there; null when the user stopped the job.
+         * [letGo] when nothing uses the photos any more: the camera screen leaves its hold on them for the job that took
+         * them (Add page, Retake, a tool), and a session still held is not listed.
          */
-        fun keepUnsaved(input: ImportRequest, error: Throwable?) {
+        fun keepUnsaved(input: ImportRequest, error: Throwable?, letGo: Boolean = false) {
             val sessionDir = sessionDirOf(input)?.takeIf { it.parentFile?.name == SESSION_ROOT && it.isDirectory } ?: return
             runCatching {
                 File(sessionDir, SESSION_IMPORT_REQUEST).writeText(input.toJson())
@@ -398,6 +400,13 @@ class ImportScanWorker @AssistedInject constructor(
                 // Last, so "Unsaved scans" never lists a session without its request.
                 File(sessionDir, SESSION_PENDING_IMPORT).createNewFile()
             }
+            if (letGo) letGoOfSession(input)
+        }
+
+        /** Ends the camera screen's hold on the session of [input], so "Unsaved scans" can list it. */
+        fun letGoOfSession(input: ImportRequest) {
+            sessionDirOf(input)?.takeIf { it.parentFile?.name == SESSION_ROOT }
+                ?.let { ScanSessionClaims.release(it.name, ScanSessionClaims.SCREEN) }
         }
 
         /**
