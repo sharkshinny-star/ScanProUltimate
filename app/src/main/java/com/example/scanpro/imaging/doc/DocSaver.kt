@@ -179,6 +179,7 @@ internal object DocSaver {
         // then is. A picture taken off or replaced leaves the page's resources too ([DocImages]), and the page's stored
         // thumbnail, which still shows it, goes with it.
         var imagesChanged = 0
+        var picturesGone = 0
         val imagesFailed = ArrayList<Int>()
         for (page in model.pages) {
             if (page.index !in 0 until doc.numberOfPages) continue
@@ -189,7 +190,13 @@ internal object DocSaver {
             imagesChanged += result.changed
             if (result.failed.isNotEmpty()) imagesFailed += page.index
             if (result.changed > 0) dropStalePictures(doc.getPage(page.index))
+            // A picture taken off or replaced: what was written about it (its alternative text) goes with it, here,
+            // since a save of pictures alone ends before the scrub of removed words.
+            if (result.marked.isNotEmpty()) runCatching { DocImages.unlabel(doc, doc.getPage(page.index), result.marked) }
+            picturesGone += result.gone
         }
+        // Page pictures kept in the document's XMP details show the pages as they were.
+        if (picturesGone > 0) DocImages.dropXmpThumbnails(doc)
         // Scanned pages: their edited OCR blocks are patched into the photo after the rest (R6); the page objects are
         // kept because continuation pages inserted before them renumber the pages.
         val scans = model.pages.filter { p -> p.index in 0 until doc.numberOfPages && p.textBlocks.any { it.dirty && it.kind == BlockKind.OCR } }

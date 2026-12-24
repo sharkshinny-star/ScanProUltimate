@@ -72,7 +72,6 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.imaging.doc.DocModel
-import com.example.scanpro.imaging.doc.image
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.textBlock
 import java.io.File
@@ -153,9 +152,8 @@ internal fun DocEditScreen(
         replacing = null
         if (picked != null && target != null) scope.launch {
             val made = DocImagePick.copyIn(context, picked, pictureDir ?: File(context.cacheDir, DOC_PICTURES_PATH))
-            val now = vm.model?.image(target[0], target[1])
-            if (made == null || now == null) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
-            else vm.replaceImage(target[0], target[1], made.first.path, DocImageMove.fitted(now.rect, made.second))
+            // The app may have been ended while the chooser was open: the document is then still being read again.
+            if (!DocImagePick.put(vm, target[0], target[1], made)) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
         }
     }
 

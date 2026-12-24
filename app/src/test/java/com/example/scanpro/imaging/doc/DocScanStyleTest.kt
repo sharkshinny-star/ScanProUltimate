@@ -96,12 +96,35 @@ class DocScanStyleTest {
         // 12-point print at 72 dpi: letters five pixels high.
         for (p in listOf(bold, regular)) {
             val tiny = look(p, 12, lines[0], clean)
-            assertNull("${p.file} tiny", tiny?.face); assertNull("${p.file} tiny", tiny?.bold)
+            assertNull("${p.file} tiny", tiny?.face); assertNull("${p.file} tiny", tiny?.bold); assertNull("${p.file} tiny", tiny?.italic)
         }
         // A blur as wide as the stems themselves.
         for (p in listOf(bold, regular)) {
             val smeared = look(p, 33, lines[0], Wear("smeared", blur = 2.2f))
-            assertNull("${p.file} smeared", smeared?.face); assertNull("${p.file} smeared", smeared?.bold)
+            assertNull("${p.file} smeared", smeared?.face); assertNull("${p.file} smeared", smeared?.bold); assertNull("${p.file} smeared", smeared?.italic)
+        }
+    }
+
+    /**
+     * A page scanned about 6 degrees askew: every stem leans as an italic's does. Sharp, that is all the pixels of one
+     * line say; blurred, nothing is said at all, so the save keeps what the OCR layer said about the slant.
+     */
+    @Test fun blurredPrintIsNotCalledItalicHoweverItLeans() {
+        val leaning = DocScanStyle.Measure(band = 20f, xHeight = 20f, stem = 3.4f, raw = 3.6f, sharp = false, slant = 0.105f, feet = 0, footed = 12, thin = 3f, stems = 20)
+        assertEquals(DocScanStyle.Look(null, null, null), DocScanStyle.judge(leaning))
+        assertEquals(true, DocScanStyle.judge(leaning.copy(sharp = true)).italic)
+        // The same on print: upright Roboto with its rows shifted as a turn of 6 degrees shifts them, then blurred.
+        val font = ScanPrint.carried("roboto_regular")
+        for (text in lines) {
+            val upright = ScanPrint.image(font, 42, text)
+            val askew = java.awt.image.BufferedImage(upright.width + upright.height, upright.height, java.awt.image.BufferedImage.TYPE_BYTE_GRAY)
+            for (y in 0 until askew.height) for (x in 0 until askew.width) {
+                val from = x - ((askew.height - 1 - y) * 0.105f).toInt()
+                askew.raster.setSample(x, y, 0, if (from in 0 until upright.width) upright.raster.getSample(from, y, 0) else ScanPrint.PAPER)
+            }
+            assertEquals("sharp, it leans: $text", true, ScanPrint.look(ScanPrint.raster(askew), text)?.italic)
+            val blurred = ScanPrint.look(ScanPrint.raster(ScanPrint.worn(askew, Wear("blurred", blur = 2f))), text)
+            assertNull("blurred: $text", blurred?.italic); assertNull(blurred?.bold); assertNull(blurred?.face)
         }
     }
 

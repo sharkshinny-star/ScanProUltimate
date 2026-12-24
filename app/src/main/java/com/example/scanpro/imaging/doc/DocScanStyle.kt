@@ -101,8 +101,9 @@ internal object DocScanStyle {
     fun judge(measures: List<Measure>): Look? = pool(measures)?.let(::judge)
 
     fun judge(m: Measure): Look {
-        val italic = if (m.band < MIN_BAND) null else if (m.slant >= ITALIC) true else if (m.slant <= UPRIGHT) false else null
-        if (!m.sharp || m.band < MIN_BAND) return Look(null, null, italic)
+        // Not sharp or too small: no answer at all. (A blurred line of a page scanned askew leans as an italic does.)
+        if (!m.sharp || m.band < MIN_BAND) return Look(null, null, null)
+        val italic = if (m.slant >= ITALIC) true else if (m.slant <= UPRIGHT) false else null
         val share = if (m.footed >= MIN_FOOTED) m.feet.toFloat() / m.footed else null
         val contrast = if (m.raw > 0f) m.thin / m.raw else 1f
         val face = when {

@@ -40,7 +40,7 @@ internal object DocExtractor {
         val (w, h) = if (rotation == 90 || rotation == 270) box.height to box.width else box.width to box.height
         val lines = runCatching { PdfTextEditor.lines(doc, pageIndex) }.getOrDefault(emptyList()).filter { it.text.isNotBlank() }
         val fixed = FixedItemScanner.scan(doc, pageIndex, options.withImageData)
-        val images = runCatching { DocImages.scan(doc, pageIndex, fixed) }.getOrDefault(emptyList())
+        val images = runCatching { DocImages.scan(doc, pageIndex) }.getOrDefault(emptyList())
         return Raw(pageIndex, w, h, rotation, lines.map { onWords(refine(it, fixed)) }, fixed, images)
     }
 
@@ -289,7 +289,8 @@ internal object DocExtractor {
         }
         val columns = leaves.map { ColumnBand(it.band.left, it.band.right, it.band.top, it.band.bottom) }
         // A picture as large as the page is the page itself (a scan's photo, a background): not one to take hold of.
-        val pictures = raw.images.map { i -> if (i.lock == null && i.rect.width * i.rect.height >= raw.width * raw.height * 0.85f) i.copy(lock = ImageLock.WHOLE_PAGE) else i }
+        // (Whatever else locks it: taps on it must go on working as taps on the page.)
+        val pictures = raw.images.map { i -> if (i.rect.width * i.rect.height >= raw.width * raw.height * 0.85f) i.copy(lock = ImageLock.WHOLE_PAGE) else i }
         return DocPage(raw.index, raw.width, raw.height, raw.rotation, kind, ordered, raw.fixed, columns, pictures)
     }
 

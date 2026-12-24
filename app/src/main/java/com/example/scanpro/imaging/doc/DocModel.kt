@@ -251,7 +251,7 @@ internal enum class ImageLock {
     INLINE,
     /** Inside a drawing (a form XObject). */
     IN_DRAWING,
-    /** Cut by a clip: only part of it shows. */
+    /** Under a clip that is not its own (moved, it would be cut or hidden), cropped by its clip, or under a soft mask. */
     CLIPPED,
     /** Set at a slant. */
     TURNED,

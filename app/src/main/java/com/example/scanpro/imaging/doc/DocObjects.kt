@@ -10,6 +10,8 @@ import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdfwriter.ContentStreamWriter
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.font.PDType3Font
+import com.tom_roush.pdfbox.util.Vector
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDTransparencyGroup
@@ -36,8 +38,12 @@ internal object DocObjects {
         val stroke: Int? = null, val fill: Int? = null, val lineWidth: Float = 1f, val name: COSName? = null,
         /** A path of level and upright lines and boxes only (what [FixedItem.Rule] and [FixedItem.Fill] describe); false for curves and slanted lines. */
         val simple: Boolean = true,
-        /** A picture that a clip in force cuts: not all of it shows. */
-        val clipped: Boolean = false
+        /** A picture under a clip narrower than the page that is not its own ([group]), or under a soft mask: moved, it would be cut or hidden. */
+        val clipped: Boolean = false,
+        /** For a picture: the box of the clip in force when it is drawn, when that leaves part of the page out; else null. */
+        val clip: DocRect? = null,
+        /** For a picture whose only clip is its own: the group that sets it, which is moved and resized with the picture. */
+        val group: ClipGroup? = null
     ) {
         /** A line or a thin box: a rule, as [FixedItem.Rule] counts one. */
         val thin: Boolean get() = kind == Kind.PATH && minOf(rect.width, rect.height) <= 2.5f
@@ -45,10 +51,25 @@ internal object DocObjects {
         override fun toString() = "$kind $rect ops $firstOp..$lastOp"
     }
 
+    /**
+     * A picture's own clip, as most programs write one: `q x y w h re W n … cm /Name Do Q`, a single rectangle that holds
+     * the whole picture, set in the picture's own `q … Q` group before anything is drawn there, with no narrower clip
+     * from outside. [qOp] is the instruction number of the group's `q`, [ctm] the transformation in force at it.
+     */
+    class ClipGroup(val qOp: Int, val ctm: Matrix)
+
     fun scan(doc: PDDocument, pageIndex: Int): List<PageObject> {
         val page = doc.getPage(pageIndex)
         val out = ArrayList<PageObject>()
-        runCatching { Engine(page, out).processPage(page) }
+        runCatching { Engine(page, out, null).processPage(page) }
+        return out
+    }
+
+    /** [scan], and into [inner] the boxes of the pictures drawn inside drawings (form XObjects; not the glyphs of a Type 3 font). */
+    fun scan(doc: PDDocument, pageIndex: Int, inner: MutableList<DocRect>): List<PageObject> {
+        val page = doc.getPage(pageIndex)
+        val out = ArrayList<PageObject>()
+        runCatching { Engine(page, out, inner).processPage(page) }
         return out
     }
 
@@ -197,7 +218,7 @@ internal object DocObjects {
         }
     }
 
-    private class Engine(page: PDPage, val out: MutableList<PageObject>) : PDFGraphicsStreamEngine(page) {
+    private class Engine(page: PDPage, val out: MutableList<PageObject>, val inner: MutableList<DocRect>?) : PDFGraphicsStreamEngine(page) {
         private val shape = Shape(page)
         private var op = -1
         private var depth = 0
@@ -209,21 +230,57 @@ internal object DocObjects {
         private var start = PointF(0f, 0f)
         private var drawingName: COSName? = null
         private var complex = false
-        /** The clip in force on the page's own content (its box; null: none), whether it is a plain box, and those kept by `q`. */
+        /** Glyphs of a Type 3 font being drawn: their instructions are the font's, not the page's. */
+        private var glyphs = 0
+        /** The clip in force on the page's own content (its box; null: none) and whether any clip in force leaves part of the page out. */
         private var clip: DocRect? = null
-        private var clipSimple = true
-        private val kept = ArrayList<Pair<DocRect?, Boolean>>()
+        private var narrow = false
+        /** The path being built: how many `re` it has and how many other pieces. */
+        private var boxes = 0
+        private var pieces = 0
+
+        /** A `q … Q` group that is open: what was in force when it began, the clips set in it and what has been drawn in it so far. */
+        private class Level(val qOp: Int, val ctm: Matrix, val clip: DocRect?, val narrow: Boolean) {
+            var clips = 0
+            var plain = false
+            var painted = 0
+        }
+        private val levels = ArrayList<Level>()
+
+        private fun painted() { for (l in levels) l.painted++ }
 
         override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
             if (depth == 0) {
                 op++
                 drawingName = if (operator.name == "Do") operands.firstOrNull() as? COSName else null
                 when (operator.name) {
-                    "q" -> kept += clip to clipSimple
-                    "Q" -> kept.removeLastOrNull()?.let { clip = it.first; clipSimple = it.second }
+                    "q" -> levels += Level(op, graphicsState.currentTransformationMatrix.clone(), clip, narrow)
+                    "Q" -> levels.removeLastOrNull()?.let { clip = it.clip; narrow = it.narrow }
+                    "Tj", "TJ", "'", "\"" -> painted()
                 }
             }
             super.processOperator(operator, operands)
+        }
+
+        // A Type 3 font's glyphs are little content streams of their own, run through this same reader: their
+        // instructions must not be counted as the page's, nor their shapes and bitmaps taken for the page's.
+        override fun showType3Glyph(textRenderingMatrix: Matrix, font: PDType3Font, code: Int, unicode: String?, displacement: Vector) {
+            depth++; glyphs++
+            try { super.showType3Glyph(textRenderingMatrix, font, code, unicode, displacement) } finally { depth--; glyphs-- }
+        }
+
+        @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+        override fun showType3Glyph(textRenderingMatrix: Matrix, font: PDType3Font, code: Int, displacement: Vector) {
+            depth++; glyphs++
+            try { super.showType3Glyph(textRenderingMatrix, font, code, displacement) } finally { depth--; glyphs-- }
+        }
+
+        /** True when [r] leaves none of the page out. */
+        private fun wholePage(r: DocRect): Boolean {
+            val turned = shape.rotation == 90 || shape.rotation == 270
+            val w = if (turned) shape.box.height else shape.box.width
+            val h = if (turned) shape.box.width else shape.box.height
+            return r.left <= 1f && r.top <= 1f && r.right >= w - 1f && r.bottom >= h - 1f
         }
 
         private fun rectOf(px: List<Float>, py: List<Float>): DocRect {
@@ -253,6 +310,7 @@ internal object DocObjects {
                     corners(fm, bbox.lowerLeftX, bbox.lowerLeftY, bbox.upperRightX, bbox.upperRightY)
                 }
                 out += PageObject(Kind.FORM, rect, op, op, m)
+                painted()
             }
             depth++
             try { super.showForm(form) } finally { depth-- }
@@ -264,19 +322,32 @@ internal object DocObjects {
                 val bbox = form.bBox
                 val rect = if (bbox == null) DocRect(0f, 0f, 0f, 0f) else corners(Matrix.concatenate(m, form.matrix), bbox.lowerLeftX, bbox.lowerLeftY, bbox.upperRightX, bbox.upperRightY)
                 out += PageObject(Kind.FORM, rect, op, op, m)
+                painted()
             }
             depth++
             try { super.showTransparencyGroup(form) } finally { depth-- }
         }
 
         override fun drawImage(pdImage: PDImage) {
-            if (depth != 0) return
             val m = graphicsState.currentTransformationMatrix.clone()
             val rect = corners(m, 0f, 0f, 1f, 1f)
+            if (depth != 0) {
+                if (glyphs == 0) inner?.add(rect)
+                return
+            }
             val c = clip
-            // A plain box cuts the picture when the picture reaches past it; any other shape, when they meet at all.
-            val cut = c != null && (if (clipSimple) rect.left < c.left - 1f || rect.top < c.top - 1f || rect.right > c.right + 1f || rect.bottom > c.bottom + 1f else c.intersects(rect))
-            out += PageObject(Kind.IMAGE, rect, op, op, m, name = drawingName, clipped = cut)
+            val masked = runCatching { graphicsState.softMask != null }.getOrDefault(false)
+            // The group that set the clip in force, when the picture is all that is drawn under it: the nearest open
+            // group with a clip, nothing drawn in it yet, one plain rectangle that holds the whole picture, and no
+            // narrower clip from outside it.
+            val setter = levels.lastOrNull { it.clips > 0 }
+            val own = narrow && !masked && c != null && setter != null && setter.clips == 1 && setter.plain && setter.painted == 0 && !setter.narrow &&
+                rect.left >= c.left - 1f && rect.top >= c.top - 1f && rect.right <= c.right + 1f && rect.bottom <= c.bottom + 1f
+            out += PageObject(
+                Kind.IMAGE, rect, op, op, m, name = drawingName, clipped = masked || (narrow && !own), clip = if (narrow) c else null,
+                group = if (own && setter != null) ClipGroup(setter.qOp, setter.ctm) else null
+            )
+            painted()
         }
 
         private fun point(x: Float, y: Float) {
@@ -287,14 +358,15 @@ internal object DocObjects {
 
         override fun appendRectangle(p0: PointF, p1: PointF, p2: PointF, p3: PointF) {
             for (p in listOf(p0, p1, p2, p3)) point(p.x, p.y)
+            if (depth == 0) boxes++
             current = PointF(p0.x, p0.y); start = current
         }
-        override fun moveTo(x: Float, y: Float) { point(x, y); current = PointF(x, y); start = current }
+        override fun moveTo(x: Float, y: Float) { point(x, y); if (depth == 0) pieces++; current = PointF(x, y); start = current }
         override fun lineTo(x: Float, y: Float) {
             if (abs(x - current.x) > 0.01f && abs(y - current.y) > 0.01f) complex = true
-            point(x, y); current = PointF(x, y)
+            point(x, y); if (depth == 0) pieces++; current = PointF(x, y)
         }
-        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { complex = true; point(x1, y1); point(x2, y2); point(x3, y3); current = PointF(x3, y3) }
+        override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) { complex = true; point(x1, y1); point(x2, y2); point(x3, y3); if (depth == 0) pieces++; current = PointF(x3, y3) }
         override fun getCurrentPoint(): PointF = current
         override fun closePath() { current = start }
         override fun clip(windingRule: Path.FillType) { if (depth == 0) clipping = true }
@@ -305,6 +377,7 @@ internal object DocObjects {
         override fun shadingFill(shadingName: COSName?) {
             if (depth != 0) return
             out += PageObject(Kind.SHADING, DocRect(-1e5f, -1e5f, 1e5f, 1e5f), op, op, graphicsState.currentTransformationMatrix.clone())
+            painted()
         }
 
         private fun paint(stroke: Boolean, fill: Boolean) {
@@ -315,8 +388,11 @@ internal object DocObjects {
                 if (clipping) {
                     val c = clip
                     clip = if (c == null) rect else DocRect(maxOf(c.left, rect.left), maxOf(c.top, rect.top), minOf(c.right, rect.right), minOf(c.bottom, rect.bottom))
-                    clipSimple = clipSimple && !complex
+                    // Anything but one rectangle that covers the page leaves part of it out.
+                    if (complex || boxes != 1 || pieces != 0 || !wholePage(rect)) narrow = true
+                    levels.lastOrNull()?.let { it.clips++; it.plain = it.clips == 1 && boxes == 1 && pieces == 0 && !complex }
                 }
+                if (stroke || fill) painted()
                 // A stroke reaches half its width past the path.
                 val half = if (stroke) graphicsState.lineWidth * maxOf(abs(m.scaleX), abs(m.scaleY)) / 2f else 0f
                 val r = DocRect(rect.left - half, rect.top - half, rect.right + half, rect.bottom + half)
@@ -329,7 +405,7 @@ internal object DocObjects {
                     )
                 }
             }
-            if (depth == 0) { pathStart = -1; clipping = false; complex = false; xs.clear(); ys.clear() }
+            if (depth == 0) { pathStart = -1; clipping = false; complex = false; boxes = 0; pieces = 0; xs.clear(); ys.clear() }
         }
     }
 }

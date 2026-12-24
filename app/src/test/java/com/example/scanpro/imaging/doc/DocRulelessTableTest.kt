@@ -5,6 +5,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.imaging.PdfTextEditor
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -42,7 +45,22 @@ class DocRulelessTableTest {
         dir = File(context.cacheDir, "docruleless").apply { deleteRecursively(); mkdirs() }
     }
 
-    private class Pen(private val cs: PDPageContentStream, private val h: Float, private val size: Float) {
+    private class Pen(private val doc: PDDocument, private val cs: PDPageContentStream, private val h: Float, private val size: Float) {
+        /** A thin level line from [x0] to [x1], [y] points down the page. */
+        fun rule(x0: Float, x1: Float, y: Float) { cs.setLineWidth(0.6f); cs.moveTo(x0, h - y); cs.lineTo(x1, h - y); cs.stroke() }
+        /** A light grey box (a shaded row). */
+        fun shade(left: Float, top: Float, right: Float, bottom: Float) {
+            cs.setNonStrokingColor(230, 230, 230); cs.addRect(left, h - bottom, right - left, bottom - top); cs.fill(); cs.setNonStrokingColor(0, 0, 0)
+        }
+        /** A small picture with its top left corner at [left], [top]. */
+        fun picture(left: Float, top: Float, side: Float) {
+            val stream = doc.document.createCOSStream()
+            stream.setItem(COSName.TYPE, COSName.XOBJECT); stream.setItem(COSName.SUBTYPE, COSName.IMAGE)
+            stream.setInt(COSName.WIDTH, 4); stream.setInt(COSName.HEIGHT, 4); stream.setInt(COSName.BITS_PER_COMPONENT, 8)
+            stream.setItem(COSName.COLORSPACE, COSName.DEVICERGB)
+            stream.createOutputStream(COSName.FLATE_DECODE).use { o -> repeat(48) { o.write(40 + it * 4) } }
+            cs.drawImage(PDImageXObject(PDStream(stream), null), left, h - top - side, side, side)
+        }
         /** [text] starting at [x], on the baseline [y] points down the page. */
         fun left(text: String, x: Float, y: Float) { cs.beginText(); cs.setFont(PDType1Font.HELVETICA, size); cs.newLineAtOffset(x, h - y); cs.showText(text); cs.endText() }
         /** [text] ending at [x]. */
@@ -53,7 +71,7 @@ class DocRulelessTableTest {
         val doc = PDDocument()
         val page = PDPage(PDRectangle(595f, h))
         doc.addPage(page)
-        PDPageContentStream(doc, page).use { Pen(it, h, size).draw() }
+        PDPageContentStream(doc, page).use { Pen(doc, it, h, size).draw() }
         return File(dir, name).also { doc.save(it); doc.close() }
     }
 
@@ -133,6 +151,40 @@ class DocRulelessTableTest {
         assertTrue(wrapped.size >= 2)
         assertTrue(wrapped.all { it.left >= 59.5f && it.right <= 298f })
         assertFalse(PdfByteScan.contains(out, "Blue pens 12"))
+    }
+
+    @Test fun rulesShadingAndAPictureInsideTheTableMoveWithTheirRows() {
+        // Where the plain table's rows meet, to set the rules there as a designer would.
+        val edges = model(order()).pages[0].tables.single().rowEdges
+        val input = pdf("decorated.pdf") {
+            // Shading behind the last row, a rule under the heading and one above the last row, a small picture in the last row.
+            shade(60f, edges[3] + 0.5f, 520f, edges[4] - 0.2f)
+            left("Your order of the fourth of March is set out below.", 60f, 160f)
+            items.forEachIndexed { r, row -> left(row[0], 60f, ys[r]); left(row[1], 300f, ys[r]); right(row[2], 520f, ys[r]) }
+            rule(60f, 520f, edges[1] - 0.8f)
+            rule(60f, 520f, edges[3] - 0.8f)
+            picture(400f, edges[3] + 2f, 9f)
+            left("Thank you for your order.", 60f, 300f)
+        }
+        val m = model(input)
+        val t = m.pages[0].tables.single()
+        assertEquals("still found as the same table of cells", 12, t.cellBlocks.size)
+        fun rules(file: File) = PDDocument.load(file).use { d -> FixedItemScanner.scan(d, 0).filterIsInstance<FixedItem.Rule>().filter { it.horizontal }.map { it.rect.centreY }.sorted() }
+        fun shading(file: File) = PDDocument.load(file).use { d -> FixedItemScanner.scan(d, 0).filterIsInstance<FixedItem.Fill>().single().rect }
+        fun picture(file: File) = model(file).pages[0].images.single().rect
+        val long = "Blue pens with a fine tip and refillable ink, sold in packs of ten"
+        val (out, report) = saved(input, retyped(m, cell(m, "Blue pens"), long), "decorated_out.pdf")
+        assertTrue(report.stops.toString(), report.stops.isEmpty())
+        val grew = line(out, "Stapler").baseline - line(input, "Stapler").baseline
+        assertTrue("one line more: $grew", grew in 9f..16f)
+        // The rule under the heading stays; the one above the last row, the shading and the picture go down with that row.
+        val before = rules(input); val after = rules(out)
+        assertEquals(2, after.size)
+        assertEquals(before[0], after[0], 0.6f)
+        assertEquals(before[1] + grew, after[1], 0.6f)
+        assertEquals(shading(input).top + grew, shading(out).top, 0.6f); assertEquals(shading(input).bottom + grew, shading(out).bottom, 0.6f)
+        assertEquals(picture(input).top + grew, picture(out).top, 0.6f); assertEquals(picture(input).left, picture(out).left, 0.6f)
+        assertEquals(grew, line(out, "Thank you").baseline - line(input, "Thank you").baseline, 0.5f)
     }
 
     @Test fun aChangedFigureStillEndsOnTheColumnsLine() {

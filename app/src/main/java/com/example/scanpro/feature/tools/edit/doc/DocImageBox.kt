@@ -60,7 +60,9 @@ import com.example.scanpro.imaging.PdfAddImageTools
 import com.example.scanpro.imaging.doc.DocRect
 import java.io.File
 import java.util.UUID
+import com.example.scanpro.imaging.doc.image
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
@@ -299,6 +301,28 @@ internal fun DocImagesPending(pending: List<PendingImage>, first: Bitmap?, first
 internal object DocImagePick {
     /** The longer side a chosen picture is kept at, at most (a page is seldom printed finer than this). */
     const val MAX_EDGE = 2400
+
+    /** How long a chosen picture waits for the document to be read. */
+    const val MODEL_WAIT_MS = 30_000L
+
+    /**
+     * Puts the chosen picture [made] (from [copyIn]) in place of picture [id] of [page]. The app may have been ended
+     * while the phone's chooser was open; the choice then arrives while the document is being read again, and this
+     * waits for it (up to [waitMs]). False when there is nothing to put or no such picture to replace: the copy is
+     * then deleted, so it does not stay in the session's folder.
+     */
+    suspend fun put(vm: DocEditViewModel, page: Int, id: Int, made: Pair<File, Float>?, waitMs: Long = MODEL_WAIT_MS): Boolean {
+        if (made == null) return false
+        var waited = 0L
+        while (vm.model == null && !vm.failed && waited < waitMs) { delay(50); waited += 50 }
+        val now = vm.model?.image(page, id)?.takeIf { it.lock == null && !it.deleted }
+        if (now == null) {
+            withContext(Dispatchers.IO) { made.first.delete() }
+            return false
+        }
+        vm.replaceImage(page, id, made.first.path, DocImageMove.fitted(now.rect, made.second))
+        return true
+    }
 
     /**
      * Copies the picture at [uri] into [dir] the right way up and no larger than [MAX_EDGE]: as a JPEG, or as a PNG

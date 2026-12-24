@@ -5,6 +5,12 @@ import com.example.scanpro.imaging.doc.DocImage
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.ImageLock
+import com.example.scanpro.imaging.doc.TextBlock
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import com.example.scanpro.imaging.doc.changedImages
 import com.example.scanpro.imaging.doc.image
 import com.example.scanpro.imaging.doc.textBlock
@@ -129,6 +135,86 @@ class DocImageMoveTest {
         val only = vm().also { it.placeImage(0, 0, DocRect(120f, 320f, 320f, 470f)) }.snapshot()!!
         assertFalse(only.isEmpty)
         assertFalse(DocSnapshot.decode(only.encode(), modelWithPictures())!!.isEmpty)
+    }
+
+    @Test fun aKeptPictureStepIsLeftOutWhenThePagesPictureIsNoLongerTheSameOne() {
+        val kept = vm().also { it.deleteImage(0, 0) }.snapshot()!!.encode()
+        assertTrue(DocSnapshot.decode(kept, modelWithPictures())!!.current.image(0, 0)!!.deleted)
+        fun withPictureAt(rect: DocRect) = modelWithPictures().let { m ->
+            m.copy(pages = m.pages.map { p -> if (p.index != 0) p else p.copy(images = p.images.map { if (it.id == 0) it.copy(rect = rect) else it }) })
+        }
+        // The PDF was changed since: the page's first picture is another one, somewhere else. It is not deleted.
+        val other = DocSnapshot.decode(kept, withPictureAt(DocRect(300f, 600f, 400f, 700f)))!!
+        assertFalse(other.current.image(0, 0)!!.deleted); assertTrue(other.isEmpty)
+        // Within a point it is the same picture.
+        assertTrue(DocSnapshot.decode(kept, withPictureAt(DocRect(box.left + 0.6f, box.top - 0.6f, box.right + 0.6f, box.bottom - 0.6f)))!!.current.image(0, 0)!!.deleted)
+        // A step kept without where the picture was cannot be checked: left out too.
+        assertFalse(DocSnapshot.decode(kept.replace("\"was\"", "\"wasnt\""), modelWithPictures())!!.current.image(0, 0)!!.deleted)
+    }
+
+    @Test fun stepsKeptBeforeTheBlocksWereRenumberedFindTheirBlocksByTheirWords() {
+        // The page as it was numbered when the steps were kept (blocks 1 and 2), and as it is numbered now that the cells
+        // of a table before them have numbers: the same words are blocks 3 and 7.
+        val then = DocEditTestKit.model()
+        fun numbered(m: DocModel, first: Int, second: Int) =
+            m.copy(pages = m.pages.map { p -> p.copy(blocks = p.blocks.map { b -> (b as TextBlock).copy(id = if (b.id == 1) first else second) }) })
+        val now = numbered(then, 3, 7)
+        val vm = DocEditViewModel().also { it.begin("file:///a.pdf"); it.loaded(then) }
+        vm.typed(0, 2, "Second block, changed")
+        // A block the person added: it had the number 3, which is now the first block's.
+        val added = vm.newBlock(0, 72f, 300f, 200f, DocEditTestKit.body)!!
+        assertEquals(3, added)
+        vm.typed(0, added, "Added words"); vm.blur()
+        val current = vm.snapshot()!!.encode()
+        assertTrue(current.contains("\"v\":3"))
+        val old = current.replace("\"v\":3", "\"v\":2")
+        val back = DocSnapshot.decode(old, now)!!
+        assertEquals("Second block, changed", back.current.textBlock(0, 7)!!.text)
+        assertEquals("the first block is not written over", DocEditTestKit.FIRST, back.current.textBlock(0, 3)!!.text)
+        val addedNow = back.current.pages[0].editBlocks.single { it.text == "Added words" }
+        assertTrue("a number nothing else has: ${addedNow.id}", addedNow.id > 7)
+        assertEquals(3, back.current.pages[0].editBlocks.size)
+        assertEquals(kept(back), kept(DocSnapshot.decode(old, now)!!))
+        // A block whose words the PDF no longer has is left out, not put on another block.
+        val changed = now.copy(pages = now.pages.map { p -> p.copy(blocks = p.blocks.map { b -> (b as TextBlock).let { if (it.id == 7) it.copy(sourceSpans = listOf(99)) else it } }) })
+        val skipped = DocSnapshot.decode(old, changed)!!
+        assertEquals("Second block", skipped.current.textBlock(0, 7)!!.text)
+        assertEquals(DocEditTestKit.FIRST, skipped.current.textBlock(0, 3)!!.text)
+        // Steps kept by this version go by number, as before.
+        val same = DocSnapshot.decode(current, then)!!
+        assertEquals("Second block, changed", same.current.textBlock(0, 2)!!.text); assertEquals("Added words", same.current.textBlock(0, 3)!!.text)
+    }
+
+    private fun kept(s: DocSnapshot) = s.models.map { m -> m.pages.map { p -> p.editBlocks.map { it.id to it.text } } }
+
+    @Test fun aPictureChosenWhileTheDocumentIsStillBeingReadWaitsForIt() = runBlocking {
+        // The app was ended while the phone's picture chooser was open: the choice arrives before the PDF is read again.
+        val vm = DocEditViewModel().also { it.begin("file:///a.pdf") }
+        val chosen = File.createTempFile("chosen", ".jpg").also { it.writeBytes(byteArrayOf(1, 2, 3)) }
+        val put = async(Dispatchers.Default) { DocImagePick.put(vm, 0, 0, chosen to 2f) }
+        delay(250)
+        assertFalse("it waits for the document", put.isCompleted)
+        vm.loaded(modelWithPictures())
+        assertTrue(put.await())
+        assertEquals(chosen.path, vm.model!!.image(0, 0)!!.replacement)
+        assertEquals(DocImageMove.fitted(box, 2f), vm.model!!.image(0, 0)!!.rect)
+        assertTrue(chosen.exists())
+        // No such picture, one that cannot be changed, or a document that could not be read: nothing is put, and the copy does not stay.
+        for ((who, id) in listOf(vm to 9, vm to 1, DocEditViewModel().also { it.begin("file:///b.pdf"); it.loadFailed() } to 0)) {
+            val copy = File.createTempFile("chosen", ".jpg")
+            assertFalse(DocImagePick.put(who, 0, id, copy to 1f, waitMs = 500))
+            assertFalse(copy.exists())
+        }
+        assertFalse(DocImagePick.put(vm, 0, 0, null))
+        chosen.delete()
+        kotlin.Unit
+    }
+
+    @Test fun aPictureAsLargeAsThePageIsNotUnderATouchWhateverElseLocksIt() {
+        val page = modelWithPictures().pages[0].let { it.copy(images = it.images + DocImage(3, DocRect(0f, 0f, 595f, 842f), ImageLock.WHOLE_PAGE)) }
+        assertNull(imageAt(page, 500f, 700f))
+        assertEquals(0, imageAt(page, box.centreX, box.centreY)?.id)
+        assertEquals("a locked picture is found, to say so", 1, imageAt(page, 400f, 340f)?.id)
     }
 
     @Suppress("unused") private val family = PdfTextEditor.Family.SANS

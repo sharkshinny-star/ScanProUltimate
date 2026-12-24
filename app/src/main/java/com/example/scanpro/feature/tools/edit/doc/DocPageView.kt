@@ -339,7 +339,10 @@ internal fun DocPageView(
         // The re-cut picture, by the save's own code, once typing has paused: soon after the block is let go of, a little
         // later while it is in hand. Until then what changed is drawn over the picture there is ([DocPageLayout.draw]).
         // The pictures that are not as the PDF has them: the re-cut picture is made for them as for changed text.
-        val pictures = current.images.filter { i -> before?.images?.firstOrNull { it.id == i.id }?.let { it != i } == true }
+        // (Looked up by number in a map kept for the page: this runs on every frame of a drag.)
+        val firstImages = remember(before) { before?.images.orEmpty().associateBy { it.id } }
+        val firstRects = remember(before) { before?.images.orEmpty().associate { it.id to it.rect } }
+        val pictures = current.images.filter { i -> i.lock == null && firstImages[i.id].let { it != null && it != i } }
         LaunchedEffect(dirty, pictures, focused == null, renderWidth) {
             if (dirty.isEmpty() && pictures.isEmpty()) { recut = null; return@LaunchedEffect }
             if (recut?.changed == dirty.associateBy { it.id } && recut?.images == pictures) return@LaunchedEffect
@@ -361,9 +364,10 @@ internal fun DocPageView(
         // The picture in hand and where its frame is (it follows the finger; the model follows when the finger lifts).
         val inHand = imageInHand?.let { id -> current.images.firstOrNull { it.id == id && it.lock == null && !it.deleted } }
         var frameBox by remember(page.index, inHand) { mutableStateOf(inHand?.rect) }
-        val firstRects = before?.images.orEmpty().associate { it.id to it.rect }
+        val shownImages = remember(shown) { shown.images.associateBy { it.id } }
         val pending = current.images.mapNotNull { now ->
-            val was = shown.images.firstOrNull { it.id == now.id } ?: before?.images?.firstOrNull { it.id == now.id } ?: return@mapNotNull null
+            if (now.lock != null) return@mapNotNull null
+            val was = shownImages[now.id] ?: firstImages[now.id] ?: return@mapNotNull null
             val at = if (now.id == inHand?.id) frameBox ?: now.rect else now.rect
             if (was == now && at == now.rect) null else PendingImage(was, now, at)
         }
