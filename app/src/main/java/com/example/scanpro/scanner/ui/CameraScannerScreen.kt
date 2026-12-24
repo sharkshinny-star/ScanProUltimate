@@ -16,6 +16,7 @@ import com.example.scanpro.scanner.reviewBackOpensCamera
 import com.example.scanpro.scanner.reviewedScanName
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
 import com.example.scanpro.scanner.CameraErrorRecovery
+import com.example.scanpro.scanner.CameraReopen
 import com.example.scanpro.scanner.CameraSetup
 import com.example.scanpro.scanner.CaptureSizes
 import com.example.scanpro.scanner.DarkRoomExposure
@@ -1886,12 +1887,16 @@ fun CameraScannerScreen(
         val hdNow = scanState.hdCapture && setup.highResolution
         val qrOnly = scanState.barcodeMode
         if (!permissionGranted) return@LaunchedEffect
-        if (scanState.reviewing) {
+        val releaseCamera = {
             cameraStateWatch.stop()
             cameraProvider?.unbindAll()
+            if (boundCamera != null) CameraReopen.onReleased()
             imageCapture = null
             boundCamera = null
             boundUseCases = emptyList()
+        }
+        if (scanState.reviewing) {
+            releaseCamera()
             return@LaunchedEffect
         }
         val future = ProcessCameraProvider.getInstance(context.applicationContext)
@@ -1900,6 +1905,12 @@ fun CameraScannerScreen(
         if (!enterSettled) {
             if (motionEnabled) delay(CameraEnterDuration + 20L)
             enterSettled = true
+        }
+        // Some Galaxy phones stop delivering frames when the camera is bound again before it has closed: release it now
+        // and wait for the close (oem-camera-2, CameraReopen). Every other phone binds straight away, as before.
+        if (CameraReopen.needsFullClose()) {
+            if (boundCamera != null) releaseCamera()
+            delay(CameraReopen.pauseMs())
         }
         future.addListener({
             // The screen may have been left, or this request replaced by a newer one, before the provider became ready.
@@ -2115,6 +2126,7 @@ fun CameraScannerScreen(
             bindGeneration.incrementAndGet()
             cameraStateWatch.stop()
             cameraProvider?.unbindAll()
+            if (boundCamera != null) CameraReopen.onReleased()
             analysisExecutor.shutdownNow()
             barcodeAnalyzer.close()
             // Leaving without Done discards the session's captures. A rotation recreates the screen

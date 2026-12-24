@@ -52,4 +52,35 @@ class CameraSetupTest {
         assertFalse(CameraSetup.hdToggleAllowed(capturing = false, processing = true))
         assertFalse(CameraSetup.hdToggleAllowed(capturing = true, processing = true))
     }
+
+    private fun pauseMs(model: String, sinceReleaseMs: Long, sdk: Int = 36, hardware: String = "qcom", manufacturer: String = "samsung"): Long {
+        CameraReopen.onReleased(nowMs = 10_000)
+        return CameraReopen.pauseMs(CameraReopen.needsFullClose(manufacturer, sdk, hardware, model), nowMs = 10_000 + sinceReleaseMs)
+    }
+
+    @Test
+    fun `a Snapdragon Galaxy S22 to S24 on Android 16 waits for the camera to close (oem-camera-2)`() {
+        for (model in listOf("SM-S921U1", "SM-S918B", "SM-S908U", "sm-s901e")) {
+            assertEquals(model, 1_500L, pauseMs(model, 0))
+            assertEquals(model, 500L, pauseMs(model, 1_000))
+            assertEquals(model, 0L, pauseMs(model, 1_500))
+            assertEquals(model, 0L, pauseMs(model, 60_000))
+        }
+        assertEquals(1_500L, pauseMs("SM-S921U1", 0, sdk = 37, hardware = "QCOM", manufacturer = "Samsung"))
+    }
+
+    @Test
+    fun `other phones never wait for the camera to close (oem-camera-2)`() {
+        assertEquals(0L, pauseMs("SM-S921U1", 0, sdk = 35))
+        assertEquals(0L, pauseMs("SM-S921B", 0, hardware = "s5e9945"))
+        assertEquals(0L, pauseMs("SM-S931U", 0))
+        assertEquals(0L, pauseMs("Pixel 9", 0, hardware = "tokay", manufacturer = "Google"))
+        assertFalse(CameraReopen.needsFullClose(null, 36, null, null))
+    }
+
+    @Test
+    fun `the first binding does not wait (oem-camera-2)`() {
+        CameraReopen.resetForTest()
+        assertEquals(0L, CameraReopen.pauseMs(needsFullClose = true, nowMs = 10_000))
+    }
 }
