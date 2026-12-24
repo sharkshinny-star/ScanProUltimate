@@ -19,7 +19,7 @@ internal class DocRenderedPages(private val context: Context, val file: File, pr
         val out = File.createTempFile("recut", ".pdf", context.cacheDir)
         return try {
             val report = DocSaver.saveTo(file, model, out, DocSaver.Options(), original)
-            DocEditTool.Preview(render(out, page, widthPx), report.moved[page].orEmpty())
+            DocEditTool.Preview(render(out, page, widthPx), report.moved[page].orEmpty(), report.movedImages[page].orEmpty())
         } finally { out.delete() }
     }
     override suspend fun fonts(): DocScreenFonts? = if (!withFonts) null else fonts ?: DocScreenFonts(PDDocument.load(file), DocSaver.Options(), context.cacheDir).also { fonts = it }

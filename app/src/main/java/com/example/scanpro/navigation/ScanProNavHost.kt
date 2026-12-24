@@ -567,11 +567,15 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitFor(pop: Boole
 /**
  * Save in the review: the camera (or the Google scan's review) [leaving] is replaced by "Saving your scan", so Back there
  * returns to where the scan was started, never to the camera. [session] is the scanner session folder's name.
+ * Not launchSingleTop, as in [openDocument]: with an earlier scan's saving screen under the camera, that screen was reused
+ * with its view model and opened the earlier scan's document. That older screen is closed together with the camera.
  */
 internal fun NavHostController.showSavingScan(pages: Int, session: String, leaving: Int? = null) {
+    val overSaving = leaving != null &&
+        previousBackStackEntry?.destination?.route == ScanProDestinations.SAVING_SCAN_ROUTE
     navigate(ScanProDestinations.savingScan(pages, session)) {
-        if (leaving != null) popUpTo(leaving) { inclusive = true }
-        launchSingleTop = true
+        if (overSaving) popUpTo(ScanProDestinations.SAVING_SCAN_ROUTE) { inclusive = true }
+        else if (leaving != null) popUpTo(leaving) { inclusive = true }
     }
 }
 

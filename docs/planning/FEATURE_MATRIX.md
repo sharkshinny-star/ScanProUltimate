@@ -53,7 +53,7 @@ Verdict key: **Lead** = ScanPro ahead on what the sources show; **Equal**; **Tra
 | Feature | ScanPro | Competitors | Verdict |
 |---|---|---|---|
 | Merge, split, compress, protect, sign, annotate, forms, redact, flatten, PDF/A, bookmarks, batch (45+ tools, ROADMAP section 0) | All on the device, free | Adobe: sign, forms, reorder, combine; protection and export to Office are premium [A5][A8]; CamScanner: a wide set, some premium [C1]; Genius: merge, reorder, protect and PDF/A on paid plans [G3]; vFlat, Google: very few stated [G12][C9] | **Lead** on breadth and price |
-| Export to Word, Excel, PowerPoint | PDF to text and Word; Excel and PowerPoint not checked | Adobe (premium) [A6]; CamScanner [C1] | **Trail**, unverified: R156 |
+| Export to Word, Excel, PowerPoint | PDF to text, Word, Excel (marked beta) and PowerPoint (F566; slides hold text only); scans also export to Excel | Adobe (premium) [A6]; CamScanner [C1] | Built (R156 closed); **unverified** on a phone (Excel: R346) |
 
 ### Organisation
 
@@ -99,7 +99,7 @@ L 1) divided by size (S 1, M 2, L 3). Each has an R row in `AUDIT_FINDINGS.md`.
 | 7 | Duplicate-page warning | R153 | L | S | 1.0 |
 | 8 | Read aloud of recognised text | R154 | L | S | 1.0 |
 | 9 | OCR language breadth | R155 | M | L | 0.67 |
-| 10 | PDF to Excel and PowerPoint | R156 | M | L | 0.67 |
+| 10 | ~~PDF to Excel and PowerPoint~~ built (F566); phone check left (Excel: R346) | ~~R156~~ | M | L | done |
 
 Where ScanPro already leads on what the sources show: free unlimited offline OCR, 45+ free PDF tools, no account and no
 ads, price, and bundle size. Opportunities nobody claims: OCR for Kannada, Malayalam, Tamil and Telugu.

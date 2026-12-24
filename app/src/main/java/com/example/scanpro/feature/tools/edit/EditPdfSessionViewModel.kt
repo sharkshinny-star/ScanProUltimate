@@ -7,6 +7,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.R
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.imaging.PdfAddImageTools
 import com.example.scanpro.imaging.PdfLimits
@@ -35,6 +36,10 @@ import java.util.UUID
 import javax.inject.Inject
 import com.example.scanpro.imaging.PdfToolResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+
+/** The file name, without .pdf, of a working copy that stands in for the PDF called [name]; never cut in the middle of an emoji. */
+internal fun workingCopyTitle(name: String?): String =
+    name.orEmpty().removeSuffix(".pdf").replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim('.', ' ').takeWhole(80).ifBlank { "PDF" }
 
 /** Changes of the open editor that have not been written into a working copy yet. */
 internal sealed interface PendingEdits {
@@ -220,7 +225,7 @@ class EditPdfSessionViewModel @Inject constructor(
             folder to when {
                 useCopy -> {
                     val last = st.segments.last()
-                    val title = name.orEmpty().removeSuffix(".pdf").replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim('.', ' ').take(80).ifBlank { "PDF" }
+                    val title = workingCopyTitle(name)
                     val copy = File(File(folder, "original_${UUID.randomUUID().toString().take(8)}").apply { mkdirs() }, "$title.pdf")
                     File(Uri.parse(last.result).path!!).copyTo(copy)
                     st.onCopy(Uri.fromFile(copy).toString())

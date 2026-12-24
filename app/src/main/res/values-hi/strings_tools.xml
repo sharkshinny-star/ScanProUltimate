@@ -258,7 +258,7 @@
     <string name="tools_compress_img_help">जॉब पोर्टल, पासपोर्ट/वीज़ा फ़ोटो और KYC अपलोड के लिए साइज़ छोटा करता है।</string>
     <string name="tools_compress_img_success">इमेज %1$d%% छोटी हुई (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_format_png_desc">100%% बिना क्वालिटी नुकसान के (लॉसलेस)। पारदर्शिता सुरक्षित।</string>
+    <string name="tools_convert_img_format_png_desc">100% बिना क्वालिटी नुकसान के (लॉसलेस)। पारदर्शिता सुरक्षित।</string>
     <string name="tools_convert_img_format_jpg_desc">छोटा फ़ाइल साइज़, सार्वभौमिक संगतता। पारदर्शी भाग सफ़ेद होंगे।</string>
     <string name="tools_convert_img_format_webp_desc">उत्कृष्ट कंप्रेशन वाला आधुनिक वेब फ़ॉर्मेट।</string>
     <plurals name="tools_convert_img_done">

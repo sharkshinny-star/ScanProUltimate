@@ -9,18 +9,22 @@ import android.graphics.Rect
 import android.graphics.RectF
 import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocBlock
+import com.example.scanpro.imaging.doc.DocImage
 import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocPage
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.DocTable
 import com.example.scanpro.imaging.doc.TextBlock
+import com.example.scanpro.imaging.doc.placedByHand
 import kotlin.math.abs
 
 /** A picture of the page and what it shows: the changed blocks as they were then (none: the PDF as it is), and how far each block had moved. */
 internal class DocPicture(
     val bitmap: Bitmap?, val changed: Map<Int, TextBlock> = emptyMap(), val moved: Map<Int, Float> = emptyMap(),
     /** The pictures of the page that are changed in it (moved, replaced, deleted), as they are in it. */
-    val images: List<com.example.scanpro.imaging.doc.DocImage> = emptyList()
+    val images: List<DocImage> = emptyList(),
+    /** How far down each picture that went with the text is in it, by picture id. */
+    val movedImages: Map<Int, Float> = emptyMap()
 )
 
 /** The page's text as it is now over the last [DocPicture] of it: where every block's lines are. */
@@ -83,6 +87,14 @@ internal class DocPageLayout(
         if (!b.dirty) return if (dy == 0f) b.region else b.region.copy(top = b.region.top + dy, bottom = b.region.bottom + dy)
         val l = laid(b.id)?.takeIf { it.paragraphs.isNotEmpty() } ?: return b.region
         return DocRect(minOf(b.region.left, l.lines.minOf { it.left }), minOf(b.region.top + dy, l.top), maxOf(b.region.right, l.lines.maxOf { it.right }), maxOf(b.region.top + dy + 1f, l.bottom))
+    }
+
+    private val firstImages = original?.images.orEmpty().associateBy { it.id }
+
+    /** The box picture [i] fills on the screen: lower or higher than [DocImage.rect] when it went with the text; one placed by hand is where it was put. */
+    fun region(i: DocImage): DocRect {
+        val dy = picture.movedImages[i.id] ?: 0f
+        return if (dy == 0f || i.placedByHand(firstImages[i.id])) i.rect else i.rect.copy(top = i.rect.top + dy, bottom = i.rect.bottom + dy)
     }
 
     /** The strip of the page a column may be redrawn in: half way to the text beside it, or to the page's edge. */

@@ -17,14 +17,15 @@ GRADLE_PROPS="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
 say() { printf '%s\n' "$*"; }
 die() { printf 'Stopped: %s\n' "$*" >&2; exit 1; }
 
-# keytool: JAVA_HOME first, then Android Studio's bundled JDK, then whatever is on the PATH.
+# keytool: JAVA_HOME first, then Android Studio's bundled JDK (see AGENTS.md), then whatever is on the PATH. It has to
+# run, not only exist: macOS ships a keytool stub that fails when no JDK is installed.
 KEYTOOL=""
 for candidate in \
     "${JAVA_HOME:-/nonexistent}/bin/keytool" \
-    "/Applications/Android Studio.app/Contents/jbr/Contents/Home/bin/keytool" \
-    "/Applications/Android Studio Preview.app/Contents/jbr/Contents/Home/bin/keytool" \
+    "/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home/bin/keytool" \
+    "/Applications/Android Studio"*.app/Contents/jbr/Contents/Home/bin/keytool \
     "$(command -v keytool 2>/dev/null || true)"; do
-    if [ -n "$candidate" ] && [ -x "$candidate" ]; then KEYTOOL="$candidate"; break; fi
+    if [ -x "$candidate" ] && "$candidate" -help >/dev/null 2>&1; then KEYTOOL="$candidate"; break; fi
 done
 [ -n "$KEYTOOL" ] || die "keytool not found. Install Android Studio, or set JAVA_HOME to a JDK."
 

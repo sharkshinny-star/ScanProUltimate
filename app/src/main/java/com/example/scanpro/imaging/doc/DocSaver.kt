@@ -113,7 +113,11 @@ internal object DocSaver {
         val moved: Map<Int, Map<Int, Float>> = emptyMap(),
         /** Pictures moved, resized, replaced or deleted; and the pages with one that could not be changed. */
         val imagesChanged: Int = 0,
-        val imagesFailed: List<Int> = emptyList()
+        val imagesFailed: List<Int> = emptyList(),
+        /** How far down each picture that moved with the text now is, by page and picture id: as [moved] for blocks. One placed by hand never is. */
+        val movedImages: Map<Int, Map<Int, Float>> = emptyMap(),
+        /** The pages with a picture that was taken off or replaced, but whose hidden words (the scan's OCR text) could not be cut: they stay in the file. */
+        val hiddenWordsLeft: List<Int> = emptyList()
     )
 
     /** Loads [input], saves [model]'s changes into it and writes it whole to [output] (never an incremental update). */
@@ -131,7 +135,7 @@ internal object DocSaver {
     private class Unit(
         val owner: Any, val top: Float, val bottom: Float,
         val laid: DocLayout.Line? = null, val para: DocLayout.Para? = null,
-        val runs: List<Pair<LineRun, Float>> = emptyList(), val obj: DocObjects.PageObject? = null,
+        var runs: List<Pair<LineRun, Float>> = emptyList(), val obj: DocObjects.PageObject? = null,
         /** Where it is drawn: [dy] below where it was (for a re-laid line: below where it was laid). */
         var dy: Float = 0f,
         /** -1: on its page; else the continuation page it goes to. */
@@ -160,6 +164,8 @@ internal object DocSaver {
         val cellWords = HashSet<LineRun>()
         /** The table's rules and shading in their new places, drawn where the old ones were taken out. */
         val redraw = ArrayList<Pair<DocRect, Int>>()
+        /** The page's pictures as the page content draws them now, with their ids in the model. */
+        var pictures: Map<DocObjects.PageObject, Int> = emptyMap()
     }
 
     /**
@@ -181,6 +187,9 @@ internal object DocSaver {
         var imagesChanged = 0
         var picturesGone = 0
         val imagesFailed = ArrayList<Int>()
+        // Where pictures were taken off or replaced: the hidden words recognised in them go too (steps 2 and 4c).
+        val removedPictures = ArrayList<RemovedPictures>()
+        val hiddenWordsLeft = ArrayList<Int>()
         for (page in model.pages) {
             if (page.index !in 0 until doc.numberOfPages) continue
             val was = before.pages.firstOrNull { it.index == page.index }?.images.orEmpty().associateBy { it.id }
@@ -191,9 +200,13 @@ internal object DocSaver {
             if (result.failed.isNotEmpty()) imagesFailed += page.index
             if (result.changed > 0) dropStalePictures(doc.getPage(page.index))
             // A picture taken off or replaced: what was written about it (its alternative text) goes with it, here,
-            // since a save of pictures alone ends before the scrub of removed words.
+            // since the scrub of removed words knows only of words cut out of the text.
             if (result.marked.isNotEmpty()) runCatching { DocImages.unlabel(doc, doc.getPage(page.index), result.marked) }
             picturesGone += result.gone
+            val gone = changed.filter { (it.deleted || it.replacement != null) && it.id !in result.failed }.map { it.id }.toSet()
+            if (gone.isNotEmpty()) removedPictures += RemovedPictures(
+                page.index, doc.getPage(page.index), was.values.filter { it.id in gone }.map { it.rect }, was.values.filter { it.id !in gone }.map { it.rect }
+            )
         }
         // Page pictures kept in the document's XMP details show the pages as they were.
         if (picturesGone > 0) DocImages.dropXmpThumbnails(doc)
@@ -205,7 +218,7 @@ internal object DocSaver {
             if (page.editBlocks.none { it.dirty && it.kind != BlockKind.OCR } || page.index !in 0 until doc.numberOfPages) continue
             plans += plan(doc, page, before.pages.firstOrNull { it.index == page.index }, rich, margin, stops, skipped, cutTexts)
         }
-        if (plans.isEmpty() && scans.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null, imagesChanged = imagesChanged, imagesFailed = imagesFailed)
+        if (plans.isEmpty() && scans.isEmpty() && removedPictures.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null, imagesChanged = imagesChanged, imagesFailed = imagesFailed)
 
         // 1. Pictures and rules: moved, or taken out for a continuation page (before the text, whose rewrite renumbers).
         val copies = HashMap<DocObjects.PageObject, List<Any>>()
@@ -214,8 +227,17 @@ internal object DocSaver {
         // 2. The text on the edited pages themselves.
         val edits = ArrayList<Edit>()
         val shifts = ArrayList<BlockShift>()
+        val hiddenCuts = HashMap<PagePlan, DocScanPatch.HiddenCut>()
         for (plan in plans) {
             val i = plan.page.index
+            // The hidden words over a picture taken off or replaced, which would still be found and copied: cut with the
+            // rest, while they are where the picture was, and not drawn again with the text they stand among.
+            removedPictures.firstOrNull { it.index == i }?.let { hiddenOver(it, doc, i) }?.let { hidden ->
+                hiddenCuts[plan] = hidden
+                edits += hidden.edit
+                cutTexts += hidden.runs.map { it.text }
+                for (u in plan.units) if (u.runs.isNotEmpty()) u.runs = u.runs.filter { it.first !in hidden.runs }
+            }
             val spans = PdfTextEditor.spans(doc, i)
             val visible = plan.cut.filter { it in spans.indices && !spans[it].invisible }.sorted()
             if (visible.isNotEmpty()) edits += Edit(i, visible.first(), "", bold = false, italic = false, size = 10f, pushBelow = false, joined = visible)
@@ -224,6 +246,12 @@ internal object DocSaver {
         }
         val outcome = PdfTextEditor.apply(doc, edits, options.unicodeFont, options.shaper, options.fonts, options.background, shifts, rich)
         val placed = ArrayList(outcome.placed)
+        for ((plan, hidden) in hiddenCuts) {
+            if (hidden.edit in outcome.coveredEdits) { hiddenWordsLeft += plan.page.index; continue }
+            // The other hidden words cut with them: back, as far down as the text they stand among went.
+            val keep = hidden.keep.map { (run, baseline) -> run to baseline + (plan.shifts[run.span.index] ?: 0f) }
+            if (keep.isNotEmpty()) runCatching { DocScanPatch.writeHidden(doc, doc.getPage(plan.page.index), keep, options.unicodeFont) }
+        }
 
         for (plan in plans) plan.source = doc.getPage(plan.page.index)
         // 3. Continuation pages, last page first so the earlier indices hold.
@@ -309,8 +337,20 @@ internal object DocSaver {
             result.failed.forEach { skipped += it; scanFailed += FlowStop(page.index, it, StopReason.SCANNED_TEXT) }
         }
 
+        // 4c. The hidden words over a picture taken off or replaced on the other pages.
+        for (removed in removedPictures) {
+            if (plans.any { it.page.index == removed.index }) continue
+            val index = doc.pages.indexOf(removed.page)
+            if (index < 0) continue
+            val cut = runCatching {
+                val hidden = hiddenOver(removed, doc, index) ?: return@runCatching true
+                DocScanPatch.cutHidden(doc, hidden, options.unicodeFont).also { if (it) { cutTexts += hidden.runs.map { r -> r.text }; scanPages += index } }
+            }.getOrDefault(false)
+            if (!cut) hiddenWordsLeft += removed.index
+        }
+
         // 5. Words that left the document: out of alternative texts and the structure tree too.
-        val finalText = runCatching { PDFTextStripper().getText(doc) }.getOrDefault("")
+        val finalText = if (cutTexts.isEmpty()) "" else runCatching { PDFTextStripper().getText(doc) }.getOrDefault("")
         val gone = PdfTextEditor.goneWords(cutTexts, listOf(finalText))
         val scrubbed = DocScrub.scrub(doc, gone, plans.map { it.page.index } + scanPages)
         val mentions = DocScrub.mentions(doc, gone, options.scrubMentions)
@@ -322,8 +362,29 @@ internal object DocSaver {
             plans.associate { p ->
                 p.page.index to p.shiftOf.entries.mapNotNull { (k, v) -> if (k is DocBlock && v != 0f && k !in p.contOf) k.id to v else null }.toMap()
             },
-            imagesChanged, imagesFailed
+            imagesChanged, imagesFailed,
+            plans.associate { p ->
+                p.page.index to p.objectMoves.entries.mapNotNull { (o, dy) -> p.pictures[o]?.takeIf { dy != 0f && o !in p.objectRemoves }?.let { it to dy } }.toMap()
+            },
+            hiddenWordsLeft
         )
+    }
+
+    /**
+     * The pictures taken off or replaced on [page] (page [index] of the model): where they were ([gone]), and where the
+     * page's other pictures were ([kept]). Hidden words do not move with a picture, so these are the places before the save.
+     */
+    private class RemovedPictures(val index: Int, val page: PDPage, val gone: List<DocRect>, val kept: List<DocRect>)
+
+    /** The hidden words over the pictures [removed], now page [index] of [doc], but not those over another picture too; null when there are none. */
+    private fun hiddenOver(removed: RemovedPictures, doc: PDDocument, index: Int): DocScanPatch.HiddenCut? {
+        val lines = PdfTextEditor.lines(doc, index)
+        val runs = lines.flatMap { it.runs }.filter { run ->
+            val x = (run.left + run.right) / 2f
+            val y = (run.top + run.bottom) / 2f
+            run.span.invisible && removed.gone.any { it.contains(x, y) } && removed.kept.none { it.contains(x, y) }
+        }.toSet()
+        return if (runs.isEmpty()) null else DocScanPatch.HiddenCut(index, lines, runs)
     }
 
     /** Takes [page]'s thumbnail (/Thumb) and private application data (/PieceInfo) off: both can hold the page as it was. */
@@ -371,7 +432,11 @@ internal object DocSaver {
             byBlock.getOrPut(owner.id) { ArrayList() } += run to line.baseline
         }
         plan.byBlock = byBlock
-        val objects = DocObjects.scan(doc, i)
+        val scanned = DocObjects.scan(doc, i)
+        plan.pictures = picturesOf(page, scanned)
+        // A picture the person has placed stays where they put it: it is no part of the flow.
+        val byHand = page.images.filter { p -> p.placedByHand(original?.images?.firstOrNull { it.id == p.id }) }.map { it.id }.toSet()
+        val objects = scanned.filter { plan.pictures[it] !in byHand }
         val widgets = page.fixed.filterIsInstance<FixedItem.Widget>()
 
         // Lay out the changed blocks with the PDF's fonts.
@@ -571,6 +636,24 @@ internal object DocSaver {
         for (b in page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }) for ((r, _) in byBlock[b.id].orEmpty()) rich.measure(i).width(r.text, styleOf(r.span))
         plan.cut.forEach { s -> spans.getOrNull(s)?.let { cutTexts += it.text } }
         return plan
+    }
+
+    /**
+     * Which picture of [page]'s model each of [objects] is, by its box: the numbers no longer agree once a picture is
+     * taken off. Both are in drawing order, so pictures in one and the same box are told apart too.
+     */
+    private fun picturesOf(page: DocPage, objects: List<DocObjects.PageObject>): Map<DocObjects.PageObject, Int> {
+        val left = objects.filter { it.kind == DocObjects.Kind.IMAGE }.toMutableList()
+        fun near(a: DocRect, b: DocRect) =
+            abs(a.left - b.left) <= 0.6f && abs(a.top - b.top) <= 0.6f && abs(a.right - b.right) <= 0.6f && abs(a.bottom - b.bottom) <= 0.6f
+        val out = HashMap<DocObjects.PageObject, Int>()
+        for (p in page.images) {
+            if (p.deleted || p.id < 0) continue
+            val o = left.firstOrNull { near(it.rect, p.rect) } ?: continue
+            left -= o
+            out[o] = p.id
+        }
+        return out
     }
 
     /** Where [p]'s lines are on the page (one line at its baseline when only that is known). */

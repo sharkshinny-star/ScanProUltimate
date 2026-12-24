@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="r7_privacy_account_title">അക്കൗണ്ട് ഇല്ല, പരസ്യങ്ങളില്ല</string>
-    <string name="r7_privacy_account_body">ട്രാക്കിംഗോ അനലിറ്റിക്സോ ഇല്ല. ഡെവലപ്പർക്ക് ഒന്നും അയയ്ക്കുന്നില്ല.</string>
+    <string name="r7_privacy_account_body">ScanAnyTime-ന് സ്വന്തമായി ട്രാക്കിംഗോ അനലിറ്റിക്സോ ഇല്ല. ഡെവലപ്പർക്ക് ഒന്നും അയയ്ക്കുന്നില്ല.</string>
     <string name="r7_privacy_storage_title">നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും</string>
     <string name="r7_privacy_storage_body">രേഖകളും തിരിച്ചറിഞ്ഞ വാചകവും സ്വകാര്യ സ്റ്റോറേജിൽ ഇരിക്കും. നിങ്ങൾ പങ്കിടുമ്പോഴോ പ്രിന്റ്, എക്സ്പോർട്ട്, ബാക്കപ്പ് ചെയ്യുമ്പോഴോ മാത്രമാണ് അവ പുറത്തുപോകുന്നത്.</string>
-    <string name="r7_privacy_translation_title">വിവർത്തനം: ഇന്റർനെറ്റ് ഭാഷാ പാക്കുകൾക്ക് മാത്രം</string>
-    <string name="r7_privacy_translation_body">വിവർത്തനം ഫോണിൽ തന്നെ നടക്കും. Google-ൽ നിന്ന് ഭാഷാ പാക്ക് ഡൗൺലോഡ് ചെയ്യാൻ മാത്രമാണ് ഇന്റർനെറ്റ് ഉപയോഗിക്കുന്നത്.</string>
+    <string name="r7_privacy_translation_title">വിവർത്തനം: ഭാഷാ പാക്കുകൾക്ക് ഇന്റർനെറ്റ്</string>
+    <string name="r7_privacy_translation_body">വിവർത്തനം ഫോണിൽ തന്നെ നടക്കും. Google-ന്റെ ML Kit ഡയഗ്നോസ്റ്റിക് ഡാറ്റ അയച്ചേക്കാം, ഉപകരണ ഐഡന്റിഫയർ ഉൾപ്പെടെ, പക്ഷേ നിങ്ങളുടെ ചിത്രങ്ങളോ ടെക്സ്റ്റോ ഒരിക്കലും അല്ല.</string>
     <string name="r7_privacy_camera_title">ക്യാമറ സ്കാൻ ചെയ്യാൻ മാത്രം</string>
     <string name="r7_privacy_camera_body">ഇമ്പോർട്ട് ചെയ്ത ഫയലുകൾ സിസ്റ്റം പിക്കർ വഴി വരുന്നു.</string>
     <string name="r7_stays_on_phone">നിങ്ങളുടെ ഫോണിൽ തന്നെ ഇരിക്കും</string>

@@ -1,6 +1,7 @@
 package com.example.scanpro.imaging.doc
 
 import com.example.scanpro.imaging.PdfTextEditor
+import kotlin.math.abs
 
 /**
  * Document mode's model of a PDF (plan `editpdf_document_mode_plan.md` §2): pages of text blocks in reading order, each
@@ -269,6 +270,14 @@ internal enum class ImageLock {
 internal data class DocImage(
     val id: Int, val rect: DocRect, val lock: ImageLock? = null, val deleted: Boolean = false, val replacement: String? = null
 )
+
+/**
+ * True when the person put this picture where it is, given it as extracted ([original]): its middle is elsewhere. Such a
+ * picture stays there whatever the text above it does. One only replaced (its box refitted about the same middle) or
+ * left alone goes on moving with the text.
+ */
+internal fun DocImage.placedByHand(original: DocImage?): Boolean =
+    original != null && (abs(rect.centreX - original.rect.centreX) > 0.5f || abs(rect.centreY - original.rect.centreY) > 0.5f)
 
 internal data class ColumnBand(val left: Float, val right: Float, val top: Float, val bottom: Float)
 

@@ -67,6 +67,19 @@ class ImportBackupTest : RepositoryTestBase() {
         assertEquals(listOf(newerId, olderId), listed.filter { it == newerId || it == olderId })
     }
 
+    @Test fun namesCutToTheirLimitKeepNoHalfEmoji() = runBlocking {
+        fun tooLong(limit: Int) = "a".repeat(limit - 1) + "\uD83D\uDCC4"
+        // Saved straight through the database: a rename in the app would already have shortened them.
+        val original = newDocument(1).copy(
+            title = tooLong(MAX_TITLE_LENGTH), tags = listOf(tooLong(MAX_TAG_LENGTH)), folderName = tooLong(MAX_FOLDER_LENGTH)
+        )
+        withContext(Dispatchers.IO) { db.saveDocument(original) }
+        val restored = restoreDocumentBackup(backupOf(original), password)
+        assertEquals("a".repeat(MAX_TITLE_LENGTH - 1), restored.title)
+        assertEquals(listOf("a".repeat(MAX_TAG_LENGTH - 1)), restored.tags)
+        assertEquals("a".repeat(MAX_FOLDER_LENGTH - 1), restored.folderName)
+    }
+
     @Test fun aWrongPasswordRestoresNothingAndLeavesNoFolderBehind() = runBlocking {
         val backup = backupOf(newDocument(1))
         val foldersBefore = documentFolders()

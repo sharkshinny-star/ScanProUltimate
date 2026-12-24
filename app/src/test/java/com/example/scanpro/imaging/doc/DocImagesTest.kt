@@ -3,7 +3,10 @@ package com.example.scanpro.imaging.doc
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.text.AppStrings
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSDictionary
@@ -12,6 +15,7 @@ import com.tom_roush.pdfbox.cos.COSInteger
 import com.tom_roush.pdfbox.pdmodel.common.PDMetadata
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSStream
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -22,6 +26,7 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.util.Matrix
 import java.awt.image.BufferedImage
@@ -277,6 +282,59 @@ class DocImagesTest {
         assertTrue(text, "Hi picture page" in text); assertFalse("Hello" in text)
     }
 
+    /** A paragraph as wide as its column and a picture under it; with [caption] a line under that, which makes them one block of text round the picture. */
+    private fun column(caption: Boolean): File {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle(595f, h)); doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            for ((y, words) in listOf(700f to SENTENCE, 686f to SENTENCE) + if (caption) listOf(480f to "Caption line under it") else emptyList()) {
+                cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, y); cs.showText(words); cs.endText()
+            }
+            cs.drawImage(jpegImage(doc, a), 100f, 520f, 200f, 150f)
+        }
+        return File(dir, "column$caption.pdf").also { doc.save(it); doc.close() }
+    }
+
+    /** [m] with three more lines' worth of words in the paragraph above the picture. */
+    private fun grown(m: DocModel): DocModel {
+        val words = m.pages[0].textBlocks.first { "quick" in it.text }
+        val p = words.paragraphs.first()
+        return m.withBlock(0, words.edited(listOf(p.withText(p.text + " " + List(3) { SENTENCE }.joinToString(" "))) + words.paragraphs.drop(1)))
+    }
+
+    @Test fun aPicturePlacedByHandStaysThereWhenTheTextAboveItGrows() {
+        for (caption in listOf(false, true)) {
+            val input = column(caption)
+            val m = model(input)
+            val to = DocRect(110f, 420f, 310f, 570f)
+            val (out, report) = save(input, grown(m).withImage(0, m.image(0, 0)!!.copy(rect = to)), m, "placed.pdf")
+            assertEquals(1, report.imagesChanged)
+            assertTrue("${report.movedImages}", report.movedImages[0].orEmpty().isEmpty())
+            near(to, model(out).image(0, 0)!!.rect)
+            // The words under the picture still made room for the new ones above.
+            fun lineTop(d: DocModel) = d.pages[0].textBlocks.flatMap { it.paragraphs }.first { "Caption" in it.text }.baseline
+            if (caption) assertTrue(lineTop(model(out)) > lineTop(m) + 25f)
+        }
+    }
+
+    @Test fun aPictureLeftAloneMovesWithTheTextAndTheReportSaysHowFar() {
+        for (caption in listOf(false, true)) {
+            val input = column(caption)
+            val m = model(input)
+            val was = m.image(0, 0)!!.rect
+            val (out, report) = save(input, grown(m), m, "along.pdf")
+            val dy = report.movedImages.getValue(0).getValue(0)
+            assertTrue("moved $dy", dy > 25f)
+            near(was.copy(top = was.top + dy, bottom = was.bottom + dy), model(out).image(0, 0)!!.rect)
+            // Replaced by one of another shape, in the same place: it still goes with the text, as far.
+            val file = File(dir, "tall.jpg").also { it.writeBytes(ScanPrint.jpegBytes(picture(7, 60, 120), 0.9f)) }
+            val fitted = DocRect(was.centreX - 37.5f, was.top, was.centreX + 37.5f, was.bottom)
+            val (out2, report2) = save(input, grown(m).withImage(0, m.image(0, 0)!!.copy(rect = fitted, replacement = file.path)), m, "along2.pdf")
+            assertEquals(dy, report2.movedImages.getValue(0).getValue(0), 0.01f)
+            near(fitted.copy(top = fitted.top + dy, bottom = fitted.bottom + dy), model(out2).image(0, 0)!!.rect)
+        }
+    }
+
     @Test fun onATurnedPageAPictureStillGoesWhereItIsPut() {
         val input = fixture(rotate = 90)
         val m = model(input)
@@ -451,6 +509,16 @@ class DocImagesTest {
         assertTrue("the drawing still needs the picture", holds(out, a))
     }
 
+    /**
+     * Only these names are kept of each page while a picture is taken out, not the page's instructions. The memory that
+     * saves in a long document cannot be asserted reliably here.
+     */
+    @Test fun theNamesAPageDrawsAreTheOnesBeforeEachDo() {
+        val tokens = PDFStreamParser("/Im1 Do q /F1 12 Tf /Im2 Do Q /Im3 gs".toByteArray()).also { it.parse() }.tokens
+        assertEquals(setOf(COSName.getPDFName("Im1"), COSName.getPDFName("Im2")), DocImages.drawnNames(tokens))
+        assertEquals(emptySet<COSName>(), DocImages.drawnNames(emptyList()))
+    }
+
     @Test fun aPictureAnotherPageOnlyListsDoesNotStayInTheFile() {
         // Page 2's own resources name the picture but nothing on page 2 draws it: that entry alone would keep its data.
         val doc = PDDocument()
@@ -510,6 +578,95 @@ class DocImagesTest {
         assertEquals(2, model(out).pages[0].images.size)
     }
 
+    /** A searchable scan that does not fill its page: a till receipt on A4 with its hidden words, a hidden word beside it, and a line of print. */
+    private fun receipt(): File {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle(595f, h)); doc.addPage(page)
+        fun words(cs: PDPageContentStream, x: Float, y: Float, text: String, hidden: Boolean) {
+            cs.beginText(); cs.setRenderingMode(if (hidden) RenderingMode.NEITHER else RenderingMode.FILL)
+            cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(x, y); cs.showText(text); cs.endText()
+        }
+        PDPageContentStream(doc, page).use { cs ->
+            cs.drawImage(jpegImage(doc, a), 160f, 40f, 280f, 740f)
+            words(cs, 200f, 500f, "TOTAL 1234", hidden = true)
+            words(cs, 200f, 470f, "Thank you", hidden = true)
+            words(cs, 470f, 300f, "Beside", hidden = true)
+            // One instruction that reaches from the picture to the margin.
+            cs.beginText(); cs.setRenderingMode(RenderingMode.NEITHER); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(300f, 200f)
+            cs.showTextWithPositioning(arrayOf<Any>("Across", -12000f, "Margin")); cs.endText()
+            words(cs, 40f, 805f, "Hello printed line", hidden = false)
+        }
+        doc.documentInformation.title = "TOTAL 1234"
+        return File(dir, "receipt.pdf").also { doc.save(it); doc.close() }
+    }
+
+    private fun textOf(file: File) = PDDocument.load(file).use { PDFTextStripper().getText(it) }
+
+    @Test fun theHiddenWordsOfAScanGoWithItsPicture() {
+        val input = receipt()
+        val m = model(input)
+        assertEquals(PageKind.MIXED, m.pages[0].kind)
+        val was = m.image(0, 0)!!
+        assertNull(was.lock)
+        val file = File(dir, "receiptnew.jpg").also { it.writeBytes(c) }
+        val print = m.pages[0].textBlocks.first { "Hello" in it.text }
+        // Reworded: no longer than before, or ([long]) so long that what stands under it moves down or on to a new page.
+        fun reworded(d: DocModel, long: Int = 0) =
+            d.withBlock(0, print.edited(listOf(print.paragraphs.first().withText("Hi printed line" + (" " + SENTENCE).repeat(long))) + print.paragraphs.drop(1)))
+        val off = m.withImage(0, was.copy(deleted = true))
+        val other = m.withImage(0, was.copy(replacement = file.path))
+        for ((name, changed) in listOf("off" to off, "other" to other, "offwords" to reworded(off), "otherwords" to reworded(other), "offlong" to reworded(off, 6), "offlonger" to reworded(off, 40))) {
+            val (out, report) = save(input, changed, m, "receipt_$name.pdf")
+            assertEquals(name, 1, report.imagesChanged); assertTrue(name, report.imagesFailed.isEmpty()); assertTrue(name, report.hiddenWordsLeft.isEmpty())
+            val text = textOf(out)
+            for (gone in listOf("TOTAL", "1234", "Thank", "Across")) assertFalse("$name: '$gone' is still in $text", gone in text)
+            for (kept in listOf("Beside", "Margin", if (name == "off" || name == "other") "Hello printed line" else "Hi printed line")) assertTrue("$name: '$kept' is not in $text", kept in text)
+            if (name == "offlonger") continue
+            // What is left hidden is still hidden, beside where the picture was.
+            val hidden = PDDocument.load(out).use { com.example.scanpro.imaging.PdfTextEditor.spans(it, 0) }.filter { it.invisible }
+            assertEquals(name, setOf("Beside", "Margin"), hidden.map { it.text.trim() }.toSet())
+            assertTrue(name, hidden.all { it.left > 440f })
+            assertNull(name, PDDocument.load(out).use { it.documentInformation.title })
+        }
+    }
+
+    @Test fun hiddenWordsThatCannotBeCutAreToldApartFromAPictureThatCouldNotBeChanged() {
+        // The hidden words stand in a transparency group, which is never drawn into the page, so they cannot be cut.
+        val input = raw("grouped.pdf", "q 280 0 0 740 160 40 cm /Im1 Do Q\n/Fm1 Do\nBT /F1 12 Tf 40 805 Td (Hello printed line) Tj ET\n") { doc, page ->
+            page.resources.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA)
+            val form = PDFormXObject(PDStream(doc, ByteArrayInputStream("BT 3 Tr /F1 12 Tf 200 500 Td (TOTAL 1234) Tj ET".toByteArray())))
+            form.bBox = PDRectangle(595f, h)
+            form.resources = PDResources().also { it.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA) }
+            form.cosObject.setItem(COSName.GROUP, COSDictionary().apply { setItem(COSName.S, COSName.TRANSPARENCY) })
+            page.resources.put(COSName.getPDFName("Fm1"), form)
+        }
+        val m = model(input)
+        val print = m.pages[0].textBlocks.first { "Hello" in it.text }
+        val off = m.withImage(0, m.image(0, 0)!!.copy(deleted = true))
+        AppStrings.init(context)
+        // Alone, and with the page's text edited too: the two places the hidden words are cut.
+        val reworded = off.withBlock(0, print.edited(listOf(print.paragraphs.first().withText("Hi printed line"))))
+        for ((name, changed) in listOf("alone" to off, "words" to reworded)) {
+            val (out, report) = save(input, changed, m, "grouped_$name.pdf")
+            assertTrue(name, model(out).pages[0].images.isEmpty())
+            assertTrue(name, "TOTAL 1234" in textOf(out))
+            assertEquals(name, 1, report.imagesChanged); assertEquals(name, emptyList<Int>(), report.imagesFailed)
+            assertEquals(name, listOf(0), report.hiddenWordsLeft)
+            assertEquals(name, listOf(context.getString(R.string.doc_image_hidden_left, 1)), DocEditTool.notes(report))
+        }
+    }
+
+    @Test fun aScansPictureOnlyMovedKeepsItsHiddenWords() {
+        val input = receipt()
+        val m = model(input)
+        val was = m.image(0, 0)!!
+        val (out, report) = save(input, m.withImage(0, was.copy(rect = DocRect(20f, was.rect.top, 300f, was.rect.bottom))), m, "receipt_moved.pdf")
+        assertEquals(1, report.imagesChanged); assertTrue(report.imagesFailed.isEmpty())
+        val text = textOf(out)
+        for (kept in listOf("TOTAL 1234", "Thank you", "Beside", "Across", "Margin")) assertTrue("'$kept' is not in $text", kept in text)
+        assertEquals("TOTAL 1234", PDDocument.load(out).use { it.documentInformation.title })
+    }
+
     @Test fun aLockedPictureAsLargeAsThePageIsStillThePageItself() {
         // Inline and as large as the page: taps on it must go on working as taps on the page, not say "can't be changed".
         val input = raw("wholeinline.pdf", "q 595 0 0 842 0 0 cm BI /W 2 /H 2 /CS /G /BPC 8 /F /AHx ID 00FFFF00> EI Q")
@@ -545,5 +702,37 @@ class DocImagesTest {
         val (out, report) = save(input, m.withImage(0, m.image(0, 0)!!.copy(rect = to)), m, "type3_out.pdf")
         assertEquals(report.imagesFailed.toString(), 1, report.imagesChanged)
         near(to, model(out).image(0, 0)!!.rect)
+    }
+
+    /** The instruction names of page 1's own content, in order: what [DocObjects.rewrite] looks an object's instructions up in. */
+    private fun instructions(file: File): List<String> = PDDocument.load(file).use { doc ->
+        PDFStreamParser(doc.getPage(0)).also { it.parse() }.tokens.filterIsInstance<Operator>().map { it.name }
+    }
+
+    @Test fun instructionsThatStandForOthersAreCountedOnce() {
+        // PDFBox runs T*, TD, ' and " and the paths' s, b and b* as the operators they stand for, through the same reader.
+        val input = raw(
+            "shorthand.pdf",
+            "BT /F1 12 Tf 14 TL 72 760 Td (One) Tj T* (Two) Tj 0 -14 TD (Three) Tj (Four) ' 0 0 (Five) \" ET\n" +
+                "72 600 m 300 600 l s 72 400 50 20 re b 172 400 50 20 re b*\nq 120 0 0 80 72 500 cm /Im1 Do Q\n"
+        ) { _, page -> page.resources.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA) }
+        val names = instructions(input)
+        val objects = PDDocument.load(input).use { DocObjects.scan(it, 0) }
+        assertEquals(listOf("m s", "re b", "re b*", "Do Do"), objects.map { "${names.getOrNull(it.firstOp)} ${names.getOrNull(it.lastOp)}" })
+        val m = model(input)
+        val read = m.pages[0].textBlocks.flatMap { b -> b.paragraphs.map { it.text } }.joinToString(" ")
+        for (word in listOf("One", "Two", "Three", "Four", "Five")) assertTrue("$word in: $read", word in read)
+        assertNull(m.image(0, 0)!!.lock)
+        val to = DocRect(300f, 500f, 420f, 580f)
+        val (out, report) = save(input, m.withImage(0, m.image(0, 0)!!.copy(rect = to)), m, "shorthand_out.pdf")
+        assertTrue(report.imagesFailed.toString(), report.imagesFailed.isEmpty())
+        assertEquals(1, report.imagesChanged)
+        near(to, model(out).image(0, 0)!!.rect)
+        val words = PDDocument.load(out).use { PDFTextStripper().getText(it) }
+        for (word in listOf("One", "Two", "Three", "Four", "Five")) assertTrue(word, word in words)
+    }
+
+    private companion object {
+        const val SENTENCE = "The quick brown fox jumps over the lazy dog and then sleeps in the warm sun all day"
     }
 }

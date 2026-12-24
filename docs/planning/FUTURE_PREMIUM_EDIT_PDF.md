@@ -23,8 +23,8 @@ commit here so it can be brought back from git history.
 
 ## Decide first
 
-1. **Today's promise.** `store/LISTING_KIT.md` says "No watermark, no page limit, no subscription" and "Free PDF tools, no
-   limits". Those lines, the screenshots and the feature matrix must change before any version that breaks them.
+1. **Today's promise.** `store/LISTING_KIT.md` says "No watermark, no subscription" and "Free PDF
+   tools". Those lines, the screenshots and the feature matrix must change before any version that breaks them.
 2. **People who already have the app.** Recommended: everything free on the day they installed stays free for them.
 3. **Offline.** Buying needs Google Play for a moment. After that the app must keep working offline with no account and no
    server, so the purchase is remembered on the phone and checked again only when Play is reachable. Never lock someone out

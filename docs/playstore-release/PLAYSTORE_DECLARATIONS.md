@@ -1,5 +1,7 @@
 # ScanAnyTime: Play Console declarations (draft answers)
 
+**The answers to enter are in `docs/playstore-release/LAUNCH_GUIDE.md` section 5.** This file holds the reasons behind them.
+
 Date: 2026-11-18 · Branch: `claude/awesome-clarke-ussjo3` (code reviewed at `3692fbf`; later commits are docs only)
 Evidence: source review, the official pages in the [policy changelog](PLAYSTORE_POLICY_CHANGELOG.md), not devices and not
 the Play Console (no access). **Nothing here has been filed.** Answers marked **OWNER** or **LEGAL** need the owner's
@@ -27,7 +29,7 @@ collection ([Data safety](https://support.google.com/googleplay/android-develope
 | Device or other IDs | Collected (per-installation identifier; device identifier for Play-services features); same answers | |
 | App activity → Other actions | Optional: ML Kit "event type". Add only if the owner reads it as app activity | **OWNER** |
 | Photos and videos, Files and docs | **Not collected**: processed on the device only ("On-device access/processing … does not need to be disclosed") | Applies to camera, imports and All files access |
-| Personal info, Financial info (UPI IDs in QR codes), Contacts, Location, Messages, Audio, Health, Web browsing | **Not collected** | Location is read only when "Use my current location" is tapped (Create QR code), used on the phone and never sent or stored: on-device use is not "collected" |
+| Personal info, Financial info (UPI IDs in QR codes), Contacts, Location, Messages, Audio, Health, Web browsing | **Not collected** | Location is read only when "Use my current location" is tapped (Create QR code), used on the phone and never sent; kept only in the encrypted QR history on the phone if the user shares, saves or copies the code: on-device use is not "collected" |
 | Crash logs | **Not collected** by the app automatically. A crash report leaves the phone only when the user e-mails it | **OWNER**: some developers declare user-sent support e-mail data as "Crash logs / Diagnostics, optional". Conservative choice: declare it as optional |
 | Translate (`:translate` module): Firebase installations and remote config, chosen languages | Covered by Device or other IDs and Other app performance data | NOT VERIFIED |
 | Independent security review | No | |
@@ -57,9 +59,10 @@ Source: [FGS requirements](https://support.google.com/googleplay/android-develop
 
 - **Use case:** Data sync → **Local processing: Other** (user-initiated work on files on the device: PDF compression,
   merging, OCR of a document, exports). Alternative: "Local processing: Import or export" for exports.
-- **Description:** "When the user starts a long task on their own document (for example compressing or merging PDFs,
-  recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it running if they switch to another app and
-  shows a notification with the task's progress. The work is done on the phone; nothing is uploaded."
+- **Description:** "When the user starts a long task on their own document (for example saving or importing scanned
+  pages, compressing or merging PDFs, recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it
+  running if they switch to another app and shows a notification with the task's progress. It is also used for the
+  encrypted automatic backup, if the user has switched that on. The work is done on the phone; nothing is uploaded."
 - **Impact if deferred:** "The task the user just started would not finish until they come back; a half-written output
   file could be lost."
 - **Impact if interrupted:** "The output file would be incomplete and the user would have to start again; queued edits
@@ -131,5 +134,5 @@ the user's browser (after a preview) and has no in-app browser. **OWNER** answer
 | Generative AI | No generative AI features (dependency grep) | — |
 | Advertising ID | Not used (no ads or analytics SDK) | Checked 2026-11-19: the base manifest of the bundle built for F225 has no `AD_ID` permission |
 | Trader status (EEA/UK) | **OWNER/LEGAL**: trader or non-trader. A trader's address and phone become public from 1 Mar 2027 | Required for new accounts at creation; existing accounts by 1 Feb 2027 |
-| Privacy policy URL | `https://sharkshinny-star.github.io/scanpro-privacy/` (`docs/privacy-policy/index.html`, fields filled in F218 except the developer name) | **Not hosted yet** (PS-01) |
+| Privacy policy URL | `https://sharkshinny-star.github.io/scanpro-privacy/` (`docs/privacy-policy/index.html`, three `[OWNER TO CONFIRM]` gaps left) | Live since 2026-12-04 (PS-01); the live copy is older than version 2.4 here, so upload the file again once the gaps are filled |
 | Developer verification / app registration | Creating the app registers `com.scanpro.android` | **OWNER** |

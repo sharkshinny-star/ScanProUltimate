@@ -997,11 +997,12 @@ internal object PdfTextEditor {
          * PDFBox runs T*, TD, ' and " by calling processOperator again for the operators they stand for (TL and Td,
          * T* and Tj, Tw and Tc); those calls come back through here. Counted as instructions of their own, they put
          * every later index out of step with [rewrite]'s count of the stream's tokens, so an edit after the first T*
-         * cut letters out of a different instruction (F290). Only the outermost call counts.
+         * cut letters out of a different instruction (F290). Only the outermost call counts. [operands] is null when
+         * ' asks for its T*: a non-null parameter threw there, and the page read as having no text.
          */
         private var nested = 0
 
-        override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
+        override fun processOperator(operator: Operator, operands: MutableList<COSBase>?) {
             if (depth == 0 && nested == 0) {
                 opIndex++
                 glyphInOp = 0
@@ -1011,8 +1012,8 @@ internal object PdfTextEditor {
                 }
                 when (operator.name) {
                     "BDC" -> {
-                        val id = shapedMark(operands)
-                        if (id != 0) (operands.getOrNull(1) as? COSDictionary)?.takeIf { it.containsKey(COSName.getPDFName("Size")) }?.let { markProperties[id] = it }
+                        val id = shapedMark(operands.orEmpty())
+                        if (id != 0) (operands?.getOrNull(1) as? COSDictionary)?.takeIf { it.containsKey(COSName.getPDFName("Size")) }?.let { markProperties[id] = it }
                         open += id
                     }
                     "BMC" -> open += 0

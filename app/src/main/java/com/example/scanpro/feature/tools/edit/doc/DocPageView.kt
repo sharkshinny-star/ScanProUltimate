@@ -258,10 +258,10 @@ internal fun editableKind(page: DocPage, block: TextBlock): Boolean = block.kind
 
 /**
  * The picture of [page] under a touch at [x],[y] points: one that can be changed before one that cannot, the one drawn
- * last when several. A picture as large as the page and one taken off are passed over.
+ * last when several. A picture as large as the page and one taken off are passed over. [region]: where a picture is seen.
  */
-internal fun imageAt(page: DocPage, x: Float, y: Float): DocImage? {
-    val under = page.images.filter { !it.deleted && it.lock != ImageLock.WHOLE_PAGE && it.rect.contains(x, y) }
+internal fun imageAt(page: DocPage, x: Float, y: Float, region: (DocImage) -> DocRect = { it.rect }): DocImage? {
+    val under = page.images.filter { !it.deleted && it.lock != ImageLock.WHOLE_PAGE && region(it).contains(x, y) }
     return under.lastOrNull { it.lock == null } ?: under.lastOrNull()
 }
 
@@ -347,7 +347,7 @@ internal fun DocPageView(
             if (dirty.isEmpty() && pictures.isEmpty()) { recut = null; return@LaunchedEffect }
             if (recut?.changed == dirty.associateBy { it.id } && recut?.images == pictures) return@LaunchedEffect
             delay(if (focused == null) RECUT_AFTER_MS else RECUT_TYPING_MS)
-            source.editedPage(page.index, model, original, renderWidth)?.let { recut = DocPicture(it.picture, dirty.associateBy { b -> b.id }, it.moved, pictures) }
+            source.editedPage(page.index, model, original, renderWidth)?.let { recut = DocPicture(it.picture, dirty.associateBy { b -> b.id }, it.moved, pictures, it.movedImages) }
         }
         // The PDF's letter widths and typefaces (R5), read off the main thread, so the text is laid out as it is typed.
         var letters by remember(page.index) { mutableStateOf(DocScreenText.plain()) }
@@ -363,13 +363,15 @@ internal fun DocPageView(
         if (picture != null) Image(picture, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
         // The picture in hand and where its frame is (it follows the finger; the model follows when the finger lifts).
         val inHand = imageInHand?.let { id -> current.images.firstOrNull { it.id == id && it.lock == null && !it.deleted } }
-        var frameBox by remember(page.index, inHand) { mutableStateOf(inHand?.rect) }
+        val handBox = inHand?.let { live.region(it) }
+        var frameBox by remember(page.index, inHand, handBox) { mutableStateOf(handBox) }
         val shownImages = remember(shown) { shown.images.associateBy { it.id } }
         val pending = current.images.mapNotNull { now ->
             if (now.lock != null) return@mapNotNull null
             val was = shownImages[now.id] ?: firstImages[now.id] ?: return@mapNotNull null
-            val at = if (now.id == inHand?.id) frameBox ?: now.rect else now.rect
-            if (was == now && at == now.rect) null else PendingImage(was, now, at)
+            val rest = live.region(now)
+            val at = if (now.id == inHand?.id) frameBox ?: rest else rest
+            if (was == now && at == rest) null else PendingImage(was.copy(rect = live.region(was)), now, at)
         }
         if (pending.isNotEmpty()) DocImagesPending(pending, original0, firstRects, page.width, scale)
 
@@ -395,7 +397,7 @@ internal fun DocPageView(
                     onTap = { at ->
                         val x = at.x / scale; val y = at.y / scale
                         val hit = blockAt(seen.page, x, y, slack, seen::region)
-                        val image = if (hit == null) imageAt(seen.page, x, y) else null
+                        val image = if (hit == null) imageAt(seen.page, x, y, seen::region) else null
                         if (hit != null) {
                             onTap(hit.id, offsetIn(hit, x, y))
                         } else if (image != null) {
@@ -453,10 +455,11 @@ internal fun DocPageView(
         val deletePicture = stringResource(R.string.doc_image_delete)
         for (image in current.images) {
             if (image.lock != null || image.deleted || image.id == inHand?.id) continue
+            val at = live.region(image)
             Box(
                 Modifier
-                    .offset { IntOffset((image.rect.left * scale).toInt(), (image.rect.top * scale).toInt()) }
-                    .size(with(density) { (image.rect.width * scale).toDp() }, with(density) { (image.rect.height * scale).toDp() })
+                    .offset { IntOffset((at.left * scale).toInt(), (at.top * scale).toInt()) }
+                    .size(with(density) { (at.width * scale).toDp() }, with(density) { (at.height * scale).toDp() })
                     .testTag(DOC_IMAGE_TAG + page.index + "_" + image.id)
                     .semantics {
                         contentDescription = pictureWord
@@ -466,7 +469,7 @@ internal fun DocPageView(
             )
         }
         if (inHand != null) DocImageFrame(
-            inHand, frameBox ?: inHand.rect, current.width, current.height, scale,
+            inHand, frameBox ?: live.region(inHand), current.width, current.height, scale,
             onBox = { frameBox = it }, onPlace = { onPlaceImage(inHand.id, it) }
         )
         val box = focused?.let { f -> current.editBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }

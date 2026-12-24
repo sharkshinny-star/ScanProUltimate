@@ -7,6 +7,7 @@ import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
+import com.example.scanpro.core.util.PlayServicesState
 import com.example.scanpro.imaging.ImageProcessor
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
@@ -37,10 +38,10 @@ private fun isReaderUnavailable(error: Exception): Boolean =
 
 /**
  * What to say when the reader could not look at a picture, in the same words as the viewfinder's hint: "no code in
- * that picture" would be wrong for a picture that was never read.
+ * that picture" would be wrong for a picture that was never read. [problem] is what [qrReaderProblem] says now.
  */
-internal fun qrPictureFailureMessage(needsPlayServices: Boolean, readerUnavailable: Boolean): Int = when {
-    needsPlayServices -> R.string.scan_qr_needs_play_services
+internal fun qrPictureFailureMessage(problem: Int?, readerUnavailable: Boolean): Int = when {
+    problem != null -> problem
     readerUnavailable -> R.string.scan_qr_downloading
     else -> R.string.scan_qr_none_in_image
 }
@@ -51,13 +52,14 @@ internal fun qrPictureFailureMessage(needsPlayServices: Boolean, readerUnavailab
  */
 internal fun qrReaderProblem(
     bundled: Boolean,
-    playServicesReady: Boolean,
-    playServicesUpdating: Boolean,
+    playServices: PlayServicesState,
     readerAnswers: Boolean?
 ): Int? = when {
     readerAnswers == true -> null
-    !bundled && !playServicesReady && !playServicesUpdating -> R.string.scan_qr_needs_play_services
-    readerAnswers == false || (!bundled && playServicesUpdating) -> R.string.scan_qr_downloading
+    !bundled && playServices == PlayServicesState.MISSING -> R.string.scan_qr_needs_play_services
+    // Turned off or out of date: the user can put that right, so say how rather than that the phone does not have them.
+    !bundled && playServices == PlayServicesState.NEEDS_USER -> R.string.scan_qr_play_services_off
+    readerAnswers == false || (!bundled && playServices == PlayServicesState.UPDATING) -> R.string.scan_qr_downloading
     else -> null
 }
 

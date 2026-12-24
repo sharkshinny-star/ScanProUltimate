@@ -258,7 +258,7 @@
     <string name="tools_compress_img_help">ജോബ് പോർട്ടലുകൾ, പാസ്‌പോർട്ട്/വിസ ഫോട്ടോകൾ, കെവൈസി അപ്‌ലോഡുകൾ എന്നിവയ്ക്കായി വലിപ്പം കുറയ്ക്കുന്നു.</string>
     <string name="tools_compress_img_success">ചിത്രം %1$d%% ചുരുക്കി (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_format_png_desc">ഗുണമേന്മ നഷ്ടപ്പെടാതെ 100%% സൂക്ഷിക്കുന്നു (ലോസ്‌ലെസ്സ്).</string>
+    <string name="tools_convert_img_format_png_desc">ഗുണമേന്മ നഷ്ടപ്പെടാതെ 100% സൂക്ഷിക്കുന്നു (ലോസ്‌ലെസ്സ്).</string>
     <string name="tools_convert_img_format_jpg_desc">ചെറിയ ഫയൽ വലിപ്പം, സാർവത്രിക അനുയോജ്യത. സുതാര്യമായ ഭാഗങ്ങൾ വെളുത്തതാകും.</string>
     <string name="tools_convert_img_format_webp_desc">മികച്ച കംപ്രഷനുള്ള ആധുനിക വെബ് ഫോർമാറ്റ്.</string>
     <plurals name="tools_convert_img_done">

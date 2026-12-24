@@ -8,7 +8,7 @@ The project configuration, R8 rules, Play manifest stripping (`MANAGE_EXTERNAL_S
 
 Done in the project (branch `claude/awesome-clarke-ussjo3`):
 
-- Privacy policy in `docs/privacy-policy/index.html` (version 2.3; three gaps marked `[OWNER TO CONFIRM]` are left for you) and `scanpro.privacyPolicyUrl` set in `gradle.properties`.
+- Privacy policy in `docs/privacy-policy/index.html` (version 2.4; three gaps marked `[OWNER TO CONFIRM]` are left for you) and `scanpro.privacyPolicyUrl` set in `gradle.properties`.
 - Script that creates the upload key (`scripts/setup-upload-key.sh`).
 - `gradle.properties` defaults `scanpro.allFilesAccess=false` (F294) so every Play bundle omits `MANAGE_EXTERNAL_STORAGE` automatically.
 - LiteRT 2.3.0 JNI/wrapper keep rules added to `app/proguard-rules.pro` and third-party notices updated in `THIRD_PARTY_NOTICES.md` (F294).
@@ -76,15 +76,17 @@ bash scripts/setup-upload-key.sh /path/to/your-existing-key.jks
 Build the signed bundle for Play:
 
 ```bash
-JAVA_HOME="/Applications/Android Studio Preview.app/Contents/jbr/Contents/Home" ./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/
+JAVA_HOME="/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home" ./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/
 ```
+
+If that folder does not exist, use the Android Studio folder that contains `Contents/jbr/Contents/Home/bin/java`, here and in the check below.
 
 A good build ends with the line "Play bundle check: app-release.aab does not declare MANAGE_EXTERNAL_STORAGE".
 
 Check that it is signed (it should print your name and a certificate, not "Not a signed jar file"):
 
 ```bash
-"/Applications/Android Studio Preview.app/Contents/jbr/Contents/Home/bin/keytool" -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
+"/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home/bin/keytool" -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
 ```
 
 Afterwards, save the password in a password manager and copy `~/scanpro-keys/scanpro-upload.jks` to a second safe place.
@@ -147,45 +149,51 @@ Message for testers (fill in the link):
 
 ## 4. Phone pass
 
-About 30 minutes on the build installed from internal testing. Uninstall any older copy first so you see the first-run screens.
+About 40 minutes on the build installed from internal testing. Uninstall any older copy first so you see the first-run screens.
 
 First run
 
 - [ ] 1: Welcome screens appear and you can pick a language
-- [ ] 2: The permission page asks for camera and notifications only; nothing asks for access to all files
+- [ ] 2: The permission page asks for the camera only; nothing asks for access to all files
 - [ ] 3: "Not now" still lets you into the app
 
 Scanning
 
 - [ ] 4: Scan a real page on a desk: the outline finds the page and the crop is straight
 - [ ] 5: Scan three pages in one go, reorder them, retake one, save
-- [ ] 6: Try each filter; the text stays readable
-- [ ] 7: Open the saved document and search for a word that is on the page
+- [ ] 6: After the first "Scan saved" sheet closes, the app asks once about notifications (Android 13 and later)
+- [ ] 7: Try each filter; the text stays readable
+- [ ] 8: Open the saved document and search for a word that is on the page
+
+Translation and location (translation is delivered by Google Play, so only a build installed from Play can show it)
+
+- [ ] 9: Online, open a scan with text, then Text > Translate: the translation part and a language pack download, and the translation appears. Close and reopen the app: text recognition and QR scanning still work
+- [ ] 10: Create QR code > Location > Use my current location: Android asks for location only then. Tap Deny: you can still type the coordinates
 
 PDF tools (use a PDF from your Downloads)
 
-- [ ] 8: Merge two PDFs
-- [ ] 9: Compress one and open the result
-- [ ] 10: Protect one with a password, then open it in another PDF app
-- [ ] 11: Redact a word, then search for it in the result in another PDF app; it must not be found
-- [ ] 12: Sign a PDF and share the result to another app
+- [ ] 11: Merge two PDFs
+- [ ] 12: Compress one and open the result
+- [ ] 13: Protect one with a password, then open it in another PDF app
+- [ ] 14: Redact a word, then search for it in the result in another PDF app; it must not be found
+- [ ] 15: Sign a PDF and share the result to another app
 
 Files tab
 
-- [ ] 13: It shows a storage overview and no "allow access" card
-- [ ] 14: Importing a file through the picker works
+- [ ] 16: It shows a storage overview and no "allow access" card
+- [ ] 17: Importing a file through the picker works
 
 Safety
 
-- [ ] 15: Turn on the app lock, leave, come back: it asks for your fingerprint or screen lock
-- [ ] 16: Back up all documents with a password, delete one, restore the backup: it comes back
-- [ ] 17: Delete a document and restore it from the Recycle bin
+- [ ] 18: Turn on the app lock, leave, come back: it asks for your fingerprint or screen lock
+- [ ] 19: Back up all documents with a password, delete one, restore the backup: it comes back
+- [ ] 20: Delete a document and restore it from the Recycle bin
 
 Robustness
 
-- [ ] 18: In aeroplane mode, scanning and text recognition still work
-- [ ] 19: Rotate the phone during a scan and on the document screen: nothing is lost
-- [ ] 20: Settings > privacy policy link opens your hosted page
+- [ ] 21: In aeroplane mode, scanning and text recognition still work
+- [ ] 22: Rotate the phone during a scan and on the document screen: nothing is lost
+- [ ] 23: Settings > privacy policy link opens your hosted page
 
 Blockers (do not publish until fixed): any crash or freeze, any lost scan or document, a redacted word that can still
 be found, a backup that does not restore, any prompt for all-files access. Cosmetic issues can wait for an update.
@@ -228,7 +236,7 @@ A form was submitted on 8 November. Open it and change it to this (last checked 
 | App info and performance > Other app performance data | Same answers |
 | Device or other IDs | Same answers |
 | Photos, videos, files and docs | Not collected (processed on the phone only) |
-| Location | Not collected. The app asks for it only when "Use my current location" is tapped in Create QR code, uses it on the phone and never sends or stores it; Play counts only data that leaves the phone |
+| Location | Not collected. The app asks for it only when "Use my current location" is tapped in Create QR code, uses it on the phone and never sends it; it is kept only in the encrypted QR history on the phone if the user shares, saves or copies the code (history can be turned off or cleared); Play counts only data that leaves the phone |
 | Personal info, financial info, contacts, messages, audio, health | Not collected |
 | Crash logs | Not collected (your call; the cautious alternative is "collected, optional") |
 
@@ -239,7 +247,7 @@ Use case: Data sync > Local processing > Other.
 Description:
 
 ```text
-When the user starts a long task on their own document (for example compressing or merging PDFs, recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it running if they switch to another app and shows a notification with the task's progress. The work is done on the phone; nothing is uploaded.
+When the user starts a long task on their own document (for example saving or importing scanned pages, compressing or merging PDFs, recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it running if they switch to another app and shows a notification with the task's progress. It is also used for the encrypted automatic backup, if the user has switched that on. The work is done on the phone; nothing is uploaded.
 ```
 
 Impact if deferred:
@@ -275,7 +283,7 @@ Short description (71 of 80 characters):
 Scan documents, edit, merge, convert, compress and sign PDFs with ease.
 ```
 
-Full description (1732 of 4,000 characters):
+Full description (1717 of 4,000 characters):
 
 ```text
 PDF scanner and PDF tools in one app. Scan documents, edit, merge, convert, compress and sign PDFs with ease. No account, no ads, and your documents stay on your phone.
@@ -289,13 +297,13 @@ WHAT YOU GET, ALL FREE
 • Filters that tidy shadows and colour before you save
 • OCR scanner: text recognition for searchable PDFs, so you can search inside your scans (Latin and Devanagari scripts, including Hindi)
 • Edit PDF: change the words, tables and pictures in a PDF
-• More than 45 PDF tools: merge PDF, split PDF, compress PDF, convert, password-protect, add your signature, annotate, fill forms, redact and more
+• More than 40 PDF tools: merge PDF, split PDF, compress PDF, convert, password-protect, add your signature, annotate, fill forms, redact and more
 • A PDF reader to view and search the PDFs you open
 • Folders, tags, favourites, full-text search and a recycle bin
 • Locked folders that open with your fingerprint or face
 • An encrypted backup file that you keep, in a place you choose
 • A home-screen widget and quick tile for fast scanning
-• No watermark, no page limit, no subscription
+• No watermark, no subscription
 
 IN YOUR LANGUAGE
 The app is available in English, Hindi, Kannada, Malayalam, Tamil and Telugu.

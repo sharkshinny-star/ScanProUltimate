@@ -8,5 +8,6 @@
     <string name="doc_image_delete">Delete picture</string>
     <string name="doc_image_locked">This picture can\'t be changed here. It is part of a drawing, cropped or turned.</string>
     <string name="doc_image_failed">A picture on page %1$d could not be changed and was left as it was.</string>
+    <string name="doc_image_hidden_left">A picture on page %1$d was deleted or replaced, but the hidden text over it could not be removed. It can still be found and copied.</string>
     <string name="doc_image_pick_failed">That picture could not be opened.</string>
 </resources>

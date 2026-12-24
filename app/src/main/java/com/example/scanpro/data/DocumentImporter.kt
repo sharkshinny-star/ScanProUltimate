@@ -601,15 +601,15 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 id = id,
                 // The same limits as every other way in: a damaged or crafted backup's title, folder or tags could
                 // be megabytes long (F293). Dates from the backup when it has them, never in the future.
-                title = restored.title.trim().take(MAX_TITLE_LENGTH).ifBlank { "Restored scan" },
+                title = restored.title.trim().takeWhole(MAX_TITLE_LENGTH).ifBlank { "Restored scan" },
                 createdAt = restored.createdAt.takeIf { it in 1..created } ?: created,
                 updatedAt = restored.updatedAt.takeIf { it in 1..created } ?: created,
                 isFavorite = restored.favorite,
                 pdfPath = pdf.absolutePath,
                 pages = pages,
                 sizeBytes = 0L,
-                tags = restored.tags.map { it.trim().take(MAX_TAG_LENGTH) }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(MAX_TAGS),
-                folderName = restored.folderName.trim().take(MAX_FOLDER_LENGTH),
+                tags = restored.tags.map { it.trim().takeWhole(MAX_TAG_LENGTH) }.filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(MAX_TAGS),
+                folderName = restored.folderName.trim().takeWhole(MAX_FOLDER_LENGTH),
                 pdfQuality = restored.quality,
                 pdfPageSize = restored.pageSize,
                 searchablePdf = restored.searchablePdf,

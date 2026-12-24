@@ -258,7 +258,7 @@
     <string name="tools_compress_img_help">ಉದ್ಯೋಗ ಅರ್ಜಿ, ಪಾಸ್‌ಪೋರ್ಟ್/ವೀಸಾ ಫೋಟೋ ಮತ್ತು ಕೆವೈಸಿ ಅಪ್‌ಲೋಡ್‌ಗಾಗಿ ಗಾತ್ರ ಕಡಿಮೆ ಮಾಡುತ್ತದೆ.</string>
     <string name="tools_compress_img_success">ಚಿತ್ರವನ್ನು %1$d%% ಸಂಕುಚಿತಗೊಳಿಸಲಾಗಿದೆ (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_format_png_desc">100%% ನಷ್ಟವಿಲ್ಲದ ಗುಣಮಟ್ಟ. ಪಾರದರ್ಶಕತೆ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="tools_convert_img_format_png_desc">100% ನಷ್ಟವಿಲ್ಲದ ಗುಣಮಟ್ಟ. ಪಾರದರ್ಶಕತೆ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="tools_convert_img_format_jpg_desc">ಸಣ್ಣ ಫೈಲ್ ಗಾತ್ರ, ಸಾರ್ವತ್ರಿಕ ಹೊಂದಾಣಿಕೆ. ಪಾರದರ್ಶಕ ಭಾಗಗಳು ಬಿಳಿಯಾಗುತ್ತವೆ.</string>
     <string name="tools_convert_img_format_webp_desc">ಅತ್ಯುತ್ತಮ ಸಂಕೋಚನದೊಂದಿಗೆ ಆಧುನಿಕ ವೆಬ್ ಸ್ವರೂಪ.</string>
     <plurals name="tools_convert_img_done">

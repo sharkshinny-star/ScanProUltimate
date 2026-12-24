@@ -258,7 +258,7 @@
     <string name="tools_compress_img_help">జాబ్ పోర్టల్స్, పాస్‌పోర్ట్/వీసా ఫోటోలు మరియు కేవైసీ అప్‌లోడ్‌ల కోసం సైజును ఆప్టిమైజ్ చేస్తుంది.</string>
     <string name="tools_compress_img_success">చిత్రం %1$d%% కుదించబడింది (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_format_png_desc">నాణ్యత కోల్పోకుండా 100%% యథాతథంగా ఉంచుతుంది (లాస్‌లెస్).</string>
+    <string name="tools_convert_img_format_png_desc">నాణ్యత కోల్పోకుండా 100% యథాతథంగా ఉంచుతుంది (లాస్‌లెస్).</string>
     <string name="tools_convert_img_format_jpg_desc">చిన్న ఫైల్ పరిమాణం, అన్ని పరికరాలకు అనుకూలం. పారదర్శక భాగాలు తెలుపుగా మారుతాయి.</string>
     <string name="tools_convert_img_format_webp_desc">ఉత్తమ కంప్రెషన్‌తో ఆధునిక వెబ్ ఫార్మాట్.</string>
     <plurals name="tools_convert_img_done">
