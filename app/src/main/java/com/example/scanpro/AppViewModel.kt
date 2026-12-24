@@ -183,6 +183,25 @@ class AppViewModel @Inject constructor(
     val exportArtifact: StateFlow<ExportArtifact?> = operations.exportArtifact
     val openDocumentRequest: StateFlow<String?> = operations.openDocumentRequest
     val openWhenIdleRequest: StateFlow<String?> = operations.openWhenIdleRequest
+    val openImportedRequest: StateFlow<String?> = operations.openImportedRequest
+    fun clearOpenImportedRequest(id: String) = operations.clearOpenImportedRequest(id)
+
+    /** The shell is opening the imported document [id] now: its screen offers the "Scan saved" sheet, as after a scan. */
+    fun onImportedPdfOpening(id: String) {
+        operations.showMessage(context.getString(R.string.msg_pdf_imported))
+        operations.offerScanSaved(id)
+    }
+
+    /** The import ended while the person was in the middle of something: it is only announced, and Open shows it. */
+    fun announceImportedPdf(id: String) {
+        operations.showMessage(
+            UiMessage(
+                context.getString(R.string.msg_pdf_imported),
+                actionLabel = context.getString(R.string.msg_open),
+                onAction = { operations.requestOpenDocument(id) }
+            )
+        )
+    }
     /** A PDF tool sent to the background: the tabs' task banners show it (see [com.example.scanpro.core.operations.BackgroundTool]). */
     val backgroundTool: StateFlow<com.example.scanpro.core.operations.BackgroundTool?> = operations.backgroundTool
     /** The "… ready · Open" message of a background tool asks for the Tools tab. */
@@ -556,9 +575,8 @@ class AppViewModel @Inject constructor(
         operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
             try {
                 val doc = repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password)
-                operations.showMessage(context.getString(R.string.msg_pdf_imported))
-                operations.offerScanSaved(doc.id)
-                operations.requestOpenDocument(doc.id)
+                // The shell says "PDF imported", and opens it only if that interrupts nothing (ImportedPdfHost).
+                operations.requestOpenImported(doc.id)
             } catch (needsPassword: PdfPasswordRequiredException) {
                 pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
             }

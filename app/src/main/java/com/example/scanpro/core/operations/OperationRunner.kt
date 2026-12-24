@@ -86,12 +86,16 @@ class OperationRunner @Inject constructor(
     val exportArtifact: StateFlow<ExportArtifact?> = _exportArtifact.asStateFlow()
 
     private val _openDocumentRequest = MutableStateFlow<String?>(null)
-    /** Id of a newly created document the UI should open once it appears in the library. */
+    /** Id of a document the person asked to see (an Open button, a notification): the UI opens it over any screen, once it is in the library. */
     val openDocumentRequest: StateFlow<String?> = _openDocumentRequest.asStateFlow()
 
     private val _openWhenIdleRequest = MutableStateFlow<String?>(null)
     /** A just-saved scan. The UI opens it only from a top-level screen; anywhere else it announces the scan instead. */
     val openWhenIdleRequest: StateFlow<String?> = _openWhenIdleRequest.asStateFlow()
+
+    private val _openImportedRequest = MutableStateFlow<String?>(null)
+    /** A PDF that has just been imported. The UI opens it only from a tab; anywhere else it says so, with an Open button. */
+    val openImportedRequest: StateFlow<String?> = _openImportedRequest.asStateFlow()
 
     private val _scanSaved = MutableStateFlow<String?>(null)
     /** Id of a just-scanned document whose screen should offer the "Scan saved" share and save sheet. */
@@ -118,6 +122,9 @@ class OperationRunner @Inject constructor(
     fun clearOpenDocumentRequest() { _openDocumentRequest.value = null }
     fun requestOpenWhenIdle(id: String) { _openWhenIdleRequest.value = id }
     fun clearOpenWhenIdleRequest() { _openWhenIdleRequest.value = null }
+    fun requestOpenImported(id: String) { _openImportedRequest.value = id }
+    /** Only while it is still [id]: another PDF may have finished meanwhile, and waits its turn. */
+    fun clearOpenImportedRequest(id: String) { _openImportedRequest.compareAndSet(id, null) }
     /**
      * [imagesFolder]: the scan was also written as pictures (the Save step's "Images (JPG)") into the device folder of
      * that name (blank when the folder has no name of its own); null for a scan saved as a PDF only.

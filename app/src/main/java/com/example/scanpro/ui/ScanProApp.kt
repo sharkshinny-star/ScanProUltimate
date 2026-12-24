@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.scanpro.OPEN_REQUEST_GRACE_MS
@@ -405,6 +406,8 @@ fun ScanProApp(
                     }
                 }
 
+                ImportedPdfHost(viewModel, navController)
+
                 // One pop-up for a file over a size limit, wherever it was picked, shared or opened.
                 com.example.scanpro.feature.feedback.TooBigFileHost(
                     toolLimit = com.example.scanpro.imaging.PdfToolsEngine.MAX_TOOL_INPUT_BYTES,
@@ -719,3 +722,30 @@ internal fun savingScreenFor(route: String?): Boolean = route != null && route i
  */
 internal fun opensSavedScanFrom(route: String?): Boolean =
     route == null || route in ScanProDestinations.topLevel || route == ScanProDestinations.SAVING_SCAN_ROUTE
+
+/**
+ * Whether an imported PDF opens by itself from [route]: only from a tab. Not over the photo review, the camera or an open
+ * document, nor over "Saving your scan", where the person is waiting for that scan.
+ */
+internal fun opensImportedPdfFrom(route: String?): Boolean = route == null || route in ScanProDestinations.topLevel
+
+/**
+ * A PDF import that has ended: its document opens from a tab; anywhere else a "PDF imported" message offers Open. The
+ * screen is looked at when the import ends, not when it started: a long import leaves time to open the camera.
+ */
+@Composable
+internal fun ImportedPdfHost(viewModel: AppViewModel, navController: NavHostController) {
+    val request by viewModel.openImportedRequest.collectAsStateWithLifecycle()
+    val libraryRevision by viewModel.libraryRevision.collectAsStateWithLifecycle()
+    LaunchedEffect(request, libraryRevision) {
+        val id = request ?: return@LaunchedEffect
+        if (!viewModel.documentExists(id)) return@LaunchedEffect
+        if (opensImportedPdfFrom(navController.currentBackStackEntry?.destination?.route)) {
+            viewModel.onImportedPdfOpening(id)
+            navController.openDocument(id)
+        } else {
+            viewModel.announceImportedPdf(id)
+        }
+        viewModel.clearOpenImportedRequest(id)
+    }
+}
