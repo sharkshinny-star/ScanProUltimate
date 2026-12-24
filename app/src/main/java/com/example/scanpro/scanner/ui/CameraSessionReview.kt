@@ -44,6 +44,7 @@ internal fun sessionReviewStateOf(
         idSheet = scanState.idSheet?.takeIf { scanState.idComposite != null }?.let(::encodeIdSheet),
         bookLayout = scanState.bookLayout,
         bookHalves = scanState.bookHalves.mapNotNull { names[it] },
+        saveAsImages = scanState.saveAsImages,
     )
 }
 
@@ -58,10 +59,16 @@ internal fun <T : Any> resumedPageValues(pages: List<Uri>, review: SessionReview
 
 /**
  * Puts the scan-wide review choices of a scan picked up again back on [scanState]: the typed name, the folder, the ID
- * card kind and composed page, the book layout and halves. The mode was given to the state when it was made. The mode's
- * introduction is not offered again: this scan was already taken in that mode.
+ * card kind and composed page, the book layout and halves, the format (PDF or Images). A scan kept before the format was
+ * written down gets [rememberedSaveAsImages], the format picked last, as a new scan does. The mode was given to the state
+ * when it was made. The mode's introduction is not offered again: this scan was already taken in that mode.
  */
-internal fun applyResumedReview(scanState: CameraScannerState, review: SessionReviewState, pages: List<Uri>) {
+internal fun applyResumedReview(
+    scanState: CameraScannerState,
+    review: SessionReviewState,
+    pages: List<Uri>,
+    rememberedSaveAsImages: Boolean = false,
+) {
     val byName = pages.mapNotNull { uri -> photoNameOf(uri)?.let { it to uri.toString() } }.toMap()
     review.name?.let { scanState.documentName = it }
     review.folder?.let { scanState.documentFolder = it }
@@ -70,6 +77,7 @@ internal fun applyResumedReview(scanState: CameraScannerState, review: SessionRe
     review.idSheet?.let(::decodeIdSheet)?.let { scanState.idSheet = it }
     review.bookLayout?.let { scanState.bookLayout = it }
     if (review.bookHalves.isNotEmpty()) scanState.bookHalves = review.bookHalves.mapNotNull(byName::get)
+    scanState.saveAsImages = review.saveAsImages ?: rememberedSaveAsImages
     scanState.introShownFor = (scanState.introShownFor + listOf(scanState.scanMode.name, PASSPORT_INTRO, ID_ONE_SIDE_INTRO)).distinct()
 }
 

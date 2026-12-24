@@ -907,7 +907,9 @@ fun CameraScannerScreen(
     LaunchedEffect(resumeSessionId) {
         if (resumeSessionId != null && !resumeOpened && pages.isNotEmpty()) {
             resumeOpened = true
-            resumedReview.value?.let { review -> applyResumedReview(scanState, review, pages) }
+            resumedReview.value?.let { review ->
+                applyResumedReview(scanState, review, pages, prefs.getBoolean(LAST_SAVE_AS_IMAGES_KEY, false))
+            }
             scanState.openReviewAt(0)
         }
     }

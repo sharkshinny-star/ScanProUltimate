@@ -112,6 +112,28 @@ class CameraSessionReviewTest {
     }
 
     @Test
+    fun `a scan picked up again keeps its format, Images or PDF`() {
+        val dir = temp.newFolder("session")
+        val pages = listOf(Uri.fromFile(File(dir, "raw_1.jpg").apply { writeText("page") }))
+        fun resumedAsImages(kept: Boolean?, remembered: Boolean): Boolean {
+            val before = CameraScannerState(prefs, initialMode = ScanMode.DOCUMENT.name).apply { saveAsImages = kept == true }
+            val state = sessionReviewStateOf(
+                pages, emptyMap(), emptyMap(), emptyMap(), before, sessionFilter = null, fallbackFilter = null, fallbackAdjustments = null
+            )
+            assertTrue(writeSessionReviewState(dir, if (kept == null) state.copy(saveAsImages = null) else state))
+            val after = CameraScannerState(prefs, initialMode = ScanMode.DOCUMENT.name)
+            applyResumedReview(after, readSessionReviewState(dir)!!, pages, rememberedSaveAsImages = remembered)
+            return after.saveAsImages
+        }
+        // The scan's own choice wins over the one remembered from another scan.
+        assertEquals(true, resumedAsImages(kept = true, remembered = false))
+        assertEquals(false, resumedAsImages(kept = false, remembered = true))
+        // Kept by a version that did not write the format: the remembered one, as on a new scan.
+        assertEquals(true, resumedAsImages(kept = null, remembered = true))
+        assertEquals(false, resumedAsImages(kept = null, remembered = false))
+    }
+
+    @Test
     fun `a session without the file resumes as before`() {
         val dir = temp.newFolder("session")
         val pages = listOf(Uri.fromFile(File(dir, "raw_1.jpg")))

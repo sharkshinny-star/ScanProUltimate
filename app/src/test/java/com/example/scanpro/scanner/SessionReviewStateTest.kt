@@ -39,6 +39,7 @@ class SessionReviewStateTest {
         idSheet = "SIDE_BY_SIDE|FILL|2",
         bookLayout = 2,
         bookHalves = listOf("raw_2.jpg", "raw_3.jpg"),
+        saveAsImages = true,
     )
 
     @Test
@@ -47,6 +48,13 @@ class SessionReviewStateTest {
         assertTrue(writeSessionReviewState(dir, full))
         assertEquals(full, readSessionReviewState(dir))
         assertEquals(inked.penInk, readSessionReviewState(dir)!!.pages["raw_1.jpg"]!!.adjustments!!.penInk)
+    }
+
+    @Test
+    fun `PDF picked by hand is kept apart from a file without a format`() {
+        assertEquals(false, SessionReviewState.fromJson(full.copy(saveAsImages = false).toJson())!!.saveAsImages)
+        assertNull(SessionReviewState.fromJson(full.copy(saveAsImages = null).toJson())!!.saveAsImages)
+        assertNull(SessionReviewState.fromJson("""{"saveAsImages":"yes","pages":{}}""")!!.saveAsImages)
     }
 
     @Test
