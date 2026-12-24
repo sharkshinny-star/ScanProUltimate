@@ -94,6 +94,24 @@ class MainButtonTest(private val scale: Float, private val language: String) {
         assertEquals(error, rule.onNodeWithTag("remove").fill())
     }
 
+    /** The dark editors' Done, Crop, Apply and Add: the label's whole line shows, and the button stays a 44 dp bar button. */
+    @Test fun anEditorBarsButtonShowsItsWholeLabel() {
+        val done = str(R.string.common_done)
+        val hindi = "\u092A\u0942\u0930\u094D\u0923 \u0915\u0941\u0930\u094D\u0938\u0940" // marks above and below the line
+        show {
+            Column {
+                AccentButton(done, {}, Modifier.testTag("done"))
+                AccentButton(hindi, {}, Modifier.testTag("hindi"))
+            }
+        }
+        wholeLabel(done); wholeLabel(hindi)
+        for (tag in listOf("done", "hindi")) {
+            val box = rule.onNodeWithTag(tag).getUnclippedBoundsInRoot()
+            val height = (box.bottom - box.top).value
+            if (scale == 1f) assertEquals(tag, 44f, height, 0.5f) else assertTrue("$tag is $height dp tall", height in 43.5f..52f)
+        }
+    }
+
     @Test fun theDefaultViewerSheetShowsItsPictureAndBothAnswers() {
         show { DefaultViewerContent({}, {}) }
         val picture = rule.onNodeWithTag(FOLDER_PDF_TAG)

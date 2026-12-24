@@ -647,14 +647,17 @@ fun DarkToolAction(
     }
 }
 
-/** The confirming button in a dark editor's bar: [MainButton]'s colour and shape, 44 dp tall to fit the bar. */
+/**
+ * The confirming button in a dark editor's bar: [MainButton]'s colour and shape, 44 dp tall to fit the bar.
+ * The label's growth is capped, so its whole line fits at the largest text sizes.
+ */
 @Composable
 fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, loading: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(44.dp),
+        modifier = modifier.heightIn(min = 44.dp),
         shape = MainButtonShape,
         colors = ButtonDefaults.buttonColors(
             // The theme's own disabled colours are made for a light screen.
@@ -665,7 +668,7 @@ fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
         if (loading) {
             ProcessingDots(scheme.onPrimary)
         } else {
-            Text(text, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(text, style = MaterialTheme.typography.labelLarge.cappedFontScale(), fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }

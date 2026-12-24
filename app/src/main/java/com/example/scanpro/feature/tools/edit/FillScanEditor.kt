@@ -335,8 +335,9 @@ internal fun FillScanEditor(
                             }
                             if (draftArea != null || editing >= 0) {
                                 // Typing happens here, under the page, so the place being filled stays in view.
+                                // The row grows with a large text size, up to a bound, so the typed line is not cut off.
                                 Row(
-                                    Modifier.fillMaxWidth().requiredHeight(72.dp).padding(start = 12.dp, end = 4.dp),
+                                    Modifier.fillMaxWidth().heightIn(min = 72.dp, max = 132.dp).padding(start = 12.dp, end = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     OutlinedTextField(
@@ -346,7 +347,7 @@ internal fun FillScanEditor(
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                                         keyboardActions = KeyboardActions(onDone = { finish() }),
-                                        modifier = Modifier.weight(1f).requiredHeight(60.dp).testTag("fill_scan_field")
+                                        modifier = Modifier.weight(1f).heightIn(min = 60.dp, max = 120.dp).testTag("fill_scan_field")
                                     )
                                     if (editing >= 0) {
                                         IconButton(onClick = { viewModel.remove(editing); editing = -1 }, modifier = Modifier.requiredSize(48.dp)) {

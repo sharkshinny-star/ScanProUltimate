@@ -5,11 +5,14 @@ import android.net.Uri
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.imaging.PdfFillScanTools
@@ -28,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -97,5 +101,40 @@ class FillScanEditorLayoutTest {
         assertEquals(0.5f, (entry.top + entry.bottom) / 2f, 0.02f)
         // No text bar opened: the tick is placed straight away.
         rule.onNodeWithTag("fill_scan_field").assertDoesNotExist()
+    }
+
+    /** Opens the typing row with a Hindi word in it; returns the field's height and its text line's height, in dp. */
+    private fun typingRow(fontScale: Float): Pair<Float, Float> {
+        RuntimeEnvironment.setFontScale(fontScale)
+        val file = File(context.cacheDir, "fillscan_typing_${System.nanoTime()}.pdf")
+        PDDocument().use { doc -> doc.addPage(PDPage(PDRectangle.A4)); doc.save(file) }
+        val model = FillScanViewModel(context, SavedStateHandle()).also { vm = it }
+        model.open(Uri.fromFile(file))
+        val blank = AnnotatePageImages { _, _ -> SyntheticPages.Page(PdfFillScanToolsTest.W, PdfFillScanToolsTest.H).bitmap() }
+        rule.setContent { MaterialTheme { FillScanEditor(model, onDismiss = {}, onConfirm = { _, _ -> }, images = blank) } }
+        rule.waitUntil(60_000) { model.state.value.pageSizes.isNotEmpty() && model.state.value.fields[0] != null }
+        rule.waitForIdle()
+        rule.onNodeWithTag("fill_scan_page").performTouchInput { click() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("fill_scan_field").performClick().performTextInput("\u0915\u0941\u0930\u094D\u0938\u0940 gyp")
+        rule.waitForIdle()
+        val layouts = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithTag("fill_scan_field").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val done = boundsDp("fill_scan_done")
+        assertTrue("done $done on screen", done.right <= 360f && done.bottom <= 740f && done.height >= 47.5f)
+        val line = layouts.first().let { it.getLineBottom(0) - it.getLineTop(0) } / rule.density.density
+        return boundsDp("fill_scan_field").height to line
+    }
+
+    @Test fun typingFieldIsSixtyDpAtNormalText() {
+        val (field, line) = typingRow(1f)
+        assertEquals(60f, field, 0.5f)
+        assertTrue("a line of $line dp in $field dp", field >= line + 32f - 0.5f)
+    }
+
+    @Test fun typingFieldGrowsWithTheLargestTextButStaysBounded() {
+        val (field, line) = typingRow(2f)
+        assertTrue("a line of $line dp in $field dp", field >= line + 32f - 0.5f)
+        assertTrue("field is $field dp", field <= 120.5f)
     }
 }
