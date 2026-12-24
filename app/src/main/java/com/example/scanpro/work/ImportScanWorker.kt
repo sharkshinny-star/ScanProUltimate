@@ -28,6 +28,7 @@ import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.JsonCodec
+import com.example.scanpro.data.TextFailure
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanDocument
@@ -148,6 +149,7 @@ class ImportScanWorker @AssistedInject constructor(
         val startLabel = startLabel(applicationContext, mode)
         runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, startLabel)) }
         var skippedPhotos = 0
+        var textFailure: TextFailure? = null
         val document = try {
             operations.perform(startLabel) {
                 repository.importImages(
@@ -156,6 +158,7 @@ class ImportScanWorker @AssistedInject constructor(
                     folder = inputData.getString(KEY_FOLDER),
                     detectCrops = detectCrops,
                     onPagesSkipped = { skippedPhotos = it },
+                    onTextFailure = { textFailure = it },
                     // The sheet comes as soon as the pages and PDF are on disk; the text is read afterwards by [ScanTextWorker].
                     // Text scans need the words at once (they go to the clipboard), so those read first, as before.
                     deferText = mode != ScanMode.TEXT,
@@ -206,7 +209,7 @@ class ImportScanWorker @AssistedInject constructor(
         sessionDirs.forEach { it.deleteRecursively() }
         FeedbackPrompts.recordCompletedScan(applicationContext)
         // Text scans copy their text instead; every other scan offers share/save straight away.
-        if (mode == ScanMode.TEXT) copyRecognizedText(document) else operations.offerScanSaved(document.id, inputData.getString(KEY_IMAGES_FOLDER))
+        if (mode == ScanMode.TEXT) copyRecognizedText(document, textFailure) else operations.offerScanSaved(document.id, inputData.getString(KEY_IMAGES_FOLDER))
         // Opens the document only if the user is still on a top-level screen; see ScanProApp.
         operations.requestOpenWhenIdle(document.id)
         // Photos that could not be read were left out: say how many, so a shorter scan is never a surprise (S2).
@@ -215,11 +218,12 @@ class ImportScanWorker @AssistedInject constructor(
         return Result.success(savedOutput(document.id))
     }
 
-    /** "Extract text" scans put the recognised text on the clipboard so it can be pasted straight away. */
-    private fun copyRecognizedText(document: ScanDocument) {
+    /** "Extract text" scans put the recognised text on the clipboard so it can be pasted straight away; with none, the true reason is said. */
+    private fun copyRecognizedText(document: ScanDocument, failure: TextFailure?) {
         val text = document.pages.sortedBy { it.position }.joinToString("\n\n") { it.ocrText.trim() }.trim()
         if (text.isBlank()) {
-            operations.showMessage(applicationContext.getString(R.string.msg_no_text_found_in_scan))
+            // The script's name is used only by the message about its model.
+            operations.showMessage(applicationContext.getString(noTextMessageRes(failure), applicationContext.getString(document.ocrScript.labelRes)))
             return
         }
         val clipboard = applicationContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -290,6 +294,17 @@ class ImportScanWorker @AssistedInject constructor(
          */
         internal fun retriesAutomatically(error: Throwable, attempt: Int): Boolean =
             attempt < MAX_AUTOMATIC_ATTEMPTS - 1 && !isOutOfSpace(error)
+
+        /**
+         * What a Text scan saved without any text says: "No text found" only when every page was really read
+         * ([failure] is null), otherwise why it could not be read.
+         */
+        internal fun noTextMessageRes(failure: TextFailure?): Int = when (failure) {
+            null -> R.string.msg_no_text_found_in_scan
+            TextFailure.MODEL_NOT_READY -> R.string.msg_ocr_model_downloading
+            TextFailure.NO_PLAY_SERVICES -> R.string.msg_ocr_needs_play_services
+            TextFailure.OTHER -> R.string.msg_scan_text_gave_up
+        }
 
         /** "Saved. 2 pages could not be read and were left out." */
         internal fun skippedPhotosMessage(context: Context, count: Int): String =

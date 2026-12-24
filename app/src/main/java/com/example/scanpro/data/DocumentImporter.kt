@@ -62,8 +62,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
     private val settings get() = store.settings
     private val rootDir get() = store.rootDir
     private fun regenerateAndSave(document: ScanDocument, touch: Boolean = true) = store.regenerateAndSave(document, touch)
-    private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null) =
-        store.renderAndOcr(page, runOcr, redactionChanged, script)
+    private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, onTextFailure: ((Exception) -> Unit)? = null) =
+        store.renderAndOcr(page, runOcr, redactionChanged, script, onTextFailure = onTextFailure)
     private fun copyUri(source: Uri, destination: File) = store.copyUri(source, destination)
 
     private val encryptedPackages = EncryptedDocumentPackage(context)
@@ -114,10 +114,16 @@ internal class DocumentImporter(private val store: DocumentStore) {
          * read the save fails instead, and the photos stay where they are.
          */
         onPagesSkipped: ((Int) -> Unit)? = null,
+        /**
+         * Told once, when the document is saved, why text could not be read from a page (only without [deferText], whose
+         * later read has its own result). For a model still downloading, the text-pending note is left as well, so
+         * [readScanText] reads those pages later.
+         */
+        onTextFailure: ((TextFailure) -> Unit)? = null
     ): ScanDocument = withContext(Dispatchers.IO) {
         userRequire(imageUris.isNotEmpty(), R.string.err_choose_at_least_one_image)
         // Camera scans arrive with the outline the user confirmed; gallery and shared photos preserve the full image.
-        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = detectCrops, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText, onPagesSkipped = onPagesSkipped)
+        createDocument(null, imageUris, quality, autoTitle, mode, crops, filters, adjustments, detectCrops = detectCrops, userTitle = title, userFolder = folder, onPage = onPage, deferText = deferText, onPagesSkipped = onPagesSkipped, onTextFailure = onTextFailure)
     }
 
     /** Test seam: cuts the page out of [source] at preview size into [destination] for the name preview; null uses [ImageProcessor]. */
@@ -588,7 +594,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
         /** See [importImages]. */
         deferText: Boolean = false,
         /** See [importImages]. */
-        onPagesSkipped: ((Int) -> Unit)? = null
+        onPagesSkipped: ((Int) -> Unit)? = null,
+        /** See [importImages]. */
+        onTextFailure: ((TextFailure) -> Unit)? = null
     ): ScanDocument {
         val defaultScript = settings.defaultOcrScript.first()
         val created = now()
@@ -605,6 +613,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             val pages = mutableListOf<ScanPage>()
             var skipped = 0
             var firstFailure: Throwable? = null
+            var textFailure: TextFailure? = null
             imageUris.forEachIndexed { index, uri ->
                 coroutineContext.ensureActive()
                 onPage?.invoke(index + 1, imageUris.size)
@@ -622,6 +631,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
                         script = defaultScript,
                         // Deferred: the page is drawn now and read later, so the document exists as soon as the PDF does.
                         runOcr = !deferText,
+                        onTextFailure = { error ->
+                            // The first cause, except that a model still downloading wins: only that one is worth waiting for.
+                            val cause = textFailureOf(error)
+                            if (textFailure == null || cause == TextFailure.MODEL_NOT_READY) textFailure = cause
+                        },
                         page = ScanPage(
                             id = pageId,
                             documentId = id,
@@ -682,9 +696,11 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 folderName = userFolder?.trim().orEmpty().take(80)
             )
             // Before the record, so a document is never listed without the note that its text is still to be read.
-            if (deferText) TextPending.write(folder, TextPending(title, rename = typedTitle == null && titleReadsPageText(autoTitle, pattern), autoTitle = autoTitle))
+            // The same note when the text was to be read now but its model is still downloading: it is read once that arrives.
+            if (deferText || textFailure == TextFailure.MODEL_NOT_READY) TextPending.write(folder, TextPending(title, rename = typedTitle == null && titleReadsPageText(autoTitle, pattern), autoTitle = autoTitle))
             db.saveDocument(doc)
             ImportMarker.finish(folder)
+            textFailure?.let { onTextFailure?.invoke(it) }
             return doc
         } catch (error: Throwable) {
             folder.deleteRecursively()
@@ -812,7 +828,8 @@ internal const val TEXT_CHECKPOINT_PAGES = 5
 /** How the text of a saved scan was read: [failed] pages could not be read, and whether the cause was the model or Play services. */
 internal class TextReadResult(val failed: Int, val modelNotReady: Boolean = false, val needsPlayServices: Boolean = false)
 
-internal enum class TextFailure { MODEL_NOT_READY, NO_PLAY_SERVICES, OTHER }
+/** Why a page's text could not be read; see [textFailureOf]. */
+enum class TextFailure { MODEL_NOT_READY, NO_PLAY_SERVICES, OTHER }
 
 /** What a failed read of one page says about the cause, looking through wrapped errors. */
 internal fun textFailureOf(error: Throwable): TextFailure {
