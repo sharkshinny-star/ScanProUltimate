@@ -55,20 +55,31 @@ internal fun turnQuad(crop: CropQuad, turns: Int): CropQuad {
 
 private fun bows(q: CropQuad) = listOf(q.topBow, q.bottomBow, q.leftBow, q.rightBow)
 
-/** "key|8 corner values" for a straight outline, plus 8 bend values when any edge is bent. */
+/**
+ * "key|8 corner values" for a straight outline, plus 8 bend values when any edge is bent, plus "|s" when the outline
+ * is cut as seen ([CropQuad.asSeen], F794), so turning the phone or a process restore keeps the shape it was cut in.
+ */
 internal fun encodeQuads(map: Map<String, CropQuad>): List<String> = map.map { (key, q) ->
     val corners = quadCorners(q).joinToString(",") { "${it.x},${it.y}" }
-    if (!q.isCurved) "$key|$corners"
+    val text = if (!q.isCurved) "$key|$corners"
     else "$key|$corners," + bows(q).joinToString(",") { "${it?.x ?: 0f},${it?.y ?: 0f}" }
+    if (q.asSeen) "$text|$AS_SEEN_MARK" else text
 }
 
+private const val AS_SEEN_MARK = "s"
+
+/** Reads one [encodeQuads] entry; strings saved before the as-seen marker existed come back with asSeen = false. */
 internal fun decodeQuad(text: String): Pair<String, CropQuad>? = runCatching {
-    val (key, values) = text.split("|", limit = 2)
-    val n = values.split(",").map { it.toFloat() }
+    val asSeen = text.endsWith("|$AS_SEEN_MARK")
+    val body = if (asSeen) text.removeSuffix("|$AS_SEEN_MARK") else text
+    // Values never hold "|", so the last one ends the key, whatever the key (a page URI) contains.
+    require('|' in body)
+    val key = body.substringBeforeLast('|')
+    val n = body.substringAfterLast('|').split(",").map { it.toFloat() }
     fun bow(i: Int) = if (n.size >= 16 && (n[i] != 0f || n[i + 1] != 0f)) NormalizedPoint(n[i], n[i + 1]) else null
     key to CropQuad(
         NormalizedPoint(n[0], n[1]), NormalizedPoint(n[2], n[3]),
         NormalizedPoint(n[4], n[5]), NormalizedPoint(n[6], n[7]),
-        topBow = bow(8), bottomBow = bow(10), leftBow = bow(12), rightBow = bow(14)
+        topBow = bow(8), bottomBow = bow(10), leftBow = bow(12), rightBow = bow(14), asSeen = asSeen
     )
 }.getOrNull()
