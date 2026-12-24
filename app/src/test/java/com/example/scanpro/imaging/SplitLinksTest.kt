@@ -3,12 +3,18 @@ package com.example.scanpro.imaging
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSInteger
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSStream
+import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDNamedDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
 import android.net.Uri
@@ -159,5 +165,95 @@ class SplitLinksTest {
             val target = (link.destination as PDPageDestination).page
             assertTrue("the link to page 3 was lost", target != null)
         }
+    }
+
+    /**
+     * pdfout-1: page 1 of three links to page 3 by the name "sec2", once with /Dest and once with a GoTo action. The
+     * page widths (from [width] up) tell the pages apart in an output.
+     */
+    private fun namedLinksFile(dir: File, name: String, width: Float, oldStyle: Boolean = false, byNumber: Boolean = false): File {
+        val file = File(dir, name)
+        PDDocument().use { doc ->
+            val pages = List(3) { PDPage(PDRectangle(width + it, 800f)).also(doc::addPage) }
+            val place = COSArray().apply {
+                if (byNumber) add(COSInteger.get(2)) else add(pages[2])
+                add(COSName.getPDFName("Fit"))
+            }
+            if (oldStyle) {
+                doc.documentCatalog.cosObject.setItem(COSName.DESTS, COSDictionary().apply { setItem(COSName.getPDFName("sec2"), place) })
+            } else {
+                val leaf = COSDictionary().apply { setItem(COSName.NAMES, COSArray().apply { add(COSString("sec2")); add(place) }) }
+                doc.documentCatalog.cosObject.setItem(COSName.NAMES, COSDictionary().apply { setItem(COSName.DESTS, leaf) })
+            }
+            fun named(target: String) = if (oldStyle) COSName.getPDFName(target) else COSString(target)
+            val direct = PDAnnotationLink().apply { cosObject.setItem(COSName.DEST, named("sec2")) }
+            val byAction = PDAnnotationLink().apply { action = PDActionGoTo().apply { cosObject.setItem(COSName.D, named("sec2")) } }
+            val unknown = PDAnnotationLink().apply { cosObject.setItem(COSName.DEST, named("nowhere")) }
+            pages[0].annotations = listOf(direct, byAction, unknown)
+            doc.save(file)
+        }
+        return file
+    }
+
+    /** The widths of the pages the two named links on page [index] lead to; null for a link that leads nowhere. */
+    private fun linkedWidths(doc: PDDocument, index: Int): List<Float?> {
+        val links = doc.getPage(index).annotations.map { it as PDAnnotationLink }
+        assertEquals(3, links.size)
+        assertTrue("an unknown name is left as it is", links[2].destination is PDNamedDestination)
+        val inFile = doc.pages.map { it.cosObject }
+        return listOf(links[0].destination, (links[1].action as PDActionGoTo).destination).map { destination ->
+            assertTrue("still a name: $destination", destination is PDPageDestination)
+            (destination as PDPageDestination).page?.also { assertTrue("a page of the file", it.cosObject in inFile) }?.mediaBox?.width
+        }
+    }
+
+    private fun namedDir(name: String) = File(context.cacheDir, name).apply { deleteRecursively(); mkdirs() }
+
+    @Test
+    fun `links to a named place work after a page is deleted`() = runBlocking {
+        val dir = namedDir("named-organise")
+        val sources = listOf(
+            namedLinksFile(dir, "tree.pdf", 500f),
+            namedLinksFile(dir, "old.pdf", 500f, oldStyle = true),
+            namedLinksFile(dir, "number.pdf", 500f, byNumber = true)
+        )
+        for (src in sources) {
+            val out = File(dir, "out-${src.name}")
+            PdfToolsEngine.organizePages(context, Uri.fromFile(src), listOf(PageSpec(0), PageSpec(2)), out)
+            PDDocument.load(out).use { assertEquals(src.name, listOf<Float?>(502f, 502f), linkedWidths(it, 0)) }
+        }
+        val extracted = File(dir, "extracted.pdf")
+        PdfToolsEngine.extractPages(context, Uri.fromFile(sources[0]), listOf(0, 2), extracted)
+        PDDocument.load(extracted).use { assertEquals(listOf<Float?>(502f, 502f), linkedWidths(it, 0)) }
+    }
+
+    @Test
+    fun `merged and inserted files that use the same name each keep their own place`() = runBlocking {
+        val dir = namedDir("named-merge")
+        val first = Uri.fromFile(namedLinksFile(dir, "a.pdf", 500f))
+        val second = Uri.fromFile(namedLinksFile(dir, "b.pdf", 600f))
+        val merged = File(dir, "merged.pdf")
+        PdfToolsEngine.mergePdfs(context, listOf(first, second), merged)
+        val inserted = File(dir, "inserted.pdf")
+        InsertPagesEngine.insertPages(context, first, List(3) { PageSpec(it) }, PageInsertion(second, null, 3), inserted)
+        for (file in listOf(merged, inserted)) PDDocument.load(file).use {
+            assertEquals(file.name, listOf<Float?>(502f, 502f), linkedWidths(it, 0))
+            assertEquals(file.name, listOf<Float?>(602f, 602f), linkedWidths(it, 3))
+        }
+    }
+
+    @Test
+    fun `splitting cuts a named link to a page of another part and keeps one inside the part`() = runBlocking {
+        val dir = namedDir("named-split")
+        val src = Uri.fromFile(namedLinksFile(dir, "src.pdf", 500f))
+        val singles = PdfToolsEngine.splitPdf(context, src, SplitMode.SINGLE_PAGES, outputDir = File(dir, "singles"))
+        PDDocument.load(singles[0]).use {
+            assertEquals(1, it.numberOfPages)
+            assertEquals(listOf<Float?>(null, null), linkedWidths(it, 0))
+        }
+        // The second range is cut from a fresh load of the file (R104).
+        val ranges = PdfToolsEngine.splitPdf(context, src, SplitMode.PAGE_RANGES, customRangesText = "1-2, 1-3", outputDir = File(dir, "ranges"))
+        PDDocument.load(ranges[0]).use { assertEquals(listOf<Float?>(null, null), linkedWidths(it, 0)) }
+        PDDocument.load(ranges[1]).use { assertEquals(listOf<Float?>(502f, 502f), linkedWidths(it, 0)) }
     }
 }

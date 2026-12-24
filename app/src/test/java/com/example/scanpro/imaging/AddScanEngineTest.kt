@@ -11,9 +11,14 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.util.StorageSpace
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.runBlocking
@@ -74,6 +79,27 @@ class AddScanEngineTest {
             assertEquals(listOf(100, 200, 777), doc.pages.map { it.mediaBox.width.toInt() })
         }
         assertTrue(File(base.path!!).readBytes().contentEquals(before))
+    }
+
+    /** pdfout-1: the list of names stays behind in the PDF, so the link must point at the page itself. */
+    @Test
+    fun aLinkToANamedPlaceStillWorksAfterAScanIsAdded() = runBlocking<Unit> {
+        val base = pdf("base.pdf", listOf(100f, 200f))
+        val named = File(dir, "named.pdf")
+        PDDocument.load(File(base.path!!)).use { doc ->
+            val place = COSArray().apply { add(doc.getPage(1).cosObject); add(COSName.getPDFName("Fit")) }
+            doc.documentCatalog.cosObject.setItem(COSName.DESTS, COSDictionary().apply { setItem(COSName.getPDFName("sec2"), place) })
+            doc.getPage(0).annotations = listOf(PDAnnotationLink().apply { cosObject.setItem(COSName.DEST, COSName.getPDFName("sec2")) })
+            doc.save(named)
+        }
+        val out = File(dir, "out.pdf")
+
+        AddScanEngine.appendImages(context, Uri.fromFile(named), listOf(picture("scan.png")), out)
+
+        PDDocument.load(out).use { doc ->
+            val link = doc.getPage(0).annotations.single() as PDAnnotationLink
+            assertEquals(doc.getPage(1).cosObject, (link.destination as PDPageDestination).page?.cosObject)
+        }
     }
 
     @Test

@@ -189,6 +189,7 @@ object PdfToolsEngine {
                 }
                 sources += doc
             }
+            sources.forEach(PdfStructureCarry::resolveNamedLinks)
             // Every file is open before a page is added, so the files can also take turns (MergeOptions.interleave).
             for ((file, page) in MergeOptions.pageOrder(sources.map { it.numberOfPages }, options)) {
                 mergedDoc.addImportedPage(sources[file].getPage(page))
@@ -250,6 +251,7 @@ object PdfToolsEngine {
                 val totalPages = doc.numberOfPages
                 userRequire(totalPages > 0, R.string.tools_err_no_pages)
                 userRequire(totalPages > 1, R.string.tools_split_single_page_desc)
+                PdfStructureCarry.resolveNamedLinks(doc)
 
                 when (mode) {
                     SplitMode.SINGLE_PAGES -> {
@@ -344,6 +346,7 @@ object PdfToolsEngine {
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             val source = if (overlaps) loadPdf(tempFile) else doc
                             try {
+                                if (overlaps) PdfStructureCarry.resolveNamedLinks(source)
                                 PDDocument().use { rangeDoc ->
                                     for (pageNum in range) {
                                         if ((pageNum in 1..totalPages)) rangeDoc.addImportedPage(source.getPage(pageNum - 1))
@@ -403,6 +406,7 @@ object PdfToolsEngine {
             var added = 0
             PDDocument().use { extractedDoc -> loadPdf(tempFile).use { doc ->
                 userRequire(doc.numberOfPages > 1, R.string.tools_extract_single_page_desc)
+                PdfStructureCarry.resolveNamedLinks(doc)
                 selectedPageIndices.forEachIndexed { index, pageIdx ->
                     if (!coroutineContext.isActive) throw InterruptedException("Extract operation cancelled")
                     onProgress(index + 1, selectedPageIndices.size, AppStrings.get(R.string.tools_progress_extracting_page, index + 1, selectedPageIndices.size))
@@ -491,6 +495,7 @@ object PdfToolsEngine {
             var added = 0
             PDDocument().use { newDoc -> loadPdf(tempFile).use { doc ->
                 userRequire(doc.numberOfPages > 1, R.string.tools_organize_single_page_desc)
+                PdfStructureCarry.resolveNamedLinks(doc)
                 pageSpecs.forEachIndexed { index, spec ->
                     if (!coroutineContext.isActive) throw InterruptedException("Organize operation cancelled")
                     onProgress(index + 1, pageSpecs.size, AppStrings.get(R.string.tools_progress_processing_page, index + 1, pageSpecs.size))

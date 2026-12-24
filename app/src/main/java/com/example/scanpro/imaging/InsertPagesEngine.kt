@@ -99,6 +99,8 @@ object InsertPagesEngine {
             val chosen = pagesToInsert(insertion.rangeText, second.numberOfPages)
             requireWithinLimit(baseSpecs.size, chosen.size)
 
+            PdfStructureCarry.resolveNamedLinks(opened)
+            PdfStructureCarry.resolveNamedLinks(second)
             val slots = layout(baseSpecs.size, chosen.size, insertion.afterPosition)
             with(PdfToolsEngine) {
                 slots.forEachIndexed { step, slot ->

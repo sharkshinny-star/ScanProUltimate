@@ -45,6 +45,7 @@ object AddScanEngine {
             val opened = PdfToolsEngine.loadPdf(baseFile).also { base = it }
             val scanned = PdfToolsEngine.loadPdf(scanFile).also { scan = it }
             InsertPagesEngine.requireWithinLimit(opened.numberOfPages, scanned.numberOfPages)
+            PdfStructureCarry.resolveNamedLinks(opened)
             // Only the scanned pages kept on the placement screen are counted: a removed one is not inserted.
             var added = 0
             with(PdfToolsEngine) {

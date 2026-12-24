@@ -2,10 +2,14 @@ package com.example.scanpro.imaging
 
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSNumber
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDDestination
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDNamedDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
@@ -40,6 +44,48 @@ internal object PdfStructureCarry {
             from.keywords?.let { to.keywords = it }
             target.documentInformation = to
         }
+    }
+
+    /**
+     * Points [source]'s links that go to a place by its name (LaTeX contents pages do) straight at that place. The names
+     * are listed in the source's catalogue, which a new document does not get, so such links went nowhere after Merge,
+     * Split, Extract, Organise, Insert pages and Add scan. Call it before [source]'s pages are added elsewhere; a name
+     * that is not in the list is left as it is. Best effort, a damaged link never stops the tool.
+     */
+    fun resolveNamedLinks(source: PDDocument) {
+        val catalog = source.documentCatalog
+        val hasNames = runCatching { catalog.names?.dests != null }.getOrDefault(false) ||
+            runCatching { catalog.dests != null }.getOrDefault(false)
+        if (!hasNames) return
+        // Each name is looked up once: a search through the source's list of names is slow, and links repeat names.
+        // An empty place stands for a name that is not there.
+        val places = HashMap<String, COSArray>()
+        fun placeOf(named: PDNamedDestination): PDDestination? {
+            val place = places.getOrPut(named.namedDestination ?: return null) {
+                runCatching { catalog.findNamedDestinationPage(named) }.getOrNull()?.cosObject ?: COSArray()
+            }
+            if (place.size() == 0) return null
+            // A copy for each link: cutting or moving one link's place must not change another's.
+            val copy = COSArray()
+            for (i in 0 until place.size()) copy.add(place.get(i))
+            // Some producers give the page's number, which would mean another page in the new document.
+            (copy.getObject(0) as? COSNumber)?.let { copy.set(0, source.getPage(it.intValue()).cosObject) }
+            return PDDestination.create(copy)
+        }
+        // A damaged page elsewhere in the source must not stop a tool that does not use it.
+        runCatching { source.pages.forEach { page ->
+            runCatching { page.annotations }.getOrNull()?.forEach { annotation ->
+                if (annotation is PDAnnotationLink) runCatching {
+                    val own = annotation.destination
+                    if (own is PDNamedDestination) {
+                        placeOf(own)?.let { annotation.destination = it }
+                    } else if (own == null) {
+                        val action = annotation.action as? PDActionGoTo
+                        (action?.destination as? PDNamedDestination)?.let(::placeOf)?.let { action.destination = it }
+                    }
+                }
+            }
+        } }
     }
 
     /**
