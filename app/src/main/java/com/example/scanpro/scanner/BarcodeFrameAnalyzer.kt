@@ -46,15 +46,32 @@ internal fun qrPictureFailureMessage(needsPlayServices: Boolean, readerUnavailab
 }
 
 /**
+ * What the viewfinder says when codes cannot be read yet, or null when they can. [readerAnswers] is what the reader itself
+ * last showed (null before it has run) and wins over the Play services state, which was read when the camera opened.
+ */
+internal fun qrReaderProblem(
+    bundled: Boolean,
+    playServicesReady: Boolean,
+    playServicesUpdating: Boolean,
+    readerAnswers: Boolean?
+): Int? = when {
+    readerAnswers == true -> null
+    !bundled && !playServicesReady && !playServicesUpdating -> R.string.scan_qr_needs_play_services
+    readerAnswers == false || (!bundled && playServicesUpdating) -> R.string.scan_qr_downloading
+    else -> null
+}
+
+/**
  * Reads QR codes and barcodes from camera frames with ML Kit, on the device, and reports every code in each frame
  * through [onCodes] (on the main thread). When [onCodes] returns true, or [pause] is called, it stops until
  * [resume], so the result sheet isn't replaced while the user reads it. If the reader can't run
- * (its model hasn't been downloaded by Play services yet), [onUnavailable] is called once instead of failing silently.
+ * (its model hasn't been downloaded by Play services yet), [onReaderChanged] is called with false instead of failing
+ * silently, and with true once it answers; each only when that changes, on the main thread.
  */
 internal class BarcodeFrameAnalyzer(
     private val context: Context,
     private val onCodes: (FrameCodes) -> Boolean,
-    private val onUnavailable: () -> Unit = {},
+    private val onReaderChanged: (answers: Boolean) -> Unit = {},
     private val createScanner: () -> BarcodeScanner = { BarcodeScanning.getClient() }
 ) : ImageAnalysis.Analyzer, Closeable {
     // Created on first use: document mode never needs it, and creating it costs time before the preview.
@@ -65,11 +82,18 @@ internal class BarcodeFrameAnalyzer(
     private val scanner by scannerLazy
     @Volatile private var paused = false
     @Volatile private var closed = false
-    @Volatile private var reportedUnavailable = false
+    /** The last answer given to [onReaderChanged]; null until the reader has run. Main thread only. */
+    private var readerAnswers: Boolean? = null
     @Volatile private var requestedDownload = false
 
     fun resume() { paused = false }
     fun pause() { paused = true }
+
+    private fun reportReader(answers: Boolean) {
+        if (closed || readerAnswers == answers) return
+        readerAnswers = answers
+        onReaderChanged(answers)
+    }
 
     /**
      * Reads a code from a picture (a screenshot of a ticket or a Wi-Fi card, say), like Lens's gallery button.
@@ -100,8 +124,15 @@ internal class BarcodeFrameAnalyzer(
                 return@thread
             }
             task
-                .addOnSuccessListener { codes -> onResult(codes.filter { !it.rawValue.isNullOrEmpty() }.map { scannedCodeFrom(it) }) }
-                .addOnFailureListener { onFailed(isReaderUnavailable(it)) }
+                .addOnSuccessListener { codes ->
+                    reportReader(true)
+                    onResult(codes.filter { !it.rawValue.isNullOrEmpty() }.map { scannedCodeFrom(it) })
+                }
+                .addOnFailureListener { error ->
+                    val unavailable = isReaderUnavailable(error)
+                    if (unavailable) reportReader(false)
+                    onFailed(unavailable)
+                }
                 // ML Kit reads the pixels until the task completes, so they are freed only then.
                 .addOnCompleteListener { bitmap?.recycle() }
         }
@@ -134,17 +165,13 @@ internal class BarcodeFrameAnalyzer(
         }
         task
             .addOnSuccessListener { codes ->
+                reportReader(true)
                 val found = codes.filter { !it.rawValue.isNullOrEmpty() }
                 if (found.isNotEmpty() && !paused && !closed) {
                     if (onCodes(FrameCodes(found.map { it.toFrameCode() }, uprightWidth, uprightHeight))) paused = true
                 }
             }
-            .addOnFailureListener { error ->
-                if (isReaderUnavailable(error) && !reportedUnavailable && !closed) {
-                    reportedUnavailable = true
-                    onUnavailable()
-                }
-            }
+            .addOnFailureListener { error -> if (isReaderUnavailable(error)) reportReader(false) }
             // The frame must stay open until ML Kit has finished reading it.
             .addOnCompleteListener { image.close() }
     }

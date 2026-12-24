@@ -16,6 +16,7 @@ import com.example.scanpro.scanner.reviewBackOpensCamera
 import com.example.scanpro.scanner.reviewedScanName
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
 import com.example.scanpro.scanner.qrPictureFailureMessage
+import com.example.scanpro.scanner.qrReaderProblem
 import com.example.scanpro.scanner.CameraErrorRecovery
 import com.example.scanpro.scanner.CameraReopen
 import com.example.scanpro.scanner.CameraSetup
@@ -451,8 +452,14 @@ fun CameraScannerScreen(
     // The Play build reads QR codes through Play services: without them (Huawei, many China-market phones) the reader
     // never starts, and "still downloading" would wait forever. Say so instead (OEM row 1).
     // While they are being updated the reader is only late, so that case keeps the "still downloading" words.
-    val qrUpdating = !com.example.scanpro.BuildConfig.BUNDLED_ML && playServices == PlayServicesState.UPDATING
-    val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner && !qrUpdating
+    // Play services are asked once, but the update can finish while the camera is open: the reader answering ends both.
+    var qrReaderAnswers by remember { mutableStateOf<Boolean?>(null) }
+    val qrProblem = qrReaderProblem(
+        bundled = com.example.scanpro.BuildConfig.BUNDLED_ML,
+        playServicesReady = showCompatScanner,
+        playServicesUpdating = playServices == PlayServicesState.UPDATING,
+        readerAnswers = qrReaderAnswers
+    )
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
     // A window too narrow for that (split screen) keeps them below, as when upright.
@@ -1066,7 +1073,6 @@ fun CameraScannerScreen(
     var outlinedFrame by remember { mutableStateOf<FrameCodes?>(null) }
     // Several codes found in a picture from the gallery: the person picks one from a list.
     var pictureCodes by remember { mutableStateOf<List<ScannedCode>>(emptyList()) }
-    var barcodeUnavailable by remember { mutableStateOf(false) }
     // QR mode's batch scan collects every new code without opening it; beep and vibrate are the person's choice.
     var qrBatch by remember { mutableStateOf(prefs.getBoolean("qr_batch", false)) }
     var qrBeep by remember { mutableStateOf(prefs.getBoolean("qr_beep", false)) }
@@ -1110,7 +1116,7 @@ fun CameraScannerScreen(
                     true
                 }
             },
-            onUnavailable = { barcodeUnavailable = true }
+            onReaderChanged = { qrReaderAnswers = it }
         )
     }
     val frameAnalyzer = remember { SwitchingAnalyzer(analyzer, barcodeAnalyzer) }
@@ -1120,7 +1126,12 @@ fun CameraScannerScreen(
             uri,
             onFailed = { readerUnavailable ->
                 barcodeAnalyzer.resume()
-                status = resources.getString(qrPictureFailureMessage(qrNeedsPlayServices, readerUnavailable || qrUpdating))
+                status = resources.getString(
+                    qrPictureFailureMessage(
+                        needsPlayServices = qrProblem == R.string.scan_qr_needs_play_services,
+                        readerUnavailable = readerUnavailable || qrProblem == R.string.scan_qr_downloading
+                    )
+                )
             }
         ) { codes ->
             if (qrBatch && codes.isNotEmpty()) {
@@ -2687,8 +2698,7 @@ fun CameraScannerScreen(
                 QrViewfinder(
                     hint = stringResource(
                         when {
-                            qrNeedsPlayServices -> R.string.scan_qr_needs_play_services
-                            qrUpdating || barcodeUnavailable -> R.string.scan_qr_downloading
+                            qrProblem != null -> qrProblem
                             qrBatch -> R.string.qrscan_batch_on
                             outlinedFrame != null -> R.string.qr_pick_one_hint
                             else -> R.string.scan_qr_point

@@ -93,4 +93,48 @@ class QrPictureMessageTest {
         assertEquals(R.string.scan_qr_downloading, qrPictureFailureMessage(needsPlayServices = false, readerUnavailable = true))
         assertEquals(R.string.scan_qr_none_in_image, qrPictureFailureMessage(needsPlayServices = false, readerUnavailable = false))
     }
+
+    /** The hint said "still downloading" until the camera was reopened, although codes were being read again. */
+    @Test
+    fun `a reader that answers after its download ends the downloading hint`() {
+        val file = File(folder.root, "code.png")
+        file.outputStream().use { Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        var answer: Task<List<Barcode>> = Tasks.forException(notDownloaded)
+        val reader = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(BarcodeScanner::class.java)) { _, method, _ ->
+            if (method.name == "process") answer else null
+        } as BarcodeScanner
+        val changes = mutableListOf<Boolean>()
+        val analyzer = BarcodeFrameAnalyzer(app, onCodes = { false }, onReaderChanged = { changes += it }, createScanner = { reader })
+        fun read() {
+            var done = false
+            analyzer.scanImage(Uri.fromFile(file), onFailed = { done = true }) { done = true }
+            val end = System.nanoTime() + 20_000_000_000L
+            while (!done && System.nanoTime() < end) {
+                Thread.sleep(10)
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+            assertTrue("the picture was handled", done)
+        }
+        read()
+        read()
+        assertEquals("told once, not for every try", listOf(false), changes)
+        answer = Tasks.forResult(emptyList())
+        read()
+        read()
+        assertEquals(listOf(false, true), changes)
+    }
+
+    @Test
+    fun `the viewfinder believes the reader over the state read when the camera opened`() {
+        fun problem(ready: Boolean, updating: Boolean, answers: Boolean?, bundled: Boolean = false) =
+            qrReaderProblem(bundled, playServicesReady = ready, playServicesUpdating = updating, readerAnswers = answers)
+        assertEquals(R.string.scan_qr_downloading, problem(ready = false, updating = true, answers = null))
+        assertEquals(R.string.scan_qr_downloading, problem(ready = false, updating = true, answers = false))
+        assertEquals(null, problem(ready = false, updating = true, answers = true))
+        assertEquals(R.string.scan_qr_needs_play_services, problem(ready = false, updating = false, answers = false))
+        assertEquals(null, problem(ready = false, updating = false, answers = true))
+        assertEquals(null, problem(ready = true, updating = false, answers = null))
+        assertEquals(R.string.scan_qr_downloading, problem(ready = true, updating = false, answers = false))
+        assertEquals(null, problem(ready = false, updating = false, answers = null, bundled = true))
+    }
 }
