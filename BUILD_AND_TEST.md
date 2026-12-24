@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-24 (run 11, F846-F850, on `7783335a`: suite once in five parts plus part 4 again after a test process crash: together 6,487 tests, 1 failed, 203 skipped, from two runs and not one clean pass; `lintDebug` 0 errors. The bundle built on `d4f6803b` must not be used for the closed test, F846. See "Latest results (2026-12-24, run 11)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (run 10 merged with F819-F821, `7ed91aef`: full suite in five parts: 6,443 tests, 1 failed, 203 skipped, no test file without a result; `lintDebug` 0 errors; the SQLite open error did not come back. The failure was timing in `EditPdfShellTest` (the PDF was read before the check), fixed in `d4f6803b` (test file only), its 23 tests then passed 3 times in a row; the whole suite was not repeated. On `d4f6803b`: `bundleRelease` OK, 67.6 MB, unsigned; R8 keep check PASS. Not run: a phone, sideload build, 16 KB check, scan bench, CI.)
 Last updated: 2026-12-24 (run 10, fixes F842-F845 on `b585cdec` to `9e902f9c`: full suite once, in five parts, on `9e902f9c`: 6,441 tests, 201 skipped; 90 failed in part 5 from a native SQLite open error in Robolectric, and part 5 re-run in full passed 1,658 with 0 failures; lint 0 errors. So not one clean full run. See "Latest results (2026-12-24, run 10)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (own scanner is the default again F819, launch papers and store screenshots F820, scan-bench baselines F821: full suite on `54fec5a5` (with run 9 of another session merged), in five parts: 6,351 tests, 1 failed, 203 skipped, no test file without a result; the failed one, `SharedOtherFilesTest` (a PDF and a document shared together), passed when its class ran again alone; the cause was test order (an earlier test left App Lock on), fixed in `736029ae`; `lintDebug` 0 errors, 233 warnings; `bundleRelease` 67.6 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.2 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. `check-floors.sh --update` wrote new filter baselines. Not run: a phone, CI.)
@@ -76,6 +77,26 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-24, run 11: F846-F850)
+
+- Full unit suite, once, in five parts on `7783335a` (19:59 to about 20:20 UTC, working tree clean): 6,254 tests, 1 failure, 0 errors, 204 skipped; 903 classes, no duplicates. **Not a clean run:** the test process of part 4 crashed (exit value 134), so 29 test files in `scanner` and `work` had no result.
+- Part 4 run again in full, once, same settings: exit 0, 979 tests, 0 failures, 0 errors, 0 skipped, 142 classes.
+- Both together (parts 1, 2, 3 and 5 of the first run, part 4 of the second): 6,487 tests, 1 failure, 0 errors, 203 skipped, 934 classes, no test file without a result. These figures come from two runs, not one clean pass.
+
+  | Part | Tests | Failures | Skipped | Classes |
+  |---|---|---|---|---|
+  | 1 | 1,533 | 0 | 3 | 199 |
+  | 2 | 977 | 1 | 0 | 167 |
+  | 3 | 1,309 | 0 | 3 | 186 |
+  | 4 (run again) | 979 | 0 | 0 | 142 |
+  | 5 | 1,689 | 0 | 197 | 240 |
+
+- `:app:lintDebug` on the same commit: exit 0, 0 errors (report stamped 2026-12-24T20:19:51).
+- The failure: `EditTextDialogSwitchLineTest.anUnchangedLineSwitchesAtOnce`, `ComposeTimeoutException` after 10 s in the `@Before` set-up, waiting for the page picture; the test body never ran. Its class passed when run again alone, and run 11 touches neither the test nor the main code of `feature/document`. Judged timing; why the picture loaded slowly was not found (R410).
+- The crash: SIGABRT, `JniConstants: Class not found: java/nio/FloatBuffer`, during `ReviewCardLayoutActionTamilTest.atNormalText`: the known Robolectric native graphics fault recorded further down in this file. Not fixed.
+- Per-fix targeted tests: see F846-F849 in `AUDIT_FINDINGS.md`.
+- Not run: a phone (R408), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
 
 ## Latest results (2026-12-24, run 10: F842-F845)
 
