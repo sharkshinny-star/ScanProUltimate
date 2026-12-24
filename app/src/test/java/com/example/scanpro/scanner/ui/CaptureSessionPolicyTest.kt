@@ -1,7 +1,9 @@
 package com.example.scanpro.scanner.ui
 
 import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.lifecycle.Lifecycle
+import com.example.scanpro.scanner.ShotTimedOut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -95,6 +97,23 @@ class CaptureSessionPolicyTest {
         assertFalse(rearmAfterCaptureError(ImageCapture.ERROR_FILE_IO))
         assertTrue(rearmAfterCaptureError(ImageCapture.ERROR_CAPTURE_FAILED))
         assertTrue(rearmAfterCaptureError(ImageCapture.ERROR_CAMERA_CLOSED))
+        // Neither touches the flash or binds the camera again, whatever timed out before.
+        val full = ImageCaptureException(ImageCapture.ERROR_FILE_IO, "full", null)
+        assertEquals(FailedShotSteps(rearm = false), stepsAfterFailedShot(full, timeoutsBefore = 0, flashMayFire = true))
+        val failed = ImageCaptureException(ImageCapture.ERROR_CAPTURE_FAILED, "failed", null)
+        assertEquals(FailedShotSteps(rearm = true), stepsAfterFailedShot(failed, timeoutsBefore = 3, flashMayFire = true))
+    }
+
+    @Test
+    fun `a photo the camera never answers binds again without flash, and stops auto-capture the second time`() {
+        assertEquals(
+            FailedShotSteps(rearm = true, rebind = true, flashOff = true),
+            stepsAfterFailedShot(ShotTimedOut(), timeoutsBefore = 0, flashMayFire = true)
+        )
+        assertEquals(
+            FailedShotSteps(rearm = false, rebind = true, flashOff = false),
+            stepsAfterFailedShot(ShotTimedOut(), timeoutsBefore = 1, flashMayFire = false)
+        )
     }
 
     @Test

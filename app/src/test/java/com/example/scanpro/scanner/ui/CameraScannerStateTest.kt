@@ -230,6 +230,19 @@ class CameraScannerStateTest {
     }
 
     @Test
+    fun `a flash the camera never answers goes off for this scan only`() {
+        val state = newState()
+        state.setFlash(FlashMode.ON)
+        state.photoFlashOffForThisScan()
+        assertEquals(FlashMode.OFF, state.flashMode)
+        assertEquals(FlashMode.ON, newState().flashMode)
+        // Torch picked while the photo was stuck: a steady light, not the photo flash.
+        state.setFlash(FlashMode.TORCH)
+        state.photoFlashOffForThisScan()
+        assertEquals(FlashMode.TORCH, state.flashMode)
+    }
+
+    @Test
     fun `the Auto hint is marked seen once`() {
         val state = newState()
         state.markAutoHintSeen()

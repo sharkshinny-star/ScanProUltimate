@@ -335,6 +335,11 @@ internal class CameraScannerState(
         prefs.edit { putString("flash", mode.name) }
     }
 
+    /** Turns the photo flash off for this scan only: the saved choice is back on the next scan. The torch stays as it is. */
+    fun photoFlashOffForThisScan() {
+        if (flashMode != FlashMode.TORCH) flashMode = FlashMode.OFF
+    }
+
     /** Picks a detect mode and remembers it between scans. */
     fun changeDetectMode(mode: DetectMode) {
         detectMode = mode

@@ -72,6 +72,7 @@ import com.example.scanpro.scanner.focusBeforeShutter
 import com.example.scanpro.scanner.followDisplayRotation
 import com.example.scanpro.scanner.photoSharpness
 import com.example.scanpro.scanner.proposedCurve
+import com.example.scanpro.scanner.ShotTimedOut
 import com.example.scanpro.scanner.shootInto
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.semantics.liveRegion
@@ -713,6 +714,8 @@ fun CameraScannerScreen(
     }
     // Bumped when the user asks to retry camera opening after an error.
     var retryTrigger by remember { mutableIntStateOf(0) }
+    // Photos the camera never answered in this scan (ShotTimedOut).
+    val shotTimeouts = remember { intArrayOf(0) }
     // Steps down when this phone's camera refuses everything at once (F308, CameraSetup); starts where it last worked.
     var cameraSetup by remember { mutableStateOf(CameraSetup.working) }
     // Which setups have had their one retry after a stream error (R109).
@@ -1718,12 +1721,23 @@ fun CameraScannerScreen(
                     }
                 }
 
+        val flashMayFire = FlashSupport.captureFlashMode(scanState.flashMode, scanState.hasFlash) != ImageCapture.FLASH_MODE_OFF
+        // After a photo the camera never answered: binding again makes CameraX drop it. No shutter until that is done.
+        fun rebindCamera() {
+                    imageCapture = null
+                    retryTrigger++
+        }
+
         fun onPhotoFailed(exception: ImageCaptureException) {
+                    val steps = stepsAfterFailedShot(exception, shotTimeouts[0], flashMayFire)
+                    if (exception is ShotTimedOut) shotTimeouts[0]++
+                    if (steps.flashOff) scanState.photoFlashOffForThisScan()
+                    if (steps.rebind) rebindCamera()
                     scanState.capturing = false
                     // The shot failed, so the page was not captured: let auto-capture try it again, except on a full phone,
                     // where it would fire again and again: auto-capture goes off for this scan (the saved setting stays).
-                    if (rearmAfterCaptureError(exception.imageCaptureError)) analyzer.rearm()
-                    else scanState.detectMode = DetectMode.MANUAL
+                    if (steps.rearm) analyzer.rearm()
+                    else if (scanState.detectMode == DetectMode.AUTO) scanState.detectMode = DetectMode.MANUAL
                     // A half-written file must not be mistaken for a page later.
                     deleteInBackground(raw)
                     status = when (exception.imageCaptureError) {
@@ -1738,7 +1752,6 @@ fun CameraScannerScreen(
         // is always handed on (onPhotoSaved keeps it across a rotation or deletes it).
         val focusPage = previewQuadAtCapture?.takeIf { !it.isDefault }
         val frame = detection
-        val flashMayFire = FlashSupport.captureFlashMode(scanState.flashMode, scanState.hasFlash) != ImageCapture.FLASH_MODE_OFF
         scope.launch(NonCancellable) {
             val camera = boundCamera
             val now = SystemClock.uptimeMillis()
@@ -1774,7 +1787,12 @@ fun CameraScannerScreen(
             while (!disposed.get() && SharpestOfBurst.takeAnother(firstBlurry, shots.size - 1, SystemClock.uptimeMillis() - savedAt, lastShotMs, flashMayFire, shutterSound.required)) {
                 val extra = File(sessionDir, "raw_${id}_burst${shots.size}.jpg")
                 val started = SystemClock.uptimeMillis()
-                if (capture.shootInto(extra, mainExecutor) != null) { deleteInBackground(extra); break }
+                val failure = capture.shootInto(extra, mainExecutor)
+                if (failure != null) {
+                    deleteInBackground(extra)
+                    if (failure is ShotTimedOut) rebindCamera()
+                    break
+                }
                 lastShotMs = SystemClock.uptimeMillis() - started
                 shots += extra
                 val score = photoSharpness(extra, previewQuadAtCapture)
