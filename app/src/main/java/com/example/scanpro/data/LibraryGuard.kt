@@ -143,10 +143,27 @@ internal object LibraryGuard {
 
     private fun copiesStaleMarker(context: Context, name: String) = File(backupFolder(context, name), "$name.copies-stale")
 
+    /**
+     * Copies made while the clock was set ahead would stop the daily copies until that date and be preferred to every
+     * later one. They are renamed, in their order, to just over a day old, so a new copy is due and sorts first. Oldest
+     * first, stopping at a refused rename, so a newer copy never ends up behind an older one. A clock in the first days
+     * of 1970 is itself wrong: nothing is renamed then.
+     */
+    private fun restampFutureCopies(context: Context, name: String, now: Long) {
+        if (now < 2 * INTERVAL_MS) return
+        val future = newestCopies(context, name).filter { (it.name.substringAfter(".bak-").toLongOrNull() ?: 0L) > now }
+        if (future.isEmpty()) return
+        val free = generateSequence(now - INTERVAL_MS - 1) { it - 1 }
+            .map { File(backupFolder(context, name), "$name.bak-${"%015d".format(it)}") }
+            .filter { !it.exists() }.take(future.size).toList()
+        for (i in future.indices.reversed()) if (!future[i].renameTo(free[i])) return
+    }
+
     private fun copyIfDue(context: Context, name: String, db: File, now: Long, healthy: Boolean = true) {
         val folder = backupFolder(context, name).apply { mkdirs() }
         val stale = copiesStaleMarker(context, name)
         val replaceAll = stale.isFile
+        restampFutureCopies(context, name, now)
         val newest = newestCopies(context, name).firstOrNull()?.name?.substringAfter(".bak-")?.toLongOrNull()
         if (!replaceAll && newest != null && now - newest < INTERVAL_MS) return
         // Fold the write-ahead log into the main file first, so the copy holds the latest records.

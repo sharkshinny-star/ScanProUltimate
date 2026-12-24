@@ -111,6 +111,28 @@ class LibraryGuardTest {
         assertEquals("one fresh copy, no marker and no side files: ${left.map { it.name }}", 1, left.size)
         assertEquals("after delete", readMarker(left.single()))
     }
+
+    @Test fun aStartWithTheClockSetAheadDoesNotStopTheDailyCopies() {
+        writeHealthy("ahead 1"); LibraryGuard.prepare(context, name, now = 375 * day)
+        writeHealthy("ahead 2"); LibraryGuard.prepare(context, name, now = 376 * day)
+        writeHealthy("today"); LibraryGuard.prepare(context, name, now = 10 * day)
+        assertEquals(
+            "the new copy sorts first and the earlier ones keep their order",
+            listOf("today", "ahead 2", "ahead 1"), backups().sortedByDescending { it.name }.map { readMarker(it) },
+        )
+        assertTrue(backups().any { it.name == "$name.bak-${"%015d".format(10 * day)}" })
+        corrupt()
+        assertEquals(LibraryGuard.Outcome.RESTORED_FROM_COPY, LibraryGuard.prepare(context, name, now = 10 * day + 1_000))
+        assertEquals("today", readMarker())
+    }
+
+    @Test fun aPermanentDeleteAlsoReplacesACopyStampedInTheFuture() {
+        writeHealthy("with secret"); LibraryGuard.prepare(context, name, now = 375 * day)
+        writeHealthy("after delete")
+        LibraryGuard.markCopiesStale(context, name)
+        LibraryGuard.prepare(context, name, now = 10 * day)
+        assertEquals("after delete", readMarker(backups().single()))
+    }
 }
 
 /** The library opens after a corrupt file instead of losing the records silently, and says so once. */
