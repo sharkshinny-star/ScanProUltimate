@@ -11,6 +11,7 @@ import android.net.Uri
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
 import com.example.scanpro.core.ui.copyFileToUri
+import com.example.scanpro.core.ui.hadContent
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -442,7 +443,7 @@ class DocumentViewModel @Inject constructor(
     }
 
     /**
-     * Saves the document's PDF to [destination], which the system picker has already created. Runs entirely in the
+     * Saves the document's PDF to [destination], chosen in the system save dialog (a new file or one to replace). Runs entirely in the
      * operation queue, so leaving the screen or rotating while the PDF is rebuilt can't leave an empty file behind.
      */
     fun savePdfTo(destination: Uri) {
@@ -450,6 +451,7 @@ class DocumentViewModel @Inject constructor(
             val saved = savePdfCopy(
                 ensurePdf = { repository.ensurePdf(id).pdfPath },
                 copy = { path -> withContext(Dispatchers.IO) { copyFileToUri(context, path, destination) } },
+                destinationIsNew = { withContext(Dispatchers.IO) { !hadContent(context, destination) } },
                 deleteDestination = {
                     withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) } }
                 }
@@ -476,23 +478,27 @@ class DocumentViewModel @Inject constructor(
 
 /**
  * Rebuilds the PDF if needed ([ensurePdf] gives its path) and copies it out ([copy]). If that fails, or the job is
- * stopped, [deleteDestination] removes the file the picker already created, so no empty "saved" PDF is left behind.
+ * stopped, [deleteDestination] removes the file the picker already created, so no empty "saved" PDF is left behind;
+ * an existing file the person chose to replace ([destinationIsNew] is false, asked before anything else) is kept.
  * Returns false when the PDF could not be saved.
  */
 internal suspend fun savePdfCopy(
     ensurePdf: suspend () -> String,
     copy: suspend (pdfPath: String) -> Boolean,
+    destinationIsNew: suspend () -> Boolean,
     deleteDestination: suspend () -> Unit
 ): Boolean {
+    // Not cancellable: a Stop here must still know whether there is a new, empty file to remove.
+    val isNew = withContext(NonCancellable) { destinationIsNew() }
     val saved = try {
         copy(ensurePdf())
     } catch (cancelled: CancellationException) {
-        withContext(NonCancellable) { deleteDestination() }
+        if (isNew) withContext(NonCancellable) { deleteDestination() }
         throw cancelled
     } catch (error: Exception) {
         false
     }
-    if (!saved) deleteDestination()
+    if (!saved && isNew) deleteDestination()
     return saved
 }
 

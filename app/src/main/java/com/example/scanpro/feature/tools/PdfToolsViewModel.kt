@@ -349,7 +349,7 @@ class PdfToolsViewModel @Inject constructor(
      */
     fun saveTo(file: File, destination: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            // The picker already created the destination; a failed copy deletes it rather than leave an empty file.
+            // A failed copy deletes a file the picker created rather than leave it empty, but never one being replaced.
             val ok = copyFileToPickedUri(context, file.absolutePath, destination)
             // Names the copy (E08): "Saved to requested location" left people asking which location.
             val name = if (!ok) null else runCatching {

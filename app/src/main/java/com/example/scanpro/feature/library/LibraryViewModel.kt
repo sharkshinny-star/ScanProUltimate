@@ -28,6 +28,7 @@ import kotlinx.coroutines.CancellationException
 import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.ui.copyFileToUri
+import com.example.scanpro.core.ui.hadContent
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
 import com.example.scanpro.feature.document.savePdfCopy
 import kotlinx.coroutines.Dispatchers
@@ -517,6 +518,7 @@ class LibraryViewModel @Inject constructor(
             val saved = savePdfCopy(
                 ensurePdf = { repository.ensurePdf(id).pdfPath },
                 copy = { path -> withContext(Dispatchers.IO) { copyFileToUri(context, path, destination) } },
+                destinationIsNew = { withContext(Dispatchers.IO) { !hadContent(context, destination) } },
                 deleteDestination = {
                     withContext(Dispatchers.IO) { runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, destination) } }
                 }

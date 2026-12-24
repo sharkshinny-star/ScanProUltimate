@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,7 +44,7 @@ import com.example.scanpro.core.di.ApplicationScope
 import com.example.scanpro.core.ui.FILE_SHEET_PICTURE_HEIGHT
 import com.example.scanpro.core.ui.FileActionsSheet
 import com.example.scanpro.core.ui.FileSheetScope
-import com.example.scanpro.core.ui.copyFileToUri
+import com.example.scanpro.core.ui.copyFileToPickedUri
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.rememberFileMeta
@@ -115,11 +114,10 @@ class ProcessedFilesViewModel @Inject constructor(
     fun undoDelete(file: File) = resultDelete.undo(file)
     fun settleDelete(file: File? = null) = resultDelete.settle(file)
 
-    /** Copies [file] to [destination], which the save dialog created; the message to show says what happened. */
+    /** Copies [file] to [destination], chosen in the save dialog; the message to show says what happened. */
     suspend fun saveTo(file: File, destination: Uri): String = withContext(Dispatchers.IO) {
-        val ok = copyFileToUri(context, file.absolutePath, destination)
-        // The picker already created the destination; don't leave an empty file behind.
-        if (!ok) runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) }
+        // A failed copy deletes a file the dialog created, but never one the person chose to replace.
+        val ok = copyFileToPickedUri(context, file.absolutePath, destination)
         val name = if (!ok) null else runCatching {
             context.contentResolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }

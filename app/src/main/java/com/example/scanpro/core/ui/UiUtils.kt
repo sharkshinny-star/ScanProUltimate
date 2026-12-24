@@ -1,6 +1,7 @@
 package com.example.scanpro.core.ui
 
 import com.example.scanpro.core.util.COPY_BUFFER
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.util.findActivity
 import android.app.Activity
@@ -484,19 +485,28 @@ private fun mimeForFile(file: File): String = when (file.extension.lowercase()) 
 }
 
 fun copyFileToUri(context: Context, sourcePath: String, destination: Uri): Boolean = runCatching {
-    val source = File(sourcePath)
-    // "wt" truncates: plain "w" can leave the tail of a larger old file behind and corrupt the PDF.
-    context.contentResolver.openOutputStream(destination, "wt").use { output ->
-        requireNotNull(output) { "Could not open export destination" }
-        source.inputStream().use { input -> input.copyTo(output) }
+    // The source is opened first, so a missing one never empties a file the person chose to replace.
+    File(sourcePath).inputStream().use { input ->
+        // "wt" truncates: plain "w" can leave the tail of a larger old file behind and corrupt the PDF.
+        context.contentResolver.openOutputStream(destination, "wt").use { output ->
+            requireNotNull(output) { "Could not open export destination" }
+            input.copyTo(output)
+        }
     }
     true
 }.onFailure { com.example.scanpro.core.diagnostics.SafeLog.w("UiUtils", "Copy to the chosen file failed; it may be incomplete", it) }
     .getOrDefault(false)
 
 /**
- * [copyFileToUri] into a document the system picker has just created; when the copy fails, that document is deleted
- * ([delete]), so no empty or half-written file is left where the user chose.
+ * True when the document the save dialog returned already holds something: the person chose to replace an existing file, so
+ * a save that fails must not delete it. Ask before writing. A size of 0 or one the provider does not give counts as new.
+ */
+fun hadContent(context: Context, destination: Uri): Boolean = (FileLimits.sizeOf(context, destination) ?: 0L) > 0L
+
+/**
+ * [copyFileToUri] into the document the system save dialog returned; when the copy fails and the dialog had just created
+ * that document, it is deleted ([delete]), so no empty or half-written file is left where the user chose. An existing
+ * file the person chose to replace is never deleted ([hadContent]).
  */
 fun copyFileToPickedUri(
     context: Context,
@@ -504,8 +514,9 @@ fun copyFileToPickedUri(
     destination: Uri,
     delete: (Uri) -> Unit = { runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, it) } }
 ): Boolean {
+    val replacing = hadContent(context, destination)
     val ok = copyFileToUri(context, sourcePath, destination)
-    if (!ok) delete(destination)
+    if (!ok && !replacing) delete(destination)
     return ok
 }
 
