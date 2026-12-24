@@ -20,4 +20,8 @@
     <string name="viewer_share_unrestricted_title">ನಿರ್ಬಂಧಗಳಿಲ್ಲದೆ ಹಂಚಿಕೊಳ್ಳಬೇಕೇ?</string>
     <string name="viewer_share_unrestricted_body">ಈ PDF ಮುದ್ರಣ, ನಕಲು ಅಥವಾ ಬದಲಾವಣೆಗೆ ಅನುಮತಿಸುವುದಿಲ್ಲ. ಪ್ರತಿಗೆ ಅದೇ ನಿರ್ಬಂಧಗಳನ್ನು ಹಾಕಲು ಆಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅದು ಅವುಗಳಿಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ.</string>
     <string name="viewer_share_unrestricted_confirm">ಆದರೂ ಹಂಚಿಕೊಳ್ಳಿ</string>
+    <string name="viewer_limit_print_title">ಮುದ್ರಿಸಲು ಅನುಮತಿ ಇಲ್ಲ</string>
+    <string name="viewer_limit_print_body">ಈ PDF ಮುದ್ರಣದಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮುದ್ರಿಸಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
+    <string name="viewer_limit_copy_title">ನಕಲಿಸಲು ಅನುಮತಿ ಇಲ್ಲ</string>
+    <string name="viewer_limit_copy_body">ಈ PDFನ ಪಠ್ಯ ಅಥವಾ ಪುಟಗಳನ್ನು ನಕಲಿಸದಂತೆ ರಕ್ಷಿಸಲಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
 </resources>

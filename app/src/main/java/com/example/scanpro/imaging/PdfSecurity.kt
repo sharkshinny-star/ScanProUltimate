@@ -24,6 +24,12 @@ data class ProtectRequest(val openPassword: String? = null, val permissionsPassw
  * Unknown is never taken for "no limits": the person is told instead.
  */
 data class PdfLimits(val flags: Int? = null, val unknown: Boolean = false) {
+    /** False only when the PDF is known to forbid printing. */
+    val canPrint: Boolean get() = flags == null || AccessPermission(flags).canPrint()
+
+    /** False only when the PDF is known to forbid copying its text and pictures. */
+    val canCopy: Boolean get() = flags == null || AccessPermission(flags).canExtractContent()
+
     /** The strictest of both: a right stays only where both PDFs give it. */
     operator fun plus(other: PdfLimits) = PdfLimits(
         flags = if (flags != null && other.flags != null) flags and other.flags else flags ?: other.flags,
@@ -91,6 +97,15 @@ object PdfSecurity {
         throw interrupted
     } catch (_: Exception) {
         PdfLimits.UNKNOWN
+    }
+
+    /** Whether [password] is the permissions (owner) password of the PDF at [uri]: it opens it with every right. */
+    fun isPermissionsPassword(context: android.content.Context, uri: android.net.Uri, password: String): Boolean = try {
+        (context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException()).use { stream ->
+            PDDocument.load(stream, password, SCRATCH()).use { document -> restrictionsOf(document) == null }
+        }
+    } catch (_: InvalidPasswordException) {
+        false
     }
 
     private fun mentionsEncryption(stream: java.io.InputStream): Boolean {

@@ -81,6 +81,8 @@ import com.example.scanpro.R
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.feature.tools.toolActionLabel
+import com.example.scanpro.feature.viewer.PdfPermissionDialog
+import com.example.scanpro.feature.viewer.rememberPdfPermissionGate
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
 import com.example.scanpro.imaging.FormFieldRules
@@ -380,6 +382,10 @@ internal fun OcrScriptDialogContent(
     val page = pageBitmap ?: facts?.firstPage
     var words by remember { mutableStateOf<List<OcrWord>?>(null) }
     var copied by remember { mutableStateOf<String?>(null) }
+    // A PDF that forbids copying does not give its words away here either, unless its permissions password is typed.
+    val permissions = rememberPdfPermissionGate(uri)
+    LaunchedEffect(permissions) { permissions.read() }
+    PdfPermissionDialog(permissions)
     LaunchedEffect(page, if (chosenByHand) script else null) {
         val bitmap = page ?: return@LaunchedEffect
         words = null
@@ -421,7 +427,7 @@ internal fun OcrScriptDialogContent(
         }
         if (page != null) {
             ToolSection(stringResource(R.string.r7_ocr_preview_title)) {
-                OcrWordsPreview(page, words.orEmpty(), onCopied = { copied = it })
+                OcrWordsPreview(page, words.orEmpty(), onCopied = { copied = it }, permissions = permissions)
                 OcrPreviewCaption(copied, words?.size, reading = words == null)
             }
         }

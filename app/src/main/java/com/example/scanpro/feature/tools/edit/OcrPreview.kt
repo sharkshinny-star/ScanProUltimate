@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.sensitiveClip
+import com.example.scanpro.feature.viewer.PdfPermissionGate
+import com.example.scanpro.feature.viewer.PdfRight
 import com.example.scanpro.imaging.OcrEngine
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.model.OcrWord
@@ -168,10 +170,10 @@ internal const val OCR_PREVIEW_TAG = "ocr_preview"
 /**
  * Page 1 with the recognised words boxed. A tap on a box copies the word; a long press copies its whole line. [onCopied]
  * is told what was copied (the dialog says so). The picture is drawn fitted into a box of fixed height, and the
- * boxes and touches use the same fitted rectangle.
+ * boxes and touches use the same fitted rectangle. [permissions] asks first when the PDF forbids copying.
  */
 @Composable
-internal fun OcrWordsPreview(bitmap: Bitmap, words: List<OcrWord>, onCopied: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun OcrWordsPreview(bitmap: Bitmap, words: List<OcrWord>, onCopied: (String) -> Unit, modifier: Modifier = Modifier, permissions: PdfPermissionGate? = null) {
     val context = LocalContext.current
     var lit by remember(words) { mutableStateOf<List<OcrWord>>(emptyList()) }
     val boxColour = onPaperAccent()
@@ -191,16 +193,19 @@ internal fun OcrWordsPreview(bitmap: Bitmap, words: List<OcrWord>, onCopied: (St
         Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(words, bitmap) {
+                .pointerInput(words, bitmap, permissions) {
                     val fit = FitRect(size.width.toFloat(), size.height.toFloat(), bitmap.width.toFloat(), bitmap.height.toFloat())
                     fun copy(at: Offset, wholeLine: Boolean) {
                         val (fx, fy) = fit.toFractions(at.x, at.y)
                         val hit = OcrWordCopy.wordAt(words, fx, fy) ?: return
                         val text = if (wholeLine) OcrWordCopy.lineText(words, hit) else hit.text
                         if (text.isNullOrBlank()) return
-                        lit = if (wholeLine) OcrWordCopy.lines(words).first { l -> l.any { it == hit } } else listOf(hit)
-                        copyToClipboard(context, text)
-                        onCopied(text)
+                        val copyNow = {
+                            lit = if (wholeLine) OcrWordCopy.lines(words).first { l -> l.any { it == hit } } else listOf(hit)
+                            copyToClipboard(context, text)
+                            onCopied(text)
+                        }
+                        if (permissions != null) permissions.run(PdfRight.COPY, copyNow) else copyNow()
                     }
                     detectTapGestures(onTap = { copy(it, wholeLine = false) }, onLongPress = { copy(it, wholeLine = true) })
                 }

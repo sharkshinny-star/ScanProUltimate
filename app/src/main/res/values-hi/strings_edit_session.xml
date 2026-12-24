@@ -20,4 +20,8 @@
     <string name="viewer_share_unrestricted_title">बिना पाबंदियों के शेयर करें?</string>
     <string name="viewer_share_unrestricted_body">यह PDF प्रिंट, कॉपी या बदलाव की अनुमति नहीं देता। कॉपी पर वही पाबंदियाँ नहीं लग सकीं, इसलिए वह उनके बिना खुलेगी।</string>
     <string name="viewer_share_unrestricted_confirm">फिर भी शेयर करें</string>
+    <string name="viewer_limit_print_title">प्रिंट करने की अनुमति नहीं है</string>
+    <string name="viewer_limit_print_body">यह PDF प्रिंट से सुरक्षित है। प्रिंट करने के लिए इसका अनुमति पासवर्ड डालें।</string>
+    <string name="viewer_limit_copy_title">कॉपी करने की अनुमति नहीं है</string>
+    <string name="viewer_limit_copy_body">इस PDF का टेक्स्ट या पेज कॉपी करने पर रोक है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें।</string>
 </resources>

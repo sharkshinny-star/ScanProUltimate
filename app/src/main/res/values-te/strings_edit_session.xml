@@ -20,4 +20,8 @@
     <string name="viewer_share_unrestricted_title">పరిమితులు లేకుండా షేర్ చేయాలా?</string>
     <string name="viewer_share_unrestricted_body">ఈ PDF ప్రింట్, కాపీ లేదా మార్పులను అనుమతించదు. కాపీకి అవే పరిమితులు పెట్టడం కుదరలేదు, కాబట్టి అది వాటి లేకుండా తెరుచుకుంటుంది.</string>
     <string name="viewer_share_unrestricted_confirm">అయినా షేర్ చేయండి</string>
+    <string name="viewer_limit_print_title">ప్రింట్ చేయడానికి అనుమతి లేదు</string>
+    <string name="viewer_limit_print_body">ఈ PDF ప్రింట్ కాకుండా రక్షించబడింది. ప్రింట్ చేయడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి.</string>
+    <string name="viewer_limit_copy_title">కాపీ చేయడానికి అనుమతి లేదు</string>
+    <string name="viewer_limit_copy_body">ఈ PDF టెక్స్ట్ లేదా పేజీలు కాపీ కాకుండా రక్షించబడ్డాయి. కొనసాగడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి.</string>
 </resources>

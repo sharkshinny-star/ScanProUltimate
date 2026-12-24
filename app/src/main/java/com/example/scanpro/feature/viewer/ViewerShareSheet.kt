@@ -269,7 +269,9 @@ internal fun ViewerShare(
     onShareOriginal: () -> Unit,
     onDismiss: () -> Unit,
     original: android.net.Uri = source,
-    password: String? = null
+    password: String? = null,
+    /** Asked before the pages of a PDF that forbids copying leave as pictures, which cannot carry its limits. */
+    permissions: PdfPermissionGate? = null
 ) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -283,6 +285,47 @@ internal fun ViewerShare(
     }
     val baseName = title.substringBeforeLast('.', title).ifBlank { "document" }
     val failed = stringResource(R.string.share_failed)
+    val share: (ViewerShareChoice) -> Unit = { choice ->
+        if (choice.mode == ViewerShareMode.WHOLE) {
+            onShareOriginal(); onDismiss()
+        } else {
+            busy = true
+            scope.launch {
+                try {
+                    // Read before any copy is made: a failure here shares nothing.
+                    val limits = if (password == null && choice.mode != ViewerShareMode.IMAGES) sourceRestrictions(context, original) else null
+                    when (choice.mode) {
+                        ViewerShareMode.PAGES -> {
+                            val file = lockSharedCopy(ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf"), password, limits)
+                            com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
+                        }
+                        ViewerShareMode.SMALLER ->
+                            if (sizeBytes in 1..ViewerShareEngine.SMALL_TARGET) onShareOriginal()
+                            else {
+                                val result = ViewerShareEngine.smallerCopy(context, source, "$baseName (smaller).pdf")
+                                val file = lockSharedCopy(result.outputFile, password, limits)
+                                com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
+                            }
+                        else -> {
+                            val images = ViewerShareEngine.asImages(context, source, choice.pages)
+                            if (images.isNotEmpty()) com.example.scanpro.core.ui.shareFile(
+                                context, images.first().path, "image/jpeg", title, images.drop(1).map { it.path }
+                            )
+                        }
+                    }
+                    onDismiss()
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (open: SharedCopyNotRestricted) {
+                    unrestricted = open.file
+                } catch (error: Exception) {
+                    android.widget.Toast.makeText(context, com.example.scanpro.core.text.failureText(error, failed), android.widget.Toast.LENGTH_LONG).show()
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
     ViewerShareSheet(
         fileName = if (title.endsWith(".pdf", ignoreCase = true)) title else "$title.pdf",
         sizeBytes = sizeBytes,
@@ -291,45 +334,7 @@ internal fun ViewerShare(
         busy = busy,
         thumbnail = thumbnail,
         onShare = { choice ->
-            if (choice.mode == ViewerShareMode.WHOLE) {
-                onShareOriginal(); onDismiss()
-            } else {
-                busy = true
-                scope.launch {
-                    try {
-                        // Read before any copy is made: a failure here shares nothing.
-                        val limits = if (password == null && choice.mode != ViewerShareMode.IMAGES) sourceRestrictions(context, original) else null
-                        when (choice.mode) {
-                            ViewerShareMode.PAGES -> {
-                                val file = lockSharedCopy(ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf"), password, limits)
-                                com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
-                            }
-                            ViewerShareMode.SMALLER ->
-                                if (sizeBytes in 1..ViewerShareEngine.SMALL_TARGET) onShareOriginal()
-                                else {
-                                    val result = ViewerShareEngine.smallerCopy(context, source, "$baseName (smaller).pdf")
-                                    val file = lockSharedCopy(result.outputFile, password, limits)
-                                    com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
-                                }
-                            else -> {
-                                val images = ViewerShareEngine.asImages(context, source, choice.pages)
-                                if (images.isNotEmpty()) com.example.scanpro.core.ui.shareFile(
-                                    context, images.first().path, "image/jpeg", title, images.drop(1).map { it.path }
-                                )
-                            }
-                        }
-                        onDismiss()
-                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                        throw cancelled
-                    } catch (open: SharedCopyNotRestricted) {
-                        unrestricted = open.file
-                    } catch (error: Exception) {
-                        android.widget.Toast.makeText(context, com.example.scanpro.core.text.failureText(error, failed), android.widget.Toast.LENGTH_LONG).show()
-                    } finally {
-                        busy = false
-                    }
-                }
-            }
+            if (choice.mode == ViewerShareMode.IMAGES && permissions != null) permissions.run(PdfRight.COPY) { share(choice) } else share(choice)
         },
         onDismiss = { if (!busy) onDismiss() },
         passwordProtected = password != null

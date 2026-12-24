@@ -20,4 +20,8 @@
     <string name="viewer_share_unrestricted_title">നിയന്ത്രണങ്ങളില്ലാതെ പങ്കിടണോ?</string>
     <string name="viewer_share_unrestricted_body">ഈ PDF പ്രിന്റ് ചെയ്യാനോ പകർത്താനോ തിരുത്താനോ അനുവദിക്കുന്നില്ല. പകർപ്പിന് അതേ നിയന്ത്രണങ്ങൾ നൽകാനായില്ല, അതിനാൽ അത് അവയില്ലാതെ തുറക്കും.</string>
     <string name="viewer_share_unrestricted_confirm">എന്തായാലും പങ്കിടുക</string>
+    <string name="viewer_limit_print_title">പ്രിന്റ് ചെയ്യാൻ അനുമതിയില്ല</string>
+    <string name="viewer_limit_print_body">ഈ PDF പ്രിന്റ് ചെയ്യുന്നതിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. പ്രിന്റ് ചെയ്യാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
+    <string name="viewer_limit_copy_title">പകർത്താൻ അനുമതിയില്ല</string>
+    <string name="viewer_limit_copy_body">ഈ PDF-ലെ ടെക്സ്റ്റോ പേജുകളോ പകർത്തുന്നതിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. തുടരാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
 </resources>

@@ -786,22 +786,32 @@ fun PdfViewerScreen(
     }
     // Print needs a file. The one on screen: a picked (content://) PDF has no path of its own, and a protected one is shown
     // from its unlocked copy. Before it is open, share instead.
+    val printShown: () -> Unit = {
+        val shown = openedFile
+        if (shown != null) printPdfFile(context, shown, title)
+        else scope.launch {
+            // Read in place: printing needs a file, so it is copied only now, when asked for.
+            val copy = withContext(Dispatchers.IO) {
+                runCatching {
+                    File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
+                        tempFiles += temp
+                        FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
+                    }
+                }.getOrNull()
+            }
+            if (copy != null) printPdfFile(context, copy, title) else onShare()
+        }
+    }
+    // What a PDF that opens still forbids (no printing, no copying): the copy on screen has lost it, so it is read from the PDF
+    // as it came, after the first page is drawn.
+    val permissions = rememberPdfPermissionGate(pdfUri, acceptedPassword)
+    LaunchedEffect(permissions, pdfRenderer) {
+        if (pdfRenderer == null) return@LaunchedEffect
+        withContext(Dispatchers.IO) { firstPage.await(firstPageMaxWaitMs) }
+        permissions.read()
+    }
     val printPdf: () -> Unit = {
-                                            val shown = openedFile
-                                            if (shown != null) printPdfFile(context, shown, title)
-                                            else if (pdfRenderer == null) onShare()
-                                            else scope.launch {
-                                                // Read in place: printing needs a file, so it is copied only now, when asked for.
-                                                val copy = withContext(Dispatchers.IO) {
-                                                    runCatching {
-                                                        File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
-                                                            tempFiles += temp
-                                                            FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
-                                                        }
-                                                    }.getOrNull()
-                                                }
-                                                if (copy != null) printPdfFile(context, copy, title) else onShare()
-                                            }
+        if (openedFile == null && pdfRenderer == null) onShare() else permissions.run(PdfRight.PRINT, printShown)
     }
     val normalTopBar: @Composable () -> Unit = {
             Column(
@@ -1421,9 +1431,11 @@ fun PdfViewerScreen(
                 onShareOriginal = onShare,
                 onDismiss = { shareSheetOpen = false },
                 // Set only once the PDF was opened with a password: copies made from the unlocked copy are locked again.
-                password = acceptedPassword?.takeIf { openedFile != null }
+                password = acceptedPassword?.takeIf { openedFile != null },
+                permissions = permissions
             )
         }
+        PdfPermissionDialog(permissions)
         if (needsPassword) {
             PdfPasswordDialog(
                 error = passwordError,
@@ -1844,17 +1856,20 @@ internal fun JumpToPageFields(textValue: String, onTextChange: (String) -> Unit,
 
 /** The body of [PdfPasswordDialog], apart from its window, so a layout test can render the real field. */
 @Composable
-internal fun PdfPasswordFields(password: String, onPasswordChange: (String) -> Unit, error: String?, onDone: () -> Unit) {
+internal fun PdfPasswordFields(
+    password: String, onPasswordChange: (String) -> Unit, error: String?, onDone: () -> Unit,
+    body: String = stringResource(R.string.viewer_password_body), label: String = stringResource(R.string.viewer_password_label)
+) {
     var passwordVisible by remember { mutableStateOf(false) }
     Column {
-        Text(stringResource(R.string.viewer_password_body), style = MaterialTheme.typography.bodyMedium)
+        Text(body, style = MaterialTheme.typography.bodyMedium)
         Spacer(modifier = Modifier.height(12.dp))
         OutlinedTextField(
             value = password,
             onValueChange = onPasswordChange,
             singleLine = true,
             isError = error != null,
-            label = { Text(stringResource(R.string.viewer_password_label)) },
+            label = { Text(label) },
             visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
             // A password type (even while shown) keeps the keyboard from learning the password or suggesting it later.
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),

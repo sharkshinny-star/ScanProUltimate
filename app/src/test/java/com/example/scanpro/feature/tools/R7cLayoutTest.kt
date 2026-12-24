@@ -95,8 +95,8 @@ open class R7cLayoutTest {
         val (x, y) = fit.toPixels(0.57f, 0.12f)
         val clipboard = ApplicationProvider.getApplicationContext<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         preview.performTouchInput { click(Offset(x, y)) }
-        rule.waitForIdle()
-        assertEquals("4521", clipboard.primaryClip?.getItemAt(0)?.text?.toString())
+        // What the PDF forbids is read on a background thread, so the first copy may come a moment later.
+        rule.waitUntil(30_000) { clipboard.primaryClip?.getItemAt(0)?.text?.toString() == "4521" }
         preview.performTouchInput { longClick(Offset(x, y)) }
         rule.waitForIdle()
         assertEquals("Invoice number 4521", clipboard.primaryClip?.getItemAt(0)?.text?.toString())

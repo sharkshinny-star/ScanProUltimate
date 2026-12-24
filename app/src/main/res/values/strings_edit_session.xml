@@ -21,4 +21,8 @@
     <string name="viewer_share_unrestricted_title">Share without its limits?</string>
     <string name="viewer_share_unrestricted_body">This PDF doesn\'t allow printing, copying or editing. The copy couldn\'t be given the same limits, so it would open without them.</string>
     <string name="viewer_share_unrestricted_confirm">Share anyway</string>
+    <string name="viewer_limit_print_title">Printing isn\'t allowed</string>
+    <string name="viewer_limit_print_body">This PDF is protected against printing. To print it, enter its permissions password.</string>
+    <string name="viewer_limit_copy_title">Copying isn\'t allowed</string>
+    <string name="viewer_limit_copy_body">This PDF is protected against copying its text or pages. To go on, enter its permissions password.</string>
 </resources>

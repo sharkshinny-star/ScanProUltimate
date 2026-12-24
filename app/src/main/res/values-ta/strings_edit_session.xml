@@ -20,4 +20,8 @@
     <string name="viewer_share_unrestricted_title">கட்டுப்பாடுகள் இல்லாமல் பகிரவா?</string>
     <string name="viewer_share_unrestricted_body">இந்த PDF அச்சிட, நகலெடுக்க அல்லது திருத்த அனுமதிக்காது. நகலுக்கு அதே கட்டுப்பாடுகளை வைக்க முடியவில்லை, எனவே அது அவை இல்லாமல் திறக்கும்.</string>
     <string name="viewer_share_unrestricted_confirm">இருந்தாலும் பகிர்</string>
+    <string name="viewer_limit_print_title">அச்சிட அனுமதி இல்லை</string>
+    <string name="viewer_limit_print_body">இந்த PDF அச்சிடப்படாமல் பாதுகாக்கப்பட்டுள்ளது. அச்சிட அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும்.</string>
+    <string name="viewer_limit_copy_title">நகலெடுக்க அனுமதி இல்லை</string>
+    <string name="viewer_limit_copy_body">இந்த PDF-இன் உரை அல்லது பக்கங்கள் நகலெடுக்கப்படாமல் பாதுகாக்கப்பட்டுள்ளன. தொடர அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும்.</string>
 </resources>
