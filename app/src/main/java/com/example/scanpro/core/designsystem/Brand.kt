@@ -617,27 +617,31 @@ object DarkChrome {
     val danger = Color(0xFFC62828)
 }
 
-/** One icon-over-label action in a dark editor toolbar. [highlighted] marks a tool that is switched on. */
+/**
+ * One icon-over-label action in a dark editor toolbar. [highlighted] is the on or off state of a tool that switches, which a screen
+ * reader reads out; null marks a plain action without a state.
+ */
 @Composable
 fun DarkToolAction(
     icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    highlighted: Boolean = false,
+    highlighted: Boolean? = null,
     onClick: () -> Unit
 ) {
+    val state = highlighted?.let { stringResource(if (it) R.string.common_on else R.string.common_off) }
     val tint = when {
         !enabled -> DarkChrome.disabledText
-        highlighted -> DarkChrome.highlight
+        highlighted == true -> DarkChrome.highlight
         else -> DarkChrome.text
     }
     Column(
         modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (highlighted) DarkChrome.highlight.copy(alpha = 0.16f) else Color.Transparent)
+            .background(if (highlighted == true) DarkChrome.highlight.copy(alpha = 0.16f) else Color.Transparent)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .semantics { if (highlighted) stateDescription = "On" }
+            .semantics { if (state != null) stateDescription = state }
             .padding(horizontal = 10.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
