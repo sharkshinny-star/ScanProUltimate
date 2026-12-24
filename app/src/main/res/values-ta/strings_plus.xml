@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_title">ScanAnyTime Plus</string>
+    <string name="plus_body">%1$s ScanAnyTime Plus-இன் பகுதி. ஒரு முறை கட்டணம், என்றும் உங்களுடையது. சந்தா இல்லை.</string>
+    <string name="plus_point_edit">PDF-களை ஆவணம் போலத் திருத்துங்கள்: உரை, அட்டவணைகள், படங்கள்</string>
+    <string name="plus_point_convert">PDF-களை Excel தாள்களாக மாற்றி, மொழிபெயர்க்கலாம்</string>
+    <string name="plus_point_many">ஒரே நேரத்தில் பல கோப்புகளில் வேலை செய்யுங்கள்</string>
+    <string name="plus_buy">Plus பெறுக</string>
+    <string name="plus_buy_price">%1$s-க்கு Plus பெறுக</string>
+    <string name="plus_restore">வாங்கியதை மீட்டெடு</string>
+    <string name="plus_not_now">இப்போது வேண்டாம்</string>
+</resources>

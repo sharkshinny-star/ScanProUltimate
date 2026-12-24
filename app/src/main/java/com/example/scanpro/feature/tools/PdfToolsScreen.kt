@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.plan.LocalPlan
 import android.content.Context
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.material3.SnackbarResult
@@ -315,6 +316,9 @@ fun PdfToolsScreen(
     val optionsMemory = rememberSaveableStateHolder()
     // Unfinished work kept on the phone while it is edited, for the "Continue editing" card after the app was closed.
     val keptStore = keptWork.store
+    // What the person's plan includes, and the tool the Plus sheet is up for (F813; everything is free today).
+    val plan = LocalPlan.current
+    var plusFor by rememberSaveable { mutableStateOf<String?>(null) }
     val keptItems by keptStore.items.collectAsStateWithLifecycle()
     val keptIds = rememberKeptIds()
     val docEdit: DocEditViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
@@ -772,6 +776,8 @@ fun PdfToolsScreen(
     }
     /** A file from another screen ([request]: the tool, then its files): opened at once, or after the question while work is open here. */
     fun openOrAskFor(request: List<String>) {
+        // A tool that needs Plus, handed a file from the viewer or a file's menu: the Plus sheet in its place (F813).
+        if (!plan.allows(request[0])) { plusFor = request[0]; return }
         val ends = handOverEndsOpenWork(Uri.parse(request[1]), editSession.state.value?.source, unsavedWork.changed.isNotEmpty())
         if (ends) handOverAsked = request else takeHandOver(request)
     }
@@ -1029,14 +1035,23 @@ fun PdfToolsScreen(
         if (pickKindFor(tool.id) != null && pickFiles.isNotEmpty()) pickSheetTool = tool.id else browseFor(tool)
     }
     val launchTool: (PdfToolCard) -> Unit = { tool ->
-        ui.giveUpHeldPage()
-        ui.repeatPending = null
-        ui.returnToolPage = null
-        // W4-B: these tools open on a page of their own (description, file step, sticky button) instead of the chooser,
-        // and the picker.
-        if (usesToolPage(tool.id)) { ui.selectedTool = tool.id; ui.toolPageId = tool.id }
-        else if (tool.id in TOOL_CHOOSERS) ui.chooserTileId = tool.id
-        else openTool(tool)
+        // The one gate of a plan (F813): a tool the plan does not include shows the Plus sheet where it would have opened.
+        // Today's only plan includes every tool, so this never happens.
+        if (!plan.allows(tool.id)) plusFor = tool.id
+        else {
+            ui.giveUpHeldPage()
+            ui.repeatPending = null
+            ui.returnToolPage = null
+            // W4-B: these tools open on a page of their own (description, file step, sticky button) instead of the chooser,
+            // and the picker.
+            if (usesToolPage(tool.id)) { ui.selectedTool = tool.id; ui.toolPageId = tool.id }
+            else if (tool.id in TOOL_CHOOSERS) ui.chooserTileId = tool.id
+            else openTool(tool)
+        }
+    }
+    plusFor?.let { id ->
+        val name = ALL_TOOLS.firstOrNull { it.id == id }?.let { stringResource(it.title) }.orEmpty()
+        PlusSheet(toolName = name, plan = plan, onDismiss = { plusFor = null })
     }
     ui.chooserTileId?.let { id -> CHOOSER_TILES.firstOrNull { it.id == id } }?.let { tile ->
         ToolChooser(

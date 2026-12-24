@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_title">ScanAnyTime Plus</string>
+    <string name="plus_body">%1$s ScanAnyTime Plus ನ ಭಾಗ. ಒಮ್ಮೆ ಪಾವತಿ, ಶಾಶ್ವತವಾಗಿ ನಿಮ್ಮದು. ಚಂದಾದಾರಿಕೆ ಇಲ್ಲ.</string>
+    <string name="plus_point_edit">PDF ಗಳನ್ನು ಡಾಕ್ಯುಮೆಂಟ್‌ನಂತೆ ತಿದ್ದಿ: ಪಠ್ಯ, ಕೋಷ್ಟಕಗಳು, ಚಿತ್ರಗಳು</string>
+    <string name="plus_point_convert">PDF ಗಳನ್ನು Excel ಶೀಟ್‌ಗಳಾಗಿ ಬದಲಿಸಿ ಮತ್ತು ಅನುವಾದಿಸಿ</string>
+    <string name="plus_point_many">ಒಂದೇ ಬಾರಿಗೆ ಹಲವು ಫೈಲ್‌ಗಳ ಮೇಲೆ ಕೆಲಸ ಮಾಡಿ</string>
+    <string name="plus_buy">Plus ಪಡೆಯಿರಿ</string>
+    <string name="plus_buy_price">%1$s ಗೆ Plus ಪಡೆಯಿರಿ</string>
+    <string name="plus_restore">ಖರೀದಿಯನ್ನು ಮರುಸ್ಥಾಪಿಸಿ</string>
+    <string name="plus_not_now">ಈಗ ಬೇಡ</string>
+</resources>
