@@ -21,4 +21,6 @@
     <string name="doc_fmt_numbers">Numbered list</string>
     <string name="doc_fmt_split">Split here</string>
     <string name="doc_fmt_join">Join with next</string>
+    <string name="doc_fmt_font_size">Font %1$s, size %2$s points</string>
+    <string name="doc_fmt_font_value">Font %1$s</string>
 </resources>

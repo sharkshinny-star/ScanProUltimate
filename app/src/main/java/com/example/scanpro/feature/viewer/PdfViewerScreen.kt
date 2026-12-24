@@ -120,6 +120,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -992,7 +993,9 @@ fun PdfViewerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding).consumeWindowInsets(padding)
-                .background(MaterialTheme.colorScheme.background)
+                // Dark behind the pages in both themes, as other PDF readers have it: on the app's near-white background the room
+                // over the first page and between pages looked like more paper (owner, 2026-12-25). Messages keep the theme's.
+                .background(if (isLoading || pdfReady) ViewerDesk else MaterialTheme.colorScheme.background)
                 .onSizeChanged { viewportSize = it }
                 // Zoom is a pinch or a double tap, which TalkBack cannot make: it is an action here as well.
                 .semantics {
@@ -1008,8 +1011,9 @@ fun PdfViewerScreen(
                 isLoading -> {
                     // In the first page's own place (the list's padding below), so the page takes over without a jump.
                     PageOutlineArea(
-                        Modifier.padding(start = 12.dp, end = 12.dp, top = topInset + 64.dp + 8.dp, bottom = 24.dp).navigationBarsPadding(),
+                        Modifier.padding(top = topInset + 64.dp + PAGE_GAP, bottom = 24.dp).navigationBarsPadding(),
                         label = stringResource(R.string.viewer_loading_document),
+                        onDark = true,
                         alignment = Alignment.TopCenter
                     )
                 }
@@ -1172,8 +1176,8 @@ fun PdfViewerScreen(
                             // In markup a finger draws: pages are moved with two fingers instead (see markupPointer).
                             userScrollEnabled = !markup.active,
                             // Room at the top for the bar that slides over the first page, and at the end for the strip.
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topInset + barHeight + 8.dp, bottom = if (pageCount > 1) 190.dp else 96.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            contentPadding = PaddingValues(top = topInset + barHeight + PAGE_GAP, bottom = if (pageCount > 1) 190.dp else 96.dp),
+                            verticalArrangement = Arrangement.spacedBy(PAGE_GAP)
                         ) {
                             items(count = pageCount, key = { it }, contentType = { "pdf_page" }) { index ->
                                 val renderer = activeRenderer ?: return@items
@@ -1206,6 +1210,13 @@ fun PdfViewerScreen(
                 }
             }
 
+            if (!hideBars && (isLoading || pdfReady)) {
+                // The phone's own buttons keep the theme's background: their icons are dark in the light theme.
+                Box(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars)
+                        .background(MaterialTheme.colorScheme.background)
+                )
+            }
             if (pdfReady) {
                 if (pageCount > 1) {
                     FastScrollHandle(
@@ -1578,13 +1589,8 @@ private fun PdfPageItem(
         }
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(10.dp),
-        color = Color.White,
-        shadowElevation = 3.dp,
-        border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-    ) {
+    // The sheet as it is: square corners and the screen's full width, so nothing of the page is cut off or shrunk.
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RectangleShape, color = Color.White) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1609,6 +1615,12 @@ private fun PdfPageItem(
         }
     }
 }
+
+/** What the pages lie on: near black, so where a page ends is plain in the light theme and the dark one. */
+internal val ViewerDesk = Color(0xFF17191E)
+
+/** The strip of desk between two pages. */
+private val PAGE_GAP = 8.dp
 
 /**
  * The match to go to for "next": the first page after the one on screen ([currentPage], 0-based), wrapping to the first

@@ -21,4 +21,6 @@
     <string name="doc_fmt_numbers">ಸಂಖ್ಯೆಯ ಪಟ್ಟಿ</string>
     <string name="doc_fmt_split">ಇಲ್ಲಿ ವಿಭಜಿಸಿ</string>
     <string name="doc_fmt_join">ಮುಂದಿನದರೊಂದಿಗೆ ಸೇರಿಸಿ</string>
+    <string name="doc_fmt_font_size">ಫಾಂಟ್ %1$s, ಗಾತ್ರ %2$s ಪಾಯಿಂಟ್‌ಗಳು</string>
+    <string name="doc_fmt_font_value">ಫಾಂಟ್ %1$s</string>
 </resources>

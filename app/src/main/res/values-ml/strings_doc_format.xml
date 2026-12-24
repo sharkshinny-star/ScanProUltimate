@@ -21,4 +21,6 @@
     <string name="doc_fmt_numbers">അക്ക പട്ടിക</string>
     <string name="doc_fmt_split">ഇവിടെ വിഭജിക്കുക</string>
     <string name="doc_fmt_join">അടുത്തതുമായി ചേർക്കുക</string>
+    <string name="doc_fmt_font_size">ഫോണ്ട് %1$s, വലുപ്പം %2$s പോയിന്റ്</string>
+    <string name="doc_fmt_font_value">ഫോണ്ട് %1$s</string>
 </resources>

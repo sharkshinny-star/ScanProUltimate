@@ -46,6 +46,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -126,6 +127,9 @@ internal fun DocEditScreen(
     val model = vm.model
     val original = vm.original
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
+    // Until the words are read the pages show as they are (F825), and a tap on one waits for them.
+    val pagesComing by produceState(0, pages) { value = pages.pageCount() }
+    var early by remember(uri) { mutableStateOf<EarlyTap?>(null) }
     val shown by remember { derivedStateOf { listState.pageShown() } }
     LaunchedEffect(shown) { host.onPage(shown) }
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
@@ -157,6 +161,17 @@ internal fun DocEditScreen(
             // The app may have been ended while the chooser was open: the document is then still being read again.
             if (!DocImagePick.put(vm, target[0], target[1], made)) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
         }
+    }
+
+    val tapBlock: (Int, Int, Int?) -> Unit = { page, id, offset ->
+        if (vm.scanNoteDue(page, id, context)) scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNote) }
+        vm.focusBlock(page, id, offset)
+    }
+    LaunchedEffect(model != null) {
+        val tap = early ?: return@LaunchedEffect
+        val page = model?.pages?.firstOrNull { it.index == tap.page } ?: return@LaunchedEffect
+        early = null
+        if (vm.focus == null) blockUnder(page, tap)?.let { tapBlock(page.index, it, null) }
     }
 
     val typing = isTyping(vm.focus != null)
@@ -197,6 +212,7 @@ internal fun DocEditScreen(
             Box(Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                 when {
                     vm.failed -> Text(stringResource(R.string.doc_edit_failed), Modifier.padding(24.dp), style = MaterialTheme.typography.bodyMedium)
+                    (model == null || original == null) && pagesComing > 0 -> DocPagesComing(pagesComing, pages, listState) { early = it }
                     model == null || original == null -> PageOutlineArea(Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
                     else -> BoxWithConstraints(
                         Modifier.fillMaxSize().pointerInput(Unit) {
@@ -227,10 +243,7 @@ internal fun DocEditScreen(
                                 items(model.pages, key = { it.index }) { page ->
                                     DocPageView(
                                         page = page, model = model, original = original, source = pages, focus = vm.focus, zoom = zoom,
-                                        onTapBlock = { id, offset ->
-                                            if (vm.scanNoteDue(page.index, id, context)) scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNote) }
-                                            vm.focusBlock(page.index, id, offset)
-                                        },
+                                        onTapBlock = { id, offset -> tapBlock(page.index, id, offset) },
                                         onLongPressBlock = { id, selection -> vm.focusBlock(page.index, id, selection = selection) },
                                         onTapBlank = { x, y, left, right ->
                                             vm.newBlock(page.index, left, y - 6f, right - left, styleNear(page, x, y))
@@ -269,9 +282,10 @@ internal fun DocEditScreen(
             val focusedBlock = if (focused != null) model?.textBlock(focused.page, focused.blockId) else null
             if (focused != null && focusedBlock != null) {
                 val own = original?.textBlock(focused.page, focused.blockId)?.paragraphs?.firstOrNull()?.runs?.firstOrNull { it.text.isNotEmpty() }?.style?.colour
+                val ownStyles = remember(original, focused.page, focused.blockId) { vm.ownStyles(focused.page, focused.blockId) }
                 DocFormatBar(
-                    state = RichFormat.stateOf(focusedBlock.paragraphs, focused.field.selection, focused.pendingAtCursor()),
-                    ownColour = own, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() }
+                    state = RichFormat.stateOf(focusedBlock.paragraphs, focused.field.selection, focused.pendingAtCursor(), ownStyles),
+                    ownColour = own, ownStyles = ownStyles, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() }
                 )
             }
             // A picture in hand has its own bar, in the same place.
@@ -310,6 +324,12 @@ private fun isTyping(focused: Boolean): Boolean {
     var seen by remember { mutableStateOf(false) }
     LaunchedEffect(focused, keyboardOpen) { seen = focused && (seen || keyboardOpen) }
     return focused && (keyboardOpen || !seen)
+}
+
+/** The block of [page] under a tap made before it was known: the smallest of those the tap is in or right beside. */
+internal fun blockUnder(page: com.example.scanpro.imaging.doc.DocPage, tap: EarlyTap): Int? {
+    val x = tap.x * page.width; val y = tap.y * page.height
+    return page.editBlocks.filter { it.region.contains(x, y, slack = 6f) }.minByOrNull { it.region.width * it.region.height }?.id
 }
 
 /** The style a new block starts in: that of the block nearest the touch on the page, or plain text. */

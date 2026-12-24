@@ -50,6 +50,13 @@ class CompatScannerFlowTest {
         return out
     }
 
+    @Test fun playServicesTurnedOffIsNotCalledMissing() {
+        val fake = object : CompatScannerBackend by Fake(playServices = false, intent = sender) { override fun playServicesFixable() = true }
+        val said = mutableListOf<Int>()
+        CompatScannerFlow(fake, say = { said += it }, launch = { error("not opened") }).start()
+        assertEquals(listOf(R.string.main_compat_scanner_play_services_off), said)
+    }
+
     @Test fun withoutPlayServicesItSaysSoAndTouchesNothingElse() {
         val fake = Fake(playServices = false, intent = sender)
         val out = run(fake)
@@ -134,6 +141,27 @@ class CompatScannerFlowTest {
         fake.report(ModuleState.COMPLETED)
         assertEquals(1, ended)
         assertEquals(1, out.launched.size)
+    }
+
+    /** The first use on a slow connection: each message while it waits has a way out, and it never opens over another screen. */
+    @Test fun aDownloadOffersTheOtherScannerAndDoesNotOpenOverAnotherScreen() {
+        val fake = Fake(moduleThere = false, intent = sender).apply { asynchronous = true }
+        val out = Outcome()
+        val waiting = mutableListOf<Int>()
+        var screen = "home"
+        var open: (() -> Unit)? = null
+        val flow = CompatScannerFlow(
+            fake, say = { out.said += it }, launch = { out.launched += it }, waiting = { waiting += it }, place = { screen }, ready = { open = it }
+        )
+        flow.start()
+        flow.start()
+        assertEquals(listOf(R.string.main_compat_scanner_downloading, R.string.main_compat_scanner_download_pending), waiting)
+        assertTrue("nothing is said without a way out", out.said.isEmpty())
+        screen = "camera"
+        fake.report(ModuleState.COMPLETED)
+        assertTrue("not over the camera", out.launched.isEmpty())
+        open!!()
+        assertEquals("opened when asked for", 1, out.launched.size)
     }
 
     @Test fun stoppingTheNoticeIgnoresTheDownloadAndAllowsANewTry() {

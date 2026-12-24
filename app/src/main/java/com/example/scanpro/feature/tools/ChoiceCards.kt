@@ -145,6 +145,15 @@ internal fun <T> ChoiceCards(
     }
 }
 
+/** Whether [SegmentedChoice] shows [labels] under each other in [width], as [ChoiceCards] decides. */
+@Composable
+internal fun choicesStack(labels: List<String>, width: Dp): Boolean {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+    val cell = with(LocalDensity.current) { ((width - CARD_GAP * (labels.size - 1)) / labels.size - 16.dp).roundToPx() }
+    return choiceUsesCards(labels.size, LocalDensity.current.fontScale) || labels.any { !measurer.fitsWithin(it, style, cell, maxLines = 2) }
+}
+
 /** The space between two choice cards, in a row and in a column. */
 private val CARD_GAP = 8.dp
 

@@ -27,4 +27,6 @@
     <string name="scan_a11y_issue_blank">ಖಾಲಿ</string>
     <string name="scan_a11y_issue_not_checked">ಪರಿಶೀಲಿಸಿಲ್ಲ</string>
     <string name="scan_a11y_issue_edges">ಅಂಚುಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
+    <string name="main_compat_scanner_ready">Google AI Scanner ಸಿದ್ಧವಾಗಿದೆ</string>
+    <string name="main_compat_scanner_play_services_off">ಈ ಫೋನ್‌ನಲ್ಲಿ Google Play services ಆಫ್ ಆಗಿದೆ ಅಥವಾ ಹಳೆಯದಾಗಿದೆ. Google AI Scanner ಬಳಸಲು ಅದನ್ನು ಆನ್ ಮಾಡಿ ಅಥವಾ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ.</string>
 </resources>

@@ -149,14 +149,13 @@ internal object HomeScreenPins {
     fun canPinShortcut(context: Context): Boolean =
         runCatching { ShortcutManagerCompat.isRequestPinShortcutSupported(context) }.getOrDefault(false)
 
-    /** Asks the launcher to pin the "Scan now" shortcut; false when it refused or can't. */
+    /** Asks the launcher to pin the Scan shortcut; false when it refused or can't. */
     fun pinScanShortcut(context: Context): Boolean =
-        runCatching { ShortcutManagerCompat.requestPinShortcut(context, MainActivity.scanNowShortcut(context), null) }.getOrDefault(false)
+        runCatching { ShortcutManagerCompat.requestPinShortcut(context, MainActivity.homeScanShortcut(context), null) }.getOrDefault(false)
 
-    /** Whether the launcher holds the "Scan now" shortcut; false when it can't be asked. */
+    /** Whether the launcher holds a Scan shortcut; false when it can't be asked. */
     fun isScanShortcutPinned(context: Context): Boolean = runCatching {
-        val id = MainActivity.scanNowShortcut(context).id
-        ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED).any { it.id == id }
+        ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED).any { it.id in MainActivity.SCAN_SHORTCUT_IDS }
     }.getOrDefault(false)
 
     /** ScanPro's app info page in Android settings; false when it doesn't open. */

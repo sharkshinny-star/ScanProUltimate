@@ -16,4 +16,5 @@
     <string name="doc_note_stop_scan">Text on page %1$d is part of a scan and did not move.</string>
     <string name="doc_note_new_pages">Text that no longer fits continues on a new page.</string>
     <string name="doc_note_links">Links or notes on edited text were removed.</string>
+    <string name="doc_edit_reading">Getting the words ready. You can scroll meanwhile.</string>
 </resources>

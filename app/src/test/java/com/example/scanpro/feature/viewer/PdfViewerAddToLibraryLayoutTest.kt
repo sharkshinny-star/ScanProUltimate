@@ -21,6 +21,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -112,6 +116,21 @@ class PdfViewerAddToLibraryLayoutTest {
         assertTrue("the name $title ends before Search $search", title.right <= search.left + 0.5.dp)
         assertTrue("More $more is on screen", more.right <= 360.5.dp && search.right <= more.left + 0.5.dp)
         assertTrue("the name has most of the bar: ${title.right - title.left}", title.right - title.left >= 190.dp)
+    }
+
+    /** F827 (owner, 2026-12-25): the app's near-white background round the page passed for more paper. */
+    @Test
+    fun thePageRunsEdgeToEdgeOnADarkDeskInTheLightTheme() {
+        show(dark = false, onAddToLibrary = null)
+        val picture = rule.onRoot().captureToImage().asAndroidBitmap()
+        val desk = ViewerDesk.toArgb()
+        // Down the very edge of the screen: the desk, the page's white for its whole height, the desk again.
+        val edge = (0 until picture.height).map { picture.getPixel(1, it) }
+        val top = edge.indexOf(desk)
+        assertTrue("there is desk over the page", top >= 0)
+        val paper = edge.drop(top).dropWhile { it == desk }.takeWhile { it != desk }.size
+        assertTrue("the page is as wide as the screen: $paper px of white at its edge", paper > picture.width)
+        assertEquals("the desk goes on under the page", desk, edge[top + edge.drop(top).takeWhile { it == desk }.size + paper + 10])
     }
 
     @Test

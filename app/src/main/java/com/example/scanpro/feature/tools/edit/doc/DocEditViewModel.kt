@@ -292,7 +292,9 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val s = stack ?: return
         val block = s.current.textBlock(f.page, f.blockId) ?: return
         val sel = f.field.selection
-        val from = sel.min; val to = sel.max
+        // A font chosen with nothing selected is for the paragraph the cursor is in: as a typing style it would show nothing.
+        val whole = if (op is FormatOp.Font && sel.collapsed) RichFormat.paragraphRange(block.paragraphs, sel.min)?.takeIf { !it.isEmpty() } else null
+        val from = whole?.first ?: sel.min; val to = whole?.let { it.last + 1 } ?: sel.max
         val characters = op !is FormatOp.Align && op !is FormatOp.ListOf
         val state = RichFormat.stateOf(block.paragraphs, sel, f.pendingAtCursor())
         if (characters && from == to) {
@@ -305,10 +307,23 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
             is FormatOp.ListOf -> RichFormat.list(block.paragraphs, from, to, op.style)
             else -> { val on = RichFormat.toggleTarget(op, state); RichFormat.restyle(block.paragraphs, from, to) { RichFormat.apply(op, it, on) } }
         }
+        if (whole != null) f.setPending(f.pendingAtCursor()?.let { RichFormat.apply(op, it, true) }, sel.min)
         if (paragraphs == block.paragraphs) return
         stack = s.push(s.current.withBlock(f.page, block.edited(paragraphs)))
         typingBlock = -1 to -1
         persist()
+    }
+
+    /**
+     * The styles block [blockId] of [page] has in the PDF itself, for "Same as PDF"; for a block added here, those of the
+     * PDF's text nearest to it.
+     */
+    fun ownStyles(page: Int, blockId: Int): List<RunStyle> {
+        fun stylesOf(b: TextBlock) = b.paragraphs.flatMap { it.runs }.filter { it.text.isNotBlank() }.map { it.style }.distinct()
+        original?.textBlock(page, blockId)?.let(::stylesOf)?.ifEmpty { null }?.let { return it }
+        val at = model?.textBlock(page, blockId)?.region ?: return emptyList()
+        return original?.pages?.firstOrNull { it.index == page }?.editBlocks.orEmpty().map { it to stylesOf(it) }.filter { it.second.isNotEmpty() }
+            .minByOrNull { (b, _) -> val dx = b.region.centreX - at.centreX; val dy = b.region.centreY - at.centreY; dx * dx + dy * dy }?.second.orEmpty()
     }
 
     /** The text blocks of [page] in reading order, OCR text left out except on a scan (R6). */

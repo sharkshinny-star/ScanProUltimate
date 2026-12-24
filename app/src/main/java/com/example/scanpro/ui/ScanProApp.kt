@@ -430,6 +430,7 @@ fun ScanProApp(
 
                 // Wide windows keep navigation at the side of the content instead of along the bottom.
                 val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+                androidx.compose.runtime.SideEffect { viewModel.shownRoute = currentRoute }
                 val showRail = isWideWindow() && currentRoute in ScanProDestinations.topLevel
                 // Never for someone still owed "Allow access": that step replaces the welcome (H14, lifecycle-1).
                 val welcomeShowing = welcomeSeen == false && !firstRunDone && cameraHintSeen

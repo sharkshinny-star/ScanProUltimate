@@ -8,6 +8,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -19,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.textBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -40,6 +44,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
 open class DocFormatBarLayoutTest {
     @get:Rule val rule = createComposeRule()
+
+    /** The app does this as it starts; without it the PDF fonts fail to load for every later test of the same process. */
+    @org.junit.Before fun pdfFonts() = com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(androidx.test.core.app.ApplicationProvider.getApplicationContext())
     private val context: Application = ApplicationProvider.getApplicationContext()
     private val vm = DocEditViewModel().also { it.begin("file:///a.pdf"); it.loaded(DocEditTestKit.model()) }
 
@@ -74,6 +81,7 @@ open class DocFormatBarLayoutTest {
     }
 
     private fun text(id: Int) = context.getString(id)
+    private fun fontAndSize(size: String, font: Int = R.string.tools_edit_font_same) = context.getString(R.string.doc_fmt_font_size, text(font), size)
 
     protected fun barHolds(fontScale: Float) {
         show(fontScale)
@@ -82,12 +90,20 @@ open class DocFormatBarLayoutTest {
         val density = 3f
         assertEquals("bar height ${bar.height}", 48f * density, bar.height, 1f)
         assertTrue("bar $bar in $screen", bar.left >= screen.left && bar.right <= screen.right && bar.bottom <= screen.bottom)
-        val size = context.getString(R.string.doc_fmt_size_value, "12")
+        val size = fontAndSize("12")
         allInTheBar("everyday", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline).map(::text) + size +
             listOf(R.string.doc_fmt_colour, R.string.doc_fmt_paragraph, R.string.common_done).map(::text))
         rule.onNodeWithContentDescription(size).performClick()
         rule.waitForIdle()
-        allInTheBar("size", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_size_down, R.string.doc_fmt_size_up).map(::text))
+        allInTheBar("font and size", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_size_down, R.string.doc_fmt_size_up).map(::text))
+        // The PDF's own font is on screen at once, the others a swipe away; each a whole 48 dp target in the bar.
+        val open = rule.onNodeWithTag(DOC_FORMAT_BAR_TAG).fetchSemanticsNode().boundsInRoot
+        val same = rule.onNodeWithText(text(R.string.tools_edit_font_same)).assertIsDisplayed().assertIsSelected().fetchSemanticsNode().boundsInRoot
+        assertTrue("same as PDF $same in $open", same.left < open.right - 40f * density && same.height >= 48f * density - 1f && same.bottom <= open.bottom + 1f)
+        for (name in listOf("Roboto", "Montserrat", text(R.string.tools_edit_font_mono))) {
+            val b = rule.onNodeWithText(name).performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            assertTrue("$name $b in $open", b.width >= 48f * density - 1f && b.height >= 48f * density - 1f && b.top >= open.top - 1f && b.bottom <= open.bottom + 1f)
+        }
         tap(R.string.doc_fmt_other_buttons)
         tap(R.string.doc_fmt_colour)
         allInTheBar("colour", listOf(text(R.string.doc_fmt_other_buttons)) + DOC_PALETTE.map { text(it.second) })
@@ -105,19 +121,30 @@ open class DocFormatBarLayoutTest {
     @Test @Config(qualifiers = "w412dp-h915dp-xxhdpi") fun alignmentAndListsAreApartWhereTheyFit() {
         show(1f)
         allInTheBar("412 dp", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_colour,
-            R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text) + context.getString(R.string.doc_fmt_size_value, "12"))
+            R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text) + fontAndSize("12"))
     }
 
     @Test @Config(qualifiers = "w804dp-h360dp-land-xxhdpi") fun everyStepIsOnTheBarInLandscape() {
         show(1f)
         allInTheBar("804 dp", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_size_down,
-            R.string.doc_fmt_size_up, R.string.doc_fmt_colour, R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text))
+            R.string.doc_fmt_size_up, R.string.doc_fmt_colour, R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text) +
+            context.getString(R.string.doc_fmt_font_value, text(R.string.tools_edit_font_same)))
+    }
+
+    @Test fun aFontIsChosenFromTheBarAndSameAsPdfTakesItBack() {
+        show(1f)
+        val before = vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style
+        rule.onNodeWithContentDescription(fontAndSize("12")).performClick()
+        rule.onNodeWithText(text(R.string.tools_edit_font_serif)).performScrollTo().performClick().assertIsSelected()
+        assertEquals(PdfTextEditor.Family.SERIF, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.family)
+        rule.onNodeWithText(text(R.string.tools_edit_font_same)).performScrollTo().performClick().assertIsSelected()
+        assertEquals(before, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style)
     }
 
     @Test fun theSizeStepsChangeTheSizeAndStayOpen() {
         show(1f)
         rule.runOnIdle { vm.focusBlock(0, 1, selection = androidx.compose.ui.text.TextRange(0, 5)) }
-        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "12")).performClick()
+        rule.onNodeWithContentDescription(fontAndSize("12")).performClick()
         tap(R.string.doc_fmt_size_up)
         tap(R.string.doc_fmt_size_up)
         tap(R.string.doc_fmt_size_down)

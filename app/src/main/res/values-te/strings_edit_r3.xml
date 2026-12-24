@@ -16,4 +16,5 @@
     <string name="doc_note_stop_scan">పేజీ %1$dలోని టెక్స్ట్ స్కాన్‌లో భాగం, అందుకే జరగలేదు.</string>
     <string name="doc_note_new_pages">ఇక పట్టని టెక్స్ట్ కొత్త పేజీలో కొనసాగుతుంది.</string>
     <string name="doc_note_links">సవరించిన టెక్స్ట్‌పై లింక్‌లు లేదా నోట్లు తీసివేయబడ్డాయి.</string>
+    <string name="doc_edit_reading">పదాలు సిద్ధమవుతున్నాయి. ఈలోగా మీరు స్క్రోల్ చేయవచ్చు.</string>
 </resources>

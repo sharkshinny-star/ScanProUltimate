@@ -42,8 +42,10 @@ internal object DocEditTestKit {
     )
 
     /** Pages as plain bitmaps, and the "re-cut" picture unavailable (the screen draws the changes itself). */
-    class FakePages : DocPageSource {
+    class FakePages(private val count: Int = 0) : DocPageSource {
         var closed = false
+        override suspend fun pageCount() = count
+        override suspend fun aspect(page: Int): Float? = 595f / 842f
         override suspend fun original(page: Int, widthPx: Int): Bitmap? = Bitmap.createBitmap(8, 11, Bitmap.Config.ARGB_8888)
         override suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap? = null
         override fun close() { closed = true }

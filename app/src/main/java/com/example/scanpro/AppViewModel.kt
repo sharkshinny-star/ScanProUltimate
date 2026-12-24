@@ -329,6 +329,9 @@ class AppViewModel @Inject constructor(
     }
     fun clearScanRequest() { _scanRequested.value = false }
 
+    /** The route on screen, told by the shell: a scanner that finishes downloading does not open over another screen. */
+    @Volatile var shownRoute: String? = null
+
     private val _destinationRequest = MutableStateFlow<String?>(null)
     /** A screen a notification asked to open; shown once the library is unlocked. */
     val destinationRequest: StateFlow<String?> = _destinationRequest.asStateFlow()

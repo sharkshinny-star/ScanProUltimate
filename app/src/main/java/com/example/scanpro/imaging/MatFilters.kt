@@ -85,7 +85,7 @@ internal object MatFilters {
         // W8-B: first, on the page's own colours, before fingers (red ink can look like skin) and shadows are touched.
         if (adjustments.penInk != PenInk.NONE) page = page.then { InkRemoval.remove(it, adjustments.penInk) }
         if (adjustments.removeFingers) page = page.then { PageCleanup.removeFingers(it) }
-        if (adjustments.removeShadows) page = page.then { PageCleanup.evenLight(it, picture ?: AutoEnhance.looksLikePicture(it)) }
+        if (adjustments.removeShadows) page = page.then { PageCleanup.evenLight(it, picture ?: !isSheet(it)) }
         return page
     }
 
@@ -151,6 +151,12 @@ internal object MatFilters {
         val page = pageWeight(rgb, paper, prep)
         return if (page > 0.0) autoDocument(rgb, paper, prep, page) else autoPhoto(rgb)
     }
+
+    /**
+     * Whether Remove shadows may treat [rgb] as a sheet of paper: by the same judgement as Auto Clean. The plain paper share
+     * it went by took a photo of people in pale clothes for a page and bleached it in blotches (owner, 2026-12-25).
+     */
+    internal fun isSheet(rgb: Mat): Boolean = pageWeight(rgb, paperStats(rgb, dimIsNotPaper = true), Prep.PLAIN) >= 0.5
 
     /** How much [rgb] is a page, 0 to 1: [PageRegions.weight]; after Enhance the plain paper share decides, as it did. */
     private fun pageWeight(rgb: Mat, paper: PaperStats, prep: Prep): Double = when {

@@ -16,4 +16,5 @@
     <string name="doc_note_stop_scan">ಪುಟ %1$d ರ ಪಠ್ಯ ಸ್ಕ್ಯಾನ್‌ನ ಭಾಗ, ಆದ್ದರಿಂದ ಸರಿಯಲಿಲ್ಲ.</string>
     <string name="doc_note_new_pages">ಇನ್ನು ಹಿಡಿಯದ ಪಠ್ಯ ಹೊಸ ಪುಟದಲ್ಲಿ ಮುಂದುವರಿಯುತ್ತದೆ.</string>
     <string name="doc_note_links">ಸಂಪಾದಿಸಿದ ಪಠ್ಯದ ಲಿಂಕ್‌ಗಳು ಅಥವಾ ಟಿಪ್ಪಣಿಗಳನ್ನು ತೆಗೆಯಲಾಗಿದೆ.</string>
+    <string name="doc_edit_reading">ಪದಗಳು ಸಿದ್ಧವಾಗುತ್ತಿವೆ. ಅಲ್ಲಿಯವರೆಗೆ ನೀವು ಸ್ಕ್ರೋಲ್ ಮಾಡಬಹುದು.</string>
 </resources>

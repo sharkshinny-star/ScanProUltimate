@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.qr
 
+import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.ClipData
@@ -281,7 +282,9 @@ internal fun QrGeneratorScreen(
             KindFields(kind, values, ::value, ::set)
 
             // The preview sits on the chosen background, with its own quiet zone, so it scans in dark mode too.
+            // Only once there is a code: an empty box in the code's white glared in the dark theme (owner, 2026-12-25).
             val previewShape = RoundedCornerShape(12.dp)
+            val hasCode = payload != null && !encodeFailed
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
@@ -289,8 +292,9 @@ internal fun QrGeneratorScreen(
                     .fillMaxWidth()
                     // Nothing to show yet: a low box, so the style and the buttons stay in view.
                     .then(if (payload == null) Modifier.heightIn(min = 96.dp) else Modifier.aspectRatio(if (format.isLinear) 2f else 1f))
-                    .background(Color(background), previewShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, previewShape),
+                    .background(if (hasCode) Color(background) else MaterialTheme.colorScheme.surfaceContainerLow, previewShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, previewShape)
+                    .testTag(QR_PREVIEW_TAG),
                 contentAlignment = Alignment.Center
             ) {
                 val shown = preview
@@ -311,7 +315,7 @@ internal fun QrGeneratorScreen(
                                 else -> R.string.qr_preview_empty
                             }
                         ),
-                        color = if (Color(background).luminance() > 0.5f) Color(0xFF444444) else Color(0xFFDDDDDD),
+                        color = if (!hasCode) MaterialTheme.colorScheme.onSurfaceVariant else if (Color(background).luminance() > 0.5f) Color(0xFF444444) else Color(0xFFDDDDDD),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(24.dp)
                     )
@@ -784,3 +788,6 @@ internal fun copyText(context: Context, label: String, text: String, sensitive: 
     }
     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
 }
+
+/** The box the code is shown in. */
+internal const val QR_PREVIEW_TAG = "qr_preview"

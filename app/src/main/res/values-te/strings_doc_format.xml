@@ -21,4 +21,6 @@
     <string name="doc_fmt_numbers">సంఖ్యల జాబితా</string>
     <string name="doc_fmt_split">ఇక్కడ విడదీయి</string>
     <string name="doc_fmt_join">తర్వాతదానితో కలుపు</string>
+    <string name="doc_fmt_font_size">ఫాంట్ %1$s, పరిమాణం %2$s పాయింట్లు</string>
+    <string name="doc_fmt_font_value">ఫాంట్ %1$s</string>
 </resources>

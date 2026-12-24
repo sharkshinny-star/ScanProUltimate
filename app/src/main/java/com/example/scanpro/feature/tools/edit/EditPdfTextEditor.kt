@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.material.icons.filled.OpenWith
 import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -915,8 +916,15 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                         LineNode(box, index + 1, state.boxes.size, perPoint, box.target == state.selected, calls)
                     }
                     if (outline != null) {
-                        // A line whose words were deleted has nothing to move; a whole paragraph is moved from the Layout tab.
-                        val movable = state.lineMode && state.current?.text?.isNotEmpty() == true
+                        // Words that were deleted have nothing to move. A line, or text that was added, is dragged by itself; a
+                        // paragraph can fill the screen and a finger on it scrolls, so it is dragged by its handle only (F826).
+                        val hasWords = state.current?.text?.isNotEmpty() == true
+                        val movable = hasWords && (state.lineMode || state.current?.joined?.isEmpty() == true)
+                        val dropped = {
+                            val moved = drag
+                            if (moved.getDistance() < perPoint * 0.5f) drag = Offset.Zero
+                            else calls.onChange { it.copy(dx = it.dx + moved.x / perPoint, dy = it.dy + moved.y / perPoint) }
+                        }
                         Box(
                             Modifier
                                 .testTag("edit_outline")
@@ -926,6 +934,13 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                                     with(density) { ((outline.bottom - outline.top) * perPoint).coerceAtLeast(1f).toDp() }
                                 )
                                 .drawBehind {
+                                    // The words go with the finger, not an empty frame: their part of the page's picture.
+                                    if (drag != Offset.Zero) {
+                                        val k = bitmap.width / shownW
+                                        val from = IntOffset((outline.left * perPoint * k).roundToInt().coerceIn(0, bitmap.width - 1), (outline.top * perPoint * k).roundToInt().coerceIn(0, bitmap.height - 1))
+                                        val part = IntSize((size.width * k).roundToInt().coerceIn(1, bitmap.width - from.x), (size.height * k).roundToInt().coerceIn(1, bitmap.height - from.y))
+                                        drawImage(image, from, part, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), alpha = 0.85f)
+                                    }
                                     val pad = 2.dp.toPx()
                                     drawRect(onPaper.copy(alpha = 0.4f), Offset(-pad, -pad), Size(size.width + pad * 2, size.height + pad * 2), style = Stroke(1.dp.toPx()))
                                 }
@@ -933,14 +948,7 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                                     detectTapGestures { if (state.lineMode) calls.onSheet(EditorSheet.TEXT) else calls.onEditParagraph() }
                                 }
                                 .pointerInput(outline.target, perPoint, movable) {
-                                    if (movable) detectDragGestures(
-                                        onDragEnd = {
-                                            val moved = drag
-                                            if (moved.getDistance() < perPoint * 0.5f) drag = Offset.Zero
-                                            else calls.onChange { it.copy(dx = it.dx + moved.x / perPoint, dy = it.dy + moved.y / perPoint) }
-                                        },
-                                        onDragCancel = { drag = Offset.Zero }
-                                    ) { change, amount -> change.consume(); drag += amount }
+                                    if (movable) detectDragGestures(onDragEnd = dropped, onDragCancel = { drag = Offset.Zero }) { change, amount -> change.consume(); drag += amount }
                                 }
                         )
                         if (!state.adding) {
@@ -967,6 +975,36 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                                     .onSizeChanged { barSize = it }
                             )
                         }
+                        if (hasWords && !state.adding) {
+                            // F826 (owner, 2026-12-25): text could only be dragged by its own thin line, or moved blind from a sheet.
+                            val side = with(density) { MOVE_HANDLE.toPx() }
+                            val gap = with(density) { 4.dp.toPx() }
+                            val moveName = stringResource(R.string.tools_edit_move)
+                            Box(
+                                Modifier
+                                    .offset {
+                                        val right = outline.right * perPoint + drag.x
+                                        val top = outline.top * perPoint + drag.y
+                                        val bottom = outline.bottom * perPoint + drag.y
+                                        // Beside the text where there is room, else under its end.
+                                        val beside = outline.right * perPoint + gap + side <= shownW
+                                        val x = if (beside) right + gap else right - side
+                                        val y = if (beside) (top + bottom - side) / 2f else bottom + gap
+                                        IntOffset(x.coerceIn(0f, maxOf(0f, shownW - side)).roundToInt(), y.coerceIn(0f, maxOf(0f, shownH - side)).roundToInt())
+                                    }
+                                    .requiredSize(MOVE_HANDLE)
+                                    .testTag("edit_move_handle")
+                                    .semantics { contentDescription = moveName }
+                                    .pointerInput(outline.target, perPoint) {
+                                        detectDragGestures(onDragEnd = dropped, onDragCancel = { drag = Offset.Zero }) { change, amount -> change.consume(); drag += amount }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(Modifier.requiredSize(36.dp).background(accent, CircleShape), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.OpenWith, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.requiredSize(20.dp))
+                                }
+                            }
+                        }
                     }
                 }
                 if (state.pageCount > 1) {
@@ -986,6 +1024,9 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
         }
     }
 }
+
+/** The round handle the selected text is dragged by. */
+private val MOVE_HANDLE = 48.dp
 
 /** The line under a tap on the page (the page's own pixels), by the screen's reach: 8 dp round a line, 48 dp at least, 24 dp at most (m6). */
 private fun pick(boxes: List<PageBox>, tap: Offset, perPoint: Float, density: androidx.compose.ui.unit.Density): EditTarget? = with(density) {

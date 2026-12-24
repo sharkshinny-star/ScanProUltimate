@@ -21,7 +21,9 @@ internal class DocScreenText(
     private val advances: Map<Face, Map<Char, Float>> = emptyMap(),
     private val embedded: Map<String, EmbeddedFont?> = emptyMap(),
     private val faces: Map<File, Typeface?> = emptyMap(),
-    private val shaper: PdfTextEditor.Shaper? = null
+    private val shaper: PdfTextEditor.Shaper? = null,
+    /** The typeface of a font the app carries, for text set in one; null for any other. */
+    private val carried: (RunStyle) -> Typeface? = { null }
 ) {
     /** What decides a letter's width besides its size. */
     data class Face(val fontRef: String, val family: PdfTextEditor.Family, val bold: Boolean, val italic: Boolean) {
@@ -41,7 +43,7 @@ internal class DocScreenText(
 
     private fun face(link: FontLink, style: RunStyle): Typeface = when (link) {
         is FontLink.Pdf -> faces[link.font.file]?.let { Typeface.create(it, DocScreenFonts.styleOf(style)) } ?: DocScreenFonts.systemTypeface(style.family, style.bold, style.italic)
-        is FontLink.Standard -> DocScreenFonts.systemTypeface(link.family, style.bold, style.italic)
+        is FontLink.Standard -> carried(style) ?: DocScreenFonts.systemTypeface(link.family, style.bold, style.italic)
         is FontLink.System -> DocScreenFonts.systemTypeface(link.family, style.bold, style.italic)
         is FontLink.Script -> DocScreenFonts.systemTypeface(style.family, style.bold, style.italic)
     }
