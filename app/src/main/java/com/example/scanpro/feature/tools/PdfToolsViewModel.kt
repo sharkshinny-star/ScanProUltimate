@@ -414,16 +414,19 @@ class PdfToolsViewModel @Inject constructor(
         onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null,
         limits: (() -> PdfLimits)? = limitsOf?.let { { PdfSecurity.limits(context, it) } }, lockedWith: String? = null,
         signedSources: Map<Uri, String?> = limitsOf?.let { mapOf(it to null) }.orEmpty(),
+        onKept: ((PdfToolResult) -> Unit)? = null,
         work: suspend () -> PdfToolResult?
     ) = launchTool(
         context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept,
-        limits = limits, lockedWith = lockedWith, signedSources = signedSources, work = work
+        limits = limits, lockedWith = lockedWith, signedSources = signedSources, onKept = onKept, work = work
     )
 
     /**
      * [afterProtection] runs on the finished result once it is locked again (if it had to be), before it is kept.
      * [onNotKept] belongs to this run only: it runs once if the run ends without a kept result (it failed at any step,
      * locking again and keeping included, was cancelled, or had no output), and never after a result was kept.
+     * [onKept] gets the result as soon as it is kept, off the main thread and even if the run is cancelled just then: the
+     * place to remove what the result was made from, never [work], after which locking or keeping can still fail (keep-1).
      * [limits] reads the limits on printing, copying and editing of every PDF the result is made from, before [work] starts
      * (the source can be gone by the end of a long run); the strictest combination is put on the result
      * ([restoreProtection]). A tool with one source just names it as limitsOf. Unlock, Protect and PDF/A leave it out.
@@ -436,6 +439,7 @@ class PdfToolsViewModel @Inject constructor(
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
         onNotKept: (() -> Unit)? = null, limits: (() -> PdfLimits)? = null, lockedWith: String? = null,
         signedSources: Map<Uri, String?> = emptyMap(),
+        onKept: ((PdfToolResult) -> Unit)? = null,
         work: suspend () -> PdfToolResult?
     ) {
         if (job?.isActive == true) {
@@ -471,11 +475,12 @@ class PdfToolsViewModel @Inject constructor(
                             val done = work()?.let { noteLostSignature(restoreProtection(it, sourceLimits, lockedWith), signed) }
                                 ?: return@withContext null
                             val after = afterProtection
-                                ?: return@withContext keepAll(done)
+                                ?: return@withContext keepAll(done).also { result -> onKept?.let { withContext(NonCancellable + Dispatchers.IO) { it(result) } } }
                             // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
                             // half-way or report a cancel over a file that was already replaced.
                             commitUncancellable(done, onCommitted = { committed = it }) { finished ->
                                 after(finished).let { it.copy(outputFile = results.keep(it.outputFile)) }
+                                    .also { result -> onKept?.let { withContext(Dispatchers.IO) { it(result) } } }
                             }
                         } finally {
                             runMarker.end(run)
@@ -1421,7 +1426,7 @@ class PdfToolsViewModel @Inject constructor(
      * Add scan to PDF: the pages scanned for this tool are drawn with the outline, filter and sliders chosen on the
      * camera's review screen, as a scan saved to the library is, then added after the last page of [baseUri]. The photos
      * exist nowhere else, so the session is marked as an unsaved scan before the run starts (the saved-state copy is
-     * gone by then, and a killed process never reaches the catch below); only once the PDF is written is it removed.
+     * gone by then, and a killed process never reaches the catch below); only once the finished PDF is kept is it removed.
      */
     fun addScanToPdf(baseUri: Uri, scan: ToolScanPages, order: List<PageSpec>? = null) {
         if (job?.isActive == true) {
@@ -1431,14 +1436,14 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(
             R.string.msg_tools_adding_scan, R.string.msg_tools_add_scan_failed,
             // Failed at any step or cancelled: only now are the photos free to be listed under "Unsaved scans".
-            onNotKept = { ImportScanWorker.letGoOfSession(scan.toImportRequest()) }, limitsOf = baseUri
+            onNotKept = { ImportScanWorker.letGoOfSession(scan.toImportRequest()) }, limitsOf = baseUri,
+            onKept = { settleScan(scan, it) }
         ) {
             withContext(NonCancellable + Dispatchers.IO) { ImportScanWorker.keepUnsaved(scan.toImportRequest(), null) }
             val dir = File(context.cacheDir, "add_scan_pages_${UUID.randomUUID()}").apply { mkdirs() }
             try {
                 val pages = drawScanPages(scan, dir, withProgress = true)
                 AddScanEngine.appendImages(context, baseUri, pages, named(baseUri, "with scan"), ::report, order)
-                    .also { withContext(NonCancellable + Dispatchers.IO) { deleteScanSession(scan) } }
             } catch (error: Throwable) {
                 withContext(NonCancellable + Dispatchers.IO) {
                     ImportScanWorker.keepUnsaved(scan.toImportRequest(), error.takeUnless { it is CancellationException || it is InterruptedException })
@@ -1492,6 +1497,15 @@ class PdfToolsViewModel @Inject constructor(
         if (tell) _message.value = context.getString(R.string.msg_tools_scan_kept)
     }
 
+    /**
+     * [scan] went into [result]: its photos are removed once that file is safe in Made with tools. If it could only stay in
+     * the cache, which is emptied after a day, they stay too, under "Unsaved scans".
+     */
+    private fun settleScan(scan: ToolScanPages, result: PdfToolResult) {
+        if (result.outputFile.parentFile == results.dir()) deleteScanSession(scan)
+        else ImportScanWorker.keepUnsaved(scan.toImportRequest(), null, letGo = true)
+    }
+
     private fun deleteScanSession(scan: ToolScanPages) {
         val photo = scan.uris.firstOrNull()?.takeIf { it.scheme == "file" } ?: return
         photo.path?.let { File(it).parentFile }
@@ -1504,10 +1518,11 @@ class PdfToolsViewModel @Inject constructor(
         pageSize: PdfPageSize = PdfPageSize.AUTO,
         quality: PdfQuality = PdfQuality.BALANCED,
         margin: ImageMargin = ImageMargin.SMALL,
-        /** Camera scans among [uris]: kept under "Unsaved scans" until the PDF is written, then removed there. */
+        /** Camera scans among [uris]: kept under "Unsaved scans" until the PDF is kept, then removed there. */
         scans: List<ToolScanPages> = emptyList()
     ) =
-        launchTool(context.resources.getQuantityString(R.plurals.msg_tools_converting_images, uris.size, uris.size), context.getString(R.string.msg_tools_convert_images_failed)) {
+        launchTool(context.resources.getQuantityString(R.plurals.msg_tools_converting_images, uris.size, uris.size), context.getString(R.string.msg_tools_convert_images_failed),
+            onKept = { result -> scans.forEach { settleScan(it, result) } }) {
             releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val stamp = SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(java.util.Date())
             try {
@@ -1515,10 +1530,7 @@ class PdfToolsViewModel @Inject constructor(
                     context, uris, pageSize, quality,
                     PdfToolsEngine.outputLocation(context, context.getString(R.string.tools_images_pdf_name, stamp) + ".pdf"), ::report,
                     margin.points
-                ).also {
-                    deleteOwnedPrecrop(*uris.toTypedArray())
-                    withContext(NonCancellable + Dispatchers.IO) { scans.forEach(::deleteScanSession) }
-                }
+                ).also { deleteOwnedPrecrop(*uris.toTypedArray()) }
             } finally {
                 // NonCancellable: after Cancel, withContext would throw on entry and leave the ordered copies behind.
                 withContext(NonCancellable + Dispatchers.IO) {
