@@ -4,11 +4,21 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ApplicationProvider
@@ -119,6 +129,23 @@ class TextPlacementDialogTest {
         rule.onNodeWithTag(TEXT_PLACE_FIELD_TAG).performTextInput(" more")
         rule.waitForIdle()
         assertEquals("typing does not move a box placed by hand", after.top, shownBox().top, 0.002f)
+    }
+
+    /** TalkBack and Switch Access choose a colour through the click action, not through a touch on the circle. */
+    @Test fun aColourIsChosenThroughItsAccessibilityAction() {
+        show()
+        rule.onNodeWithTag(TEXT_PLACE_FIELD_TAG).performTextInput("Hi")
+        val black = rule.onNodeWithContentDescription(ctx.getString(R.string.doc_pen_black))
+        val red = rule.onNodeWithContentDescription(ctx.getString(R.string.doc_pen_red))
+        black.assertIsSelected()
+        red.assertIsNotSelected()
+            .assertHasClickAction()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
+            .performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        red.assertIsSelected()
+        black.assertIsNotSelected()
+        rule.onNodeWithTag(TEXT_PLACE_FIELD_TAG).assertIsFocused() // the keyboard stays up
     }
 
     private fun assertUi3() {
