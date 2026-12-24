@@ -618,7 +618,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 ocrScript = restored.ocrScript
             )
             // The value of the try block: the saved document. The marker goes only once the record is saved.
-            regenerateAndSave(doc).also { ImportMarker.finish(folder) }
+            // A restore is not an edit, so the document keeps the "last changed" date set above.
+            regenerateAndSave(doc, touch = false).also { ImportMarker.finish(folder) }
         } catch (error: Throwable) {
             folder.deleteRecursively()
             throw EncryptedDocumentPackage.asUserFacing(error)

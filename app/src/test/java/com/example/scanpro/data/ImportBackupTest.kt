@@ -3,7 +3,9 @@ package com.example.scanpro.data
 import com.example.scanpro.model.ScanDocument
 import android.net.Uri
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -40,6 +42,29 @@ class ImportBackupTest : RepositoryTestBase() {
         val second = restoreDocumentBackup(backup, password)
         assertNotEquals(first.id, second.id)
         assertNotEquals(first.pages.single().imagePath, second.pages.single().imagePath)
+    }
+
+    /** A document last changed at [updatedAt], long before the restore. */
+    private suspend fun datedDocument(title: String, createdAt: Long, updatedAt: Long): ScanDocument =
+        newDocument(1, title = title).copy(createdAt = createdAt, updatedAt = updatedAt)
+            .also { withContext(Dispatchers.IO) { db.saveDocument(it) } }
+
+    @Test fun aRestoredDocumentKeepsItsCreatedAndChangedDates() = runBlocking {
+        val original = datedDocument("Lease", createdAt = 1_600_000_000_000L, updatedAt = 1_650_000_000_000L)
+        val restored = load(restoreDocumentBackup(backupOf(original), password).id)!!
+        assertEquals(1_600_000_000_000L, restored.createdAt)
+        assertEquals(1_650_000_000_000L, restored.updatedAt)
+    }
+
+    @Test fun restoredDocumentsKeepTheirLastChangedOrder() = runBlocking {
+        val newer = backupOf(datedDocument("Newer", createdAt = 1_600_000_000_000L, updatedAt = 1_660_000_000_000L))
+        val older = backupOf(datedDocument("Older", createdAt = 1_610_000_000_000L, updatedAt = 1_620_000_000_000L))
+        // The more recently changed one is read first, so dating by the restore would put it last.
+        val newerId = restoreDocumentBackup(newer, password).id
+        Thread.sleep(5)
+        val olderId = restoreDocumentBackup(older, password).id
+        val listed = withContext(Dispatchers.IO) { db.loadSummaries() }.map { it.id }
+        assertEquals(listOf(newerId, olderId), listed.filter { it == newerId || it == olderId })
     }
 
     @Test fun aWrongPasswordRestoresNothingAndLeavesNoFolderBehind() = runBlocking {
