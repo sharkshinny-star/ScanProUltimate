@@ -183,6 +183,16 @@ class ScanTextAfterSaveTest : RepositoryTestBase() {
         assertEquals(1, ocr.calls)
     }
 
+    @Test fun playServicesTurnedOffAreToldApartFromMissingOnes() = runBlocking {
+        val doc = saveDeferred(null, "a.jpg", "b.jpg")
+        ocr.readFailure = RuntimeException("recognition failed", com.example.scanpro.core.text.UserFacingException(com.example.scanpro.R.string.msg_ocr_play_services_off))
+        val result = repository.readScanText(doc.id)
+        assertTrue(result.playServicesOff)
+        assertFalse(result.needsPlayServices)
+        assertFalse(result.modelNotReady)
+        assertEquals("the other page was not tried: it would fail the same way", 1, ocr.calls)
+    }
+
     @Test fun givingUpKeepsTheDocumentAsSavedAndStopsWaiting() = runBlocking {
         ocr.failing = true
         val doc = saveDeferred()

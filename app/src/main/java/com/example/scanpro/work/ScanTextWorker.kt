@@ -72,11 +72,7 @@ class ScanTextWorker @AssistedInject constructor(
                     repository.giveUpPendingText(id)
                     // Said once, so the document is not left looking as if its text were still coming.
                     runCatching {
-                        operations.showMessage(
-                            applicationContext.getString(
-                                if (outcome == ScanTextRetry.Outcome.NO_PLAY_SERVICES) R.string.msg_ocr_needs_play_services else R.string.msg_scan_text_gave_up
-                            )
-                        )
+                        operations.showMessage(applicationContext.getString(ScanTextRetry.gaveUpMessageRes(outcome)))
                     }
                     Result.success()
                 }
@@ -120,7 +116,7 @@ class ScanTextWorker @AssistedInject constructor(
 
 /** What a run of [ScanTextWorker] found and what to do about it: kept apart from WorkManager so it can be tested on its own. */
 internal object ScanTextRetry {
-    enum class Outcome { DONE, PAGES_FAILED, MODEL_NOT_READY, NO_PLAY_SERVICES }
+    enum class Outcome { DONE, PAGES_FAILED, MODEL_NOT_READY, NO_PLAY_SERVICES, PLAY_SERVICES_OFF }
     enum class Action { FINISH, RETRY, GIVE_UP }
 
     /** Runs in all for ordinary failures (a busy disk, out of memory), then the document stays as saved. */
@@ -131,6 +127,7 @@ internal object ScanTextRetry {
 
     fun outcomeOf(result: com.example.scanpro.data.TextReadResult): Outcome = when {
         result.needsPlayServices -> Outcome.NO_PLAY_SERVICES
+        result.playServicesOff -> Outcome.PLAY_SERVICES_OFF
         result.modelNotReady -> Outcome.MODEL_NOT_READY
         result.failed > 0 -> Outcome.PAGES_FAILED
         else -> Outcome.DONE
@@ -139,8 +136,15 @@ internal object ScanTextRetry {
     /** [attempt] is WorkManager's run attempt count, from 0 for the first run. */
     fun decide(outcome: Outcome, attempt: Int): Action = when (outcome) {
         Outcome.DONE -> Action.FINISH
-        Outcome.NO_PLAY_SERVICES -> Action.GIVE_UP
+        Outcome.NO_PLAY_SERVICES, Outcome.PLAY_SERVICES_OFF -> Action.GIVE_UP
         Outcome.PAGES_FAILED -> if (attempt < PAGE_ATTEMPTS - 1) Action.RETRY else Action.GIVE_UP
         Outcome.MODEL_NOT_READY -> if (attempt < MODEL_ATTEMPTS - 1) Action.RETRY else Action.GIVE_UP
+    }
+
+    /** What the user is told when the text is given up, naming the cause when they can do something about it. */
+    fun gaveUpMessageRes(outcome: Outcome): Int = when (outcome) {
+        Outcome.NO_PLAY_SERVICES -> R.string.msg_ocr_needs_play_services
+        Outcome.PLAY_SERVICES_OFF -> R.string.msg_ocr_play_services_off
+        else -> R.string.msg_scan_text_gave_up
     }
 }

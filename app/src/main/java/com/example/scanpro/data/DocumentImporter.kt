@@ -809,6 +809,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             var failed = 0
             var modelNotReady = false
             var needsPlayServices = false
+            var playServicesOff = false
             var saved = false
 
             /** Saves [changes] into the document as it is now; [rename] also gives it the name the text suggests. Returns false if the document is gone. */
@@ -844,12 +845,13 @@ internal class DocumentImporter(private val store: DocumentStore) {
                     when (textFailureOf(error)) {
                         TextFailure.MODEL_NOT_READY -> modelNotReady = true
                         TextFailure.NO_PLAY_SERVICES -> needsPlayServices = true
+                        TextFailure.PLAY_SERVICES_OFF -> playServicesOff = true
                         TextFailure.OTHER -> Unit
                     }
                     null
                 }
                 // The same model serves every page: when it is not there (or Play services is), the rest would fail too.
-                if (modelNotReady || needsPlayServices) { failed++; break }
+                if (modelNotReady || needsPlayServices || playServicesOff) { failed++; break }
                 when {
                     read == null -> failed++
                     read.text.isNotBlank() || read.words.isNotEmpty() -> {
@@ -869,7 +871,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 runCatching { store.ensurePdfNow(documentId) }
             }
             if (failed == 0) TextPending.clear(folder)
-            TextReadResult(failed, modelNotReady, needsPlayServices)
+            TextReadResult(failed, modelNotReady, needsPlayServices, playServicesOff)
         }
     }
 
@@ -881,17 +883,23 @@ internal class DocumentImporter(private val store: DocumentStore) {
 /** Pages whose text is saved at once, then again every this many pages (see [DocumentImporter.readScanText]). */
 internal const val TEXT_CHECKPOINT_PAGES = 5
 
-/** How the text of a saved scan was read: [failed] pages could not be read, and whether the cause was the model or Play services. */
-internal class TextReadResult(val failed: Int, val modelNotReady: Boolean = false, val needsPlayServices: Boolean = false)
+/** How the text of a saved scan was read: [failed] pages could not be read, and whether the cause was the model or Play services (missing, or only turned off or out of date). */
+internal class TextReadResult(
+    val failed: Int,
+    val modelNotReady: Boolean = false,
+    val needsPlayServices: Boolean = false,
+    val playServicesOff: Boolean = false
+)
 
 /** Why a page's text could not be read; see [textFailureOf]. */
-enum class TextFailure { MODEL_NOT_READY, NO_PLAY_SERVICES, OTHER }
+enum class TextFailure { MODEL_NOT_READY, NO_PLAY_SERVICES, PLAY_SERVICES_OFF, OTHER }
 
 /** What a failed read of one page says about the cause, looking through wrapped errors. */
 internal fun textFailureOf(error: Throwable): TextFailure {
     val messages = generateSequence(error) { it.cause }.filterIsInstance<com.example.scanpro.core.text.UserFacingException>().map { it.messageRes }.toList()
     return when {
         R.string.msg_ocr_needs_play_services in messages -> TextFailure.NO_PLAY_SERVICES
+        R.string.msg_ocr_play_services_off in messages -> TextFailure.PLAY_SERVICES_OFF
         R.string.msg_ocr_model_downloading in messages -> TextFailure.MODEL_NOT_READY
         else -> TextFailure.OTHER
     }

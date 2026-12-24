@@ -230,7 +230,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.util.PlayServicesState
 import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.core.util.googlePlayServicesState
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
@@ -445,10 +447,13 @@ fun CameraScannerScreen(
     val newPageAdjustments = PageAdjustments.DEFAULT
     // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
     // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
-    val showCompatScanner = remember(context, compatScannerAvailable) { compatScannerAvailable ?: playServicesReady(context) }
+    val playServices = remember(context) { googlePlayServicesState(context) }
+    val showCompatScanner = compatScannerAvailable ?: (playServices == PlayServicesState.READY)
     // The Play build reads QR codes through Play services: without them (Huawei, many China-market phones) the reader
     // never starts, and "still downloading" would wait forever. Say so instead (OEM row 1).
-    val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner
+    // While they are being updated the reader is only late, so that case keeps the "still downloading" words.
+    val qrUpdating = !com.example.scanpro.BuildConfig.BUNDLED_ML && playServices == PlayServicesState.UPDATING
+    val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner && !qrUpdating
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
     val landscape = LocalConfiguration.current.orientation ==
@@ -1114,7 +1119,7 @@ fun CameraScannerScreen(
             uri,
             onFailed = { readerUnavailable ->
                 barcodeAnalyzer.resume()
-                status = resources.getString(qrPictureFailureMessage(qrNeedsPlayServices, readerUnavailable))
+                status = resources.getString(qrPictureFailureMessage(qrNeedsPlayServices, readerUnavailable || qrUpdating))
             }
         ) { codes ->
             if (qrBatch && codes.isNotEmpty()) {
@@ -2679,7 +2684,7 @@ fun CameraScannerScreen(
                     hint = stringResource(
                         when {
                             qrNeedsPlayServices -> R.string.scan_qr_needs_play_services
-                            barcodeUnavailable -> R.string.scan_qr_downloading
+                            qrUpdating || barcodeUnavailable -> R.string.scan_qr_downloading
                             qrBatch -> R.string.qrscan_batch_on
                             outlinedFrame != null -> R.string.qr_pick_one_hint
                             else -> R.string.scan_qr_point

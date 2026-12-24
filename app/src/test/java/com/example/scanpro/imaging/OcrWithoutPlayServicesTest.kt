@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
 import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.core.util.PlayServicesState
 import com.example.scanpro.model.OcrScript
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -28,9 +29,25 @@ import java.io.File
 class OcrWithoutPlayServicesTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
-    private class NoPlayServicesOcr(context: Context) : OcrEngine(context) {
-        override fun playServicesReady() = false
+    private class NoPlayServicesOcr(context: Context, private val state: PlayServicesState = PlayServicesState.MISSING) : OcrEngine(context) {
+        override fun playServicesState() = state
     }
+
+    /** What a read and "Run OCR again" say while Play services are in [state]. ML Kit is not set up in this test, so getting past the check fails differently. */
+    private fun assertSays(messageRes: Int, state: PlayServicesState) {
+        assumeFalse(BuildConfig.BUNDLED_ML)
+        val ocr = NoPlayServicesOcr(context, state)
+        for (read in listOf<suspend () -> Any>({ ocr.recognizeDetailed(page(), OcrScript.LATIN) }, { ocr.prepare(OcrScript.LATIN) })) {
+            val error = runCatching { runBlocking { read() } }.exceptionOrNull()
+            assertEquals(messageRes, (error as UserFacingException).messageRes)
+        }
+    }
+
+    @Test
+    fun whilePlayServicesUpdateTheTextIsOnlyLate() = assertSays(R.string.msg_ocr_model_downloading, PlayServicesState.UPDATING)
+
+    @Test
+    fun playServicesTurnedOffOrOutOfDateAreNotCalledMissing() = assertSays(R.string.msg_ocr_play_services_off, PlayServicesState.NEEDS_USER)
 
     private fun page(): File = File(context.cacheDir, "no-gms-page.jpg").apply {
         outputStream().use { Bitmap.createBitmap(40, 60, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, it) }

@@ -303,6 +303,7 @@ class ImportScanWorker @AssistedInject constructor(
             null -> R.string.msg_no_text_found_in_scan
             TextFailure.MODEL_NOT_READY -> R.string.msg_ocr_model_downloading
             TextFailure.NO_PLAY_SERVICES -> R.string.msg_ocr_needs_play_services
+            TextFailure.PLAY_SERVICES_OFF -> R.string.msg_ocr_play_services_off
             TextFailure.OTHER -> R.string.msg_scan_text_gave_up
         }
 

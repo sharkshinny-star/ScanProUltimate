@@ -28,6 +28,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import com.example.scanpro.core.diagnostics.SafeLog
 import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.core.util.PlayServicesState
+import com.example.scanpro.core.util.googlePlayServicesState
 import kotlinx.coroutines.CancellationException
 
 data class OcrResult(val text: String, val words: List<OcrWord>)
@@ -87,21 +89,26 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     }
 
     /** Whether Google Play services can run here; the Play build's recognition models live in it. Open for tests. */
-    protected open fun playServicesReady(): Boolean = com.example.scanpro.core.util.googlePlayServicesAvailable(context)
+    protected open fun playServicesState(): PlayServicesState = googlePlayServicesState(context)
 
     /**
      * Without Play services (Huawei, many China-market phones, some custom ROMs) the module check failed and was read
      * as "available", so recognition then failed with a misleading "still downloading" message or never finished.
-     * Checked before any ML Kit object is made, so it answers at once (OEM row 1, F523).
+     * Checked before any ML Kit object is made, so it answers at once (OEM row 1, F523). While Play services are being
+     * updated the text is only late, like a model still downloading, so a scan's pending text is tried again.
      */
-    private fun requirePlayServices() {
-        if (!BuildConfig.BUNDLED_ML && !playServicesReady()) {
-            throw UserFacingException(R.string.msg_ocr_needs_play_services)
+    private fun requirePlayServices(script: OcrScript) {
+        if (BuildConfig.BUNDLED_ML) return
+        when (playServicesState()) {
+            PlayServicesState.READY -> Unit
+            PlayServicesState.UPDATING -> throw UserFacingException(R.string.msg_ocr_model_downloading, context.getString(script.labelRes))
+            PlayServicesState.NEEDS_USER -> throw UserFacingException(R.string.msg_ocr_play_services_off)
+            PlayServicesState.MISSING -> throw UserFacingException(R.string.msg_ocr_needs_play_services)
         }
     }
 
     /** Makes sure [script]'s model is on the device, downloading it if needed; throws a readable error otherwise. */
-    open suspend fun prepare(script: OcrScript) = requirePlayServices().let { ensureModel(script, recognizerFor(script), waitForDownload = true) }
+    open suspend fun prepare(script: OcrScript) = requirePlayServices(script).let { ensureModel(script, recognizerFor(script), waitForDownload = true) }
 
     /** Recognised text plus the position of every word, so a PDF text layer can sit under the printed words. */
     /**
@@ -118,7 +125,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     }
 
     private suspend fun recognizeOrThrow(file: File, script: OcrScript): OcrResult {
-        requirePlayServices()
+        requirePlayServices(script)
         // Rendered pages are already upright. Decoding at a bounded size keeps body text well above
         // ML Kit's minimum glyph height while avoiding a full 3400px decode per page. A long receipt (over 2:1) keeps
         // its short side instead, within the pixels of a 4:3 page at this size (S4); other pages decode exactly as before.
