@@ -8,6 +8,7 @@
     <string name="r4_remind_notice_title">Document reminder</string>
     <string name="r4_remind_body_today">A date in one of your documents is today (%1$s). Tap to open it.</string>
     <string name="r4_remind_body_tomorrow">A date in one of your documents is tomorrow (%1$s). Tap to open it.</string>
+    <string name="r4_remind_body_passed">A date in one of your documents was on %1$s. Tap to open it.</string>
     <string name="r4_remind_channel">Document reminders</string>
     <string name="r4_remind_channel_description">Reminders you asked for on a date in a document</string>
     <string name="r4_remind_notifications_off">Notifications are off for this app, so no reminder was set. Turn them on in your phone settings.</string>

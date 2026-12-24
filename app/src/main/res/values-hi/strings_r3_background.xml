@@ -4,6 +4,7 @@
     <string name="bg_stop_cause_restricted">फ़ोन की बैटरी सेटिंग्स ScanAnyTime को सीमित करती हैं, इसलिए आपके दूर रहते एक स्कैन पूरा नहीं हो सका।</string>
     <string name="bg_stop_cause_saver">फ़ोन ने बैटरी बचाने के लिए ScanAnyTime को रोका, इसलिए एक स्कैन आपके लौटने तक रुका रहा।</string>
     <string name="bg_stop_cause_delayed">एक स्कैन को सेव होने से पहले बहुत देर रुकना पड़ा, क्योंकि फ़ोन ने ScanAnyTime को रोके रखा।</string>
+    <string name="bg_stop_cause_reminder">एक दस्तावेज़ का रिमाइंडर देर से आया, क्योंकि फ़ोन ने ScanAnyTime को रोके रखा।</string>
     <string name="bg_stop_steps_xiaomi">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ऐप्स मैनेज करें &gt; ScanAnyTime &gt; बैटरी सेवर &gt; कोई प्रतिबंध नहीं, और ऑटोस्टार्ट चालू करें।</string>
     <string name="bg_stop_steps_oppo">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ऐप मैनेजमेंट &gt; ScanAnyTime &gt; बैटरी उपयोग, फिर बैकग्राउंड गतिविधि और ऑटो लॉन्च की अनुमति दें।</string>
     <string name="bg_stop_steps_vivo">इसे रोकने के लिए: सेटिंग्स &gt; बैटरी &gt; बैकग्राउंड बिजली खपत प्रबंधन &gt; ScanAnyTime &gt; बैकग्राउंड बिजली उपयोग को सीमित न करें।</string>

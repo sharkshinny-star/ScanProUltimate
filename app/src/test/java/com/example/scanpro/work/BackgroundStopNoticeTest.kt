@@ -18,6 +18,7 @@ import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.work.BackgroundStopNotice.Cause
 import com.example.scanpro.work.BackgroundStopNotice.Maker
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -118,6 +119,36 @@ class BackgroundStopNoticeTest {
         BackgroundStopNotice.note(context, Cause.RESTRICTED)
         BackgroundStopNotice.deliver(context, null, notifications)
         assertEquals("not posted a second time", 0, shadowOf(manager).allNotifications.size)
+    }
+
+    @Test fun aLateReminderGetsTheMakersStepsOnceAndNothingAboutScans() {
+        val text = BackgroundStopNotice.text(context, Cause.REMINDER_LATE, Maker.SAMSUNG)
+        assertTrue(text, text.startsWith(context.getString(R.string.bg_stop_cause_reminder)))
+        assertTrue(text, text.endsWith(context.getString(R.string.bg_stop_steps_samsung)))
+        val lost = context.getString(R.string.bg_stop_nothing_lost)
+        Cause.entries.filter { it != Cause.REMINDER_LATE }
+            .forEach { assertTrue(it.name, BackgroundStopNotice.text(context, it, Maker.SAMSUNG).endsWith(lost)) }
+
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = AppNotifications(context, SettingsStore(context))
+        val manager = context.getSystemService(NotificationManager::class.java)
+        repeat(2) { round ->
+            BackgroundStopNotice.note(context, Cause.REMINDER_LATE)
+            BackgroundStopNotice.deliver(context, null, notifications)
+            assertEquals("round $round", if (round == 0) 1 else 0, shadowOf(manager).allNotifications.size)
+            manager.cancelAll()
+        }
+    }
+
+    // Both kinds of a document's reminder can run after the day: the passed notice always uses the day's own tag.
+    @Test fun aPassedDateIsPostedUnderTheDaysOwnTag() = runBlocking {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val notifications = AppNotifications(context, SettingsStore(context))
+        val manager = context.getSystemService(NotificationManager::class.java)
+        repeat(2) { notifications.documentDateReminder("doc", "12 Jan 2027", dayBefore = false, passed = true) }
+        val posted = manager.activeNotifications.single()
+        assertEquals(AppNotifications.documentReminderTag("doc", dayBefore = false), posted.tag)
+        assertEquals(context.getString(R.string.r4_remind_body_passed, "12 Jan 2027"), shadowOf(posted.notification).contentText.toString())
     }
 
     @Test fun withNowhereToShowItTheNoticeKeepsWaiting() {

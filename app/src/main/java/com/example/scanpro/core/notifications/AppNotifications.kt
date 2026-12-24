@@ -111,11 +111,17 @@ class AppNotifications @Inject constructor(
 
     /**
      * W8-D: the reminder the user asked for on a date in one of their documents ([dateLabel], already formatted). It names no
-     * document, only the date, and a tap opens the document. [dayBefore] says "tomorrow" instead of "today". Each document
+     * document, only the date, and a tap opens the document. [dayBefore] says "tomorrow" instead of "today", and
+     * [passed] that the date is over (the phone ran the reminder late; it uses the tag of the day's own notice). Each document
      * and kind has its own id, so two reminders never replace each other. Not behind a settings switch: it exists only
      * because the user tapped "Remind me"; the system's channel switch and the notification permission still apply.
      */
-    suspend fun documentDateReminder(documentId: String, dateLabel: String, dayBefore: Boolean) {
+    suspend fun documentDateReminder(documentId: String, dateLabel: String, dayBefore: Boolean, passed: Boolean = false) {
+        val body = when {
+            passed -> R.string.r4_remind_body_passed
+            dayBefore -> R.string.r4_remind_body_tomorrow
+            else -> R.string.r4_remind_body_today
+        }
         // One notification per document and kind, told apart by a tag (a string: two documents can never share one), and a tap
         // intent of its own (a data URI, so Android never merges two documents' intents into one).
         post(
@@ -123,7 +129,7 @@ class AppNotifications @Inject constructor(
             tag = documentReminderTag(documentId, dayBefore),
             channel = CHANNEL_DOC_REMINDERS,
             title = context.getString(R.string.r4_remind_notice_title),
-            detail = context.getString(if (dayBefore) R.string.r4_remind_body_tomorrow else R.string.r4_remind_body_today, dateLabel),
+            detail = context.getString(body, dateLabel),
             tap = openDocumentIntent(documentId, requestCode = ID_DOC_REMINDER_BASE, unique = documentReminderTag(documentId, dayBefore))
         )
     }

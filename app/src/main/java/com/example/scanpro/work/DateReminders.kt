@@ -138,12 +138,18 @@ class DateReminders internal constructor(
     /** True when the document has a reminder waiting: for its menu's "Cancel reminder". */
     suspend fun hasReminder(documentId: String): Boolean = LEADS.any { isScheduled(documentId, it) }
 
-    /** The wording of a reminder notice: the date is today, or tomorrow. */
-    enum class Notice { TODAY, TOMORROW }
+    /** The wording of a reminder notice: the date is today, tomorrow, or already past (the phone ran the reminder late). */
+    enum class Notice { TODAY, TOMORROW, PASSED }
 
     companion object {
         val LEADS = listOf(0, 1)
         const val HOUR_OF_DAY = 9
+
+        /** A reminder that wakes this many days after its due day still says so; later than that it stays silent. */
+        internal const val PASSED_MAX_DAYS = 30
+
+        /** Standard Android may hold a job of a rarely used app for about a day, so only a longer wait counts. */
+        internal const val HELD_BACK_AFTER_MS = 36L * 60 * 60 * 1000
 
         fun uniqueName(documentId: String, lead: Int) = "scanpro-date-reminder-$documentId-$lead"
 
@@ -153,7 +159,7 @@ class DateReminders internal constructor(
             Slot(lead, day, at).takeIf { at > nowMs }
         }
 
-        /** A reminder that wakes after the end of its due day is out of date and is not shown. */
+        /** False once the due day is over: the reminder can then only say that the date has passed. */
         internal fun stillUseful(due: CalendarDate, nowMs: Long, zone: TimeZone): Boolean =
             nowMs < due.plusDays(1).atHourMillis(0, zone)
 
@@ -161,7 +167,8 @@ class DateReminders internal constructor(
          * What a reminder that wakes at [nowMs] should say, or null to show nothing. WorkManager can run the day-before
          * reminder late (Doze, a phone switched off overnight, battery restrictions), even on the due day itself: then it
          * says "today", or nothing at all when the day's own reminder is still queued ([dayReminderQueued]), so the user
-         * never gets "tomorrow" on the day, or two notices for one date.
+         * never gets "tomorrow" on the day, or two notices for one date. A rarely used app's work can be held for days: once
+         * the due day is over the notice says that the date has passed, for up to [PASSED_MAX_DAYS] days.
          */
         internal fun noticeFor(
             due: CalendarDate,
@@ -170,18 +177,29 @@ class DateReminders internal constructor(
             zone: TimeZone,
             dayReminderQueued: Boolean
         ): Notice? {
-            if (!stillUseful(due, nowMs, zone)) return null
-            if (lead == 0) return Notice.TODAY
-            if (CalendarDate.today(nowMs, zone) < due) return Notice.TOMORROW
-            return if (dayReminderQueued) null else Notice.TODAY
+            val daysLate = CalendarDate.today(nowMs, zone).epochDay - due.epochDay
+            if (lead != 0 && daysLate >= 0 && dayReminderQueued) return null
+            if (!stillUseful(due, nowMs, zone)) return if (daysLate <= PASSED_MAX_DAYS) Notice.PASSED else null
+            return if (lead == 0 || daysLate >= 0) Notice.TODAY else Notice.TOMORROW
         }
+
+        /** How long after its own 09:00 slot a reminder runs at [nowMs]. */
+        internal fun lateMs(due: CalendarDate, lead: Int, nowMs: Long, zone: TimeZone): Long =
+            nowMs - due.plusDays(-lead).atHourMillis(HOUR_OF_DAY, zone)
+
+        /**
+         * Whether the phone held the reminder back: it is [HELD_BACK_AFTER_MS] or more late, and the phone has been on for
+         * all that time ([uptimeMs] since it started), so a phone that was switched off is not blamed.
+         */
+        internal fun heldBack(lateMs: Long, uptimeMs: Long): Boolean = lateMs >= HELD_BACK_AFTER_MS && uptimeMs >= lateMs
     }
 }
 
 /**
  * Posts one date reminder when its time comes. It shows nothing if the document has gone or is in the bin (so a binned
  * document stops reminding; one restored from the bin before the day does not), if the notification permission or switch is
- * off ([AppNotifications] checks), or if the day has already passed.
+ * off ([AppNotifications] checks), or if the day passed more than [DateReminders.PASSED_MAX_DAYS] days ago. A reminder the
+ * phone held back for long also gives the one-time notice about battery settings ([BackgroundStopNotice]).
  */
 @HiltWorker
 class DateReminderWorker @AssistedInject constructor(
@@ -197,8 +215,8 @@ class DateReminderWorker @AssistedInject constructor(
         val lead = inputData.getInt(KEY_LEAD, 0)
         val now = System.currentTimeMillis()
         val zone = TimeZone.getDefault()
-        // Only a day-before reminder that runs late, on the due day, needs to know whether the day's own one is queued.
-        val lateDayBefore = lead == 1 && DateReminders.stillUseful(due, now, zone) && CalendarDate.today(now, zone) >= due
+        // Only a day-before reminder that runs late, on the due day or after it, needs to know whether the day's own one is queued.
+        val lateDayBefore = lead == 1 && CalendarDate.today(now, zone) >= due
         val dayReminderQueued = lateDayBefore &&
             WorkReminderQueue(applicationContext).isQueued(DateReminders.uniqueName(id, 0))
         val notice = DateReminders.noticeFor(due, lead, now, zone, dayReminderQueued) ?: return Result.success()
@@ -210,7 +228,18 @@ class DateReminderWorker @AssistedInject constructor(
             return Result.retry()
         }
         if (document == null || document.isTrashed) return Result.success()
-        notifications.documentDateReminder(id, due.format(), dayBefore = notice == DateReminders.Notice.TOMORROW)
+        notifications.documentDateReminder(
+            id,
+            due.format(),
+            dayBefore = notice == DateReminders.Notice.TOMORROW,
+            passed = notice == DateReminders.Notice.PASSED
+        )
+        if (DateReminders.heldBack(DateReminders.lateMs(due, lead, now, zone), BackgroundStopNotice.elapsedNow())) {
+            runCatching {
+                BackgroundStopNotice.note(applicationContext, BackgroundStopNotice.Cause.REMINDER_LATE)
+                BackgroundStopNotice.deliver(applicationContext, null, notifications)
+            }
+        }
         return Result.success()
     }
 

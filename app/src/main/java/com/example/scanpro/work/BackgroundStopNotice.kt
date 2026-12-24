@@ -22,22 +22,24 @@ import com.example.scanpro.core.operations.UiMessage
 /**
  * W6-A (round 3, C1): some phones stop or hold back the app's background work to save battery (Xiaomi/HyperOS,
  * Oppo/Realme/ColorOS, Vivo, OnePlus, Samsung, Huawei/Honor are the usual ones). When WorkManager says the system
- * stopped a scan's work for such a reason (its stop reason, Android 12+), or an import waited far longer than it
- * should have, the user is told once, ever, with that maker's battery steps and a button to the app's battery
+ * stopped a scan's work for such a reason (its stop reason, Android 12+), or an import or a date reminder waited far longer
+ * than it should have, the user is told once, ever, with that maker's battery steps and a button to the app's battery
  * settings. Nothing is fetched (the steps are static text), no permission is asked for (in particular not
  * REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, which the app does not declare), and the notice never comes back after it has
  * been shown once.
  */
 object BackgroundStopNotice {
 
-    /** Why the notice is shown; each has its own opening sentence. */
-    enum class Cause(val messageRes: Int) {
+    /** Why the notice is shown; each has its own opening sentence. [aboutScan]: a scan was waiting, so the text says it is safe. */
+    enum class Cause(val messageRes: Int, val aboutScan: Boolean = true) {
         /** Android 12+: the app's battery use is set to Restricted (or the maker's equivalent). */
         RESTRICTED(R.string.bg_stop_cause_restricted),
         /** Android 12+: Doze, App Standby or the job quota stopped the work. */
         BATTERY_SAVER(R.string.bg_stop_cause_saver),
         /** Any version: an import that should have started at once started much later (or only when the app reopened). */
-        DELAYED(R.string.bg_stop_cause_delayed)
+        DELAYED(R.string.bg_stop_cause_delayed),
+        /** Any version: a date reminder ran more than a day late on a phone that was on ([DateReminders.heldBack]). */
+        REMINDER_LATE(R.string.bg_stop_cause_reminder, aboutScan = false)
     }
 
     /** Phone makers whose battery settings get their own steps; everything else gets [GENERIC]. */
@@ -171,11 +173,11 @@ object BackgroundStopNotice {
 
     fun wasShown(context: Context): Boolean = prefs(context).getBoolean(KEY_SHOWN, false)
 
-    /** The notice's text for [cause] on [maker]: the reason, that maker's steps, and that nothing was lost. */
-    fun text(context: Context, cause: Cause, maker: Maker): String = listOf(
+    /** The notice's text for [cause] on [maker]: the reason, that maker's steps, and (after a scan's hold-up) that nothing was lost. */
+    fun text(context: Context, cause: Cause, maker: Maker): String = listOfNotNull(
         context.getString(cause.messageRes),
         context.getString(maker.stepsRes),
-        context.getString(R.string.bg_stop_nothing_lost)
+        if (cause.aboutScan) context.getString(R.string.bg_stop_nothing_lost) else null
     ).joinToString(" ")
 
     fun currentMaker(): Maker = makerOf(Build.MANUFACTURER, Build.BRAND)
