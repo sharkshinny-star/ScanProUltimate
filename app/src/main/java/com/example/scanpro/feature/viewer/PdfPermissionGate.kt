@@ -38,6 +38,21 @@ internal enum class PdfRight(@StringRes val title: Int, @StringRes val body: Int
     },
     COPY(R.string.viewer_limit_copy_title, R.string.viewer_limit_copy_body) {
         override fun givenBy(limits: PdfLimits) = limits.canCopy
+    },
+    /** Changing what the pages say or how they look. */
+    CHANGE(R.string.viewer_limit_change_title, R.string.viewer_limit_change_body) {
+        override fun givenBy(limits: PdfLimits) = limits.canChange
+    },
+    /** Adding, removing, turning or ordering pages, and bookmarks. */
+    PAGES(R.string.viewer_limit_change_title, R.string.viewer_limit_change_body) {
+        override fun givenBy(limits: PdfLimits) = limits.canArrangePages
+    },
+    MARK_UP(R.string.viewer_limit_change_title, R.string.viewer_limit_change_body) {
+        override fun givenBy(limits: PdfLimits) = limits.canMarkUp
+    },
+    /** Filling in a form, and signing. */
+    FILL_IN(R.string.viewer_limit_change_title, R.string.viewer_limit_change_body) {
+        override fun givenBy(limits: PdfLimits) = limits.canFillIn
     };
 
     abstract fun givenBy(limits: PdfLimits): Boolean
@@ -46,8 +61,8 @@ internal enum class PdfRight(@StringRes val title: Int, @StringRes val body: Int
 /**
  * Asks for the permissions password before something the PDF at [uri] forbids. The pages on screen can come from an
  * unlocked copy, which has lost the limits, so they are read from the PDF as it came, opened with [password] when it needs
- * one. The right password lifts them for as long as this gate lives (the PDF stays open); it is kept nowhere. Limits that
- * could not be read forbid nothing here.
+ * one. The right password lifts them for as long as this gate lives (the PDF stays open); it is kept in memory only. Limits
+ * that could not be read forbid nothing here.
  */
 @Stable
 internal class PdfPermissionGate(
@@ -56,7 +71,10 @@ internal class PdfPermissionGate(
     class Question(val right: PdfRight, val action: () -> Unit)
 
     private var known: PdfLimits? = null
-    private var lifted = false
+
+    /** The permissions password once it was typed, so that a marked-up copy gets the same one; null until then. */
+    var accepted: String? = null
+        private set
     private var waiting = false
     private val reading = Mutex()
 
@@ -86,7 +104,7 @@ internal class PdfPermissionGate(
     }
 
     private fun decide(limits: PdfLimits, right: PdfRight, action: () -> Unit) {
-        if (lifted || right.givenBy(limits)) action() else question = Question(right, action)
+        if (accepted != null || right.givenBy(limits)) action() else question = Question(right, action)
     }
 
     fun cancel() {
@@ -97,7 +115,7 @@ internal class PdfPermissionGate(
     suspend fun submit(typed: String): Boolean {
         val asked = question ?: return true
         if (!withContext(Dispatchers.IO) { PdfSecurity.isPermissionsPassword(context, uri, typed) }) return false
-        lifted = true
+        accepted = typed
         // Cancelled while the password was being checked: nothing is done.
         if (question === asked) {
             question = null

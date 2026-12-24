@@ -277,6 +277,7 @@ fun PdfToolsScreen(
     val unlockNotice by viewModel.unlockNotice.collectAsStateWithLifecycle()
     val passwordNeeded by viewModel.passwordNeeded.collectAsStateWithLifecycle()
     val wrongPassword by viewModel.wrongPassword.collectAsStateWithLifecycle()
+    val permissionsNeeded by viewModel.permissionsNeeded.collectAsStateWithLifecycle()
     val mergePassword by viewModel.mergePassword.collectAsStateWithLifecycle()
     val sourcePassword by viewModel.sourcePassword.collectAsStateWithLifecycle()
     // The recent files a tool's pick step offers (tool results and opened PDFs, merged); the lists themselves live on
@@ -595,7 +596,8 @@ fun PdfToolsScreen(
         if (legacyHalf != null) ui.stampMode = legacyHalf
         else if (tool == STAMP_WATERMARK_ID) StampModeMemory.opening(ToolUiPrefs(context))?.let { ui.stampMode = it }
         // Tools that open the PDF's pages check for an open password first and ask for it, rather than failing later.
-        if (tool in OPENS_PAGES) {
+        // One that forbids changes needs its permissions password first, for Protect too.
+        if (tool in OPENS_PAGES || tool == PROTECT_ID) {
             ui.selectedTool = tool
             viewModel.prepareTool(tool, uri)
         } else {
@@ -1340,6 +1342,7 @@ fun PdfToolsScreen(
                         originalSigned = signedCheck == SignatureState.SIGNED || signedCheck == SignatureState.UNKNOWN,
                         signedUnsure = signedCheck == SignatureState.UNKNOWN,
                         signedChecking = signedCheck == null,
+                        limits = viewModel.forbiddenOn(Uri.parse(session.source)) ?: session.limits,
                         doc = docEdit
                     ) }
                 }
@@ -1777,6 +1780,7 @@ fun PdfToolsScreen(
                 PasswordDialog(
                     isProtect = isProtect,
                     fileUri = uri,
+                    forPermissions = permissionsNeeded == uri,
                     initialError = if (!isProtect && wrongPassword) stringResource(R.string.tools_wrong_password_try_again) else null,
                     // The same file, now in Unlock: once unlocked, the copy can be protected with a new password.
                     onUnlockInstead = if (isProtect) ({ ui.selectedTool = "unlock" }) else null,
@@ -2090,7 +2094,12 @@ fun PdfToolsScreen(
                         },
                         onInsertPages = { kept -> ui.insertBase = kept.flatMap { listOf(it.originalIndex, it.rotationDegrees) } },
                         // Same PDF (an unlocked copy stays in use), so the unlocked source is not forgotten here.
-                        onOpenTool = { other -> leaveKept(organiseKeeping, offerUndo = false); leavePage(PAGE_ORGANISE); openTool(other, uri) },
+                        onOpenTool = { other ->
+                            leaveKept(organiseKeeping, offerUndo = false); leavePage(PAGE_ORGANISE)
+                            // The PDF can allow arranging its pages and not what the other tool does: that one is asked about.
+                            val allowed = viewModel.forbiddenOn(uri)?.let { changeRightOf(other)?.givenBy(it) } != false
+                            if (allowed) openTool(other, uri) else startTool(other, uri)
+                        },
                         // Save was chosen before going there: it opens on the saved PDF, once its result was seen.
                         onSaveThen = { next -> handOverAfterSave = listOf(next, ON_SAVED_RESULT) },
                         startWith = resumed?.takeIf { it.first == organiseKeeping?.id }?.let { organisedPages(it.second) }

@@ -116,6 +116,10 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         // The password question itself cannot come up here (see unlock), so its answer is given directly.
         PdfToolsViewModel::class.java.getDeclaredMethod("unlockForTool", String::class.java, Uri::class.java, String::class.java)
             .apply { isAccessible = true }.invoke(vm, "rotate", Uri.fromFile(source), password)
+        // It forbids changes: the password that opens it is not enough (protect-2).
+        waitFor("the permissions question") { vm.sourcePassword.value?.purpose == com.example.scanpro.feature.tools.edit.PasswordPurpose.PERMISSIONS && vm.progress.value == null }
+        assertEquals(null, vm.toolReady.value)
+        vm.submitSourcePassword("owner-secret-1")
         waitFor("the unlocked copy") { vm.toolReady.value != null && vm.progress.value == null }
         val copy = vm.toolReady.value!!.uri
         assertEquals("its own permissions password could not be put back", null, vm.originalToOverwrite(copy, locked = true))

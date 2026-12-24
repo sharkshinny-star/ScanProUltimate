@@ -82,7 +82,9 @@ enum class PasswordPurpose(@StringRes val prompt: Int, @StringRes val note: Int)
     /** Insert pages takes pages from it. */
     INSERT(R.string.tools_source_password_prompt_insert, R.string.tools_source_password_note_insert),
     /** Any other tool opens it: an unlocked working copy is made for that tool. */
-    OPEN(R.string.tools_source_password_prompt_open, R.string.tools_source_password_note_open)
+    OPEN(R.string.tools_source_password_prompt_open, R.string.tools_source_password_note_open),
+    /** It opens, but forbids what the tool does: its permissions password is asked for. */
+    PERMISSIONS(R.string.tools_source_password_prompt_permissions, R.string.tools_source_password_note_permissions)
 }
 
 /**
@@ -214,7 +216,9 @@ internal fun SourcePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ui_pdf_password_title)) },
+        title = {
+            Text(stringResource(if (request.purpose == PasswordPurpose.PERMISSIONS) R.string.viewer_limit_change_title else R.string.ui_pdf_password_title))
+        },
         text = {
             Column {
                 Text(
@@ -231,7 +235,9 @@ internal fun SourcePasswordDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; errorText = null },
-                    label = { Text(stringResource(R.string.tools_password_label)) },
+                    label = {
+                        Text(stringResource(if (request.purpose == PasswordPurpose.PERMISSIONS) R.string.r7_protect_permissions_label else R.string.tools_password_label))
+                    },
                     singleLine = true,
                     isError = shownError != null,
                     visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),

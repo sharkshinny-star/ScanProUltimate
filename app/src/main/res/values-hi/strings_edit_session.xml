@@ -24,4 +24,7 @@
     <string name="viewer_limit_print_body">यह PDF प्रिंट से सुरक्षित है। प्रिंट करने के लिए इसका अनुमति पासवर्ड डालें।</string>
     <string name="viewer_limit_copy_title">कॉपी करने की अनुमति नहीं है</string>
     <string name="viewer_limit_copy_body">इस PDF का टेक्स्ट या पेज कॉपी करने पर रोक है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें।</string>
+    <string name="viewer_limit_change_title">बदलाव की अनुमति नहीं है</string>
+    <string name="viewer_limit_change_body">यह PDF बदलावों से सुरक्षित है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें। उसके बिना भी आप PDF पढ़, खोज, सुन और शेयर कर सकते हैं।</string>
+    <string name="tools_edit_mode_not_allowed">यह PDF इस तरह के बदलाव की अनुमति नहीं देती। बदलाव करने के लिए इसे “PDF टेक्स्ट बदलें” में इसके अनुमति पासवर्ड से खोलें।</string>
 </resources>

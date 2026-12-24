@@ -416,12 +416,16 @@ internal suspend fun sourceRestrictions(context: android.content.Context, origin
  * own is not known. If that fails the copy is kept and [SharedCopyNotRestricted] is thrown, so the user can be asked.
  * Both (the source's open password gives only limited rights): the copy opens with [password] and has [restrictions],
  * under a fresh random owner password; a failure deletes the copy, as with [password] alone. Neither: [file] as it is.
+ * [permissionsPassword] takes the place of the random owner password when the source's own was typed.
  */
 internal suspend fun lockSharedCopy(
     file: java.io.File,
     password: String?,
     restrictions: Int? = null,
-    restrict: (java.io.File, java.io.File, Int) -> Unit = { from, to, flags -> com.example.scanpro.imaging.PdfSecurity.restrict(from, to, flags) }
+    permissionsPassword: String? = null,
+    restrict: (java.io.File, java.io.File, Int) -> Unit = { from, to, flags ->
+        com.example.scanpro.imaging.PdfSecurity.restrict(from, to, flags, permissionsPassword = permissionsPassword)
+    }
 ): java.io.File {
     if (password == null) return if (restrictions == null) file else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val staged = java.io.File(file.parentFile, file.name + ".locking")
@@ -439,7 +443,7 @@ internal suspend fun lockSharedCopy(
         val staged = java.io.File(file.parentFile, file.name + ".locking")
         try {
             if (restrictions == null) com.example.scanpro.imaging.PdfSecurity.protect(file, staged, password, enforceMinimum = false)
-            else com.example.scanpro.imaging.PdfSecurity.restrict(file, staged, restrictions, openPassword = password)
+            else com.example.scanpro.imaging.PdfSecurity.restrict(file, staged, restrictions, openPassword = password, permissionsPassword = permissionsPassword)
             if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
             file
         } catch (error: Throwable) {

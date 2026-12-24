@@ -24,4 +24,7 @@
     <string name="viewer_limit_print_body">ಈ PDF ಮುದ್ರಣದಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮುದ್ರಿಸಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
     <string name="viewer_limit_copy_title">ನಕಲಿಸಲು ಅನುಮತಿ ಇಲ್ಲ</string>
     <string name="viewer_limit_copy_body">ಈ PDFನ ಪಠ್ಯ ಅಥವಾ ಪುಟಗಳನ್ನು ನಕಲಿಸದಂತೆ ರಕ್ಷಿಸಲಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
+    <string name="viewer_limit_change_title">ಬದಲಾವಣೆಗೆ ಅನುಮತಿ ಇಲ್ಲ</string>
+    <string name="viewer_limit_change_body">ಈ PDF ಬದಲಾವಣೆಗಳಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. ಅದಿಲ್ಲದೆಯೂ ನೀವು PDF ಓದಬಹುದು, ಹುಡುಕಬಹುದು, ಕೇಳಬಹುದು ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಬಹುದು.</string>
+    <string name="tools_edit_mode_not_allowed">ಈ PDF ಇಂತಹ ಬದಲಾವಣೆಗೆ ಅನುಮತಿಸುವುದಿಲ್ಲ. ಬದಲಾಯಿಸಲು ಅದನ್ನು “PDF ಪಠ್ಯ ಬದಲಿಸಿ” ಟೂಲ್‌ನಲ್ಲಿ ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ತೆರೆಯಿರಿ.</string>
 </resources>

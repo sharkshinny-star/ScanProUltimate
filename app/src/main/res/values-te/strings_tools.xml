@@ -27,7 +27,8 @@
     <string name="tools_result_save_to_photos_failed">ఫోటోలలో సేవ్ చేయడం సాధ్యపడలేదు. ఫోన్‌లో ఖాళీ స్థలం తక్కువగా ఉండవచ్చు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <string name="tools_unlock_no_open_password_title">తెరవడానికి పాస్‌వర్డ్ లేదు</string>
     <string name="tools_unlock_no_password_title">ఈ PDFకి పాస్‌వర్డ్ లేదు</string>
-    <string name="tools_unlock_restricted_body">ఈ PDF పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది, కానీ దీనికి ఎడిటింగ్ లేదా కాపీయింగ్ పరిమితులు ఉన్నాయి. మీరు వాటిని తీసేయవచ్చు, లేదా చూడవచ్చు.</string>
+    <string name="tools_unlock_restricted_body">ఈ PDF పాస్‌వర్డ్ లేకుండా తెరుచుకుంటుంది, కానీ దీనికి ఎడిటింగ్ లేదా కాపీయింగ్ పరిమితులు ఉన్నాయి. దాని అనుమతుల పాస్‌వర్డ్‌తో వాటిని తీసేయవచ్చు, లేదా చూడవచ్చు.</string>
+    <string name="tools_unlock_limits_prompt">ఈ PDF ప్రింట్, కాపీ లేదా ఎడిట్ చేయడాన్ని పరిమితం చేస్తుంది. పరిమితులు తీసేయడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి. PDFను తెరవడానికి మాత్రమే ఉన్న పాస్‌వర్డ్ వాటిని తీసేయలేదు.</string>
     <string name="tools_unlock_nothing_body">అన్‌లాక్ చేయడానికి ఏమీ లేదు. మీరు దీన్ని చూడవచ్చు, లేదా బదులుగా పాస్‌వర్డ్‌తో రక్షించవచ్చు.</string>
     <string name="tools_unlock_remove_restrictions">పరిమితులు తీసేయండి</string>
     <string name="tools_unlock_set_password">పాస్‌వర్డ్ సెట్ చేయండి</string>

@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -44,6 +45,7 @@ import com.example.scanpro.model.ThemeMode
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import java.io.File
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -142,6 +144,11 @@ class PdfPermissionGateTest {
         question()!!.single { it.tag == PDF_PERMISSION_CONFIRM_TAG }.config[SemanticsActions.OnClick].action!!()
     }
 
+    private fun tapCancel() {
+        question()!!.single { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == ctx.getString(R.string.common_cancel) } == true }
+            .config[SemanticsActions.OnClick].action!!()
+    }
+
     private fun tapPrint() {
         rule.mainClock.autoAdvance = false
         rule.onNodeWithText(ctx.getString(R.string.doc_print)).performClick()
@@ -170,8 +177,7 @@ class PdfPermissionGateTest {
         openViewer(restricted())
         tapPrint()
         until { says(R.string.viewer_limit_print_body) }
-        question()!!.single { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == ctx.getString(R.string.common_cancel) } == true }
-            .config[SemanticsActions.OnClick].action!!()
+        tapCancel()
         until { question() == null }
         assertEquals(0, CountingPrintManager.jobs.get())
     }
@@ -180,6 +186,32 @@ class PdfPermissionGateTest {
         openViewer(plain())
         tapPrint()
         until { CountingPrintManager.jobs.get() == 1 }
+        assertNull(question())
+    }
+
+    @Test fun markUpAsksForThePermissionsPasswordFirst() {
+        openViewer(restricted())
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText(ctx.getString(R.string.viewer_mk_short)).performClick()
+        until { says(R.string.viewer_limit_change_body) }
+        tapCancel()
+        until { question() == null }
+        rule.onNodeWithTag("viewer_markup_save").assertDoesNotExist()
+
+        rule.onNodeWithText(ctx.getString(R.string.viewer_mk_short)).performClick()
+        until { says(R.string.viewer_limit_change_body) }
+        type(OWNER)
+        until { question() == null }
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithTag("viewer_markup_save").assertExists()
+    }
+
+    @Test fun aPdfThatOnlyForbidsPrintingIsMarkedUpAtOnce() {
+        val file = File(folder.root, "no-print.pdf")
+        PdfSecurity.restrict(plain(), file, AccessPermission().apply { setCanPrint(false) }.permissionBytes)
+        openViewer(file)
+        rule.onNodeWithText(ctx.getString(R.string.viewer_mk_short)).performClick()
+        rule.waitUntil(30_000) { rule.onAllNodesWithTag("viewer_markup_save").fetchSemanticsNodes().isNotEmpty() }
         assertNull(question())
     }
 

@@ -77,6 +77,8 @@ internal fun PasswordDialog(
     mergeFileName: String? = null,
     /** The file being protected or unlocked, shown above the question; not set when Merge asks. */
     fileUri: Uri? = null,
+    /** Unlock only: the file has limits, so its permissions password is the one asked for. */
+    forPermissions: Boolean = false,
     /** Protect only: the picked file already needs a password, and the person chose to remove it first. */
     onUnlockInstead: (() -> Unit)? = null,
     onDismiss: () -> Unit,
@@ -198,7 +200,7 @@ internal fun PasswordDialog(
                     when {
                         mergeFileName != null -> stringResource(R.string.tools_merge_password_prompt, mergeFileName)
                         isProtect -> pluralStringResource(R.plurals.tools_password_protect_warning, PdfSecurity.MIN_PASSWORD_LENGTH, PdfSecurity.MIN_PASSWORD_LENGTH)
-                        else -> stringResource(R.string.tools_password_unlock_prompt)
+                        else -> stringResource(if (forPermissions) R.string.tools_unlock_limits_prompt else R.string.tools_password_unlock_prompt)
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -247,7 +249,7 @@ internal fun PasswordDialog(
                     value = password,
                     onValueChange = { password = it; errorText = null },
                     label = {
-                        Text(stringResource(if (choosing && !needOpen && restrict) R.string.r7_protect_permissions_label else R.string.tools_password_label))
+                        Text(stringResource(if (choosing && !needOpen && restrict || !isProtect && forPermissions) R.string.r7_protect_permissions_label else R.string.tools_password_label))
                     },
                     singleLine = true,
                     isError = errorText != null,

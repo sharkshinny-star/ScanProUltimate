@@ -27,7 +27,8 @@
     <string name="tools_result_save_to_photos_failed">ഫോട്ടോകളിലേക്ക് സേവ് ചെയ്യാനായില്ല. ഫോണിൽ ഒഴിഞ്ഞ സ്ഥലം കുറവായിരിക്കാം. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="tools_unlock_no_open_password_title">തുറക്കാൻ പാസ്‌വേഡ് ഇല്ല</string>
     <string name="tools_unlock_no_password_title">ഈ PDF-ന് പാസ്‌വേഡ് ഇല്ല</string>
-    <string name="tools_unlock_restricted_body">ഈ PDF പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും, പക്ഷേ എഡിറ്റിംഗിനോ കോപ്പി ചെയ്യുന്നതിനോ നിയന്ത്രണങ്ങളുണ്ട്. അവ നീക്കം ചെയ്യാം, അല്ലെങ്കിൽ വെറുതെ കാണാം.</string>
+    <string name="tools_unlock_restricted_body">ഈ PDF പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും, പക്ഷേ എഡിറ്റിംഗിനോ കോപ്പി ചെയ്യുന്നതിനോ നിയന്ത്രണങ്ങളുണ്ട്. അതിന്റെ അനുമതി പാസ്‌വേഡ് ഉപയോഗിച്ച് അവ നീക്കം ചെയ്യാം, അല്ലെങ്കിൽ വെറുതെ കാണാം.</string>
+    <string name="tools_unlock_limits_prompt">ഈ PDF പ്രിന്റ് ചെയ്യുന്നതോ പകർത്തുന്നതോ എഡിറ്റ് ചെയ്യുന്നതോ നിയന്ത്രിക്കുന്നു. നിയന്ത്രണങ്ങൾ നീക്കാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക. PDF തുറക്കാൻ മാത്രമുള്ള പാസ്‌വേഡിന് അവ നീക്കാനാവില്ല.</string>
     <string name="tools_unlock_nothing_body">അൺലോക്ക് ചെയ്യാൻ ഒന്നുമില്ല. ഇത് കാണാം, അല്ലെങ്കിൽ പകരം പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിക്കാം.</string>
     <string name="tools_unlock_remove_restrictions">നിയന്ത്രണങ്ങൾ നീക്കുക</string>
     <string name="tools_unlock_set_password">പാസ്‌വേഡ് സജ്ജമാക്കുക</string>

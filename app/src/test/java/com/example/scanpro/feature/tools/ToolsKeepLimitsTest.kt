@@ -41,7 +41,7 @@ import org.robolectric.Shadows.shadowOf
 
 /**
  * A PDF that opens without a password but limits printing, copying or editing: a tool's result keeps those limits (it
- * used to come out without them, and nothing said so). Unlock still removes them.
+ * used to come out without them, and nothing said so). Unlock still removes them, with the permissions password (ToolsAskPermissionTest).
  */
 class ToolsKeepLimitsTest : RepositoryTestBase() {
     private val vm by lazy {
@@ -111,7 +111,7 @@ class ToolsKeepLimitsTest : RepositoryTestBase() {
     }
 
     @Test fun unlockStillRemovesThem() {
-        vm.unlock(Uri.fromFile(restricted()), "")
+        vm.unlock(Uri.fromFile(restricted()), "owner-secret-1")
         assertEquals(PdfProtection.NONE, PdfSecurity.protection(result().outputFile))
     }
 

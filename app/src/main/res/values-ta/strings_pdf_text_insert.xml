@@ -54,4 +54,6 @@
     <string name="tools_pdf2text_action_excel">Excel ஆக மாற்று</string>
     <string name="tools_pdf2text_action_pptx">PowerPoint ஆக மாற்று</string>
     <string name="tools_pdf2text_action_text">உரையாக மாற்று</string>
+    <string name="tools_source_password_prompt_permissions">“%1$s” மாற்றப்படாமல் பாதுகாக்கப்பட்டுள்ளது. தொடர அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும்.</string>
+    <string name="tools_source_password_note_permissions">அது இல்லாமலும் PDF-ஐ உள்ளபடியே படிக்க, தேட, கேட்க, பகிர முடியும்.</string>
 </resources>

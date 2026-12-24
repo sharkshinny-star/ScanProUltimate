@@ -72,13 +72,15 @@ internal fun markupFailureText(error: Throwable, generic: String, damaged: (kept
  * [password] (the one the user typed to open [original]) and the limits [original] has when opened with it, or, for a
  * PDF that opens freely but has limits, given the same permission flags. Any failure, including limits that cannot be
  * read, deletes [file] and is thrown, so a copy with less protection than [original] is never kept. Not [protectedPdf]:
- * [file] as it is.
+ * [file] as it is. [permissionsPassword] is the one typed to be allowed to mark up [original]: it lifts the copy's limits too.
  */
-internal suspend fun lockMarkedUpCopy(context: Context, file: File, original: Uri, protectedPdf: Boolean, password: String?): File {
+internal suspend fun lockMarkedUpCopy(
+    context: Context, file: File, original: Uri, protectedPdf: Boolean, password: String?, permissionsPassword: String? = null
+): File {
     if (!protectedPdf) return file
     try {
         val limits = if (password == null) sourceRestrictions(context, original) else restrictionsWithPassword(context, original, password)
-        return lockSharedCopy(file, password, limits)
+        return lockSharedCopy(file, password, limits, permissionsPassword)
     } catch (error: Throwable) {
         file.delete()
         throw error
@@ -138,6 +140,8 @@ internal fun MarkupSaveFlow(
     onSheetDismiss: () -> Unit,
     snackbar: SnackbarHostState,
     onFinished: (reload: Boolean) -> Unit,
+    /** The permissions password typed for [pdfUri], if one was asked for. */
+    permissionsPassword: () -> String? = { null },
     saverFor: (Context) -> ViewerMarkupSaver = ::appMarkupSaver
 ) {
     val context = LocalContext.current
@@ -191,7 +195,7 @@ internal fun MarkupSaveFlow(
                     snackbar.showSnackbar(savedOver)
                 } else {
                     val file = saver.saveAsCopy(source, request.fileName.ifBlank { markedUpName(known.baseName) }, annotations, flatten, author) { written ->
-                        lockMarkedUpCopy(context, written, pdfUri, known.protectedPdf, password)
+                        lockMarkedUpCopy(context, written, pdfUri, known.protectedPdf, password, permissionsPassword())
                     }
                     saving = false
                     savedCopy = file

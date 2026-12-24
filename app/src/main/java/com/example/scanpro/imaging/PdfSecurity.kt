@@ -30,6 +30,24 @@ data class PdfLimits(val flags: Int? = null, val unknown: Boolean = false) {
     /** False only when the PDF is known to forbid copying its text and pictures. */
     val canCopy: Boolean get() = flags == null || AccessPermission(flags).canExtractContent()
 
+    /** False only when the PDF is known to forbid changing its contents. */
+    val canChange: Boolean get() = flags == null || AccessPermission(flags).canModify()
+
+    /** Adding, removing, turning and ordering pages, and bookmarks: a right of its own, also part of [canChange]. */
+    val canArrangePages: Boolean get() = canChange || AccessPermission(flags!!).canAssembleDocument()
+
+    /** Notes and marks on the pages: a right of their own, also part of [canChange]. */
+    val canMarkUp: Boolean get() = canChange || AccessPermission(flags!!).canModifyAnnotations()
+
+    /** Filling in and signing a form: a right of its own, also part of [canMarkUp]. */
+    val canFillIn: Boolean get() = canMarkUp || AccessPermission(flags!!).canFillInForm()
+
+    /** Whether it is known to forbid anything at all (an open password alone can come with every right). */
+    val limited: Boolean
+        get() = flags != null && AccessPermission(flags).run {
+            !(canPrint() && canPrintFaithful() && canExtractContent() && canModify() && canAssembleDocument() && canModifyAnnotations() && canFillInForm())
+        }
+
     /** The strictest of both: a right stays only where both PDFs give it. */
     operator fun plus(other: PdfLimits) = PdfLimits(
         flags = if (flags != null && other.flags != null) flags and other.flags else flags ?: other.flags,
@@ -41,6 +59,9 @@ data class PdfLimits(val flags: Int? = null, val unknown: Boolean = false) {
         val UNKNOWN = PdfLimits(unknown = true)
     }
 }
+
+/** The password opens the PDF, but only its permissions (owner) password may take its limits off. */
+class PermissionsPasswordNeededException : Exception()
 
 object PdfSecurity {
     /**
@@ -129,11 +150,12 @@ object PdfSecurity {
     /**
      * Puts the restrictions [permissionFlags] on [file] itself (see [restrict]); false, with [file] unchanged, when that
      * fails. [openPassword] is the password [file] is already locked with: it still opens the file, now with the limits.
+     * [permissionsPassword]: as in [restrict].
      */
-    fun restrictInPlace(file: File, permissionFlags: Int, openPassword: String? = null): Boolean {
+    fun restrictInPlace(file: File, permissionFlags: Int, openPassword: String? = null, permissionsPassword: String? = null): Boolean {
         val staged = File(file.parentFile, file.name + ".protecting")
         return try {
-            restrict(file, staged, permissionFlags, openPassword.orEmpty())
+            restrict(file, staged, permissionFlags, openPassword.orEmpty(), permissionsPassword)
             // A rename only: a copy that stopped half way would leave a damaged file behind.
             staged.renameTo(file)
         } catch (error: Exception) {
@@ -150,10 +172,10 @@ object PdfSecurity {
      * is not known: the owner password is fresh and random and kept nowhere, so the copy stays as restricted as its source
      * (readers honour the same "no printing, copying or editing") and nobody, the user included, can lift them.
      * [openPassword] opens [source], and then [destination] too; empty when no password is needed.
+     * [permissionsPassword] is set when the person did type the source's: it lifts the limits of the copy too.
      */
-    fun restrict(source: File, destination: File, permissionFlags: Int, openPassword: String = ""): Int {
-        val random = ByteArray(24).also { java.security.SecureRandom().nextBytes(it) }
-        val owner = random.joinToString("") { "%02x".format(it) }
+    fun restrict(source: File, destination: File, permissionFlags: Int, openPassword: String = "", permissionsPassword: String? = null): Int {
+        val owner = permissionsPassword ?: ByteArray(24).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
         return encrypt(source, destination, owner, openPassword, sourcePassword = openPassword) { AccessPermission(permissionFlags) }
     }
 
@@ -208,10 +230,16 @@ object PdfSecurity {
         PdfProtection.PASSWORD_REQUIRED
     }
 
-    /** Writes [destination] without any protection and returns its page count, so callers need not reopen it. */
-    fun unlock(source: File, destination: File, password: String): Int {
+    /**
+     * Writes [destination] without any protection and returns its page count, so callers need not reopen it.
+     * [removesLimits]: the copy is for the person to keep (Unlock), not a working copy of the app's own, so a PDF with
+     * limits needs its permissions password; one that only opens it throws [PermissionsPasswordNeededException] and
+     * nothing is written.
+     */
+    fun unlock(source: File, destination: File, password: String, removesLimits: Boolean = false): Int {
         destination.parentFile?.mkdirs()
         return PDDocument.load(source, password, SCRATCH()).use { document ->
+            if (removesLimits && PdfLimits(restrictionsOf(document)).limited) throw PermissionsPasswordNeededException()
             document.isAllSecurityToBeRemoved = true
             document.save(destination)
             document.numberOfPages

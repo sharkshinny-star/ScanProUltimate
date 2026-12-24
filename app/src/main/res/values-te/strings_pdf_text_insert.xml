@@ -54,4 +54,6 @@
     <string name="tools_pdf2text_action_excel">Excel గా మార్చండి</string>
     <string name="tools_pdf2text_action_pptx">PowerPoint గా మార్చండి</string>
     <string name="tools_pdf2text_action_text">టెక్స్ట్‌గా మార్చండి</string>
+    <string name="tools_source_password_prompt_permissions">“%1$s” మార్పులు జరగకుండా రక్షించబడింది. కొనసాగడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి.</string>
+    <string name="tools_source_password_note_permissions">అది లేకుండా కూడా మీరు PDFను ఉన్నది ఉన్నట్లుగా చదవవచ్చు, వెతకవచ్చు, వినవచ్చు, షేర్ చేయవచ్చు.</string>
 </resources>

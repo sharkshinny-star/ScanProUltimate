@@ -1302,7 +1302,9 @@ fun PdfViewerScreen(
                         ViewerBottomBar(
                             listOfNotNull(
                                 ViewerBarAction("share", Icons.Default.Share, stringResource(R.string.common_share)) { shareSheetOpen = true },
-                                ViewerBarAction("markup", Icons.Default.BorderColor, stringResource(R.string.viewer_mk_short)) { markup.active = true },
+                                ViewerBarAction("markup", Icons.Default.BorderColor, stringResource(R.string.viewer_mk_short)) {
+                                    permissions.run(PdfRight.MARK_UP) { markup.active = true }
+                                },
                                 onOpenTool?.let { open -> ViewerBarAction("sign", Icons.Default.Draw, stringResource(R.string.edit_mode_short_sign)) { open("sign") } },
                                 onOpenTool?.let { open -> ViewerBarAction("edit_pdf", Icons.Default.EditNote, stringResource(R.string.doc_edit_action_edit)) { open("edit_pdf") } },
                                 if (onOpenTool != null) ViewerBarAction("tools", Icons.Default.Handyman, stringResource(R.string.nav_tab_tools)) { showToolsSheet = true }
@@ -1383,7 +1385,8 @@ fun PdfViewerScreen(
             onFinished = { reload ->
                 markup.reset()
                 if (reload) reloadKey++
-            }
+            },
+            permissionsPassword = { permissions.accepted }
         )
         if (markup.active) {
             if (showDiscard) {

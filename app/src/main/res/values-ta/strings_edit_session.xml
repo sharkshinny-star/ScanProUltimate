@@ -24,4 +24,7 @@
     <string name="viewer_limit_print_body">இந்த PDF அச்சிடப்படாமல் பாதுகாக்கப்பட்டுள்ளது. அச்சிட அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும்.</string>
     <string name="viewer_limit_copy_title">நகலெடுக்க அனுமதி இல்லை</string>
     <string name="viewer_limit_copy_body">இந்த PDF-இன் உரை அல்லது பக்கங்கள் நகலெடுக்கப்படாமல் பாதுகாக்கப்பட்டுள்ளன. தொடர அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும்.</string>
+    <string name="viewer_limit_change_title">மாற்றங்களுக்கு அனுமதி இல்லை</string>
+    <string name="viewer_limit_change_body">இந்த PDF மாற்றப்படாமல் பாதுகாக்கப்பட்டுள்ளது. தொடர அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும். அது இல்லாமலும் PDF-ஐப் படிக்க, தேட, கேட்க, பகிர முடியும்.</string>
+    <string name="tools_edit_mode_not_allowed">இந்த PDF இத்தகைய மாற்றத்தை அனுமதிக்காது. மாற்ற, அதன் அனுமதி கடவுச்சொல்லுடன் “PDF உரையைத் திருத்து” கருவியில் திறக்கவும்.</string>
 </resources>

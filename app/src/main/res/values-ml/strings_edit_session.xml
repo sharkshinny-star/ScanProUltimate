@@ -24,4 +24,7 @@
     <string name="viewer_limit_print_body">ഈ PDF പ്രിന്റ് ചെയ്യുന്നതിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. പ്രിന്റ് ചെയ്യാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
     <string name="viewer_limit_copy_title">പകർത്താൻ അനുമതിയില്ല</string>
     <string name="viewer_limit_copy_body">ഈ PDF-ലെ ടെക്സ്റ്റോ പേജുകളോ പകർത്തുന്നതിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. തുടരാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
+    <string name="viewer_limit_change_title">മാറ്റങ്ങൾക്ക് അനുമതിയില്ല</string>
+    <string name="viewer_limit_change_body">ഈ PDF മാറ്റങ്ങളിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. തുടരാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക. അതില്ലാതെയും PDF വായിക്കാനും തിരയാനും കേൾക്കാനും പങ്കിടാനും കഴിയും.</string>
+    <string name="tools_edit_mode_not_allowed">ഈ PDF ഇത്തരം മാറ്റം അനുവദിക്കുന്നില്ല. മാറ്റം വരുത്താൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് ഉപയോഗിച്ച് “PDF ടെക്സ്റ്റ് മാറ്റുക” ടൂളിൽ തുറക്കുക.</string>
 </resources>

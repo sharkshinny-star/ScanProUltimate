@@ -27,7 +27,8 @@
     <string name="tools_result_save_to_photos_failed">ಫೋಟೋಗಳಿಗೆ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗ ಕಡಿಮೆ ಇರಬಹುದು. ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_unlock_no_open_password_title">ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲ</string>
     <string name="tools_unlock_no_password_title">ಈ PDF ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲ</string>
-    <string name="tools_unlock_restricted_body">ಈ PDF ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ, ಆದರೆ ಇದರಲ್ಲಿ ಎಡಿಟ್ ಅಥವಾ ಕಾಪಿ ನಿರ್ಬಂಧಗಳಿವೆ. ನೀವು ಅವುಗಳನ್ನು ತೆಗೆಯಬಹುದು, ಅಥವಾ ಸುಮ್ಮನೆ ನೋಡಬಹುದು.</string>
+    <string name="tools_unlock_restricted_body">ಈ PDF ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ, ಆದರೆ ಇದರಲ್ಲಿ ಎಡಿಟ್ ಅಥವಾ ಕಾಪಿ ನಿರ್ಬಂಧಗಳಿವೆ. ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಅವುಗಳನ್ನು ತೆಗೆಯಬಹುದು, ಅಥವಾ ಸುಮ್ಮನೆ ನೋಡಬಹುದು.</string>
+    <string name="tools_unlock_limits_prompt">ಈ PDF ಮುದ್ರಣ, ನಕಲು ಅಥವಾ ಎಡಿಟ್ ಅನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ. ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. PDF ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್ ಮಾತ್ರ ಅವುಗಳನ್ನು ತೆಗೆಯಲಾರದು.</string>
     <string name="tools_unlock_nothing_body">ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ. ನೀವು ಇದನ್ನು ನೋಡಬಹುದು, ಅಥವಾ ಬದಲಿಗೆ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿಸಬಹುದು.</string>
     <string name="tools_unlock_remove_restrictions">ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆಯಿರಿ</string>
     <string name="tools_unlock_set_password">ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ</string>

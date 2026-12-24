@@ -25,4 +25,7 @@
     <string name="viewer_limit_print_body">This PDF is protected against printing. To print it, enter its permissions password.</string>
     <string name="viewer_limit_copy_title">Copying isn\'t allowed</string>
     <string name="viewer_limit_copy_body">This PDF is protected against copying its text or pages. To go on, enter its permissions password.</string>
+    <string name="viewer_limit_change_title">Changes aren\'t allowed</string>
+    <string name="viewer_limit_change_body">This PDF is protected against changes. To go on, enter its permissions password. Without it you can still read, search, listen to and share the PDF.</string>
+    <string name="tools_edit_mode_not_allowed">This PDF doesn\'t allow this kind of change. To make it, open the PDF with Edit PDF text and its permissions password.</string>
 </resources>

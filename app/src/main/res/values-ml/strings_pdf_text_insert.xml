@@ -54,4 +54,6 @@
     <string name="tools_pdf2text_action_excel">Excel ആക്കി മാറ്റുക</string>
     <string name="tools_pdf2text_action_pptx">PowerPoint ആക്കി മാറ്റുക</string>
     <string name="tools_pdf2text_action_text">ടെക്സ്റ്റ് ആക്കി മാറ്റുക</string>
+    <string name="tools_source_password_prompt_permissions">“%1$s” മാറ്റങ്ങളിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. തുടരാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
+    <string name="tools_source_password_note_permissions">അതില്ലാതെയും PDF അതേപടി വായിക്കാനും തിരയാനും കേൾക്കാനും പങ്കിടാനും കഴിയും.</string>
 </resources>

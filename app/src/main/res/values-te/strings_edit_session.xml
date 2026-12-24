@@ -24,4 +24,7 @@
     <string name="viewer_limit_print_body">ఈ PDF ప్రింట్ కాకుండా రక్షించబడింది. ప్రింట్ చేయడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి.</string>
     <string name="viewer_limit_copy_title">కాపీ చేయడానికి అనుమతి లేదు</string>
     <string name="viewer_limit_copy_body">ఈ PDF టెక్స్ట్ లేదా పేజీలు కాపీ కాకుండా రక్షించబడ్డాయి. కొనసాగడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి.</string>
+    <string name="viewer_limit_change_title">మార్పులకు అనుమతి లేదు</string>
+    <string name="viewer_limit_change_body">ఈ PDF మార్పులు జరగకుండా రక్షించబడింది. కొనసాగడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి. అది లేకుండా కూడా మీరు PDFను చదవవచ్చు, వెతకవచ్చు, వినవచ్చు, షేర్ చేయవచ్చు.</string>
+    <string name="tools_edit_mode_not_allowed">ఈ PDF ఇలాంటి మార్పును అనుమతించదు. మార్చడానికి దాన్ని దాని అనుమతుల పాస్‌వర్డ్‌తో “PDF టెక్స్ట్ మార్చండి” టూల్‌లో తెరవండి.</string>
 </resources>

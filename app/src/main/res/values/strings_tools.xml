@@ -37,7 +37,8 @@
     <!-- Tools: unlock notice and password dialog -->
     <string name="tools_unlock_no_open_password_title">No password to open</string>
     <string name="tools_unlock_no_password_title">This PDF has no password</string>
-    <string name="tools_unlock_restricted_body">This PDF opens without a password, but it has editing or copying restrictions. You can remove those, or just view it.</string>
+    <string name="tools_unlock_restricted_body">This PDF opens without a password, but it has editing or copying restrictions. You can remove those with its permissions password, or just view it.</string>
+    <string name="tools_unlock_limits_prompt">This PDF limits printing, copying or editing. Enter its permissions password to remove the limits. A password that only opens the PDF can\'t remove them.</string>
     <string name="tools_unlock_nothing_body">There is nothing to unlock. You can view it, or protect it with a password instead.</string>
     <string name="tools_unlock_remove_restrictions">Remove restrictions</string>
     <string name="tools_unlock_set_password">Set password</string>

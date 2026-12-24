@@ -728,6 +728,7 @@ object PdfToolsEngine {
         }
     }
 
+    /** Unlock: a PDF with limits needs its permissions password, else [PermissionsPasswordNeededException]. */
     suspend fun unlockPdf(
         context: Context,
         inputUri: Uri,
@@ -738,7 +739,7 @@ object PdfToolsEngine {
         try {
             val originalSize = tempFile.length()
             val before = PdfSecurity.protection(tempFile)
-            val pageCount = outputFile.deleteIfFails { PdfSecurity.unlock(tempFile, outputFile, password) }
+            val pageCount = outputFile.deleteIfFails { PdfSecurity.unlock(tempFile, outputFile, password, removesLimits = true) }
             return@withContext PdfToolResult(
                 outputFile = outputFile,
                 pageCount = pageCount,

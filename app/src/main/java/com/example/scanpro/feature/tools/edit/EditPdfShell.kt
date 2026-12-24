@@ -74,7 +74,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.R
+import com.example.scanpro.imaging.PdfLimits
 import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.feature.tools.right
+import android.widget.Toast
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.ui.LocalUnsavedWork
 import com.example.scanpro.core.ui.rememberLeaveGuard
@@ -170,6 +173,8 @@ internal fun EditPdfShell(
     signedChecking: Boolean = false,
     /** The check could not tell (too slow, or a password): [originalSigned] is set and the warnings say "might be signed" (m-c). */
     signedUnsure: Boolean = false,
+    /** What the opened PDF still forbids: a mode it does not allow is not switched to. Null: nothing, or not read yet. */
+    limits: PdfLimits? = null,
     /** The document editor's text and Undo steps (R3). */
     doc: DocEditViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
 ) {
@@ -242,7 +247,15 @@ internal fun EditPdfShell(
             EditorKind.DOC -> doc.clear()
         }
     }
-    val onMode: (EditMode) -> Unit = { next ->
+    // Opened for something the PDF forbids: its permissions password was given then (also in work gone on with later).
+    var limitsLifted by rememberSaveable(state.source) { mutableStateOf(false) }
+    LaunchedEffect(state.mode, limits) { if (limits != null && !state.mode.right.givenBy(limits)) limitsLifted = true }
+    val notAllowed = stringResource(R.string.tools_edit_mode_not_allowed)
+    val onMode: (EditMode) -> Unit = onMode@{ next ->
+        if (limits != null && !limitsLifted && !next.right.givenBy(limits) && state.mode.right.givenBy(limits)) {
+            Toast.makeText(context, notAllowed, Toast.LENGTH_LONG).show()
+            return@onMode
+        }
         val leaving = state.editor
         if (next == EditMode.ADD_TEXT) addTextRequest++
         if (next == state.mode) session.switchMode(next, pending) { clearEditor(leaving) }

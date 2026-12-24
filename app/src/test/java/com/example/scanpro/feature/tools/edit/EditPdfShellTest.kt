@@ -27,7 +27,9 @@ import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.imaging.PdfLimits
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -403,6 +405,25 @@ class EditPdfShellTest {
         val note = context.getString(R.string.tools_edit_save_note)
         assertTrue(note, !note.contains("is not changed", ignoreCase = true))
         assertTrue(note, note.contains("replace the original"))
+    }
+
+    /** protect-2: a PDF that allows marks but no other change was opened in Mark up: Edit text is not a way round that. */
+    @Test fun aModeThePdfForbidsIsNotSwitchedTo() {
+        val limits = PdfLimits(AccessPermission().apply { setCanModify(false) }.permissionBytes)
+        val session = session()
+        session.start(Uri.fromFile(pdf()), EditMode.MARK_UP)
+        val annotate = annotator()
+        rule.setContent {
+            MaterialTheme {
+                EditPdfShell(session, EditPdfTextViewModel(SavedStateHandle()), annotate, "Letter", onSave = { _, _, _ -> }, onClosed = {}, limits = limits)
+            }
+        }
+        rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
+        rule.onNodeWithTag("edit_mode_EDIT_TEXT").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitForIdle()
+        assertEquals(EditMode.MARK_UP, session.state.value!!.mode)
+        assertEquals(context.getString(R.string.tools_edit_mode_not_allowed), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        tapMode(EditMode.SIGN)
     }
 
     private fun showShell(

@@ -54,4 +54,6 @@
     <string name="tools_pdf2text_action_excel">Excel ಗೆ ಬದಲಾಯಿಸಿ</string>
     <string name="tools_pdf2text_action_pptx">PowerPoint ಗೆ ಬದಲಾಯಿಸಿ</string>
     <string name="tools_pdf2text_action_text">ಪಠ್ಯಕ್ಕೆ ಬದಲಾಯಿಸಿ</string>
+    <string name="tools_source_password_prompt_permissions">“%1$s” ಬದಲಾವಣೆಗಳಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
+    <string name="tools_source_password_note_permissions">ಅದಿಲ್ಲದೆಯೂ ನೀವು PDF ಅನ್ನು ಇದ್ದ ಹಾಗೆಯೇ ಓದಬಹುದು, ಹುಡುಕಬಹುದು, ಕೇಳಬಹುದು ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಬಹುದು.</string>
 </resources>

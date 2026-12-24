@@ -126,6 +126,7 @@ import com.example.scanpro.imaging.PdfCropTools
 import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.imaging.PdfHeaderFooterTools
 import com.example.scanpro.imaging.PdfLimits
+import com.example.scanpro.imaging.PermissionsPasswordNeededException
 import com.example.scanpro.imaging.PdfNupTools
 import com.example.scanpro.imaging.PdfRedactTools
 import com.example.scanpro.imaging.PdfRepairEngine
@@ -304,6 +305,10 @@ class PdfToolsViewModel @Inject constructor(
     private val _wrongPassword = MutableStateFlow(false)
     val wrongPassword: StateFlow<Boolean> = _wrongPassword.asStateFlow()
     fun clearWrongPassword() { _wrongPassword.value = false }
+
+    /** The PDF whose limits Unlock can only take off with its permissions password; the reopened dialog asks for that one. */
+    private val _permissionsNeeded = MutableStateFlow<Uri?>(null)
+    val permissionsNeeded: StateFlow<Uri?> = _permissionsNeeded.asStateFlow()
 
     private var job: Job? = null
 
@@ -649,7 +654,7 @@ class PdfToolsViewModel @Inject constructor(
             val relocked = protectParts(files)
             // The same for a PDF that opens freely but limits printing, copying or editing: every part keeps its limits.
             val limitsLost = !relocked && (limits.unknown ||
-                (limits.flags != null && files.map { PdfSecurity.restrictInPlace(it, limits.flags) }.contains(false)))
+                (limits.flags != null && files.map { PdfSecurity.restrictInPlace(it, limits.flags, permissionsPassword = permissionsPassword) }.contains(false)))
             val separate = output == SplitOutput.SEPARATE && files.size > 1
             val made = if (separate) {
                 val moved = PdfToolsEngine.moveOutputs(context, files) { dir, name -> ToolResultsStore.freeName(dir, name) }
@@ -696,6 +701,14 @@ class PdfToolsViewModel @Inject constructor(
             _passwordNeeded.value = uri
             endedWithQuestion = true
             notifications.taskFailed(context.getString(R.string.tools_wrong_password_try_again))
+            null
+        } catch (_: PermissionsPasswordNeededException) {
+            // Empty: nothing was typed yet. Else the password opens the PDF, which is not enough to take its limits off.
+            _wrongPassword.value = password.isNotEmpty()
+            _permissionsNeeded.value = uri
+            _passwordNeeded.value = uri
+            endedWithQuestion = true
+            notifications.taskFailed(context.getString(R.string.tools_unlock_limits_prompt))
             null
         }
     }
@@ -974,7 +987,20 @@ class PdfToolsViewModel @Inject constructor(
     /** What that protected PDF forbids whoever opens it with the typed password: the copy itself has lost it, a result gets it back. */
     private var workingLimits: PdfLimits = PdfLimits.NONE
 
+    /**
+     * The PDF (or unlocked copy) the current tool was opened on, with what it still forbids: [PdfLimits.NONE] once
+     * [permissionsPassword] was typed for it. That password is kept in memory only, as long as the tool is open on it (Try
+     * again does not ask twice), and lifts the limits of a result too, or its own maker could never change it again.
+     */
+    private var toolSource: Pair<Uri, PdfLimits>? = null
+    @Volatile private var permissionsPassword: String? = null
+
+    /** What the PDF at [uri], which the current tool was opened on, still forbids; null when it was not opened here. */
+    internal fun forbiddenOn(uri: Uri): PdfLimits? = toolSource?.takeIf { it.first == uri }?.second
+
     private fun releaseWorkingCopy() {
+        toolSource = null
+        permissionsPassword = null
         workingCopy?.delete()
         workingCopy = null
         reprotectPassword = null
@@ -1031,7 +1057,7 @@ class PdfToolsViewModel @Inject constructor(
     private fun keepLimits(result: PdfToolResult, limits: PdfLimits, openPassword: String?): PdfToolResult {
         val file = result.outputFile
         if (limits == PdfLimits.NONE || result.parts.isNotEmpty() || !file.name.endsWith(".pdf", ignoreCase = true)) return result
-        val kept = limits.flags != null && PdfSecurity.restrictInPlace(file, limits.flags, openPassword)
+        val kept = limits.flags != null && PdfSecurity.restrictInPlace(file, limits.flags, openPassword, permissionsPassword)
         val note = context.getString(R.string.tools_limits_not_kept).takeIf { !kept || limits.unknown }
         return result.copy(
             outputSizeBytes = file.length(),
@@ -1059,7 +1085,7 @@ class PdfToolsViewModel @Inject constructor(
                 } finally {
                     staged.delete()
                 }
-                workingLimits.flags?.let { check(PdfSecurity.restrictInPlace(file, it, password)) { "The limits could not be kept" } }
+                workingLimits.flags?.let { check(PdfSecurity.restrictInPlace(file, it, password, permissionsPassword)) { "The limits could not be kept" } }
             }
         } catch (cancelled: CancellationException) {
             files.forEach { it.delete() }
@@ -1132,7 +1158,8 @@ class PdfToolsViewModel @Inject constructor(
     /**
      * First step of every tool that reads one PDF's pages. A file that opens freely goes straight to its options; one
      * that needs a password is asked about once, here, so Compress, Split, Organise, Fill form, Watermark and the rest
-     * work on protected files instead of each failing with "unlock it first".
+     * work on protected files instead of each failing with "unlock it first". One that opens but forbids what the tool does
+     * is asked about too: its permissions password (protect-2).
      */
     fun prepareTool(tool: String, uri: Uri) {
         if (job?.isActive == true) {
@@ -1140,7 +1167,7 @@ class PdfToolsViewModel @Inject constructor(
             return
         }
         // "Try again" after a failure runs the tool on the working copy itself: keep it then.
-        if (workingCopy?.let(Uri::fromFile) != uri) releaseWorkingCopy()
+        if (workingCopy?.let(Uri::fromFile) != uri && toolSource?.first != uri) releaseWorkingCopy()
         // Only the password prompt is cleared here (F601): cancelSourcePassword() also deleted the working copy and forgot
         // its password, which undid the line above, so Try again on a protected PDF ran on a file that was gone.
         _sourcePassword.value = null
@@ -1153,8 +1180,14 @@ class PdfToolsViewModel @Inject constructor(
             try {
                 // Before the options, not after them: a file no tool can take is said straight away.
                 withContext(Dispatchers.IO) { FileLimits.check(context, uri, PdfToolsEngine.MAX_TOOL_INPUT_BYTES) }
-                if (PdfToolsEngine.needsOpenPassword(context, uri)) askToolPassword(tool, uri, wrongPassword = false)
-                else _toolReady.value = ToolTarget(tool, uri)
+                // Protect itself says what to do with a file that needs a password to open.
+                if (tool != PROTECT_ID && PdfToolsEngine.needsOpenPassword(context, uri)) askToolPassword(tool, uri, wrongPassword = false)
+                else openIfAllowed(tool, uri, uri, when {
+                    permissionsPassword != null && toolSource?.first == uri -> PdfLimits.NONE
+                    workingCopy?.let(Uri::fromFile) == uri -> workingLimits
+                    changeRightOf(tool) == null -> PdfLimits.NONE
+                    else -> withContext(Dispatchers.IO) { PdfSecurity.limits(context, uri) }
+                })
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -1163,6 +1196,45 @@ class PdfToolsViewModel @Inject constructor(
                 _failure.value = context.getString(R.string.msg_tools_out_of_memory)
             } finally {
                 reveal.cancel()
+                _progress.value = null
+            }
+        })
+    }
+
+    /** Opens [tool] on [target] ([original], or its unlocked copy) when [limits] allow what it does, else asks for the permissions password. */
+    private suspend fun openIfAllowed(tool: String, target: Uri, original: Uri, limits: PdfLimits) {
+        if (changeRightOf(tool)?.givenBy(limits) == false) askPermissionsPassword(tool, target, original, wrongPassword = false)
+        else {
+            toolSource = target to limits
+            _toolReady.value = ToolTarget(tool, target)
+        }
+    }
+
+    private suspend fun askPermissionsPassword(tool: String, target: Uri, original: Uri, wrongPassword: Boolean) =
+        askSourcePassword(PdfPasswordNeededException(original, wrongPassword), PasswordPurpose.PERMISSIONS) { typed ->
+            checkPermissions(tool, target, original, typed)
+        }
+
+    /** Opens [tool] on [target] when [password] is the permissions password of [original]; asks again when it is not. */
+    private fun checkPermissions(tool: String, target: Uri, original: Uri, password: String) {
+        if (job?.isActive == true) {
+            _message.value = context.getString(R.string.msg_tools_still_working)
+            return
+        }
+        _progress.value = ToolProgress(title = context.getString(R.string.msg_tools_checking_protection))
+        job = watched(viewModelScope.launch {
+            try {
+                if (withContext(Dispatchers.IO) { PdfSecurity.isPermissionsPassword(context, original, password) }) {
+                    permissionsPassword = password
+                    openIfAllowed(tool, target, original, PdfLimits.NONE)
+                } else askPermissionsPassword(tool, target, original, wrongPassword = true)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _failure.value = failureText(error, context.getString(R.string.msg_tools_read_failed))
+            } catch (_: OutOfMemoryError) {
+                _failure.value = context.getString(R.string.msg_tools_out_of_memory)
+            } finally {
                 _progress.value = null
             }
         })
@@ -1193,7 +1265,7 @@ class PdfToolsViewModel @Inject constructor(
                     workingCopy = dest
                     reprotectPassword = password
                     workingCopyOrigin = uri
-                    _toolReady.value = ToolTarget(tool, Uri.fromFile(dest))
+                    openIfAllowed(tool, Uri.fromFile(dest), uri, forbidden)
                 } else {
                     dest.delete()
                     askToolPassword(tool, uri, wrongPassword = true)
@@ -1306,7 +1378,12 @@ class PdfToolsViewModel @Inject constructor(
     fun insertPages(baseUri: Uri, specs: List<PageSpec>, insertion: PageInsertion, password: String? = null) {
         launchTool(
             R.string.msg_tools_inserting_pages, R.string.msg_tools_insert_failed,
-            limits = { strictestLimits(listOf(baseUri to null, insertion.uri to password)) }
+            limits = {
+                val inserted = PdfSecurity.limits(context, insertion.uri, password)
+                // The limits of the other PDF are not for this one's permissions password to lift.
+                if (inserted != PdfLimits.NONE) permissionsPassword = null
+                PdfSecurity.limits(context, baseUri) + inserted
+            }
         ) {
             try {
                 InsertPagesEngine.insertPages(context, baseUri, specs, insertion, named(baseUri, "inserted"), password, ::report)
