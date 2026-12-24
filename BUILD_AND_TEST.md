@@ -77,6 +77,17 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
 
+## Latest results (2026-12-24, filters for poor light: F822)
+
+On `22c67f25` (F822 merged with runs 9 and 10):
+
+- Full suite in five parts: 6,447 tests, 0 failed, 203 skipped, every test file gave a result. Two earlier full runs
+  (`97ab39dc`, `b427fc5e`) each failed the same 2 cases of `WaitingSharesRestoreTest`: `GalleryImportLookTest` left
+  "Review after scan" on Never in the settings the tests share. Not a fault in the app; both tests fixed in `22c67f25`.
+- Lint: 0 errors, 234 warnings. `bundleRelease`: succeeded (unsigned); R8 keep check PASS.
+- Scan bench, 202 dev pages: 197 byte-identical in Auto, 5 changed; floors updated (`natural` only).
+- Not run: anything on a phone (R389); the sideload build and the 16 KB check had not finished when this was written.
+
 ## Latest results (2026-12-24, run 10: F842-F845)
 
 - Full unit suite, once, in five parts on `9e902f9c` (17:06 to about 17:28 UTC): 6,441 tests, 90 failures, 0 errors, 201 skipped; 928 classes, no duplicates, no test file without a result. The full run was not clean and was not repeated as a whole; part 5 was, and passed.
