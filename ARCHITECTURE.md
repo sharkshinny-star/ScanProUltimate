@@ -623,6 +623,8 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Viewer bars (F795): `feature/viewer/ViewerBars.kt` holds the reading top bar (`ViewerTitleBar`), the line for a PDF that is not in
   the library, the bottom bar of named actions and its Tools sheet; `PdfViewerScreen` keeps the search bar and the menu. Pages are
   drawn on `BackgroundWork.viewerPages`, one thread of their own (F797).
+- `imaging/PdfThumbDisk.kt` (F798): first-page pictures of PDFs outside the library, kept in `cache/file_thumbs` between starts.
+  `mayKeep` is the rule that keeps anything from the app's own folders out; `SECURITY.md` has the reasons.
 - `scanner/PrintedBlockPage.kt` (F794): when the outline that won is a block printed on the page (paper beside all its sides, print
   inside), the page round it is looked for with the print wiped away; never for a block that is a sheet of its own on a larger one.
   The live camera looks once in six frames.

@@ -207,7 +207,7 @@ private fun HomeRecentRow(
                 val pdf = entry.pdf
                 FileItemRow(
                     model = FileItemModel(entry.key, pdf.name, stringResource(R.string.home_recent_opened), 0L, pdf.openedAt),
-                    thumbnail = { px -> FileThumbnail(pdf.uri, "pdf", "${pdf.uri}|${pdf.openedAt}", Modifier.fillMaxSize(), with(density) { px.toDp() }) },
+                    thumbnail = { px -> FileThumbnail(pdf.uri, "pdf", "${pdf.uri}|${pdf.openedAt}", Modifier.fillMaxSize(), with(density) { px.toDp() }, keepOnDisk = true) },
                     onClick = { onOpenPdf(pdf.uri, pdf.name) },
                     onLongClick = openSheet,
                     onLongClickLabel = moreActions,

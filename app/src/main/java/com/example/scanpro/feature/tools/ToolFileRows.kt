@@ -43,6 +43,7 @@ import java.io.File
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.Dp
 import com.example.scanpro.core.memory.MemoryTrim
+import com.example.scanpro.imaging.PdfThumbDisk
 
 private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 
@@ -127,14 +128,23 @@ internal fun FileThumbnail(
     cacheKey: String,
     modifier: Modifier = Modifier,
     /** How tall to render the page: Home's cards (F140) are 175 dp, the list rows 60 dp. */
-    renderHeight: Dp = 64.dp
+    renderHeight: Dp = 64.dp,
+    /**
+     * Keep a PDF's picture between starts ([PdfThumbDisk]); only where [cacheKey] changes with the file, and only ever for a
+     * file the app reads in place: one in the app's own folders (a tool's result, an unlocked copy) is never kept.
+     */
+    keepOnDisk: Boolean = false
 ) {
     val context = LocalContext.current
     val heightPx = with(LocalDensity.current) { renderHeight.roundToPx() }
     val thumb by produceState<Thumb?>(ThumbCache.get(cacheKey)?.let { Thumb.Picture(it) }, cacheKey) {
         if (value != null) return@produceState
         value = withContext(BackgroundWork.thumbnails) {
-            loadThumb(context, source, extension, heightPx).also { if (it is Thumb.Picture) ThumbCache.put(cacheKey, it.bitmap) }
+            val keeps = keepOnDisk && extension.equals("pdf", ignoreCase = true) && PdfThumbDisk.mayKeep(context, source)
+            val version = "$cacheKey|$heightPx"
+            val kept = if (keeps) PdfThumbDisk.read(context, source.toString(), version)?.let { Thumb.Picture(it) } else null
+            (kept ?: loadThumb(context, source, extension, heightPx).also { if (keeps && it is Thumb.Picture) PdfThumbDisk.write(context, source.toString(), version, it.bitmap) })
+                .also { if (it is Thumb.Picture) ThumbCache.put(cacheKey, it.bitmap) }
         }
     }
     val thumbSizeModifier = if (renderHeight == 64.dp) Modifier.size(width = 46.dp, height = 60.dp) else Modifier
