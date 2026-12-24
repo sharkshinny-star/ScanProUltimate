@@ -191,24 +191,30 @@ class DocumentRepository @Inject constructor(
     /**
      * H12: lists a picked backup folder's files (names and sizes only; nothing is read). Automatic backup writes each run
      * into a dated folder inside the one chosen for it, so when that one is picked, the files of its newest run are listed
-     * instead, unless the picked folder holds backup files of its own from that day or later. The two are never mixed.
+     * instead, unless the picked folder holds backup files of its own from that day or later.
+     *
+     * A newest run without a summary may have been stopped half-way, hold only files the tools made, or have failed to write
+     * its summary; nothing tells these apart before the packages are opened. So the older backups are listed with it, back to
+     * the newest one that has a summary: nothing newer is left out, and nothing only the older one holds. The restore reads
+     * the newest files first and brings each document and tool file back once. The summary is then left out of the list, as
+     * its count would not be that of the restore.
      */
     suspend fun listBackupFolder(treeUri: Uri): List<BackupFile> = withContext(Dispatchers.IO) {
         val picked = listFolder(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
         val ownDay = picked.files.filter(::isPackage).maxOfOrNull { backupStamp(it.name).first }
-        val runs = picked.folders.filter { (name, _) ->
-            ScheduledBackupFolders.isOurs(name) && (ownDay == null || ScheduledBackupFolders.ageKey(name).substringBefore(" (") > ownDay)
-        }.sortedByDescending { (name, _) -> ScheduledBackupFolders.ageKey(name) }
-        // A run without its summary was stopped half-way: an older whole one is better, but it still beats no backup at all.
-        var unfinished: List<BackupFile>? = null
-        for ((_, id) in runs) {
-            // A folder that cannot be read is passed over.
-            val files = runCatching { listFolder(treeUri, id).files }.getOrNull()?.takeIf { it.any(::isPackage) } ?: continue
-            if (files.any(::isSummary)) return@withContext files
-            if (unfinished == null) unfinished = files
+        val (newer, older) = picked.folders.filter { (name, _) -> ScheduledBackupFolders.isOurs(name) }
+            .sortedByDescending { (name, _) -> ScheduledBackupFolders.ageKey(name) }
+            .partition { (name, _) -> ownDay == null || ScheduledBackupFolders.ageKey(name).substringBefore(" (") > ownDay }
+        // A folder that cannot be read is passed over.
+        fun files(run: Pair<String, String>) = runCatching { listFolder(treeUri, run.second).files }.getOrDefault(emptyList())
+        val newestFirst = newer.asSequence().map(::files) + sequenceOf(picked.files) + older.asSequence().map(::files)
+        val used = mutableListOf<List<BackupFile>>()
+        for (files in newestFirst) {
+            if (files.none(::isPackage)) continue
+            used += files
+            if (files.any(::isSummary)) break
         }
-        // Nor is a whole backup in the picked folder itself passed over for a run that was stopped half-way.
-        if (picked.files.any(::isSummary)) picked.files else unfinished ?: picked.files
+        used.singleOrNull() ?: used.flatten().filterNot(::isSummary)
     }
 
     private fun isSummary(file: BackupFile) = file.name.startsWith(BACKUP_INDEX_PREFIX)

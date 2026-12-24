@@ -34,6 +34,15 @@ internal class PdfBatchTally(private val note: String? = null) {
         return if (note == null) outcome else UiMessage(listOfNotNull(outcome?.text, note).joinToString("\n"), isError = true)
     }
 
+    /** What the notice says when the app was left meanwhile. A notice never names a document, so [message] cannot serve. */
+    fun notice(context: Context): Notice = when {
+        // Reasons that differ are not told one by one: the app shows which files they were.
+        hasFailures -> Notice(reasons.singleOrNull() ?: context.getString(R.string.notify_open_to_see), failed = true)
+        else -> Notice(message(context)?.text ?: context.getString(R.string.notify_open_to_see), failed = false)
+    }
+
+    class Notice(val detail: String, val failed: Boolean)
+
     private fun outcome(context: Context): UiMessage? {
         val resources = context.resources
         if (!hasFailures) {

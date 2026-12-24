@@ -355,7 +355,10 @@ A biometric UI gate should not be marketed as full at-rest encryption of every l
   `getWorkInfosByTagFlow`. Save again re-enqueues the recorded request; Discard deletes only after confirmation.
 - `core/operations/OperationRunner`: one long document job at a time on an application scope, promoted to
   `OperationForegroundService` (type `dataSync`) while running. `keepAlive(label) { }` lets other callers (PDF tools) hold the
-  service.
+  service. While work runs the service holds one partial wake lock (`ScanPro:operation`, F833), because a foreground
+  service alone does not stop the phone suspending once the screen is off. It is let go when the work ends, the service is
+  destroyed or Android 15's data-sync limit is reached; a 55-minute limit is there only in case the stop never comes. It
+  needs no new permission (WAKE_LOCK comes from WorkManager). Its effect was not measured on a phone (R400, limits R403).
 - **Edit journal** (`core/operations/EditJournal`, `feature/document/DocumentEdit`, `DocumentEditor`): document edits are
   data, not lambdas. `DocumentEditor.submit` writes `filesDir/edit_journal/<seq>.json` (on one serial IO thread), then
   queues the edit in `OperationRunner`. When its turn comes the file becomes `<seq>.started`; it is deleted when the edit

@@ -1,6 +1,7 @@
 # Build and test
 
-Last updated: 2026-12-24 (own scanner is the default again F819, launch papers and store screenshots F820, scan-bench baselines F821: full suite on `54fec5a5` (with run 9 of another session merged), in five parts: 6,351 tests, 1 failed, 203 skipped, no test file without a result; the failed one, `SharedOtherFilesTest` (a PDF and a document shared together), waits 8 s for a message and passed when its class ran again alone (4 of 4); `lintDebug` 0 errors, 233 warnings; `bundleRelease` 67.6 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.2 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. `check-floors.sh --update` wrote new filter baselines. Not run: a phone, CI.)
+Last updated: 2026-12-24 (own scanner is the default again F819, launch papers and store screenshots F820, scan-bench baselines F821: full suite on `54fec5a5` (with run 9 of another session merged), in five parts: 6,351 tests, 1 failed, 203 skipped, no test file without a result; the failed one, `SharedOtherFilesTest` (a PDF and a document shared together), passed when its class ran again alone; the cause was test order (an earlier test left App Lock on), fixed in `736029ae`; `lintDebug` 0 errors, 233 warnings; `bundleRelease` 67.6 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.2 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. `check-floors.sh --update` wrote new filter baselines. Not run: a phone, CI.)
+Last updated: 2026-12-24 (run 9, fixes F836-F841 on `4349609e` to `736029ae`: full suite once, in five parts, on `1859ddfd` (run 9 merged with the other session's Edit PDF additions F814-F817 and fold cut F818): 6,359 tests, 1 failed, 0 errors, 201 skipped, no test file without a result; lint 0 errors. The failure was a set-up fault in this run's own new `SharedOtherFilesTest`, fixed in `736029ae` (test file only); after it only part 5 ran again (1,634 tests, 0 failed), not the whole suite or lint. See "Latest results (2026-12-24, run 9)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (Document mode cuts an open book at the fold, F818: full suite on `bc588090`, in five parts: 6,263 tests, 0 failed, 201 skipped, no test file without a result (the scanner part was ended once by the known native `FloatBuffer` crash and ran again); `lintDebug` 0 errors, 233 warnings; `bundleRelease` 67.5 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Scan bench: all 8 page-finder gates kept, the two new fold ones included (13 of 13 flat pages whole, 4 of 4 books cut); DocScanner dev 112 found, 107 within 2 %; SmartDoc dev 584 and 565; `check-floors.sh` still exits 1 for the stale filter baselines (R381). Not run: a phone, CI.)
 Last updated: 2026-12-24 (Edit PDF on scans F814, tables without rules F815, pictures F816, review fixes F817: full suite on `8ef7886f` (the three Edit PDF additions and their review fixes, merged with run 8 of another session, F830-F835), in five parts: 6,263 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` 0 errors, 233 warnings; `bundleRelease` 67.5 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Before the merge: the Edit PDF area (`feature.tools.edit.*`, `imaging.doc.*`, `ArchitectureRulesTest`) on `32dd01ab` 491 tests, 0 failed. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-24 (run 8, fixes F830-F835 on `4a317319` to `e9b47a4b`: unit suite in five parts on `e9b47a4b`: 6,184 tests, 1 failed, 0 errors, 201 skipped; the failed class passed alone; lint 0 errors, 14 warnings. See "Latest results (2026-12-24, run 8)". Not run: a phone, a release build, the scan bench, CI.)
@@ -74,9 +75,27 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
 
+## Latest results (2026-12-24, run 9: F836-F841)
+
+- Full unit suite, once, in five parts on `1859ddfd` (15:03 to about 15:27 UTC): 6,359 tests, 1 failure, 0 errors, 201 skipped; 917 classes, no duplicates, no test file without a result. This is the merged tree: run 9 with the other session's Edit PDF additions (F814-F817, merge `18ba8e00`) and fold cut (F818, merge `a8433090`). The full run was not fully green and was not repeated.
+
+  | Part | Tests | Failures | Skipped |
+  |---|---|---|---|
+  | `feature.tools` | 1,503 | 0 | 3 |
+  | other `feature` | 963 | 0 | 0 |
+  | `imaging` | 1,299 | 0 | 3 |
+  | `scanner` and `work` | 960 | 0 | 0 |
+  | the rest | 1,634 | 1 | 195 |
+
+- `:app:lintDebug` on the same commit: exit 0, 0 errors, 233 warnings (report stamped 2026-12-24T15:26:26).
+- The failure: `SharedOtherFilesTest`, "a pdf and a document shared together, the pdf is imported and the document is mentioned" (new in this run). It depends on test order, not on timing: the settings store is one per test JVM and `AppLockRelockTest` leaves the app lock on. It failed in all 3 runs of part 5 without the fix and passed alone 5 of 5. A test set-up fault, not an app fault.
+- Fixed in `736029ae` (test file only, no assertion changed): run straight after `AppLockRelockTest`, the class fails without the new line and passes with it. Part 5 with the fix: 1,634 tests, 0 failed, 195 skipped; there the class happened to run before the lock tests, so the control run is the proof. The whole suite and lint were not run on `736029ae`.
+- Per-fix targeted tests: see F836-F841 in `AUDIT_FINDINGS.md`.
+- Not run: a phone (R404), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+
 ## Latest results (2026-12-24, run 8: F830-F835)
 
-- Unit suite on `e9b47a4b` (local, not pushed), once, in five parts (11:36 to about 11:56 UTC): 6,184 tests, 1 failure, 0 errors, 201 skipped; 902 classes, no duplicates, no test file without a result. The full run was not fully green and was not repeated.
+- Unit suite on `e9b47a4b` (pushed since, in merge `bfc09fa2`), once, in five parts (11:36 to about 11:56 UTC): 6,184 tests, 1 failure, 0 errors, 201 skipped; 902 classes, no duplicates, no test file without a result. The full run was not fully green and was not repeated.
 
   | Part | Tests | Failures | Skipped |
   |---|---|---|---|
@@ -87,9 +106,9 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
   | the rest | 1,575 | 0 | 195 |
 
 - `:app:lintDebug`: exit 0, 0 errors, 14 warnings (report stamped 2026-12-24T11:55:51).
-- The failure: `ProtectedSourceToolsTest.formEntriesComeBackWhenLockingTheResultAgainFails` (line 185, "the form window closes while the fill runs expected null"). The class passes alone, 4 of 4. Run 8 changes neither the test nor the form code; judged timing dependent from reading the code, not reproduced, test unchanged (R403).
+- The failure: `ProtectedSourceToolsTest.formEntriesComeBackWhenLockingTheResultAgainFails` (line 185, "the form window closes while the fill runs expected null"). The class passes alone, 4 of 4. Run 8 changes neither the test nor the form code; judged timing dependent from reading the code, not reproduced, test unchanged at the time; fixed in run 9 (F841).
 - Per-fix targeted tests: see F830-F835 in `AUDIT_FINDINGS.md`.
-- The remote branch has 6 newer commits of another session (F812, F813, R386) that are not in this tree; the merged tree has not been tested.
+- Merged check on `bfc09fa2` (run 8 merged with the scanner default F812 and the plan switch F813; pushed): 6,192 tests, 0 failed, 201 skipped; lint 0 errors. Not run on it: a phone, a release build.
 - Not run: a phone (R400, R401), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
 
 ## Latest results (2026-12-24, run 7: F806-F811)

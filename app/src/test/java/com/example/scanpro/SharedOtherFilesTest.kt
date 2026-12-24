@@ -12,6 +12,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.util.MimeTypes
+import com.example.scanpro.data.SettingsStore
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,6 +35,9 @@ class SharedOtherFilesTest {
     @Before fun setUp() {
         android.provider.Settings.Global.putFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         Robolectric.setupContentProvider(VagueProvider::class.java, "test.vague")
+        // The settings DataStore is one instance per JVM: an earlier test in the same fork can leave the app lock on, and a
+        // shared PDF then rightly waits for the unlock.
+        runBlocking { SettingsStore(context).setAppLock(false) }
     }
 
     private fun uri(id: String) = Uri.parse("content://test.vague/document/$id")
