@@ -125,9 +125,9 @@ class DocumentViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.overview.value.recent.firstOrNull { it.id == id })
 
-    /** Documents offered for merging; those in closed locked folders are left out. */
+    /** Every document that can be merged in, newest first; those in closed locked folders are left out. */
     val otherDocuments: StateFlow<List<DocumentSummary>> = combine(library.overview, folderLock.hidden) { _, hidden -> hidden }
-        .map { hidden -> repository.loadOtherSummaries(id, OTHER_DOCUMENT_LIMIT).filterNot { FolderLock.hides(hidden, it.folderName) } }
+        .map { hidden -> repository.loadOtherSummaries(id, Int.MAX_VALUE).filterNot { FolderLock.hides(hidden, it.folderName) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Folders this document can be moved into from the "Scan saved" sheet: every folder except locked ones not opened this session. */
@@ -470,8 +470,6 @@ class DocumentViewModel @Inject constructor(
     private companion object {
         /** Stands for "not looked up yet", as opposed to null, which means the document is gone. */
         val UNKNOWN = DocumentStamp(updatedAt = -1L, sizeBytes = -1L)
-        /** The merge picker lists this many other documents. */
-        const val OTHER_DOCUMENT_LIMIT = 12
     }
 }
 

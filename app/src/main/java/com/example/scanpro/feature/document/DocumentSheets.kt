@@ -389,6 +389,21 @@ internal fun PdfSettingsContent(
     }
 }
 
+/** The merge picker's list is not lazy, so it shows at most this many documents: the newest ones, or those the typed text matches. */
+private const val MERGE_NEWEST_SHOWN = 12
+private const val MERGE_MATCHES_SHOWN = 50
+
+/**
+ * The rows of the merge picker, from [others] (newest first) and the typed [query]. The picked document stays, at the
+ * top, when it matches but would be cut off.
+ */
+internal fun mergeCandidates(others: List<DocumentSummary>, query: String, pickedId: String?): List<DocumentSummary> {
+    val matches = if (query.isBlank()) others else others.filter { it.title.contains(query, ignoreCase = true) }
+    val shown = matches.take(if (query.isBlank()) MERGE_NEWEST_SHOWN else MERGE_MATCHES_SHOWN)
+    val picked = matches.firstOrNull { it.id == pickedId }
+    return if (picked == null || picked in shown) shown else listOf(picked) + shown
+}
+
 /**
  * S9: the merge-into sheet. Cover-card rows (thumbnail, a name of up to two lines, "N pages · date"), then "Result: 5
  * pages = 3 + 2", Add at start or end, and one Merge button. There is no Cancel: the X and swiping down leave.

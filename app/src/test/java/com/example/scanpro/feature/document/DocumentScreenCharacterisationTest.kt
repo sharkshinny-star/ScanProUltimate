@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -25,6 +27,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextClearance
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -246,6 +250,31 @@ class DocumentScreenCharacterisationTest {
         compose.onNodeWithContentDescription(app.getString(R.string.common_close)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(title).assertDoesNotExist()
+    }
+
+    /** The merge picker shows the 12 newest documents, but its search box finds any document, however old. */
+    @Test fun mergeSearchFindsAnOldDocumentAndKeepsItWhenPicked() {
+        val old = other("old").copy(title = "Rent agreement 2021")
+        show(others = List(60) { other("n$it") } + old)
+        menuItem(app.getString(R.string.doc_merge)).performClick()
+        compose.waitForIdle()
+        fun rows() = compose.onAllNodes(hasTestTag("merge_candidate"))
+        fun search() = compose.onNode(hasSetTextAction() and hasText(app.getString(R.string.doc_search_documents)))
+        rows().assertCountEquals(12)
+        search().performTextInput("rent")
+        compose.waitForIdle()
+        rows().assertCountEquals(1)
+        compose.onNodeWithText(old.title).performSemanticsAction(SemanticsActions.OnClick)
+        // With the text cleared again, the picked document stays, above the 12 newest.
+        search().performTextClearance()
+        compose.waitForIdle()
+        rows().assertCountEquals(13)
+        compose.onNodeWithText(old.title).assertExists()
+        compose.onNodeWithTag(MERGE_CONFIRM_TAG).assertIsEnabled()
+        // Text that matches many documents lists 50 of them.
+        search().performTextInput("other")
+        compose.waitForIdle()
+        rows().assertCountEquals(50)
     }
 
     @Test fun detailsFromTheMenuCloseOnClose() {
