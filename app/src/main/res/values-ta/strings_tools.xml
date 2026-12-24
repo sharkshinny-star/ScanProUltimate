@@ -258,7 +258,7 @@
     <string name="tools_compress_img_help">வேலை இணையதளங்கள், பாஸ்போர்ட்/விசா படங்கள் மற்றும் KYC பதிவேற்றங்களுக்காக ஃபைல் அளவைக் குறைக்கிறது.</string>
     <string name="tools_compress_img_success">படம் %1$d%% சுருக்கப்பட்டது (%2$s → %3$s)</string>
 
-    <string name="tools_convert_img_format_png_desc">தர இழப்பு இன்றி 100%% துல்லியமாக மாற்றும் (லாஸ்லெஸ்).</string>
+    <string name="tools_convert_img_format_png_desc">தர இழப்பு இன்றி 100% துல்லியமாக மாற்றும் (லாஸ்லெஸ்).</string>
     <string name="tools_convert_img_format_jpg_desc">சிறிய ஃபைல் அளவு, அனைத்து சாதனங்களுக்கும் பொருந்தும். ஒளிபுகும் பகுதிகள் வெள்ளை நிறமாகும்.</string>
     <string name="tools_convert_img_format_webp_desc">சிறந்த சுருக்கத் திறன் கொண்ட நவீன வலை வடிவம்.</string>
     <plurals name="tools_convert_img_done">
