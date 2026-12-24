@@ -16,7 +16,7 @@
     <string name="r7_meta_original_kept">ഒരു പകർപ്പ് സേവ് ചെയ്യും; ഒറിജിനൽ അതുപോലെ തുടരും.</string>
     <string name="r7_meta_remove_confirm">നീക്കി പകർപ്പ് സേവ് ചെയ്യുക</string>
     <string name="r7_restore_err_summary_file">ഈ ഫയൽ ബാക്കപ്പിന്റെ സംഗ്രഹമാണ്. പുനഃസ്ഥാപിക്കാൻ മുഴുവൻ ബാക്കപ്പ് ഫോൾഡറും തിരഞ്ഞെടുക്കുക.</string>
-    <string name="r7_restore_err_no_backup">ഈ ഫോൾഡറിൽ ScanPro ബാക്കപ്പ് ഇല്ല.</string>
+    <string name="r7_restore_err_no_backup">ഈ ഫോൾഡറിൽ ScanAnyTime ബാക്കപ്പ് ഇല്ല.</string>
     <string name="r7_restore_reading">ബാക്കപ്പ് വായിക്കുന്നു…</string>
     <string name="r7_restore_folder_password_message">ബാക്കപ്പ് എടുത്തപ്പോഴുള്ള പാസ്‌വേഡ് നൽകുക. ആദ്യം ബാക്കപ്പ് വായിക്കും; നിങ്ങൾ പറയുന്നത് വരെ ഒന്നും പുനഃസ്ഥാപിക്കില്ല.</string>
     <string name="r7_restore_what_title">എന്താണ് പുനഃസ്ഥാപിക്കേണ്ടത്?</string>

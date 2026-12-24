@@ -16,7 +16,7 @@
     <string name="r7_meta_original_kept">ಒಂದು ನಕಲು ಉಳಿಸಲಾಗುತ್ತದೆ; ಮೂಲ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
     <string name="r7_meta_remove_confirm">ತೆಗೆದು ನಕಲು ಉಳಿಸಿ</string>
     <string name="r7_restore_err_summary_file">ಈ ಫೈಲ್ ಬ್ಯಾಕಪ್‌ನ ಸಾರಾಂಶ. ಮರುಸ್ಥಾಪಿಸಲು ಪೂರ್ಣ ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್ ಆರಿಸಿ.</string>
-    <string name="r7_restore_err_no_backup">ಈ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ScanPro ಬ್ಯಾಕಪ್ ಇಲ್ಲ.</string>
+    <string name="r7_restore_err_no_backup">ಈ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ScanAnyTime ಬ್ಯಾಕಪ್ ಇಲ್ಲ.</string>
     <string name="r7_restore_reading">ಬ್ಯಾಕಪ್ ಓದಲಾಗುತ್ತಿದೆ…</string>
     <string name="r7_restore_folder_password_message">ಬ್ಯಾಕಪ್ ಮಾಡಿದಾಗಿನ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. ಮೊದಲು ಬ್ಯಾಕಪ್ ಓದಲಾಗುತ್ತದೆ; ನೀವು ಹೇಳುವವರೆಗೆ ಏನೂ ಮರುಸ್ಥಾಪಿಸಲಾಗದು.</string>
     <string name="r7_restore_what_title">ನೀವು ಏನನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಬಯಸುತ್ತೀರಿ?</string>

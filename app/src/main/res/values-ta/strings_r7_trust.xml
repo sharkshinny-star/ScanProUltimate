@@ -16,7 +16,7 @@
     <string name="r7_meta_original_kept">ஒரு நகல் சேமிக்கப்படும்; அசல் அப்படியே இருக்கும்.</string>
     <string name="r7_meta_remove_confirm">நீக்கி நகலைச் சேமி</string>
     <string name="r7_restore_err_summary_file">இந்தக் கோப்பு காப்புப்பிரதியின் சுருக்கம். மீட்டமைக்க முழு காப்புப்பிரதி கோப்புறையைத் தேர்ந்தெடுக்கவும்.</string>
-    <string name="r7_restore_err_no_backup">இந்தக் கோப்புறையில் ScanPro காப்புப்பிரதி இல்லை.</string>
+    <string name="r7_restore_err_no_backup">இந்தக் கோப்புறையில் ScanAnyTime காப்புப்பிரதி இல்லை.</string>
     <string name="r7_restore_reading">காப்புப்பிரதியைப் படிக்கிறது…</string>
     <string name="r7_restore_folder_password_message">காப்புப்பிரதி எடுத்தபோது பயன்படுத்திய கடவுச்சொல்லை உள்ளிடவும். முதலில் காப்புப்பிரதி படிக்கப்படும்; நீங்கள் சொல்லும் வரை எதுவும் மீட்டமைக்கப்படாது.</string>
     <string name="r7_restore_what_title">எதை மீட்டமைக்க விரும்புகிறீர்கள்?</string>

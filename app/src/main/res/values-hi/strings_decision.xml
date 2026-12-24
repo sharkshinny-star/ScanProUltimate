@@ -21,7 +21,7 @@
     <string name="kept_show_less">कम दिखाएँ</string>
     <string name="kept_remove_title">यह अधूरा काम हटाएँ?</string>
     <string name="kept_remove_body">%1$s में किए गए आपके बदलाव मिटा दिए जाएँगे। फ़ाइल वैसी ही रहेगी।</string>
-    <string name="kept_remove_body_pictures">यहाँ सजाई गई तस्वीरें ScanPro से मिटा दी जाएँगी। आपकी अपनी फ़ोटो वैसी ही रहेंगी।</string>
+    <string name="kept_remove_body_pictures">यहाँ सजाई गई तस्वीरें ScanAnyTime से मिटा दी जाएँगी। आपकी अपनी फ़ोटो वैसी ही रहेंगी।</string>
     <string name="kept_left">सहेजे बिना बंद किया गया</string>
     <string name="kept_gone_title">फ़ाइल नहीं मिली</string>
     <string name="kept_gone_body">%1$s को हटाया या दूसरी जगह ले जाया गया है, या वह अब नहीं खुल सकती। आपके बदलाव अब भी रखे हैं। जारी रखने के लिए फ़ाइल फिर से चुनें।</string>
@@ -31,8 +31,8 @@
     <string name="kept_use_copy">रखी हुई कॉपी से जारी रखें</string>
     <string name="kept_continue_anyway">फिर भी जारी रखें</string>
     <string name="kept_too_many_title">बहुत सारी अधूरी फ़ाइलें</string>
-    <string name="kept_too_many_body">ScanPro %1$d अधूरी फ़ाइलें रखता है। सबसे पुरानी %2$s है। उसे हटाएँ?</string>
-    <string name="kept_too_many_body_pictures">ScanPro %1$d अधूरी फ़ाइलें रखता है। सबसे पुरानी तस्वीरों वाली PDF है। उसे हटाएँ?</string>
+    <string name="kept_too_many_body">ScanAnyTime %1$d अधूरी फ़ाइलें रखता है। सबसे पुरानी %2$s है। उसे हटाएँ?</string>
+    <string name="kept_too_many_body_pictures">ScanAnyTime %1$d अधूरी फ़ाइलें रखता है। सबसे पुरानी तस्वीरों वाली PDF है। उसे हटाएँ?</string>
     <string name="kept_remove_oldest">सबसे पुरानी हटाएँ</string>
     <string name="kept_keep_all">अभी सभी रखें</string>
     <string name="kept_err_restore">आपके कुछ बदलाव वापस नहीं लाए जा सके। वे टूल टैब पर अब भी रखे हैं।</string>

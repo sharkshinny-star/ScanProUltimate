@@ -21,7 +21,7 @@
     <string name="kept_show_less">ಕಡಿಮೆ ತೋರಿಸಿ</string>
     <string name="kept_remove_title">ಈ ಅಪೂರ್ಣ ಕೆಲಸವನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?</string>
     <string name="kept_remove_body">%1$s ನಲ್ಲಿನ ನಿಮ್ಮ ಬದಲಾವಣೆಗಳನ್ನು ಅಳಿಸಲಾಗುತ್ತದೆ. ಫೈಲ್ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
-    <string name="kept_remove_body_pictures">ಇಲ್ಲಿ ಜೋಡಿಸಿದ ಚಿತ್ರಗಳನ್ನು ScanPro ನಿಂದ ಅಳಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಸ್ವಂತ ಫೋಟೋಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.</string>
+    <string name="kept_remove_body_pictures">ಇಲ್ಲಿ ಜೋಡಿಸಿದ ಚಿತ್ರಗಳನ್ನು ScanAnyTime ನಿಂದ ಅಳಿಸಲಾಗುತ್ತದೆ. ನಿಮ್ಮ ಸ್ವಂತ ಫೋಟೋಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.</string>
     <string name="kept_left">ಉಳಿಸದೆ ಮುಚ್ಚಲಾಗಿದೆ</string>
     <string name="kept_gone_title">ಫೈಲ್ ಸಿಗುತ್ತಿಲ್ಲ</string>
     <string name="kept_gone_body">%1$s ಅನ್ನು ಸ್ಥಳಾಂತರಿಸಲಾಗಿದೆ, ಅಳಿಸಲಾಗಿದೆ ಅಥವಾ ಅದು ಇನ್ನು ತೆರೆಯುವುದಿಲ್ಲ. ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಇನ್ನೂ ಇವೆ. ಮುಂದುವರಿಸಲು ಫೈಲ್ ಅನ್ನು ಮತ್ತೆ ಆರಿಸಿ.</string>
@@ -31,8 +31,8 @@
     <string name="kept_use_copy">ಇರಿಸಿದ ಪ್ರತಿಯಿಂದ ಮುಂದುವರಿಸಿ</string>
     <string name="kept_continue_anyway">ಆದರೂ ಮುಂದುವರಿಸಿ</string>
     <string name="kept_too_many_title">ಹಲವು ಅಪೂರ್ಣ ಫೈಲ್‌ಗಳಿವೆ</string>
-    <string name="kept_too_many_body">ScanPro %1$d ಅಪೂರ್ಣ ಫೈಲ್‌ಗಳನ್ನು ಇರಿಸುತ್ತದೆ. ಅತ್ಯಂತ ಹಳೆಯದು %2$s. ಅದನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?</string>
-    <string name="kept_too_many_body_pictures">ScanPro %1$d ಅಪೂರ್ಣ ಫೈಲ್‌ಗಳನ್ನು ಇರಿಸುತ್ತದೆ. ಅತ್ಯಂತ ಹಳೆಯದು ಚಿತ್ರಗಳ PDF. ಅದನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?</string>
+    <string name="kept_too_many_body">ScanAnyTime %1$d ಅಪೂರ್ಣ ಫೈಲ್‌ಗಳನ್ನು ಇರಿಸುತ್ತದೆ. ಅತ್ಯಂತ ಹಳೆಯದು %2$s. ಅದನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?</string>
+    <string name="kept_too_many_body_pictures">ScanAnyTime %1$d ಅಪೂರ್ಣ ಫೈಲ್‌ಗಳನ್ನು ಇರಿಸುತ್ತದೆ. ಅತ್ಯಂತ ಹಳೆಯದು ಚಿತ್ರಗಳ PDF. ಅದನ್ನು ತೆಗೆದುಹಾಕಬೇಕೆ?</string>
     <string name="kept_remove_oldest">ಹಳೆಯದನ್ನು ತೆಗೆದುಹಾಕಿ</string>
     <string name="kept_keep_all">ಸದ್ಯಕ್ಕೆ ಎಲ್ಲವನ್ನೂ ಇರಿಸಿ</string>
     <string name="kept_err_restore">ನಿಮ್ಮ ಕೆಲವು ಬದಲಾವಣೆಗಳನ್ನು ಮರಳಿ ತರಲಾಗಲಿಲ್ಲ. ಅವು ಪರಿಕರಗಳ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಇನ್ನೂ ಇವೆ.</string>

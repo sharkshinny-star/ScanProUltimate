@@ -21,7 +21,7 @@
     <string name="kept_show_less">കുറച്ച് കാണിക്കുക</string>
     <string name="kept_remove_title">പൂർത്തിയാകാത്ത ഈ ജോലി നീക്കം ചെയ്യണോ?</string>
     <string name="kept_remove_body">%1$s എന്നതിലെ നിങ്ങളുടെ മാറ്റങ്ങൾ ഇല്ലാതാക്കും. ഫയൽ അതേപടി തുടരും.</string>
-    <string name="kept_remove_body_pictures">ഇവിടെ ക്രമീകരിച്ച ചിത്രങ്ങൾ ScanPro-യിൽ നിന്ന് ഇല്ലാതാക്കും. നിങ്ങളുടെ സ്വന്തം ഫോട്ടോകൾ അതേപടി തുടരും.</string>
+    <string name="kept_remove_body_pictures">ഇവിടെ ക്രമീകരിച്ച ചിത്രങ്ങൾ ScanAnyTime-യിൽ നിന്ന് ഇല്ലാതാക്കും. നിങ്ങളുടെ സ്വന്തം ഫോട്ടോകൾ അതേപടി തുടരും.</string>
     <string name="kept_left">സേവ് ചെയ്യാതെ അടച്ചു</string>
     <string name="kept_gone_title">ഫയൽ കണ്ടെത്താനായില്ല</string>
     <string name="kept_gone_body">%1$s മാറ്റുകയോ ഇല്ലാതാക്കുകയോ ചെയ്തു, അല്ലെങ്കിൽ ഇനി തുറക്കാനാവില്ല. നിങ്ങളുടെ മാറ്റങ്ങൾ ഇപ്പോഴുമുണ്ട്. തുടരാൻ ഫയൽ വീണ്ടും തിരഞ്ഞെടുക്കുക.</string>
@@ -31,8 +31,8 @@
     <string name="kept_use_copy">സൂക്ഷിച്ച പകർപ്പിൽ നിന്ന് തുടരുക</string>
     <string name="kept_continue_anyway">എന്നാലും തുടരുക</string>
     <string name="kept_too_many_title">പൂർത്തിയാകാത്ത ഫയലുകൾ കൂടുതലാണ്</string>
-    <string name="kept_too_many_body">ScanPro പൂർത്തിയാകാത്ത %1$d ഫയലുകൾ സൂക്ഷിക്കും. ഏറ്റവും പഴയത് %2$s ആണ്. അത് നീക്കം ചെയ്യണോ?</string>
-    <string name="kept_too_many_body_pictures">ScanPro പൂർത്തിയാകാത്ത %1$d ഫയലുകൾ സൂക്ഷിക്കും. ഏറ്റവും പഴയത് ചിത്രങ്ങളുടെ PDF ആണ്. അത് നീക്കം ചെയ്യണോ?</string>
+    <string name="kept_too_many_body">ScanAnyTime പൂർത്തിയാകാത്ത %1$d ഫയലുകൾ സൂക്ഷിക്കും. ഏറ്റവും പഴയത് %2$s ആണ്. അത് നീക്കം ചെയ്യണോ?</string>
+    <string name="kept_too_many_body_pictures">ScanAnyTime പൂർത്തിയാകാത്ത %1$d ഫയലുകൾ സൂക്ഷിക്കും. ഏറ്റവും പഴയത് ചിത്രങ്ങളുടെ PDF ആണ്. അത് നീക്കം ചെയ്യണോ?</string>
     <string name="kept_remove_oldest">പഴയത് നീക്കം ചെയ്യുക</string>
     <string name="kept_keep_all">ഇപ്പോൾ എല്ലാം സൂക്ഷിക്കുക</string>
     <string name="kept_err_restore">നിങ്ങളുടെ ചില മാറ്റങ്ങൾ തിരികെ കൊണ്ടുവരാനായില്ല. അവ ടൂൾസ് ടാബിൽ ഇപ്പോഴുമുണ്ട്.</string>

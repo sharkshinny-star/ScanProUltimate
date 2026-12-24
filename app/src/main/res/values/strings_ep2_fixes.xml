@@ -5,6 +5,6 @@
     <string name="ep2_fix_shared_drawing_elsewhere">Some old words may still be in the file: the drawing they were in is also used elsewhere in it. To remove them for good, use Redact.</string>
     <string name="ep2_fix_shared_drawing_notice">These words are in a drawing that another page also uses, so they will stay in the file there. To remove them everywhere, use Redact.</string>
     <string name="ep2_fix_signed_unsure_title">This PDF might be signed</string>
-    <string name="ep2_fix_signed_unsure_body">ScanPro could not check whether this PDF has a digital signature (the check took too long, or the file is password-protected). If it has one, saving your edits over it makes the signature invalid. The version before your edits is kept in Files › Made with tools.</string>
-    <string name="ep2_fix_signed_unsure_copy_body">ScanPro could not check whether this PDF has a digital signature (the check took too long, or the file is password-protected). If it has one, your edited copy will not carry a valid signature. The original is not changed.</string>
+    <string name="ep2_fix_signed_unsure_body">ScanAnyTime could not check whether this PDF has a digital signature (the check took too long, or the file is password-protected). If it has one, saving your edits over it makes the signature invalid. The version before your edits is kept in Files › Made with tools.</string>
+    <string name="ep2_fix_signed_unsure_copy_body">ScanAnyTime could not check whether this PDF has a digital signature (the check took too long, or the file is password-protected). If it has one, your edited copy will not carry a valid signature. The original is not changed.</string>
 </resources>

@@ -22,7 +22,7 @@
     <string name="kept_show_less">Show less</string>
     <string name="kept_remove_title">Remove this unfinished work?</string>
     <string name="kept_remove_body">Your changes to %1$s will be deleted. The file itself stays as it is.</string>
-    <string name="kept_remove_body_pictures">The pictures arranged here will be deleted from ScanPro. Your own photos stay as they are.</string>
+    <string name="kept_remove_body_pictures">The pictures arranged here will be deleted from ScanAnyTime. Your own photos stay as they are.</string>
     <string name="kept_left">Left without saving</string>
     <string name="kept_gone_title">The file can\'t be found</string>
     <string name="kept_gone_body">%1$s was moved, deleted, or can no longer be opened. Your changes are still kept. Choose the file again to go on.</string>
@@ -32,8 +32,8 @@
     <string name="kept_use_copy">Continue from the kept copy</string>
     <string name="kept_continue_anyway">Continue anyway</string>
     <string name="kept_too_many_title">Too many unfinished files</string>
-    <string name="kept_too_many_body">ScanPro keeps %1$d unfinished files. The oldest is %2$s. Remove it?</string>
-    <string name="kept_too_many_body_pictures">ScanPro keeps %1$d unfinished files. The oldest is a picture PDF. Remove it?</string>
+    <string name="kept_too_many_body">ScanAnyTime keeps %1$d unfinished files. The oldest is %2$s. Remove it?</string>
+    <string name="kept_too_many_body_pictures">ScanAnyTime keeps %1$d unfinished files. The oldest is a picture PDF. Remove it?</string>
     <string name="kept_remove_oldest">Remove the oldest</string>
     <string name="kept_keep_all">Keep them all for now</string>
     <string name="kept_err_restore">Some of your changes couldn\'t be put back. They are still kept on the Tools tab.</string>
