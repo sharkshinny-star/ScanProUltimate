@@ -272,14 +272,8 @@ menus), so nothing is built twice.
   2.1 times its real 85.6 x 54 mm size. True size at 2000 px per card would be a 4900 x 6940 px page (about 136 MB bitmap);
   capped at A4 300 dpi (2480 x 3508) each card is about 1010 px. Design: an Actual size / Fill page choice in `arrange()`, card
   width pageWidth * 85.6/210 at about 300 dpi, pair in the top half with 10 mm margins, unit-test the positions; export keeps A4 at 300 dpi.
-- **Add scan to PDF: skipped 2026-12-10 (new tools run, R240).** The camera can only start a new scan or append to a
-  library document (`CAMERA_APPEND_ARG`, `AppViewModel.appendPagesFromCamera`); `PdfToolsEngine.mergePdfs` takes PDFs
-  only. Split it in two: (a) an engine step `appendImagesToPdf(context, pdfUri, images, outputFile, password)` (one A4
-  page per image with PDFBox; unit test: 2-page PDF plus 1 image gives 3 pages); (b) a camera result target that hands
-  URIs, crops, filters and adjustments back to `PdfToolsViewModel` (for example `CAMERA_TOOL_ARG`), page rendering with
-  the existing crop/filter renderer without a database write, the unsaved-scan safety net and session clean-up of
-  `appendPagesFromCamera`, and the native camera forced (the ML Kit path has no append target), plus a Robolectric
-  layout test. Rejected: import into the library then append (leaves a library copy, id unknown when the camera opens).
+- **Add scan to PDF: built (F535, `0f1548e`; review fix F536, `7e46309`), after being skipped in an earlier run.** Only
+  the phone check is left (R256).
 - **Later merges:** Images to PDF + Office to PDF as one "Convert to PDF" that detects the file type; Rotate,
   Extract, Remove blank pages and Crop pages as actions inside Organise PDF. These change flows, not only tiles:
   each needs its own tests. **Done 2026-12-10 (F468, `a46cbe6`, `f78e4ee`).** Design notes: Convert to PDF routes by MIME

@@ -84,7 +84,7 @@ alignment and R8 checks as the rest, and say in the privacy policy exactly what 
 | The 10 most-used tools get a second pass for speed and clarity (merge, split, compress, sign, protect, organise, images to PDF, redact, fill, OCR) | M | M | usage is not tracked, so "most used" comes from the closed test's feedback form | Each finishes a 20-page file in under 5 s on the OnePlus | 2 |
 | Redaction audit by a second reviewer (fail-closed check, whole words, images) | H | S | F375 | No recoverable text in 20 test files | 1 |
 | Scheduled encrypted backup to a folder the user picks (R152) | M | M | SAF, WorkManager | A restore on a second phone brings back every document | 2 |
-| PDF to Excel or PowerPoint (R156) | L | L | none | Not planned; see "What not to build" | none |
+| PDF to Excel or PowerPoint (R156) | L | L | none | Built (F566): PDF to Excel is beta, PowerPoint slides hold text only. Left: open the files on a phone (Excel: R346) | done |
 
 ## 5. UI, UX and onboarding
 
@@ -200,8 +200,8 @@ reports a frame, a start-up time or a look as measured.
 - **Anything that needs a server to think:** online OCR, chat with a document through a remote model, online
   translation. On-device only, or not at all.
 - **Analytics, crash SDKs, advertising, paywalls with tricks.** Play's own vitals are enough.
-- **More PDF tools** until all 45 pass on a phone; and PDF to Excel or PowerPoint at all for now (large, fragile,
-  rarely used on a phone).
+- **More PDF tools** until all 45 pass on a phone. (PDF to Excel and PowerPoint were on this list; both have since been
+  built, F566.)
 - **Features unrelated to documents.** The drink-water reminders are off by default since E02; they should leave the
   app, or at least the listing, because a reviewer reads them as clutter.
 - **A second scanner engine as a product.** Google's scanner stays a fallback; work goes into the app's own camera.

@@ -48,7 +48,7 @@ descriptions. Hindi's short description is exactly 80 characters (at the limit).
 | Edit, merge, split, convert, compress and sign PDFs (short description, rebrand 2026-12-13) | `ToolCatalogue.kt` tool ids `edit_pdf`, `merge`, `split`, `convert_img`/`office`, `compress`, `sign`; sign is a visual signature (the long description says so) | True in code; **confirm on a phone** |
 | Image to PDF | `ToolCatalogue.kt` tool id `img2pdf` | True in code |
 | PDF reader | `feature/viewer/PdfViewerScreen.kt`, in-viewer search | True in code |
-| Not claimed (not true or unverified) | Cloud sync, Excel or PowerPoint export (R156), stain removal (R147), launch speed or size numbers, ratings, "fastest" | Left out on purpose |
+| Not claimed (not true or unverified) | Cloud sync, Excel or PowerPoint export (built, F566, but not yet checked in Excel or PowerPoint on a phone; Excel: R346), stain removal (R147), launch speed or size numbers, ratings, "fastest" | Left out on purpose |
 
 ## Screenshot shot list (8, from the release build, one message each)
 Made with `store/screenshots.sh <locale>` (uses `.claude/skills/run-scanproultimate/driver.sh`, `PKG=com.scanpro.android`).
