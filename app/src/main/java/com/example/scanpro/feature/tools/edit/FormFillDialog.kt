@@ -81,6 +81,7 @@ import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
 import com.example.scanpro.imaging.FormFieldRules
+import com.example.scanpro.imaging.SignatureState
 import android.net.Uri
 import androidx.compose.runtime.produceState
 import com.example.scanpro.feature.tools.FormSaveMode
@@ -110,11 +111,16 @@ internal fun FormFillDialog(
     canReplaceFor: (Uri) -> Uri? = { null },
     /** The name offered for a new file, without ".pdf". Looked up off the main thread. */
     suggestedName: (Uri) -> String = { "filled" },
+    /** Whether the PDF is digitally signed: Save then says first that the signature stops being valid. Run off the main thread. */
+    signatureCheck: (Uri) -> SignatureState = { SignatureState.NOT_SIGNED },
     onClose: () -> Unit,
 ) {
     var askSave by rememberSaveable { mutableStateOf(value = false) }
     val original by produceState<Uri?>(null, session.uri) { value = withContext(Dispatchers.IO) { runCatching { canReplaceFor(session.uri) }.getOrNull() } }
     val offeredName by produceState("filled", session.uri) { value = withContext(Dispatchers.IO) { runCatching { suggestedName(session.uri) }.getOrDefault("filled") } }
+    val signed = rememberSignatureState(session.uri, signatureCheck)
+    // Chosen in the Save sheet, not saved yet: waiting for the signature check, or for the answer to its warning.
+    var saveRequest by remember(session.uri) { mutableStateOf<SaveRequest?>(null) }
     val changed = session.changes.size
     val missing = FormFieldRules.missingRequired(session.fields, session.values)
     val guard = rememberLeaveGuard({ changed > 0 }, onClose, onSave = { askSave = true }.takeIf { missing.isEmpty() })
@@ -180,16 +186,24 @@ internal fun FormFillDialog(
         }
     }
 
-    if (askSave) {
+    val chosen = saveRequest
+    if (askSave && chosen != null) {
+        SignedSaveQuestion(
+            chosen, signed,
+            onSave = {
+                askSave = false
+                saveRequest = null
+                onSave(chosen.formMode == FormSaveMode.LOCK_ANSWERS, chosen, original.takeIf { chosen.target == SaveTarget.REPLACE_ORIGINAL })
+            },
+            onCancel = { askSave = false; saveRequest = null; unsavedWork?.saveCancelled() }
+        )
+    } else if (askSave) {
         SaveSheet(
             family = "form",
             suggestedName = offeredName,
             canReplace = original != null,
             formOptions = true,
-            onSave = { request ->
-                askSave = false
-                onSave(request.formMode == FormSaveMode.LOCK_ANSWERS, request, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL })
-            },
+            onSave = { saveRequest = it },
             onDismiss = { askSave = false; unsavedWork?.saveCancelled() }
         )
     }
