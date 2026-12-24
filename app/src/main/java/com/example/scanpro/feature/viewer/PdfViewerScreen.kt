@@ -139,6 +139,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.pageThumbCache
 import com.example.scanpro.core.designsystem.IconTile
+import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.printPdfFile
 import com.example.scanpro.imaging.ImageProcessor
@@ -167,6 +169,9 @@ import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -1246,21 +1251,30 @@ fun PdfViewerScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         val renderer = pdfRenderer
-                        if (pageCount > 1 && zoomedOut && renderer != null) {
-                            PageThumbStrip(
-                                pageCount = pageCount,
-                                currentPage = currentPage - 1,
-                                cacheKey = renderer,
-                                // Kept while the PDF is open: the strip goes away with the controls on every scroll, and
-                                // drew its pictures again each time they came back, ahead of the page being read.
-                                cache = stripThumbs,
-                                // The strip is laid out at once (the bar under it must not jump); its pictures
-                                // are asked for after the first page, see firstPage.
-                                thumbnail = { index -> firstPage.await(firstPageMaxWaitMs); renderPage(renderer, renderLock, index, 96) },
-                                marked = markup.strokes.mapTo(HashSet()) { it.page },
-                                onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
-                            )
-                            Spacer(Modifier.height(8.dp))
+                        if (pageCount > 1 && renderer != null) {
+                            // Fades when the zoom changes instead of going in one frame. Only a fade: nothing sits above the
+                            // strip and the bar under it stands on the bottom edge, so nothing has to move with it.
+                            val motion = rememberMotionEnabled()
+                            AnimatedVisibility(
+                                visible = zoomedOut,
+                                enter = if (motion) fadeIn(tween(MotionTokens.SMALL_MS)) else EnterTransition.None,
+                                exit = if (motion) fadeOut(tween(MotionTokens.SMALL_MS)) else ExitTransition.None
+                            ) {
+                                PageThumbStrip(
+                                    pageCount = pageCount,
+                                    currentPage = currentPage - 1,
+                                    cacheKey = renderer,
+                                    // Kept while the PDF is open: the strip goes away with the controls on every scroll, and
+                                    // drew its pictures again each time they came back, ahead of the page being read.
+                                    cache = stripThumbs,
+                                    // The strip is laid out at once (the bar under it must not jump); its pictures
+                                    // are asked for after the first page, see firstPage.
+                                    thumbnail = { index -> firstPage.await(firstPageMaxWaitMs); renderPage(renderer, renderLock, index, 96) },
+                                    marked = markup.strokes.mapTo(HashSet()) { it.page },
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                    onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
+                                )
+                            }
                         }
                         // What a PDF is opened for, each with its name: Share first, then marking it up, signing and editing
                         // (why a form or contract from another app is opened), and the rest under Tools.
