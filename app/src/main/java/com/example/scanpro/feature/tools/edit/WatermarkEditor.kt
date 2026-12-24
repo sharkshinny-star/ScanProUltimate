@@ -27,6 +27,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.gestures.detectTransformGestures
 import com.example.scanpro.imaging.StampGesture
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -64,6 +66,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -510,16 +513,18 @@ internal fun WatermarkEditor(
                                     }
                                 }
                                 if (!picture) LabelledRow(stringResource(R.string.tools_watermark_color_label)) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    // A radio group: 48 dp touch targets round the 36 dp circles, and TalkBack reads which colour is chosen.
+                                    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         SWATCHES.forEachIndexed { index, (label, rgb) ->
                                             val name = stringResource(label)
                                             Box(
                                                 Modifier
+                                                    .minimumInteractiveComponentSize()
                                                     .size(36.dp)
                                                     .clip(CircleShape)
                                                     .background(Color(0xFF000000 or rgb.toLong()))
                                                     .then(if (index == colourIndex) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier)
-                                                    .clickable(role = Role.RadioButton) { colourIndex = index }
+                                                    .selectable(selected = index == colourIndex, role = Role.RadioButton) { colourIndex = index }
                                                     .semantics { contentDescription = name }
                                             )
                                         }
