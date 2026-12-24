@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSDictionary
@@ -12,6 +13,7 @@ import com.tom_roush.pdfbox.cos.COSInteger
 import com.tom_roush.pdfbox.pdmodel.common.PDMetadata
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSStream
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -545,5 +547,33 @@ class DocImagesTest {
         val (out, report) = save(input, m.withImage(0, m.image(0, 0)!!.copy(rect = to)), m, "type3_out.pdf")
         assertEquals(report.imagesFailed.toString(), 1, report.imagesChanged)
         near(to, model(out).image(0, 0)!!.rect)
+    }
+
+    /** The instruction names of page 1's own content, in order: what [DocObjects.rewrite] looks an object's instructions up in. */
+    private fun instructions(file: File): List<String> = PDDocument.load(file).use { doc ->
+        PDFStreamParser(doc.getPage(0)).also { it.parse() }.tokens.filterIsInstance<Operator>().map { it.name }
+    }
+
+    @Test fun instructionsThatStandForOthersAreCountedOnce() {
+        // PDFBox runs T*, TD, ' and " and the paths' s, b and b* as the operators they stand for, through the same reader.
+        val input = raw(
+            "shorthand.pdf",
+            "BT /F1 12 Tf 14 TL 72 760 Td (One) Tj T* (Two) Tj 0 -14 TD (Three) Tj (Four) ' 0 0 (Five) \" ET\n" +
+                "72 600 m 300 600 l s 72 400 50 20 re b 172 400 50 20 re b*\nq 120 0 0 80 72 500 cm /Im1 Do Q\n"
+        ) { _, page -> page.resources.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA) }
+        val names = instructions(input)
+        val objects = PDDocument.load(input).use { DocObjects.scan(it, 0) }
+        assertEquals(listOf("m s", "re b", "re b*", "Do Do"), objects.map { "${names.getOrNull(it.firstOp)} ${names.getOrNull(it.lastOp)}" })
+        val m = model(input)
+        val read = m.pages[0].textBlocks.flatMap { b -> b.paragraphs.map { it.text } }.joinToString(" ")
+        for (word in listOf("One", "Two", "Three", "Four", "Five")) assertTrue("$word in: $read", word in read)
+        assertNull(m.image(0, 0)!!.lock)
+        val to = DocRect(300f, 500f, 420f, 580f)
+        val (out, report) = save(input, m.withImage(0, m.image(0, 0)!!.copy(rect = to)), m, "shorthand_out.pdf")
+        assertTrue(report.imagesFailed.toString(), report.imagesFailed.isEmpty())
+        assertEquals(1, report.imagesChanged)
+        near(to, model(out).image(0, 0)!!.rect)
+        val words = PDDocument.load(out).use { PDFTextStripper().getText(it) }
+        for (word in listOf("One", "Two", "Three", "Four", "Five")) assertTrue(word, word in words)
     }
 }

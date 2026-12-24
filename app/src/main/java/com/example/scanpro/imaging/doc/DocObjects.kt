@@ -249,17 +249,26 @@ internal object DocObjects {
 
         private fun painted() { for (l in levels) l.painted++ }
 
-        override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
-            if (depth == 0) {
+        /**
+         * PDFBox runs T*, TD, ' and " and the paths' s, b and b* by calling processOperator again for the operators
+         * they stand for (h and S for s, say). Those are not instructions of the page's own, so only the outermost call
+         * counts: otherwise every later number is out of step with [rewrite]'s count (as in PdfTextEditor, F290).
+         * [operands] is null when ' asks for its T*.
+         */
+        private var nested = 0
+
+        override fun processOperator(operator: Operator, operands: MutableList<COSBase>?) {
+            if (depth == 0 && nested == 0) {
                 op++
-                drawingName = if (operator.name == "Do") operands.firstOrNull() as? COSName else null
+                drawingName = if (operator.name == "Do") operands?.firstOrNull() as? COSName else null
                 when (operator.name) {
                     "q" -> levels += Level(op, graphicsState.currentTransformationMatrix.clone(), clip, narrow)
                     "Q" -> levels.removeLastOrNull()?.let { clip = it.clip; narrow = it.narrow }
                     "Tj", "TJ", "'", "\"" -> painted()
                 }
             }
-            super.processOperator(operator, operands)
+            nested++
+            try { super.processOperator(operator, operands) } finally { nested-- }
         }
 
         // A Type 3 font's glyphs are little content streams of their own, run through this same reader: their

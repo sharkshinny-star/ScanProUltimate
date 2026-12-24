@@ -5,7 +5,13 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.imaging.PdfTextEditor
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -132,6 +138,36 @@ class DocSaverTest {
         assertTrue(report.shifted >= 0)
         assertTrue(report.stops.isEmpty())
         assertEquals(2, PDDocument.load(out).use { it.numberOfPages })
+    }
+
+    @Test
+    fun aRuleBelowLinesSetWithNextLineInstructionsMovesWithTheText() {
+        // T* and s each run other operators inside them; counted twice, the rule's place in the content came out wrong.
+        val input = File(dir, "nextline.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle(595f, 842f)); doc.addPage(page)
+            page.resources = PDResources().also { it.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA) }
+            val content = "BT /F1 12 Tf 14 TL 72 760 Td (Alpha is the first line of a paragraph that is set with the next line) Tj " +
+                "T* (instruction, so that its second line follows without a position of its) Tj T* (own on the page.) Tj ET\n" +
+                "72 700 m 500 700 l s\n" +
+                "BT /F1 12 Tf 14 TL 72 670 Td (Bravo is the paragraph below the rule and is also set over more than one) Tj T* (line of words.) Tj ET\n" +
+                "BT /F1 12 Tf 14 TL 72 620 Td (Charlie closes the page.) Tj ET\n"
+            page.setContents(PDStream(doc, content.byteInputStream()))
+            doc.save(input)
+        }
+        fun rule(file: File) = PDDocument.load(file).use { d -> DocObjects.scan(d, 0).filter { it.kind == DocObjects.Kind.PATH && it.rect.width > 400f }.single().rect }
+        fun line(file: File, word: String) = lines(file, 0).first { it.text.startsWith(word) }.baseline
+        val m = model(input)
+        val edited = replaceParagraph(m, "Alpha") { p ->
+            listOf(p, DocParagraph(listOf(DocRun("Inserted line", p.runs.first().style)), p.region, spaceBefore = 8f, lineSpacing = 1.2f))
+        }
+        val (out, _) = save(input, edited, "nextline_out.pdf")
+        val delta = line(out, "Bravo") - line(input, "Bravo")
+        assertTrue("moved $delta", delta > 10f)
+        assertEquals(rule(input).top + delta, rule(out).top, 0.5f)
+        assertEquals(line(input, "Charlie") + delta, line(out, "Charlie"), 0.5f)
+        val words = { file: File -> text(file, 0).split(Regex("\\s+")).filter { it.isNotEmpty() } }
+        assertEquals((words(input) + listOf("Inserted", "line")).sorted(), words(out).sorted())
     }
 
     @Test
