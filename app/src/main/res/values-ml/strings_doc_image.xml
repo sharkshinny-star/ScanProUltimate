@@ -8,5 +8,6 @@
     <string name="doc_image_delete">ചിത്രം ഇല്ലാതാക്കുക</string>
     <string name="doc_image_locked">ഈ ചിത്രം ഇവിടെ മാറ്റാൻ കഴിയില്ല. ഇത് ഒരു വരയുടെ ഭാഗമാണ്, മുറിച്ചതാണ് അല്ലെങ്കിൽ തിരിച്ചതാണ്.</string>
     <string name="doc_image_failed">പേജ് %1$d-ലെ ഒരു ചിത്രം മാറ്റാൻ കഴിഞ്ഞില്ല, അത് അതേപടി വിട്ടു.</string>
+    <string name="doc_image_hidden_left">പേജ് %1$d-ലെ ഒരു ചിത്രം ഇല്ലാതാക്കി അല്ലെങ്കിൽ മാറ്റി, പക്ഷേ അതിനു മുകളിലെ മറഞ്ഞ ടെക്സ്റ്റ് നീക്കാൻ കഴിഞ്ഞില്ല. അത് ഇപ്പോഴും തിരയാനും പകർത്താനും കഴിയും.</string>
     <string name="doc_image_pick_failed">ആ ചിത്രം തുറക്കാൻ കഴിഞ്ഞില്ല.</string>
 </resources>

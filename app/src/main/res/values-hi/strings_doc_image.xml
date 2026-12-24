@@ -8,5 +8,6 @@
     <string name="doc_image_delete">चित्र हटाएँ</string>
     <string name="doc_image_locked">यह चित्र यहाँ बदला नहीं जा सकता। यह किसी आरेख का हिस्सा है, कटा हुआ है या घुमाया हुआ है।</string>
     <string name="doc_image_failed">पृष्ठ %1$d का एक चित्र बदला नहीं जा सका और जैसा था वैसा छोड़ दिया गया।</string>
+    <string name="doc_image_hidden_left">पृष्ठ %1$d का एक चित्र हटाया या बदला गया, लेकिन उसके ऊपर का छिपा टेक्स्ट हटाया नहीं जा सका। उसे अब भी खोजा और कॉपी किया जा सकता है।</string>
     <string name="doc_image_pick_failed">वह चित्र खोला नहीं जा सका।</string>
 </resources>

@@ -115,7 +115,9 @@ internal object DocSaver {
         val imagesChanged: Int = 0,
         val imagesFailed: List<Int> = emptyList(),
         /** How far down each picture that moved with the text now is, by page and picture id: as [moved] for blocks. One placed by hand never is. */
-        val movedImages: Map<Int, Map<Int, Float>> = emptyMap()
+        val movedImages: Map<Int, Map<Int, Float>> = emptyMap(),
+        /** The pages with a picture that was taken off or replaced, but whose hidden words (the scan's OCR text) could not be cut: they stay in the file. */
+        val hiddenWordsLeft: List<Int> = emptyList()
     )
 
     /** Loads [input], saves [model]'s changes into it and writes it whole to [output] (never an incremental update). */
@@ -187,6 +189,7 @@ internal object DocSaver {
         val imagesFailed = ArrayList<Int>()
         // Where pictures were taken off or replaced: the hidden words recognised in them go too (steps 2 and 4c).
         val removedPictures = ArrayList<RemovedPictures>()
+        val hiddenWordsLeft = ArrayList<Int>()
         for (page in model.pages) {
             if (page.index !in 0 until doc.numberOfPages) continue
             val was = before.pages.firstOrNull { it.index == page.index }?.images.orEmpty().associateBy { it.id }
@@ -244,7 +247,7 @@ internal object DocSaver {
         val outcome = PdfTextEditor.apply(doc, edits, options.unicodeFont, options.shaper, options.fonts, options.background, shifts, rich)
         val placed = ArrayList(outcome.placed)
         for ((plan, hidden) in hiddenCuts) {
-            if (hidden.edit in outcome.coveredEdits) { imagesFailed += plan.page.index; continue }
+            if (hidden.edit in outcome.coveredEdits) { hiddenWordsLeft += plan.page.index; continue }
             // The other hidden words cut with them: back, as far down as the text they stand among went.
             val keep = hidden.keep.map { (run, baseline) -> run to baseline + (plan.shifts[run.span.index] ?: 0f) }
             if (keep.isNotEmpty()) runCatching { DocScanPatch.writeHidden(doc, doc.getPage(plan.page.index), keep, options.unicodeFont) }
@@ -343,7 +346,7 @@ internal object DocSaver {
                 val hidden = hiddenOver(removed, doc, index) ?: return@runCatching true
                 DocScanPatch.cutHidden(doc, hidden, options.unicodeFont).also { if (it) { cutTexts += hidden.runs.map { r -> r.text }; scanPages += index } }
             }.getOrDefault(false)
-            if (!cut) imagesFailed += removed.index
+            if (!cut) hiddenWordsLeft += removed.index
         }
 
         // 5. Words that left the document: out of alternative texts and the structure tree too.
@@ -362,7 +365,8 @@ internal object DocSaver {
             imagesChanged, imagesFailed,
             plans.associate { p ->
                 p.page.index to p.objectMoves.entries.mapNotNull { (o, dy) -> p.pictures[o]?.takeIf { dy != 0f && o !in p.objectRemoves }?.let { it to dy } }.toMap()
-            }
+            },
+            hiddenWordsLeft
         )
     }
 

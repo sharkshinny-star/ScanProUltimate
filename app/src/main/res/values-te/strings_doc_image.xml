@@ -8,5 +8,6 @@
     <string name="doc_image_delete">చిత్రాన్ని తొలగించు</string>
     <string name="doc_image_locked">ఈ చిత్రాన్ని ఇక్కడ మార్చలేరు. ఇది ఒక డ్రాయింగ్‌లో భాగం, కత్తిరించబడింది లేదా తిప్పబడింది.</string>
     <string name="doc_image_failed">పేజీ %1$dలోని ఒక చిత్రాన్ని మార్చలేకపోయాం, అది ఉన్నట్లే వదిలేశాం.</string>
+    <string name="doc_image_hidden_left">పేజీ %1$dలోని ఒక చిత్రం తొలగించబడింది లేదా మార్చబడింది, కానీ దానిపై దాగిన టెక్స్ట్‌ను తొలగించలేకపోయాం. దాన్ని ఇంకా వెతకవచ్చు, కాపీ చేయవచ్చు.</string>
     <string name="doc_image_pick_failed">ఆ చిత్రాన్ని తెరవలేకపోయాం.</string>
 </resources>

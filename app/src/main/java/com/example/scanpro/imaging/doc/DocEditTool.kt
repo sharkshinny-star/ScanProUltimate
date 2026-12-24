@@ -34,6 +34,7 @@ internal object DocEditTool {
         for (p in report.scanTooLong.map { it.page }.distinct()) add(AppStrings.get(R.string.doc_scan_too_long, p + 1))
         for (p in report.scanFailed.map { it.page }.distinct()) add(AppStrings.get(R.string.doc_scan_failed, p + 1))
         for (p in report.imagesFailed.distinct()) add(AppStrings.get(R.string.doc_image_failed, p + 1))
+        for (p in report.hiddenWordsLeft.distinct()) add(AppStrings.get(R.string.doc_image_hidden_left, p + 1))
     }
 
     fun stopNote(stop: DocSaver.FlowStop): String = AppStrings.get(stopRes(stop.reason), stop.page + 1)

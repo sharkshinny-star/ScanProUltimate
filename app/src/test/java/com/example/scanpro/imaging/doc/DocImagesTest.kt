@@ -3,6 +3,8 @@ package com.example.scanpro.imaging.doc
 import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.text.AppStrings
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSArray
@@ -615,7 +617,7 @@ class DocImagesTest {
         val other = m.withImage(0, was.copy(replacement = file.path))
         for ((name, changed) in listOf("off" to off, "other" to other, "offwords" to reworded(off), "otherwords" to reworded(other), "offlong" to reworded(off, 6), "offlonger" to reworded(off, 40))) {
             val (out, report) = save(input, changed, m, "receipt_$name.pdf")
-            assertEquals(name, 1, report.imagesChanged); assertTrue(name, report.imagesFailed.isEmpty())
+            assertEquals(name, 1, report.imagesChanged); assertTrue(name, report.imagesFailed.isEmpty()); assertTrue(name, report.hiddenWordsLeft.isEmpty())
             val text = textOf(out)
             for (gone in listOf("TOTAL", "1234", "Thank", "Across")) assertFalse("$name: '$gone' is still in $text", gone in text)
             for (kept in listOf("Beside", "Margin", if (name == "off" || name == "other") "Hello printed line" else "Hi printed line")) assertTrue("$name: '$kept' is not in $text", kept in text)
@@ -625,6 +627,32 @@ class DocImagesTest {
             assertEquals(name, setOf("Beside", "Margin"), hidden.map { it.text.trim() }.toSet())
             assertTrue(name, hidden.all { it.left > 440f })
             assertNull(name, PDDocument.load(out).use { it.documentInformation.title })
+        }
+    }
+
+    @Test fun hiddenWordsThatCannotBeCutAreToldApartFromAPictureThatCouldNotBeChanged() {
+        // The hidden words stand in a transparency group, which is never drawn into the page, so they cannot be cut.
+        val input = raw("grouped.pdf", "q 280 0 0 740 160 40 cm /Im1 Do Q\n/Fm1 Do\nBT /F1 12 Tf 40 805 Td (Hello printed line) Tj ET\n") { doc, page ->
+            page.resources.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA)
+            val form = PDFormXObject(PDStream(doc, ByteArrayInputStream("BT 3 Tr /F1 12 Tf 200 500 Td (TOTAL 1234) Tj ET".toByteArray())))
+            form.bBox = PDRectangle(595f, h)
+            form.resources = PDResources().also { it.put(COSName.getPDFName("F1"), PDType1Font.HELVETICA) }
+            form.cosObject.setItem(COSName.GROUP, COSDictionary().apply { setItem(COSName.S, COSName.TRANSPARENCY) })
+            page.resources.put(COSName.getPDFName("Fm1"), form)
+        }
+        val m = model(input)
+        val print = m.pages[0].textBlocks.first { "Hello" in it.text }
+        val off = m.withImage(0, m.image(0, 0)!!.copy(deleted = true))
+        AppStrings.init(context)
+        // Alone, and with the page's text edited too: the two places the hidden words are cut.
+        val reworded = off.withBlock(0, print.edited(listOf(print.paragraphs.first().withText("Hi printed line"))))
+        for ((name, changed) in listOf("alone" to off, "words" to reworded)) {
+            val (out, report) = save(input, changed, m, "grouped_$name.pdf")
+            assertTrue(name, model(out).pages[0].images.isEmpty())
+            assertTrue(name, "TOTAL 1234" in textOf(out))
+            assertEquals(name, 1, report.imagesChanged); assertEquals(name, emptyList<Int>(), report.imagesFailed)
+            assertEquals(name, listOf(0), report.hiddenWordsLeft)
+            assertEquals(name, listOf(context.getString(R.string.doc_image_hidden_left, 1)), DocEditTool.notes(report))
         }
     }
 
