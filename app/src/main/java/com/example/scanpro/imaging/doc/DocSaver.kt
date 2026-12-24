@@ -621,7 +621,8 @@ internal object DocSaver {
         measure: DocLayout.TextShaper, floor: Float, stops: MutableList<FlowStop>, flow: MutableList<Unit>, frozen: Boolean
     ): Float? {
         val rows = t.rows
-        val pad = DocTables.CELL_PAD
+        // A table without rules has no line under a row to keep clear of: a row is as tall as its lowest line of words.
+        val pad = if (t.ruled) DocTables.CELL_PAD else 0f
         // Only paths that are positively rules or shading are taken out and redrawn. Any other drawing in a cell is kept
         // and moves with its row; a curve or slanted line that is not inside one cell (rules mixed with other drawing in
         // one path) cannot be told apart, so the table's rows keep their heights and its drawings move as they are.
@@ -633,10 +634,18 @@ internal object DocSaver {
         fun cellRect(c: DocCell) = DocRect(t.colEdges[c.col], t.rowEdges[c.row], t.colEdges[c.col + c.colSpan], t.rowEdges[c.row + c.rowSpan])
         val blockOf = t.cellBlocks.associateBy { it.id }
         val grow = FloatArray(rows)
+        // Without rules: the last baseline each row has now (its cells' as they were found), which a changed cell may reach.
+        val rowLast = if (t.ruled) null else FloatArray(rows) { r ->
+            t.cells.filter { it.row == r }.mapNotNull { c -> blockOf[c.blockId]?.lastBaseline?.takeIf { it.isFinite() } }.maxOrNull() ?: Float.NaN
+        }
         val needs = t.cells.mapNotNull { c ->
             val b = blockOf[c.blockId]?.takeIf { it.dirty } ?: return@mapNotNull null
             val laid = DocLayout.block(b, measure, 0f) { false }
-            val need = if (b.paragraphs.all { it.text.isBlank() }) 0f else laid.bottom + pad - t.rowEdges[c.row]
+            val need = when {
+                b.paragraphs.all { it.text.isBlank() } || laid.lines.isEmpty() -> 0f
+                rowLast != null && rowLast[c.row].isFinite() -> t.rowEdges[c.row + 1] - t.rowEdges[c.row] + (laid.lines.maxOf { it.baseline } - rowLast[c.row])
+                else -> laid.bottom + pad - t.rowEdges[c.row]
+            }
             c to need
         }.sortedBy { it.first.row + it.first.rowSpan }
         for ((c, need) in needs) {
