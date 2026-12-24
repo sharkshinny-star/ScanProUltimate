@@ -244,4 +244,56 @@ class RealPageFiltersTest {
         assertEquals(0.0, PageRegions.weight(photo, paper = 0.1, strong = false), 0.0)
         assertEquals(1.0, PageRegions.weight(page(), paper = 0.1, strong = false), 0.0)
     }
+
+    /** [page] under a light that goes from [left] to [right] (R, G, B, each 0 to 1) across it. */
+    private fun lit(page: Mat, left: DoubleArray, right: DoubleArray): Mat {
+        val b = ByteArray(w * h * 3).also { page.get(0, 0, it) }
+        for (y in 0 until h) for (x in 0 until w) {
+            val t = 1 / (1 + kotlin.math.exp((x.toDouble() / w + 0.4 * y / h - 0.7) * -7))
+            for (c in 0..2) { val i = (y * w + x) * 3 + c; b[i] = ((b[i].toInt() and 0xFF) * (left[c] + (right[c] - left[c]) * t)).toInt().toByte() }
+        }
+        page.put(0, 0, b)
+        return page
+    }
+
+    private fun assertWhite(what: String, out: Mat) {
+        for ((x, y) in listOf(20 to 40, 820 to 40, 20 to 1120, 820 to 1120, 400 to 76)) {
+            val paper = mean(out, x, y, 50, 12)
+            assertTrue("$what: paper at $x, $y is ${paper.toList()}", paper.min() > 236 && spread(paper) < 14)
+        }
+    }
+
+    /** F822: a page in a dark room was taken for a photo of a dark room and stayed dark grey. */
+    @Test fun aPageInADarkRoomComesOutWhite() {
+        val dim = doubleArrayOf(0.36, 0.35, 0.34)
+        for (filter in listOf(PageFilter.AUTO, PageFilter.COLOR, PageFilter.GRAY)) assertWhite("$filter", look(lit(page(), dim, dim), filter))
+    }
+
+    /** F822: one light colour was looked for, so the side of the page away from the lamp stayed dark and turned blue. */
+    @Test fun aPageUnderTwoLightsComesOutWhite() {
+        val shade = doubleArrayOf(0.35, 0.35, 0.35)
+        for (lamp in listOf(doubleArrayOf(0.95, 0.78, 0.52), doubleArrayOf(0.50, 0.64, 0.80))) {
+            for (filter in listOf(PageFilter.AUTO, PageFilter.COLOR)) assertWhite("$filter, lamp ${lamp.toList()}", look(lit(page(), lamp, shade), filter))
+        }
+    }
+
+    /** The other half of the rule: a sheet that is blue everywhere is blue paper, also with a shadow on it. */
+    @Test fun aBlueSheetHalfInTheShadeStaysBlue() {
+        val sheet = lit(page(paper = Scalar(140.0, 180.0, 225.0)), doubleArrayOf(1.0, 1.0, 1.0), doubleArrayOf(0.6, 0.6, 0.6))
+        val out = look(sheet)
+        for (x in listOf(20, 820)) { val paper = mean(out, x, 40, 50, 12); assertTrue("at $x: ${paper.toList()}", paper[2] - paper[0] > 25) }
+    }
+
+    /** Wood in a dark room is smooth, has dark strokes and is a little redder on one side, but it is not a page. */
+    @Test fun aDimWoodenTableIsNotTakenForAPage() {
+        val wood = keep(Mat(h, w, CvType.CV_8UC3)); val b = ByteArray(w * h * 3)
+        for (y in 0 until h) for (x in 0 until w) {
+            val grain = 0.94 + 0.06 * kotlin.math.sin(y / 9.0 + 3 * kotlin.math.sin(x / 90.0))
+            val blue = 40.0 + 12.0 * x / w
+            for (c in 0..2) b[(y * w + x) * 3 + c] = (doubleArrayOf(90.0, 70.0, blue)[c] * grain).toInt().toByte()
+        }
+        wood.put(0, 0, b)
+        val mean = mean(look(wood), 0, 0, w, h)
+        assertTrue("wood came out ${mean.toList()}", mean.average() < 150)
+    }
 }

@@ -9,6 +9,8 @@ import org.opencv.core.Scalar
 import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
 
@@ -24,9 +26,10 @@ internal object PageRegions {
     /**
      * [light]: the paper's light, one level per channel (8-bit). [printed]: 255 where a photo, a block or a broad coloured
      * area is printed, 0 on paper and text; the size of [light]. [fills]: on a pale printed area ([PaleFills]), which
-     * may have text on it, the level it has once the light is out; 0 elsewhere.
+     * may have text on it, the level it has once the light is out; 0 elsewhere. [twoLights]: a lamp of another colour
+     * shines on a part of the page, so the colour of its brightest part is the lamp's, not the paper's.
      */
-    class Page(val light: Mat, val printed: Mat, val fills: Mat) {
+    class Page(val light: Mat, val printed: Mat, val fills: Mat, val twoLights: Boolean = false) {
         fun release() { light.release(); printed.release(); fills.release() }
     }
 
@@ -62,7 +65,8 @@ internal object PageRegions {
     /** Reads [rgb], a page of paper; null when there is too little paper on it to tell the light by. */
     fun read(rgb: Mat): Page? {
         val small = AutoEnhance.downscaled(rgb)
-        val balanced = AutoEnhance.balanced(small)
+        val even = evenColour(small)
+        val balanced = even ?: AutoEnhance.balanced(small)
         val boxes = printedBoxes(small)
         val fills = PaleFills.find(small, boxes)
         val notPaper = Mat()
@@ -77,7 +81,7 @@ internal object PageRegions {
             // Text on a pale fill is text: only what lies in a photo or a dark block keeps all its tones.
             Core.bitwise_not(boxes, notPaper); Core.bitwise_and(notPaper, levels, notPaper)
             printed.setTo(Scalar(0.0), notPaper)
-            return Page(light, printed, levels)
+            return Page(light, printed, levels, twoLights = even != null)
         } finally {
             listOf(small, balanced, boxes, fills, notPaper, kernel).forEach(Mat::release)
         }
@@ -94,9 +98,10 @@ internal object PageRegions {
      * settle it (a page half in a shadow, or with big pictures on it, has little): a page has smooth, colourless paper
      * along most of its rim, whatever the light on it. Between the two the filters blend the page look into the photo look,
      * so a page near the line does not flip from one to the other between its preview and its saved copy.
-     * [strong] is for a sheet of a strong colour of its own: smooth nearly everywhere.
+     * [strong] is for a sheet of a strong colour of its own: smooth nearly everywhere. [rimCounts] under 1 trusts the rim
+     * less, unless two lights explain the colour (see [MatFilters]: a wooden table in the dark is smooth and brown).
      */
-    fun weight(rgb: Mat, paper: Double, strong: Boolean): Double {
+    fun weight(rgb: Mat, paper: Double, strong: Boolean, rimCounts: Double = 1.0): Double {
         val byPaper = ramp(paper, PAPER_NONE, MatFilters.DOCUMENT_PAPER_FRACTION)
         if (byPaper >= 1.0) return 1.0
         val shrunk = Mat(); val closed = Mat()
@@ -105,7 +110,10 @@ internal object PageRegions {
         try {
             val scale = min(1.0, WEIGHT_SIDE / max(rgb.cols(), rgb.rows()))
             Imgproc.resize(rgb, shrunk, Size(), scale, scale, Imgproc.INTER_AREA)
-            small = AutoEnhance.balanced(shrunk)
+            // Under two lights the bright part's strong colour is the lamp's: judged like any white page.
+            val even = evenColour(shrunk)
+            val sheet = strong && even == null
+            small = even ?: AutoEnhance.balanced(shrunk)
             val w = small.cols(); val h = small.rows(); val n = w * h
             if (w < 16 || h < 16) return byPaper
             Imgproc.GaussianBlur(small, closed, Size(3.0, 3.0), 0.0)
@@ -135,12 +143,135 @@ internal object PageRegions {
                 }
             }
             fun share(count: Int, of: Int = n) = count.toDouble() / max(1, of)
-            val byRim = if (strong) min(ramp(share(smooth), 0.86, 0.94), 1 - ramp(share(between), 0.26, 0.32))
+            val byRim = if (sheet) min(ramp(share(smooth), 0.86, 0.94), 1 - ramp(share(between), 0.26, 0.32))
                 else min(min(ramp(share(smoothRim, rimCount), 0.58, 0.66), ramp(share(brightRim, rimCount), 0.20, 0.30)), min(ramp(share(smooth), 0.28, 0.35), 1 - ramp(share(coloured), 0.28, 0.40)))
-            return max(byPaper, byRim)
+            return max(byPaper, byRim * if (even != null) 1.0 else rimCounts)
         } finally {
             small?.release(); listOf(shrunk, closed, kernel).forEach(Mat::release)
         }
+    }
+
+    /** The side of the copy [writing] looks at; how far it closes over strokes; how many squares across it counts writing in. */
+    private const val WRITING_SIDE = 384.0
+    private const val WRITING_CLOSE = 13.0
+    private const val WRITING_GRID = 8
+
+    /**
+     * How sure it is, 0 to 1, that [rgb] is a sheet with writing on it, whatever the light's brightness or colour: a smooth
+     * surface nearly everywhere, small dark strokes spread over most of it, and nothing between them. It finds the pages
+     * [weight] takes for a photo: a receipt in a dark room, or half under a lamp of another colour. Wood, woven mats and
+     * cloth are smooth and full of dark strokes too, but not clean between them (none of 448 pieces of desk passed,
+     * F822); pale writing on a dark screen leaves the surface uneven.
+     */
+    fun writing(rgb: Mat): Double {
+        val small = Mat(); val level = Mat(); val base = Mat(); val channel = Mat()
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(WRITING_CLOSE, WRITING_CLOSE))
+        try {
+            val scale = min(1.0, WRITING_SIDE / max(rgb.cols(), rgb.rows()))
+            Imgproc.resize(rgb, small, Size(), scale, scale, Imgproc.INTER_AREA)
+            val w = small.cols(); val h = small.rows(); val n = w * h
+            if (w < 64 || h < 64) return 0.0
+            Core.extractChannel(small, level, 0)
+            for (c in 1..2) { Core.extractChannel(small, channel, c); Core.max(level, channel, level) }
+            Imgproc.GaussianBlur(level, base, Size(3.0, 3.0), 0.0)
+            Imgproc.morphologyEx(base, base, Imgproc.MORPH_CLOSE, kernel)
+            Imgproc.GaussianBlur(base, base, Size(9.0, 9.0), 0.0)
+            val px = ByteArray(n).also { level.get(0, 0, it) }; val ground = ByteArray(n).also { base.get(0, 0, it) }
+            fun at(b: ByteArray, x: Int, y: Int) = b[y.coerceIn(0, h - 1) * w + x.coerceIn(0, w - 1)].toInt() and 0xFF
+            val cells = IntArray(WRITING_GRID * WRITING_GRID); val dark = IntArray(cells.size)
+            var smooth = 0; var clean = 0; var lit = 0L
+            for (y in 0 until h) for (x in 0 until w) {
+                val under = max(1, at(ground, x, y)); val share = at(px, x, y).toDouble() / under
+                val slope = kotlin.math.hypot((at(ground, x + 1, y) - at(ground, x - 1, y)).toDouble(), (at(ground, x, y + 1) - at(ground, x, y - 1)).toDouble()) / 2
+                if (slope < SMOOTH_SLOPE * max(30, under)) smooth++
+                if (share > 0.90) clean++
+                lit += under
+                val cell = y * WRITING_GRID / h * WRITING_GRID + x * WRITING_GRID / w
+                cells[cell]++
+                if (share < 0.80) dark[cell]++
+            }
+            // Too dark to read anything by: only noise is left there.
+            if (lit / n < WRITING_DARKEST) return 0.0
+            val written = cells.indices.count { dark[it] > 0.02 * cells[it] && dark[it] < 0.45 * cells[it] }
+            return min(ramp(smooth.toDouble() / n, 0.88, 0.94), min(ramp(clean.toDouble() / n, 0.70, 0.80), ramp(written.toDouble() / cells.size, 0.50, 0.65)))
+        } finally {
+            listOf(small, level, base, channel, kernel).forEach(Mat::release)
+        }
+    }
+
+    private const val WRITING_DARKEST = 28
+
+    /** How much the light's colour must change across the page (natural log of a channel ratio) to be two lights. */
+    private const val TWO_LIGHTS = 0.18
+    private const val COLOURED_EVERYWHERE = 0.33
+
+    /**
+     * [AutoEnhance.balanced], for a page that may lie under two lights: a warm lamp on one side and a grey evening on the
+     * other. One colour for the whole page made the shaded half "blue", so it was not read as paper and stayed dark
+     * (F822). The light's colour is taken as a smooth surface over the page, fitted to what most of it agrees on: a
+     * coloured box, a photo or a coloured sheet does not bend it. Null under one light.
+     */
+    private fun evenColour(small: Mat): Mat? {
+        val w = small.cols(); val h = small.rows()
+        if (w < 32 || h < 32) return null
+        val closed = Mat()
+        val kernel = Imgproc.getStructuringElement(Imgproc.MORPH_RECT, Size(9.0, 9.0))
+        val bytes = ByteArray(w * h * 3)
+        try {
+            Imgproc.GaussianBlur(small, closed, Size(5.0, 5.0), 0.0)
+            Imgproc.morphologyEx(closed, closed, Imgproc.MORPH_CLOSE, kernel)
+            closed.get(0, 0, bytes)
+        } finally {
+            closed.release(); kernel.release()
+        }
+        val step = max(1, max(w, h) / 48)
+        val xs = ArrayList<DoubleArray>(); val red = ArrayList<Double>(); val blue = ArrayList<Double>()
+        for (y in step / 2 until h step step) for (x in step / 2 until w step step) {
+            val i = (y * w + x) * 3
+            val r = bytes[i].toInt() and 0xFF; val g = bytes[i + 1].toInt() and 0xFF; val b = bytes[i + 2].toInt() and 0xFF
+            if (min(r, min(g, b)) < 8) continue
+            xs += basis(x, y, w, h); red += ln(r.toDouble() / g); blue += ln(b.toDouble() / g)
+        }
+        val ofRed = agreed(xs, red); val ofBlue = agreed(xs, blue)
+        if (ofRed == null || ofBlue == null) return null
+        fun range(surface: DoubleArray) = xs.map { value(surface, it) }.sorted().let { it[it.size * 95 / 100] - it[it.size * 5 / 100] }
+        if (max(range(ofRed), range(ofBlue)) < TWO_LIGHTS) return null
+        // Paper is nearly grey under one of the two; what is strongly coloured everywhere (a wooden table) is not white paper.
+        val greyest = xs.map { at ->
+            val r = exp(value(ofRed, at)); val b = exp(value(ofBlue, at))
+            1.0 - min(1.0, min(r, b)) / max(1.0, max(r, b))
+        }.sorted()[xs.size / 10]
+        if (greyest > COLOURED_EVERYWHERE) return null
+        val even = Mat(h, w, CvType.CV_8UC3)
+        try {
+            small.get(0, 0, bytes)
+            for (y in 0 until h) for (x in 0 until w) {
+                val at = basis(x, y, w, h); val i = (y * w + x) * 3
+                val r = exp(value(ofRed, at)); val b = exp(value(ofBlue, at)); val top = max(1.0, max(r, b))
+                // Against the strongest channel, so nothing is lifted past what the photo holds.
+                fun put(c: Int, light: Double) { bytes[i + c] = ((bytes[i + c].toInt() and 0xFF) * top / light).coerceIn(0.0, 255.0).toInt().toByte() }
+                put(0, r); put(1, 1.0); put(2, b)
+            }
+            even.put(0, 0, bytes)
+            return AutoEnhance.balanced(even)
+        } finally {
+            even.release()
+        }
+    }
+
+    /** The smooth surface most of [vs] lie on, or null when no surface holds at least half of them. */
+    private fun agreed(xs: List<DoubleArray>, vs: List<Double>): DoubleArray? {
+        if (xs.size < 60) return null
+        var keep: List<Int> = xs.indices.toList()
+        var surface = fit(xs, vs, keep, 6) ?: return null
+        repeat(5) {
+            val off = DoubleArray(xs.size) { abs(vs[it] - value(surface, xs[it])) }
+            val limit = max(0.05, 2.0 * off.sorted()[off.size / 2])
+            keep = xs.indices.filter { off[it] <= limit }
+            if (keep.size < xs.size / 2) return null
+            surface = fit(xs, vs, keep, 6) ?: return null
+        }
+        return surface
     }
 
     private const val PAPER_NONE = 0.36
