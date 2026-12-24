@@ -110,7 +110,7 @@ object PdfSecurity {
      */
     fun limits(context: android.content.Context, uri: android.net.Uri, password: String? = null): PdfLimits = try {
         fun open() = context.contentResolver.openInputStream(uri) ?: throw java.io.FileNotFoundException()
-        if (!open().use(::mentionsEncryption)) PdfLimits.NONE
+        if (!open().use { mentions(it, "/Encrypt") }) PdfLimits.NONE
         else open().use { stream ->
             PDDocument.load(stream, password.orEmpty(), SCRATCH()).use { document -> PdfLimits(flags = restrictionsOf(document)) }
         }
@@ -129,8 +129,9 @@ object PdfSecurity {
         false
     }
 
-    private fun mentionsEncryption(stream: java.io.InputStream): Boolean {
-        val word = "/Encrypt".toByteArray(Charsets.US_ASCII)
+    /** Whether the bytes of [stream] hold the PDF name [name] (with its "/"). */
+    internal fun mentions(stream: java.io.InputStream, name: String): Boolean {
+        val word = name.toByteArray(Charsets.US_ASCII)
         val buffer = ByteArray(64 * 1024)
         var matched = 0
         while (true) {

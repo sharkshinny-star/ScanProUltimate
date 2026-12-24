@@ -136,6 +136,8 @@ import com.example.scanpro.imaging.PdfStampTools
 import com.example.scanpro.imaging.PdfStraightenTools
 import com.example.scanpro.imaging.canWriteOriginal
 import com.example.scanpro.imaging.isEncryptedOrUnreadable
+import com.example.scanpro.imaging.isExactCopy
+import com.example.scanpro.imaging.isKnownSigned
 import com.example.scanpro.imaging.metadata.FileFamily
 import com.example.scanpro.imaging.metadata.FileMetadataEngine
 import com.example.scanpro.imaging.metadata.MetadataEdit
@@ -411,10 +413,11 @@ class PdfToolsViewModel @Inject constructor(
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
         onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null,
         limits: (() -> PdfLimits)? = limitsOf?.let { { PdfSecurity.limits(context, it) } }, lockedWith: String? = null,
+        signedSources: Map<Uri, String?> = limitsOf?.let { mapOf(it to null) }.orEmpty(),
         work: suspend () -> PdfToolResult?
     ) = launchTool(
         context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept,
-        limits = limits, lockedWith = lockedWith, work = work
+        limits = limits, lockedWith = lockedWith, signedSources = signedSources, work = work
     )
 
     /**
@@ -425,11 +428,14 @@ class PdfToolsViewModel @Inject constructor(
      * (the source can be gone by the end of a long run); the strictest combination is put on the result
      * ([restoreProtection]). A tool with one source just names it as limitsOf. Unlock, Protect and PDF/A leave it out.
      * [lockedWith] is the password [work] itself locks the result with (Compare).
+     * [signedSources] are the PDFs (each with its password, if typed) whose digital signature the result cannot keep: it
+     * says so ([noteLostSignature]). The limitsOf source unless named; none for a tool that warns before it saves.
      */
     private fun launchTool(
         label: String, failure: String, repeatWith: Repeat? = null,
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
         onNotKept: (() -> Unit)? = null, limits: (() -> PdfLimits)? = null, lockedWith: String? = null,
+        signedSources: Map<Uri, String?> = emptyMap(),
         work: suspend () -> PdfToolResult?
     ) {
         if (job?.isActive == true) {
@@ -461,7 +467,9 @@ class PdfToolsViewModel @Inject constructor(
                         val run = runMarker.begin(label)
                         try {
                             val sourceLimits = limits?.invoke() ?: PdfLimits.NONE
-                            val done = work()?.let { restoreProtection(it, sourceLimits, lockedWith) } ?: return@withContext null
+                            val signed = signedSources.filter { (uri, password) -> isKnownSigned(context, uri, password) }.keys
+                            val done = work()?.let { noteLostSignature(restoreProtection(it, sourceLimits, lockedWith), signed) }
+                                ?: return@withContext null
                             val after = afterProtection
                                 ?: return@withContext keepAll(done)
                             // R236: once this step starts it may overwrite the original file, so a Cancel must not stop it
@@ -641,7 +649,7 @@ class PdfToolsViewModel @Inject constructor(
             }
     }
 
-    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L, output: SplitOutput = SplitOutput.ZIP): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes, output) }.takeIf { mode != SplitMode.PAGE_RANGES }) {
+    fun split(uri: Uri, mode: SplitMode, ranges: String, everyN: Int, maxPartBytes: Long = 0L, output: SplitOutput = SplitOutput.ZIP): Unit = launchTool(R.string.msg_tools_splitting, R.string.msg_tools_split_failed, Repeat("split") { split(it, mode, ranges, everyN, maxPartBytes, output) }.takeIf { mode != SplitMode.PAGE_RANGES }, signedSources = mapOf(uri to null)) {
         val base = PdfToolsEngine.sourceBaseName(context, uri)
         inScratchDir("$base split") { dir ->
             // Read before the work: the source can be gone by the time a long split ends.
@@ -684,7 +692,7 @@ class PdfToolsViewModel @Inject constructor(
     fun protect(uri: Uri, password: String) = protect(uri, com.example.scanpro.imaging.ProtectRequest(openPassword = password))
 
     /** T8: a password to open, restrictions on printing, copying and editing, or both. */
-    fun protect(uri: Uri, request: com.example.scanpro.imaging.ProtectRequest) = launchTool(R.string.msg_encrypting_pdf, R.string.msg_tools_protect_failed) {
+    fun protect(uri: Uri, request: com.example.scanpro.imaging.ProtectRequest) = launchTool(R.string.msg_encrypting_pdf, R.string.msg_tools_protect_failed, signedSources = mapOf(uri to null)) {
         PdfToolsEngine.protectPdf(context, uri, request, named(uri, "protected"))
     }
 
@@ -692,7 +700,7 @@ class PdfToolsViewModel @Inject constructor(
         PdfRepairEngine.repairPdf(context, uri, named(uri, "repaired"), ::report)
     }
 
-    fun unlock(uri: Uri, password: String) = launchTool(R.string.msg_tools_unlocking, R.string.msg_tools_unlock_failed) {
+    fun unlock(uri: Uri, password: String) = launchTool(R.string.msg_tools_unlocking, R.string.msg_tools_unlock_failed, signedSources = mapOf(uri to password)) {
         try {
             PdfToolsEngine.unlockPdf(context, uri, password, named(uri, "unlocked"))
         } catch (_: InvalidPasswordException) {
@@ -769,7 +777,8 @@ class PdfToolsViewModel @Inject constructor(
         val passwords = mergePasswords
         launchTool(
             context.resources.getQuantityString(R.plurals.msg_tools_merging, uris.size, uris.size), context.getString(R.string.msg_tools_merge_failed),
-            limits = { strictestLimits(uris.distinct().map { it to passwords[it] }) }
+            limits = { strictestLimits(uris.distinct().map { it to passwords[it] }) },
+            signedSources = uris.associateWith { passwords[it] }
         ) {
             var asking = false
             try {
@@ -885,7 +894,8 @@ class PdfToolsViewModel @Inject constructor(
         launchTool(
             R.string.msg_tools_filling_form, R.string.msg_tools_save_form_failed,
             afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, isUnlockedCopy(session.uri)) } },
-            onNotKept = { if (_form.value == null) _form.value = session }, limitsOf = session.uri
+            onNotKept = { if (_form.value == null) _form.value = session }, limitsOf = session.uri,
+            signedSources = emptyMap() // The form asks about a signature before it saves.
         ) {
             PdfFormEngine.fill(context, session.uri, session.changes, flatten, chosenOutput(name, session.uri, "filled"))
         }
@@ -1062,6 +1072,18 @@ class PdfToolsViewModel @Inject constructor(
         return result.copy(
             outputSizeBytes = file.length(),
             message = listOfNotNull(result.message, note).filter { it.isNotBlank() }.joinToString(" ")
+        )
+    }
+
+    /**
+     * [result] with a note that the digital signature of the [signed] PDFs it was made from is not valid in it (the original
+     * keeps its own). Text and pictures carry none, and an exact copy (Compress with nothing to gain) is still signed.
+     */
+    private fun noteLostSignature(result: PdfToolResult, signed: Set<Uri>): PdfToolResult {
+        val file = result.outputFile
+        if (signed.isEmpty() || file.extension.lowercase() !in setOf("pdf", "zip") || signed.any { isExactCopy(context, it, file) }) return result
+        return result.copy(
+            message = listOf(result.message, context.getString(R.string.viewer_mk_note_signed)).filter { it.isNotBlank() }.joinToString(" ")
         )
     }
 
@@ -1383,7 +1405,8 @@ class PdfToolsViewModel @Inject constructor(
                 // The limits of the other PDF are not for this one's permissions password to lift.
                 if (inserted != PdfLimits.NONE) permissionsPassword = null
                 PdfSecurity.limits(context, baseUri) + inserted
-            }
+            },
+            signedSources = mapOf(baseUri to null, insertion.uri to password)
         ) {
             try {
                 InsertPagesEngine.insertPages(context, baseUri, specs, insertion, named(baseUri, "inserted"), password, ::report)
@@ -1898,7 +1921,7 @@ class PdfToolsViewModel @Inject constructor(
 
     /** PDF/A export (N6): a copy made for PDF/A-2b, with a note of what had to change. */
     fun exportPdfA(uri: Uri): Unit =
-        launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed, Repeat("pdfa") { exportPdfA(it) }) {
+        launchTool(R.string.pdfa_progress, R.string.pdfa_err_failed, Repeat("pdfa") { exportPdfA(it) }, signedSources = mapOf(uri to null)) {
             val result = PdfAExportTools.export(context, uri, named(uri, ToolOutputNames.PDF_A), context.getString(R.string.app_name), ::report)
             // PDF/A forbids encryption (ISO 19005-2, 6.1.3): a copy made from an unlocked protected PDF is not locked
             // again, and the result says so, instead of being re-encrypted into a file that is no longer PDF/A.
@@ -1917,14 +1940,14 @@ class PdfToolsViewModel @Inject constructor(
 
     /** Remove hidden data (N7): removes the ticked kinds and saves the whole file afresh (earlier versions dropped). */
     fun sanitise(uri: Uri, chosen: Set<PdfSanitiseTools.Category>): Unit =
-        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed, Repeat("sanitise") { sanitise(it, chosen) }, limitsOf = uri) {
+        launchTool(R.string.sanitise_progress, R.string.sanitise_err_failed, Repeat("sanitise") { sanitise(it, chosen) }, limitsOf = uri, signedSources = emptyMap()) { // The page warns before it saves.
             PdfSanitiseTools.sanitise(context, uri, chosen, named(uri, "cleaned"), ::report)
         }
 
     /** Fill scanned forms (N8): writes the typed text and ticks into the pages. */
     fun fillScannedForm(uri: Uri, entries: List<PdfFillScanTools.FillEntry>, name: String? = null, overwrite: Uri? = null) =
         launchTool(
-            R.string.fill_scan_progress, R.string.fill_scan_err_failed, limitsOf = uri,
+            R.string.fill_scan_progress, R.string.fill_scan_err_failed, limitsOf = uri, signedSources = emptyMap(), // Its Save asks about a signature first.
             afterProtection = overwrite?.let { original -> { result -> saveOverOriginal(original, result, isUnlockedCopy(uri)) } }
         ) {
             PdfFillScanTools.fillPdf(context, uri, entries, chosenOutput(name, uri, "filled"), onProgress = ::report)

@@ -93,7 +93,7 @@ object OriginalPdfReplace {
         }
     }
 
-    private fun sha256(input: InputStream): ByteArray {
+    internal fun sha256(input: InputStream): ByteArray {
         val digest = MessageDigest.getInstance("SHA-256")
         val buffer = ByteArray(64 * 1024)
         while (true) {
@@ -135,11 +135,11 @@ const val SIGNATURE_CHECK_TIMEOUT_MS = 5_000L
 /**
  * Whether the PDF at [uri] carries a digital signature. A PDF that needs a password to open can't be checked, so the
  * answer is [SignatureState.UNKNOWN] and Save warns as for a signed one; one that can't be read at all is
- * [SignatureState.NOT_SIGNED]. Call it off the main thread.
+ * [SignatureState.NOT_SIGNED]. [password] opens it when it is known. Call it off the main thread.
  */
-fun signatureState(context: Context, uri: Uri): SignatureState = try {
+fun signatureState(context: Context, uri: Uri, password: String? = null): SignatureState = try {
     context.contentResolver.openInputStream(uri)?.use { input ->
-        PDDocument.load(input, MemoryUsageSetting.setupTempFileOnly()).use {
+        PDDocument.load(input, password.orEmpty(), MemoryUsageSetting.setupTempFileOnly()).use {
             if (it.signatureDictionaries.isNotEmpty()) SignatureState.SIGNED else SignatureState.NOT_SIGNED
         }
     } ?: SignatureState.NOT_SIGNED
@@ -147,6 +147,32 @@ fun signatureState(context: Context, uri: Uri): SignatureState = try {
     SignatureState.UNKNOWN
 } catch (_: Exception) {
     SignatureState.NOT_SIGNED
+}
+
+/**
+ * [signatureState] for the note on a page tool's result: true only when the PDF is known to be signed, and never a reason
+ * for the tool to fail. A usable signature names its /ByteRange in plain bytes (it is never inside a compressed object
+ * stream), so a file without the word is not parsed at all.
+ */
+internal fun isKnownSigned(context: Context, uri: Uri, password: String? = null): Boolean = try {
+    context.contentResolver.openInputStream(uri)?.use { PdfSecurity.mentions(it, "/ByteRange") } == true &&
+        signatureState(context, uri, password) == SignatureState.SIGNED
+} catch (interrupted: InterruptedException) {
+    throw interrupted
+} catch (_: Exception) {
+    false
+} catch (_: OutOfMemoryError) {
+    false
+}
+
+/** Whether [file] is byte for byte the PDF at [uri], whose signature then still holds; false when it cannot be read. */
+internal fun isExactCopy(context: Context, uri: Uri, file: File): Boolean = try {
+    context.contentResolver.openInputStream(uri)?.use(OriginalPdfReplace::sha256)
+        .contentEquals(file.inputStream().use(OriginalPdfReplace::sha256))
+} catch (interrupted: InterruptedException) {
+    throw interrupted
+} catch (_: Exception) {
+    false
 }
 
 /**
