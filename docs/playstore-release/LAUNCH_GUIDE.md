@@ -149,45 +149,51 @@ Message for testers (fill in the link):
 
 ## 4. Phone pass
 
-About 30 minutes on the build installed from internal testing. Uninstall any older copy first so you see the first-run screens.
+About 40 minutes on the build installed from internal testing. Uninstall any older copy first so you see the first-run screens.
 
 First run
 
 - [ ] 1: Welcome screens appear and you can pick a language
-- [ ] 2: The permission page asks for camera and notifications only; nothing asks for access to all files
+- [ ] 2: The permission page asks for the camera only; nothing asks for access to all files
 - [ ] 3: "Not now" still lets you into the app
 
 Scanning
 
 - [ ] 4: Scan a real page on a desk: the outline finds the page and the crop is straight
 - [ ] 5: Scan three pages in one go, reorder them, retake one, save
-- [ ] 6: Try each filter; the text stays readable
-- [ ] 7: Open the saved document and search for a word that is on the page
+- [ ] 6: After the first "Scan saved" sheet closes, the app asks once about notifications (Android 13 and later)
+- [ ] 7: Try each filter; the text stays readable
+- [ ] 8: Open the saved document and search for a word that is on the page
+
+Translation and location (translation is delivered by Google Play, so only a build installed from Play can show it)
+
+- [ ] 9: Online, open a scan with text, then Text > Translate: the translation part and a language pack download, and the translation appears. Close and reopen the app: text recognition and QR scanning still work
+- [ ] 10: Create QR code > Location > Use my current location: Android asks for location only then. Tap Deny: you can still type the coordinates
 
 PDF tools (use a PDF from your Downloads)
 
-- [ ] 8: Merge two PDFs
-- [ ] 9: Compress one and open the result
-- [ ] 10: Protect one with a password, then open it in another PDF app
-- [ ] 11: Redact a word, then search for it in the result in another PDF app; it must not be found
-- [ ] 12: Sign a PDF and share the result to another app
+- [ ] 11: Merge two PDFs
+- [ ] 12: Compress one and open the result
+- [ ] 13: Protect one with a password, then open it in another PDF app
+- [ ] 14: Redact a word, then search for it in the result in another PDF app; it must not be found
+- [ ] 15: Sign a PDF and share the result to another app
 
 Files tab
 
-- [ ] 13: It shows a storage overview and no "allow access" card
-- [ ] 14: Importing a file through the picker works
+- [ ] 16: It shows a storage overview and no "allow access" card
+- [ ] 17: Importing a file through the picker works
 
 Safety
 
-- [ ] 15: Turn on the app lock, leave, come back: it asks for your fingerprint or screen lock
-- [ ] 16: Back up all documents with a password, delete one, restore the backup: it comes back
-- [ ] 17: Delete a document and restore it from the Recycle bin
+- [ ] 18: Turn on the app lock, leave, come back: it asks for your fingerprint or screen lock
+- [ ] 19: Back up all documents with a password, delete one, restore the backup: it comes back
+- [ ] 20: Delete a document and restore it from the Recycle bin
 
 Robustness
 
-- [ ] 18: In aeroplane mode, scanning and text recognition still work
-- [ ] 19: Rotate the phone during a scan and on the document screen: nothing is lost
-- [ ] 20: Settings > privacy policy link opens your hosted page
+- [ ] 21: In aeroplane mode, scanning and text recognition still work
+- [ ] 22: Rotate the phone during a scan and on the document screen: nothing is lost
+- [ ] 23: Settings > privacy policy link opens your hosted page
 
 Blockers (do not publish until fixed): any crash or freeze, any lost scan or document, a redacted word that can still
 be found, a backup that does not restore, any prompt for all-files access. Cosmetic issues can wait for an update.
