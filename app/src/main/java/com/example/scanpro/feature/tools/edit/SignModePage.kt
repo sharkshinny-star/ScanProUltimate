@@ -33,6 +33,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.core.ui.coachTarget
 import com.example.scanpro.feature.tools.ToolTour
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.InkColourRow
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.ui.InkColors
@@ -69,7 +71,9 @@ import com.example.scanpro.feature.tools.pages.PageRangePicker
 import com.example.scanpro.feature.tools.sign.SignStamps
 import com.example.scanpro.feature.tools.sign.SignTextDialog
 import com.example.scanpro.imaging.SignSpots
+import java.io.Closeable
 import java.io.File
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -99,13 +103,35 @@ internal class SignPageSource(
     val matchedLook: suspend (page: Int) -> Pair<Typeface, Boolean> = { Typeface.DEFAULT to false }
 )
 
-/** A local file for [uri] to read its text from: the file itself, or a copy in the cache for a provider's uri. */
-private fun localCopy(context: Context, uri: Uri): File? = runCatching {
-    if (uri.scheme == "file") return@runCatching uri.path?.let(::File)
-    val copy = File(context.cacheDir, "sign_text_${uri.toString().hashCode()}.pdf")
-    if (!copy.exists()) context.contentResolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } }
-    copy.takeIf { it.exists() }
-}.getOrNull()
+/**
+ * A local file for [uri] to read its text from: the file itself, or a copy in the cache for a provider's uri. The copy
+ * is made on first use, belongs to one opening of the PDF and is deleted by [close]: one kept under the uri's name was
+ * still read after the same PDF had been saved over, so the page showed new words and the stamps followed the old ones.
+ */
+internal class SignTextCopy(private val context: Context, private val uri: Uri) : Closeable {
+    private val copy = File(context.cacheDir, "sign_text_${UUID.randomUUID()}.pdf")
+
+    @Volatile private var closed = false
+
+    /** Null when the PDF cannot be read or copied whole. The user's or the session's own file is never deleted here. */
+    val file: File? by lazy { if (uri.scheme == "file") uri.path?.let(::File) else copied() }
+
+    private fun copied(): File? {
+        val whole = !closed && runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input -> copy.outputStream().use { input.copyTo(it) } } != null
+        }.getOrDefault(false)
+        // Closed while copying: the file may have been made after close() looked for it.
+        if (whole && !closed) return copy
+        copy.delete()
+        return null
+    }
+
+    /** Never waits for a copy being made: that one deletes itself when it ends. */
+    override fun close() {
+        closed = true
+        copy.delete()
+    }
+}
 
 /**
  * Sign inside Edit PDF (W2-C), and the Sign PDF tool since E7: choose a signature (drawn, from the saved ones, typed or
@@ -132,14 +158,15 @@ internal fun SignModePage(
     val source: SignPageSource? = pages ?: run {
         val opened by rememberPdfPreviewSession(uri)
         opened?.let { open ->
+            val text = remember(open) { SignTextCopy(context.applicationContext, uri) }
+            DisposableEffect(text) { onDispose { BackgroundWork.closeInBackground(text) } }
             remember(open) {
-                val text by lazy { localCopy(context.applicationContext, uri) }
                 SignPageSource(
                     open.pageCount,
                     render = { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } },
                     aspect = { page -> withContext(Dispatchers.IO) { open.pageSizePoints(page)?.let { (w, h) -> if (w > 0) h.toFloat() / w else null } } },
-                    words = { page -> withContext(Dispatchers.IO) { SignStamps.pageWords(text, page) } },
-                    matchedLook = { page -> withContext(Dispatchers.IO) { text?.let { SignStamps.matchedLook(it, page) } ?: (Typeface.DEFAULT to false) } }
+                    words = { page -> withContext(Dispatchers.IO) { SignStamps.pageWords(text.file, page) } },
+                    matchedLook = { page -> withContext(Dispatchers.IO) { text.file?.let { SignStamps.matchedLook(it, page) } ?: (Typeface.DEFAULT to false) } }
                 )
             }
         }
