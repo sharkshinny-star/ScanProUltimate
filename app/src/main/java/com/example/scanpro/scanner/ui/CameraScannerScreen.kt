@@ -126,7 +126,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -451,7 +450,8 @@ fun CameraScannerScreen(
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
     val landscape = LocalConfiguration.current.orientation ==
         Configuration.ORIENTATION_LANDSCAPE
-    val panelClearance = if (landscape) 244.dp else 0.dp
+    val sidePanelWidth = if (landscape) cameraSidePanelWidth() else 0.dp
+    val panelClearance = if (landscape) sidePanelWidth + CAMERA_PANEL_GAP else 0.dp
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     // One decode and one detection per photo, shared by the crop outline and the quality notes.
@@ -2769,7 +2769,7 @@ fun CameraScannerScreen(
 
         CameraTopBar(
             onClose = requestClose,
-            modifier = Modifier.statusBarsPadding().padding(top = 8.dp, start = 12.dp, end = 12.dp + panelClearance),
+            modifier = Modifier.cameraTopBarPadding(panelClearance),
             // Auto or Manual capture: here before and after the first page (it used to sit where the Done button appears,
             // so it vanished mid-scan). The page count is on the Done button and on the page strip; it is not repeated here.
             detectSwitch = if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) ({
@@ -2929,16 +2929,14 @@ fun CameraScannerScreen(
             modifier = (
                 if (landscape) {
                     // A tall panel on the right edge; the mode list in it scrolls when the screen is short.
-                    Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(232.dp)
-                        .background(CameraPanel, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
-                        .statusBarsPadding()
+                    Modifier.align(Alignment.CenterEnd).cameraSidePanel(sidePanelWidth)
                 } else {
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .onSizeChanged { panelHeightPx = it.height }
                         .background(CameraPanel, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                        .navigationBarsPadding()
                 }
                 )
-                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

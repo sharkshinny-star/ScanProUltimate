@@ -81,6 +81,22 @@ import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.GridOff
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.model.ScanMode
@@ -482,6 +498,52 @@ internal fun CameraBarButton(
         IconButton(onClick = onClick, modifier = modifier.requiredSize(48.dp), content = content)
     }
 }
+
+// ---- Held sideways: the navigation buttons and the camera cut-out are at the sides (R61) ----
+
+/** What can cover a side edge: the navigation buttons and the camera cut-out. */
+@Composable
+private fun cameraSideInsets(): WindowInsets = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
+
+/** The space between the side panel and the picture beside it. */
+internal val CAMERA_PANEL_GAP = 12.dp
+private val CAMERA_BAR_MARGIN = 12.dp
+private val CAMERA_PANEL_PADDING = 32.dp // 16 dp at both sides, set where the panel is drawn
+private val CAMERA_PANEL_CONTENT = 152.dp..200.dp
+
+/** Close, the Auto / Manual switch at 48 dp with its 6 dp margins, and four buttons with 6 dp between them. */
+private val CAMERA_BAR_MIN = 318.dp
+
+/**
+ * The side panel's width: 200 dp for its controls and their padding, and whatever covers the [end] edge. On a short
+ * screen the controls give up to 48 dp of that, so that the top bar beside the panel keeps its buttons whole.
+ */
+internal fun cameraSidePanelWidth(window: Dp, start: Dp, end: Dp): Dp {
+    val room = window - start - CAMERA_BAR_MARGIN * 2 - CAMERA_BAR_MIN - CAMERA_PANEL_GAP - CAMERA_PANEL_PADDING - end
+    return end + CAMERA_PANEL_PADDING + room.coerceIn(CAMERA_PANEL_CONTENT)
+}
+
+@Composable
+internal fun cameraSidePanelWidth(): Dp {
+    val direction = LocalLayoutDirection.current
+    val sides = cameraSideInsets().asPaddingValues()
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    return cameraSidePanelWidth(window, sides.calculateStartPadding(direction), sides.calculateEndPadding(direction))
+}
+
+/** The panel at the end edge, [width] wide: its colour reaches the edge, its controls stay clear of what covers it. */
+@Composable
+internal fun Modifier.cameraSidePanel(width: Dp): Modifier = fillMaxHeight().width(width)
+    .background(CameraPanel, RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp))
+    .statusBarsPadding()
+    .windowInsetsPadding(cameraSideInsets().only(WindowInsetsSides.End))
+    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+
+/** Keeps [CameraTopBar] below the status bar, clear of what covers the start edge and of the panel ([panelClearance]). */
+@Composable
+internal fun Modifier.cameraTopBarPadding(panelClearance: Dp): Modifier = statusBarsPadding()
+    .windowInsetsPadding(cameraSideInsets().only(WindowInsetsSides.Start))
+    .padding(top = 8.dp, start = CAMERA_BAR_MARGIN, end = CAMERA_BAR_MARGIN + panelClearance)
 
 /**
  * The camera's top bar: Close, then the Auto / Manual switch in the room that is left, then the other buttons. 48 dp
