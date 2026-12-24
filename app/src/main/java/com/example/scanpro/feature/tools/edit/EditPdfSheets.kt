@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -106,7 +107,7 @@ internal fun EditorSheets(state: EditorState, calls: EditorCalls) {
         Surface(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             color = MaterialTheme.colorScheme.surface,
-            shadowElevation = 24.dp,
+            shadowElevation = 24.dp, tonalElevation = barTonalElevation(),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.8f).imePadding()
                 // Taps on the sheet itself must not fall through to the dimmed part and close it.
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}

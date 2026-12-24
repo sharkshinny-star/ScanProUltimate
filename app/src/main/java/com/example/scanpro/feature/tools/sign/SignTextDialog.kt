@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.sign
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Typeface
 import androidx.compose.foundation.background
@@ -231,7 +232,7 @@ private fun FontCard(label: String, sample: String, family: FontFamily?, colour:
             .fillMaxWidth()
             .clip(shape)
             .background(Color.White, shape)
-            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .border(if (selected) 3.dp else 1.dp, if (selected) onPaperAccent() else MaterialTheme.colorScheme.outlineVariant, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .heightIn(min = 88.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),

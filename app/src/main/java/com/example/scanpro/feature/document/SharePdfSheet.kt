@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.material3.ButtonDefaults
 import android.text.format.Formatter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -314,7 +315,10 @@ internal fun LargeFileNotice(onShrink: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
-            TextButton(onClick = onShrink, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.share_make_smaller)) }
+            TextButton(
+                onClick = onShrink, modifier = Modifier.heightIn(min = 48.dp),
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer)
+            ) { Text(stringResource(R.string.share_make_smaller)) }
         }
     }
 }

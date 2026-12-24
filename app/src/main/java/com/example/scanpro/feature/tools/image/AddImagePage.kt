@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.ui.rememberChangedFromStart
 import androidx.compose.foundation.layout.Column
 import com.example.scanpro.core.designsystem.isLargeText
@@ -522,7 +523,7 @@ private fun PlacementPreview(
     val pageImage = remember(page) { page?.asImageBitmap() }
     val pictureImage = remember(picture) { picture?.asImageBitmap() }
     val outlineColour = MaterialTheme.colorScheme.outlineVariant
-    val handle = MaterialTheme.colorScheme.primary
+    val handle = onPaperAccent()
     val move by rememberUpdatedState(onMove)
     val nudge by rememberUpdatedState(onNudge)
     val turnLeft = stringResource(R.string.stamp_rotate_left)

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.feature.tools.choiceHintColour
 import com.example.scanpro.feature.tools.CardRows
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
@@ -430,7 +431,7 @@ internal fun MergeSheetContent(
                             FileNameText(other.title, tooltip = false)
                             Text(
                                 pluralStringResource(R.plurals.doc_page_count, other.pageCount, other.pageCount) + " \u00B7 " + dates.format(Date(other.updatedAt)),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.bodySmall, color = choiceHintColour(other.id == selectedId)
                             )
                         }
                     }

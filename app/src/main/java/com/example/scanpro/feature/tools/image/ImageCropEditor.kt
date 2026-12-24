@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -174,6 +175,7 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
     val requestClose = guard::close
 
     Dialog(onDismissRequest = requestClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        DarkDialogBars()
         LeaveQuestion(guard)
         Column(Modifier.fillMaxSize().background(EditorBackground).statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

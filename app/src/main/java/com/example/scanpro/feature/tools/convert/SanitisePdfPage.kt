@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.feature.tools.choiceHintColour
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.platform.LocalDensity
 import com.example.scanpro.core.designsystem.isLargeText
@@ -173,7 +174,8 @@ private fun CategoryRow(title: String, hint: String, count: Int, examples: List<
             countText,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (found) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (found) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            // On a ticked card the tint is under it: its on-colour, not the accent (F805).
+            color = if (!found) choiceHintColour(checked) else if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
             maxLines = if (under) 2 else 1
         )
     }
@@ -199,9 +201,9 @@ private fun CategoryRow(title: String, hint: String, count: Int, examples: List<
                     title,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (found) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (found) LocalContentColor.current else choiceHintColour(checked)
                 )
-                Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(hint, style = MaterialTheme.typography.bodySmall, color = choiceHintColour(checked))
                 if (found) examples.forEach { example ->
                     Text(
                         example,

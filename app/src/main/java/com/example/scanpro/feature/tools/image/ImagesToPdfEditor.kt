@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.feature.tools.pages.OrganizerBanner
 import androidx.compose.ui.res.pluralStringResource
 import com.example.scanpro.feature.tools.kept.PROTECTED_PICTURES
@@ -591,7 +592,7 @@ internal fun ImagesToPdfEditor(
                     )
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                         MainButton(
                             onClick = confirm,
                             enabled = !isLoading && !isProcessing && order.isNotEmpty(),

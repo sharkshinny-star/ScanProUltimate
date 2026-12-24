@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.designsystem.isLargeText
@@ -366,7 +367,7 @@ internal fun MergeEditor(
                   }
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, modifier = Modifier.testTag("merge_bottom_bar")) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation(), modifier = Modifier.testTag("merge_bottom_bar")) {
                         Column(Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             MergeSummary(orderNow, infos, mergedOrder?.size)
                             MainButton(

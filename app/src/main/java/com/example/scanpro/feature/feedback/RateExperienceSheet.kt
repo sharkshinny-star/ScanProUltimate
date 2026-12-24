@@ -204,7 +204,8 @@ internal fun StarRow(rating: Int, onRate: (Int) -> Unit, modifier: Modifier = Mo
     // A true gold on a light sheet (the theme's own star colour is a brown there, chosen for small stars beside text);
     // on a dark sheet the theme's is already a warm yellow. A filled star also differs from an empty one in shape.
     val scheme = MaterialTheme.colorScheme
-    val gold = if (scheme.surface.luminance() > 0.5f) androidx.compose.ui.graphics.Color(0xFFF0A202) else scheme.tertiary
+    // Dark: the favourite star's amber, in every colour theme (the theme's tertiary is blue or green in some; F805).
+    val gold = if (scheme.surface.luminance() > 0.5f) androidx.compose.ui.graphics.Color(0xFFF0A202) else com.example.scanpro.core.designsystem.FavouriteStar.Dark
     val empty = MaterialTheme.colorScheme.outline
     Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Mood.entries.forEach { mood ->

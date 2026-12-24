@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.feature.tools.kept.fillPayload
 import com.example.scanpro.feature.tools.kept.WorkDraft
 import com.example.scanpro.feature.tools.kept.KeepWork
@@ -310,7 +311,7 @@ internal fun FillScanEditor(
                     )
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                         Column(Modifier.bottomBarPadding()) {
                             if (state.pageCount > 1) {
                                 // No page turning while text is being typed: it would be written on the page

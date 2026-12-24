@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.LocalContentColor
 import com.example.scanpro.core.ui.AppBottomSheet
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
@@ -74,6 +76,15 @@ internal fun choiceUsesCards(optionCount: Int, fontScale: Float): Boolean = opti
 
 @Composable
 private fun choiceFill(selected: Boolean) = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
+
+/**
+ * The colour of the smaller line in a card that is tinted when chosen. On the tint (`primaryContainer`, a strong mid-tone
+ * in the Ocean, Emerald, Sunset and Berry themes) the usual grey is as low as 1.9:1; only the container's on-colour reads
+ * in every palette, light and dark (F805).
+ */
+@Composable
+internal fun choiceHintColour(chosen: Boolean): Color =
+    if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 internal fun ChoiceSurface(selected: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier, description: String? = null, content: @Composable () -> Unit) {
@@ -181,11 +192,12 @@ internal fun <T> ChoiceOptionCard(option: ChoiceOption<T>, selected: Boolean, on
             Text(
                 option.label, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = alpha)
+                // The card's own content colour: on a chosen card only its on-colour reads in every palette (F805).
+                color = LocalContentColor.current.copy(alpha = alpha)
             )
             val line = if (!option.enabled && option.disabledReason != null) option.disabledReason else option.example
             if (!line.isNullOrBlank()) {
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5, overflow = TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = choiceHintColour(selected), maxLines = 5, overflow = TextOverflow.Ellipsis)
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import android.content.Context
@@ -857,6 +858,8 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
     LaunchedEffect(outline, bitmap) { drag = Offset.Zero }
     var barSize by remember { mutableStateOf(IntSize.Zero) }
     val accent = MaterialTheme.colorScheme.primary
+    // On the page, which is white in the dark theme too.
+    val onPaper = onPaperAccent()
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("edit_page_area")) {
         val density = LocalDensity.current
         val margin = 8.dp
@@ -921,7 +924,7 @@ private fun PageCanvas(state: EditorState, bitmap: Bitmap, calls: EditorCalls) {
                                 )
                                 .drawBehind {
                                     val pad = 2.dp.toPx()
-                                    drawRect(accent.copy(alpha = 0.4f), Offset(-pad, -pad), Size(size.width + pad * 2, size.height + pad * 2), style = Stroke(1.dp.toPx()))
+                                    drawRect(onPaper.copy(alpha = 0.4f), Offset(-pad, -pad), Size(size.width + pad * 2, size.height + pad * 2), style = Stroke(1.dp.toPx()))
                                 }
                                 .pointerInput(outline.target, state.lineMode) {
                                     detectTapGestures { if (state.lineMode) calls.onSheet(EditorSheet.TEXT) else calls.onEditParagraph() }

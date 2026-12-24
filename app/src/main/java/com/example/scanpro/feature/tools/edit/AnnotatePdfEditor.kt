@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.designsystem.centredWidth
@@ -396,7 +397,7 @@ internal fun AnnotatePdfEditor(
                     )
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                         Column(Modifier.bottomBarPadding()) {
                             if (state.pageCount > 1) {
                                 PageThumbStrip(

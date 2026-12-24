@@ -64,6 +64,9 @@ class ContrastTest {
             // Unselected filter chips in dark use the full outline colour (audit D4).
             out += Pair("chip outline/surfaceContainerLow", s.outline, s.surfaceContainerLow, 3.0)
         }
+        // Marks on the white of a page, which stays white in the dark theme (F805): onPaperAccent and its second colour.
+        out += Pair("mark on paper", if (dark) s.inversePrimary else s.primary, Color.White, 4.5)
+        out += Pair("second mark on paper", if (dark) s.tertiaryContainer else s.tertiary, Color.White, 3.0)
         return out
     }
 

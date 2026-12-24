@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
@@ -186,7 +187,7 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean)
                     )
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                         MainButton(
                             onClick = { add(picked.sorted()) },
                             enabled = pages > 1 && picked.isNotEmpty() && !drawing,

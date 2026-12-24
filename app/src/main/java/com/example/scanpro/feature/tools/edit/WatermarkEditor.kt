@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import androidx.compose.foundation.layout.FlowRow
 import com.example.scanpro.core.designsystem.centredWidth
 import com.example.scanpro.core.designsystem.bottomBarPadding
@@ -334,7 +335,7 @@ internal fun WatermarkEditor(
                     }
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                       Column(Modifier.fillMaxWidth().bottomBarPadding()) {
                         val showRangeError = !removing && !rangeOk && range.isNotBlank()
                         val support = if (removing) null else if (showRangeError) stringResource(R.string.tools_watermark_pages_invalid) else summary

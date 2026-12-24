@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import androidx.compose.foundation.layout.displayCutoutPadding
 import com.example.scanpro.core.ui.rememberPdfPageRender
 import com.example.scanpro.core.ui.PreviewedBackHandler
@@ -371,6 +372,8 @@ internal fun PageCropBox(
     val latestRatio by rememberUpdatedState(ratio)
     var dragging by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primary
+    // The frame and its knobs are drawn on the page, which is white in the dark theme too.
+    val onPaper = onPaperAccent()
     val outline = MaterialTheme.colorScheme.outlineVariant
     val description = stringResource(if (previewing) R.string.edit_crop_preview else R.string.edit_crop_frame_description)
 
@@ -420,7 +423,7 @@ internal fun PageCropBox(
         } else {
             Canvas(Modifier.fillMaxSize()) {
                 if (previewing) drawKeptPart(image, crop, inset, outline)
-                else drawCropEditor(image, rect, crop, dragging, primary, outline)
+                else drawCropEditor(image, rect, crop, dragging, onPaper, outline)
             }
         }
     }
@@ -501,6 +504,7 @@ private fun PageStrip(session: PdfPreviewSession?, pageCount: Int, current: Int,
     val listState = rememberLazyListState()
     LaunchedEffect(current) { listState.animateScrollToItem((current - 2).coerceAtLeast(0)) }
     val primary = MaterialTheme.colorScheme.primary
+    val onPaper = onPaperAccent()
     val outline = MaterialTheme.colorScheme.outlineVariant
     val shape = RoundedCornerShape(8.dp)
     LazyRow(
@@ -547,7 +551,7 @@ private fun PageStrip(session: PdfPreviewSession?, pageCount: Int, current: Int,
                                 val kept = cropRect(page, crop)
                                 drawRect(Color.Black.copy(alpha = 0.35f), page.topLeft, Size(page.width, kept.top - page.top))
                                 drawRect(Color.Black.copy(alpha = 0.35f), Offset(page.left, kept.bottom), Size(page.width, page.bottom - kept.bottom))
-                                drawRect(primary, kept.topLeft, kept.size, style = Stroke(1.5.dp.toPx()))
+                                drawRect(onPaper, kept.topLeft, kept.size, style = Stroke(1.5.dp.toPx()))
                             }
                         }
                     }

@@ -106,7 +106,9 @@ class EnhanceImagePageSmallScreenTest {
         assertTrue("compare $chip below the picture $preview, not over it", chip.top >= preview.bottom - 0.5.dp && chip.right <= preview.right + 0.5.dp && chip.left >= preview.left && chip.height >= 47.9.dp)
         for (tag in ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-brightness", "enhance-contrast", "enhance-size-4", "enhance-reset", "enhance-rotate")) {
             val b = rule.onNodeWithTag(tag).performScrollTo().getUnclippedBoundsInRoot()
-            assertTrue("$tag $b has a touch height", b.height >= 44.dp)
+            // A slider is 132 px (44 dp) high; where its top falls on a third of a dp the difference of the two edges comes
+            // out as 43.99997, so the check allows for the arithmetic, as the chip's 47.9 above does.
+            assertTrue("$tag $b has a touch height", b.height >= 43.9.dp)
             assertTrue("$tag $b starts inside the width", b.left >= 0.dp && b.left < 360.dp)
         }
         // On a phone with ordinary text the picture stays put while the options scroll.

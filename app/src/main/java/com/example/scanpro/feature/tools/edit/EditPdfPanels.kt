@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
@@ -276,7 +277,7 @@ internal fun FormatPanel(state: EditorState, calls: EditorCalls, initialTab: Int
     Surface(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 16.dp,
+        shadowElevation = 16.dp, tonalElevation = barTonalElevation(),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {

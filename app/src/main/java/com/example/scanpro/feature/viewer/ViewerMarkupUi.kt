@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.viewer
 
+import androidx.compose.material3.LocalContentColor
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.core.designsystem.RainbowBrush
 import com.example.scanpro.core.designsystem.OwnColours
@@ -332,7 +333,10 @@ internal fun MarkupToolbar(
                         .testTag("viewer_markup_" + tool.name.lowercase()),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(toolIcon(tool), contentDescription = null, modifier = Modifier.size(24.dp).padding(bottom = if (dot != null) 3.dp else 0.dp))
+                    Icon(
+                        toolIcon(tool), contentDescription = null, modifier = Modifier.size(24.dp).padding(bottom = if (dot != null) 3.dp else 0.dp),
+                        tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else LocalContentColor.current
+                    )
                     if (dot != null) {
                         Box(
                             Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(width = 18.dp, height = 4.dp)

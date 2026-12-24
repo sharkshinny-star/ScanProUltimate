@@ -174,7 +174,6 @@ private fun SignatureCard(
     Column(
         Modifier
             .fillMaxWidth()
-            .background(Color.White, shape)
             .border(if (isDefault) 2.dp else 1.dp, if (isDefault) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
             .clip(shape)
     ) {
@@ -183,6 +182,9 @@ private fun SignatureCard(
             Modifier
                 .fillMaxWidth()
                 .requiredHeight(96.dp)
+                // White under the signature only (it is ink on paper): the star and Delete under it sit on the sheet, where
+                // their colours read in the dark theme too (they all but vanished on a white card; F805).
+                .background(Color.White)
                 .clickable(onClickLabel = useLabel, onClick = onUse)
                 .padding(10.dp),
             contentAlignment = Alignment.Center

@@ -409,7 +409,7 @@ private fun ProtectOptionCard(title: String, example: String, checked: Boolean, 
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Medium)
-                Text(example, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(example, style = MaterialTheme.typography.bodySmall, color = choiceHintColour(checked))
             }
         }
     }

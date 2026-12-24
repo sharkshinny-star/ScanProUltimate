@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PdfOutcome
 import com.example.scanpro.feature.tools.PdfOutcomeRow
@@ -230,7 +231,7 @@ internal fun CropPdfDialog(
             modifier = Modifier.coachTarget("crop-mode")
         )
         if (auto) {
-            val frame = MaterialTheme.colorScheme.primary
+            val frame = onPaperAccent()
             val marks: (DrawScope.(Rect, Int) -> Unit)? = if (keep == null) null else fun DrawScope.(page: Rect, _: Int) {
                 val s = page.width / widthPt
                 val kept = Rect(page.left + keep.left * s, page.top + keep.top * s, page.left + keep.right * s, page.top + keep.bottom * s)
