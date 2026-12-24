@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.text.AppStrings
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -103,6 +104,35 @@ class ChosenPagesAndGridTest {
             val picture = doc.getPage(0).resources.let { r -> r.xObjectNames.map { r.getXObject(it) }.filterIsInstance<PDImageXObject>().single() }
             val bitmap = picture.image
             assertTrue("white paper turned dark", Color.red(bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)) < 40)
+        }
+    }
+
+    /** The page is redrawn upright and whole, so a turn or crop box set on the page tree must not be applied to it again. */
+    @Test
+    fun recolouredPageIgnoresTurnAndCropBoxOfThePageTree() = runBlocking {
+        val file = File(dir, "inherited.pdf")
+        textDoc(2).use { doc ->
+            doc.documentCatalog.pages.cosObject.let {
+                it.setInt(COSName.ROTATE, 90)
+                it.setItem(COSName.CROP_BOX, PDRectangle(50f, 50f, 200f, 300f))
+            }
+            for (page in doc.pages) for (key in listOf(COSName.ROTATE, COSName.CROP_BOX)) page.cosObject.removeItem(key)
+            assertEquals("the page takes the turn from the page tree", 90, doc.getPage(0).rotation)
+            PdfCleanupTools.recolourChosenPages(
+                doc, listOf(0), PdfCleanupTools.Recolour.GREY,
+                pageSize = { 300f to 200f },
+                draw = { _, target -> target.eraseColor(Color.WHITE) }
+            )
+            doc.save(file)
+        }
+        PDDocument.load(file).use { doc ->
+            val page = doc.getPage(0)
+            assertEquals(0, page.rotation)
+            assertEquals(300f, page.mediaBox.width, 0.01f)
+            assertEquals(page.mediaBox.toString(), page.cropBox.toString())
+            // The page that was not chosen keeps both.
+            assertEquals(90, doc.getPage(1).rotation)
+            assertEquals(200f, doc.getPage(1).cropBox.width, 0.01f)
         }
     }
 

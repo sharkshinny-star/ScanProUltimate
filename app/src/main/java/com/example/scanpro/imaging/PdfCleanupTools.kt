@@ -671,6 +671,9 @@ object PdfCleanupTools {
                 val dict = page.cosObject
                 for (key in listOf(COSName.ANNOTS, COSName.CROP_BOX, COSName.ROTATE, COSName.getPDFName("B"), COSName.getPDFName("Group"))) dict.removeItem(key)
                 page.mediaBox = PDRectangle(widthPt, heightPt)
+                // Set, not only removed: a crop box or turn on the page tree would otherwise apply to the upright picture.
+                page.cropBox = page.mediaBox
+                page.rotation = 0
                 page.resources = PDResources()
                 PDPageContentStream(doc, page, PDPageContentStream.AppendMode.OVERWRITE, true).use { it.drawImage(image, 0f, 0f, widthPt, heightPt) }
             }
