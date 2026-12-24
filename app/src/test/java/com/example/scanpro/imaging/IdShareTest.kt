@@ -281,7 +281,7 @@ class IdShareTest {
         val pdf = File(dir, "kept.pdf")
         IdShare.writePdf(IdShare.renderPages(listOf(solid(Color.RED)), IdShare.Sheet(), 50f), pdf, stripDetails = false)
         PDDocument.load(pdf).use { doc ->
-            assertEquals("ScanPro", doc.documentInformation.creator)
+            assertEquals("ScanAnyTime", doc.documentInformation.creator)
             assertNull(doc.documentInformation.title)
             assertNull(doc.documentCatalog.metadata)
         }
