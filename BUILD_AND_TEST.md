@@ -87,7 +87,8 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - `:app:lintDebug` on `1eb9797a`: 1 error, `ViewModelConstructorInComposable` in `EditPdfShellTest.kt:418`, from `7bb60cfb`. Fixed in `cb56f9a6` (test file only): `EditPdfShellTest` 24 tests, 0 failures; lint again on that commit: exit 0, 0 errors (23:19:38).
 - The full suite was not repeated on `cb56f9a6`.
 - Per-fix targeted tests: see F851-F854 in `AUDIT_FINDINGS.md`.
-- Not run: a phone (R411), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+- Release build on the pushed code `cb56f9a6` (23:31 UTC): `bundleRelease` OK, 67.7 MB, unsigned; R8 keep check PASS; 16 KB alignment: 20 64-bit libraries, 0 misaligned.
+- Not run: a phone (R411), the sideload build, the scan bench, CI.
 
 ## Latest results (2026-12-24, run 11 merged and pushed: `c8ae8c19`)
 
