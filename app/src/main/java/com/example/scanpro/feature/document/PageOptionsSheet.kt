@@ -53,6 +53,8 @@ import com.example.scanpro.core.ui.FilterStrip
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanPage
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** What each entry of the page options sheet does. The caller closes the sheet first where a dialog follows. */
@@ -167,11 +169,16 @@ private fun PageFilters(page: ScanPage, pages: List<ScanPage>, enabled: Boolean,
         // decoding the photo and running every filter again (T52: several pages are kept, not only the last).
         val key = listOf("doc", page.id, page.sourcePath, page.crop, page.rotationDegrees, page.adjustments)
         FilterPreviewMemory.get(key)?.let { value = it; return@produceState }
+        // Tile by tile, from none: the tiles of the page shown before are not left up beside this page's.
+        val run = coroutineContext[Job]
+        var made = emptyMap<PageFilter, Bitmap>()
         value = withContext(BackgroundWork.previews) {
             runCatching {
                 val photo = ImageProcessor.decodeOrientedScaled(page.sourcePath, 900) ?: return@runCatching emptyMap()
                 try {
-                    ImageProcessor.filterPreviews(photo, page.crop, page.rotationDegrees, page.adjustments)
+                    ImageProcessor.filterPreviews(photo, page.crop, page.rotationDegrees, page.adjustments) { filter, tile ->
+                        run?.ensureActive(); made = made + (filter to tile); value = made
+                    }
                 } finally {
                     photo.recycle()
                 }

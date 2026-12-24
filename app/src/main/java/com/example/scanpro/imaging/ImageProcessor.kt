@@ -297,14 +297,16 @@ object ImageProcessor {
     /**
      * Small previews of the cropped page under every filter, for the filter strips. [source] (already upright
      * for its EXIF tag) is left as it is; the page is cut out, turned and cleaned up once at preview size, and
-     * each filter runs on its own copy of that.
+     * each filter runs on its own copy of that. [onEach] is told of each preview as it is made (on the calling thread), so a
+     * strip can fill in tile by tile and need not wait for all six; throwing from it stops the rest.
      */
     fun filterPreviews(
         source: Bitmap,
         crop: CropQuad,
         rotationDegrees: Int = 0,
         adjustments: PageAdjustments = PageAdjustments.DEFAULT,
-        maxDimension: Int = 360
+        maxDimension: Int = 360,
+        onEach: (PageFilter, Bitmap) -> Unit = { _, _ -> }
     ): Map<PageFilter, Bitmap> {
         val scale = min(1f, maxDimension * 2f / max(source.width, source.height))
         var page = if (scale < 1f) {
@@ -321,7 +323,7 @@ object ImageProcessor {
         page.recycle()
         try {
             base = MatFilters.cleanUp(base, adjustments)
-            return eachLook(base, adjustments, preview = true) { it.toBitmap() }
+            return eachLook(base, adjustments, preview = true, onEach = onEach) { it.toBitmap() }
         } finally {
             base.release()
         }
@@ -332,7 +334,9 @@ object ImageProcessor {
      * auto-enhanced base is made once and shared by the named filters (T50), Original uses the plain page: the same
      * pixels as [MatFilters.style] per filter, without running the step five times.
      */
-    internal fun <T> eachLook(base: Mat, adjustments: PageAdjustments, preview: Boolean = false, convert: (Mat) -> T): Map<PageFilter, T> {
+    internal fun <T> eachLook(
+        base: Mat, adjustments: PageAdjustments, preview: Boolean = false, onEach: (PageFilter, T) -> Unit = { _, _ -> }, convert: (Mat) -> T
+    ): Map<PageFilter, T> {
         // F514: judged on the page before Enhance, so Auto Clean treats a photo as a photo after Enhance brightened it.
         val picture = adjustments.enhance && AutoEnhance.looksLikePicture(base)
         // F639: whether Enhance flattens this page cleanly, judged once on the page before Enhance (as [MatFilters.style] does).
@@ -345,7 +349,7 @@ object ImageProcessor {
                 val start = if (filter == PageFilter.ORIGINAL || enhanced == null || photoLook) base else enhanced
                 val styled = MatFilters.style(start.clone(), filter, plain, picture = photoLook, prepared = if (start !== enhanced) MatFilters.Prep.PLAIN else if (flattens) MatFilters.Prep.FLATTENED else MatFilters.Prep.ENHANCED, preview = preview)
                 try {
-                    convert(styled)
+                    convert(styled).also { onEach(filter, it) }
                 } finally {
                     styled.release()
                 }

@@ -61,15 +61,20 @@ data class PhoneFilesState(
     val folders: List<PhoneFolder> by lazy { if (!browsingFolders) emptyList() else all?.let { files ->
         PhoneFiles.foldersMemo(files, folderPath.orEmpty(), filter, sort, ascending)
     }.orEmpty() }
-    val selection: List<PhoneFile> get() = all.orEmpty().associateBy { it.uri.toString() }.let { byUri -> selected.mapNotNull(byUri::get) }
+    // Worked out once for a state, and not at all with nothing ticked: it used to build a map of every file (up to 7,000)
+    // on each read, and the screen reads it three times while it draws (speed review 2026-12-24).
+    val selection: List<PhoneFile> by lazy {
+        if (selected.isEmpty()) emptyList() else all.orEmpty().associateBy { it.uri.toString() }.let { byUri -> selected.mapNotNull(byUri::get) }
+    }
 
     /**
      * This state with only the selected files that are still shown: a chip, a search or another folder used to leave
      * hidden files selected, and Share or Merge then acted on files the user could no longer see (F293).
      */
     fun keepingShownSelection(): PhoneFilesState {
-        val visible = shown ?: return this
+        // First, so the list is not filtered and sorted here for nothing.
         if (selected.isEmpty()) return this
+        val visible = shown ?: return this
         val keys = visible.mapTo(HashSet()) { it.uri.toString() }
         return copy(selected = selected.filter { it in keys })
     }
