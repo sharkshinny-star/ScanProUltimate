@@ -108,6 +108,7 @@ fun SettingsRoute(
     val accentPalette by viewModel.accentPalette.collectAsStateWithLifecycle()
     val homeTips by viewModel.homeTips.collectAsStateWithLifecycle()
     val documentCount by viewModel.documentCount.collectAsStateWithLifecycle()
+    val toolResultCount by viewModel.toolResultCount.collectAsStateWithLifecycle()
     val pendingFolderRestore by viewModel.folderRestore.collectAsStateWithLifecycle()
     val trashCount by viewModel.trashCount.collectAsStateWithLifecycle()
     val storageBytes by viewModel.storageBytes.collectAsStateWithLifecycle()
@@ -174,6 +175,7 @@ fun SettingsRoute(
         themeMode = themeMode,
         dynamicColor = dynamicColor,
         documentCount = documentCount,
+        toolResultCount = toolResultCount,
         trashCount = trashCount,
         storageBytes = storageBytes,
         snackbarHostState = snackbarHostState,
@@ -244,6 +246,8 @@ fun SettingsScreen(
     onDynamicColorChange: (Boolean) -> Unit = {},
     accentPalette: AccentPalette = AccentPalette.INDIGO,
     onAccentPaletteChange: (AccentPalette) -> Unit = {},
+    /** Files the tools made; they go into a backup too. */
+    toolResultCount: Int = 0,
     homeTips: Boolean = true,
     onHomeTipsChange: (Boolean) -> Unit = {},
     onRestoreBackup: (Uri, String) -> Unit = { _, _ -> },
@@ -409,6 +413,7 @@ fun SettingsScreen(
                                     SettingsMainPage(
                                         overview = SettingsOverview(
                                             documentCount = documentCount,
+                                            toolResultCount = toolResultCount,
                                             trashCount = trashCount,
                                             trashRetentionDays = trashRetentionDays,
                                             storageBytes = storageBytes,
@@ -471,6 +476,7 @@ fun SettingsScreen(
                                 busy = busy,
                                 lastBackupAt = lastBackupAt,
                                 documentCount = documentCount,
+                                toolResultCount = toolResultCount,
                                 snackbarHostState = snackbarHostState,
                                 onBackupAll = onBackupAll,
                                 onRestoreBackup = onRestoreBackup,

@@ -21,6 +21,7 @@ import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
 import com.example.scanpro.data.UnfinishedImports
 import com.example.scanpro.data.RestoreOutcome
+import com.example.scanpro.data.BackupOutcome
 import com.example.scanpro.data.BackupPreview
 import com.example.scanpro.data.DuplicateChoice
 import com.example.scanpro.data.FolderRestoreOutcome
@@ -140,17 +141,10 @@ class SettingsViewModel @Inject constructor(
     fun backupAll(folder: Uri, password: String) {
         operations.enqueue(context.getString(R.string.settings_backup_running), null) {
             val outcome = repository.backupAll(folder, password, listedFolders = settings.listedFolders.first().toList())
-            val count = outcome.written
             // An empty library writes nothing, and a backup that skipped documents is not complete (m6): neither is
             // shown as "last backed up" (the message names how many were skipped).
-            if (backupIsComplete(count, outcome.skipped)) settings.recordBackup()
-            val done = context.resources.getQuantityString(R.plurals.settings_backup_done, count, count) +
-                // U32: the tool results went in too.
-                if (outcome.toolResults > 0) " " + context.resources.getQuantityString(R.plurals.toolbackup_ux3_backed_up_too, outcome.toolResults, outcome.toolResults) else ""
-            operations.showMessage(
-                if (outcome.skipped == 0) done
-                else done + " " + context.resources.getQuantityString(R.plurals.settings_backup_skipped, outcome.skipped, outcome.skipped)
-            )
+            if (backupIsComplete(outcome.items, outcome.skipped)) settings.recordBackup()
+            operations.showMessage(backupDoneMessage(context.resources, outcome))
         }
     }
 
@@ -241,6 +235,9 @@ class SettingsViewModel @Inject constructor(
     val dynamicColor = settings.dynamicColor.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     val documentCount: StateFlow<Int> = library.overview.map { it.documentCount }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.overview.value.documentCount)
+    /** Files the tools made: they are backed up too, so with no documents there can still be something to back up. */
+    val toolResultCount: StateFlow<Int> = toolResults.items.map { it.size }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), toolResults.items.value.size)
     val trashCount: StateFlow<Int> = library.trash.map { it.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), library.trash.value.size)
     val storageBytes: StateFlow<Long> = library.storageBytes
@@ -306,6 +303,20 @@ internal fun folderRestoreMessage(res: Resources, outcome: FolderRestoreOutcome)
     if (outcome.toolResults > 0) parts += res.getQuantityString(R.plurals.toolbackup_ux3_restored, outcome.toolResults, outcome.toolResults)
     if (outcome.failed > 0) parts += res.getQuantityString(R.plurals.r7_restore_done_failed, outcome.failed, outcome.failed)
     if (outcome.noRoom > 0) parts += res.getString(R.string.err_backup_no_space)
+    return parts.joinToString(" ")
+}
+
+/** What a backup wrote, as one message; tool results without any document are named on their own, not as "0 documents". */
+internal fun backupDoneMessage(res: Resources, outcome: BackupOutcome): String {
+    val (written, skipped, tools) = outcome
+    val parts = mutableListOf<String>()
+    if (written == 0 && tools > 0) parts += res.getQuantityString(R.plurals.toolbackup_backed_up_only, tools, tools)
+    else {
+        parts += res.getQuantityString(R.plurals.settings_backup_done, written, written)
+        // U32: the tool results went in too.
+        if (tools > 0) parts += res.getQuantityString(R.plurals.toolbackup_ux3_backed_up_too, tools, tools)
+    }
+    if (skipped > 0) parts += res.getQuantityString(R.plurals.settings_backup_skipped, skipped, skipped)
     return parts.joinToString(" ")
 }
 

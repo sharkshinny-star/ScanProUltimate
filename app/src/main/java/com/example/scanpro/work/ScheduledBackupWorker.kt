@@ -40,7 +40,7 @@ class ScheduledBackupWorker @AssistedInject constructor(
         if (!granted) { store.record(ScheduledBackupStatus.FOLDER_LOST); tell(AppNotifications.BackupProblem.FOLDER_LOST); return Result.success() }
         val password = store.password()
         if (password == null) { store.record(ScheduledBackupStatus.PASSWORD_LOST); tell(AppNotifications.BackupProblem.PASSWORD_LOST); return Result.success() }
-        if (repository.activeDocumentCount() == 0) return Result.success()
+        if (!repository.hasAnythingToBackUp()) return Result.success()
         // A foreground job (as ImportScanWorker, R95), so a large library is not stopped at the ten-minute job limit.
         // Refused when the system allows no foreground start now (Android 12 and later, app in the background): it then
         // runs as ordinary background work, as before, and a stopped run is recorded as failed below.
@@ -58,18 +58,16 @@ class ScheduledBackupWorker @AssistedInject constructor(
             val now = run.startedAt
             val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now), resume = run, listedFolders = settings.listedFolders.first().toList())
             store.clearRun()
+            // Skipped documents: keep the last complete run's folder, it may hold the only good copy (BUG-data-1),
+            // but still prune the rest so a document that never reads does not grow the folder without limit.
+            runCatching { prune(folder, protect = ScheduledBackupFolders.toProtect(outcome, state), current = ScheduledBackupFolders.nameFor(now)) }
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
-                runCatching { prune(folder, protect = null, current = ScheduledBackupFolders.nameFor(now)) }
-                store.record(ScheduledBackupStatus.OK, now)
+                store.record(ScheduledBackupStatus.OK, now, withDocuments = outcome.written > 0)
                 notifications.clearScheduledBackupProblem()
             } else {
-                // Skipped documents: keep the last complete run's folder, it may hold the only good copy (BUG-data-1),
-                // but still prune the rest so a document that never reads does not grow the folder without limit.
-                val lastComplete = state.lastRunAt.takeIf { it > 0L }?.let(ScheduledBackupFolders::nameFor)
-                runCatching { prune(folder, protect = lastComplete, current = ScheduledBackupFolders.nameFor(now)) }
                 store.record(ScheduledBackupStatus.PARTIAL, now)
             }
-            if (outcome.written > 0) settings.recordBackup(now)
+            if (outcome.items > 0) settings.recordBackup(now)
             Result.success()
         } catch (cancelled: CancellationException) {
             // The system stopped the run (a long library can pass the ten-minute limit): do not keep showing the old OK.

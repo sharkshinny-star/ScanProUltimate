@@ -22,7 +22,7 @@
     <string name="r7_restore_what_title">எதை மீட்டமைக்க விரும்புகிறீர்கள்?</string>
     <string name="r7_restore_what_folder">முழு காப்புப்பிரதி கோப்புறை</string>
     <string name="r7_restore_what_file">ஒரு காப்புப்பிரதி கோப்பு</string>
-    <string name="r7_restore_summary_old_body">இந்தக் காப்புப்பிரதி பழைய பதிப்பால் உருவானது, சுருக்கம் இல்லை. முடிந்ததும் எவை மீட்டமைக்கப்பட்டன என்று காட்டுவோம்.</string>
+    <string name="r7_restore_summary_old_body">இந்தக் காப்புப்பிரதியில் சுருக்கம் இல்லை. முடிந்ததும் எவை மீட்டமைக்கப்பட்டன என்று காட்டுவோம்.</string>
     <string name="r7_restore_summary_no_duplicates">இவற்றில் எதுவும் இன்னும் உங்கள் நூலகத்தில் இல்லை.</string>
     <string name="r7_restore_skip">நகல்களைத் தவிர்</string>
     <string name="r7_restore_skip_example">ஏற்கெனவே உள்ள ஆவணங்கள் அப்படியே இருக்கும்.</string>

@@ -22,7 +22,7 @@
     <string name="r7_restore_what_title">What do you want to restore?</string>
     <string name="r7_restore_what_folder">A whole backup folder</string>
     <string name="r7_restore_what_file">One backup file</string>
-    <string name="r7_restore_summary_old_body">This backup was made by an older version and has no summary. You\'ll see what was restored when it\'s done.</string>
+    <string name="r7_restore_summary_old_body">This backup has no summary. You\'ll see what was restored when it\'s done.</string>
     <string name="r7_restore_summary_no_duplicates">None of them are in your library yet.</string>
     <string name="r7_restore_skip">Skip duplicates</string>
     <string name="r7_restore_skip_example">Documents already here stay as they are.</string>

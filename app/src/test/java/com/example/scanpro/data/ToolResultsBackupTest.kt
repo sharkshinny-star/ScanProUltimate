@@ -298,6 +298,25 @@ class ToolResultsBackupTest : RepositoryTestBase() {
         assertFalse(bundleId(bundles[0]) == bundleId(bundles[1]))
     }
 
+    @Test fun toolResultsAloneAreBackedUpAndComeBack() = runBlocking {
+        assertFalse(repository.hasAnythingToBackUp())
+        result(".partial_work", byteArrayOf(9))
+        assertFalse("a hidden working file is nothing to back up", repository.hasAnythingToBackUp())
+        result("Merged.pdf", byteArrayOf(1, 2, 3))
+        result("Signed.pdf", byteArrayOf(4, 5))
+        assertTrue(repository.hasAnythingToBackUp())
+
+        assertEquals(BackupOutcome(written = 0, skipped = 0, toolResults = 2), repository.backupAll(tree, password))
+        results.deleteRecursively()
+        val listed = folder.files.map { (id, name) -> File(folder.dir, id).let { BackupFile(Uri.fromFile(it), name, it.length()) } }
+        val preview = repository.previewBackupFolder(listed, password)
+        val restored = repository.restoreBackupFolder(preview.files, password, DuplicateChoice.SKIP)
+        assertEquals(2, restored.toolResults)
+        assertEquals(0, restored.failed)
+        assertArrayEquals(byteArrayOf(1, 2, 3), File(results, "Merged.pdf").readBytes())
+        assertArrayEquals(byteArrayOf(4, 5), File(results, "Signed.pdf").readBytes())
+    }
+
     @Test fun noToolResultsMeansNoExtraPackage() = runBlocking {
         newDocument(1)
         assertEquals(BackupOutcome(written = 1, skipped = 0), repository.backupAll(tree, password))

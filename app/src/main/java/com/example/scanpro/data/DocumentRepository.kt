@@ -72,6 +72,8 @@ class DocumentRepository @Inject constructor(
 
     // ---- DocumentCatalog
     suspend fun activeDocumentCount(): Int = catalog.activeDocumentCount()
+    /** Whether [backupAll] would write anything: a document, or a file the tools made (those are packed without documents too). */
+    suspend fun hasAnythingToBackUp(): Boolean = activeDocumentCount() > 0 || exporter.hasToolResults()
     fun pagedSummaries(
         folder: String,
         favoritesOnly: Boolean,

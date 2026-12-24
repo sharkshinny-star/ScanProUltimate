@@ -10,6 +10,10 @@
         <item quantity="one">టూల్స్‌తో చేసిన %d ఫైల్ కూడా.</item>
         <item quantity="other">టూల్స్‌తో చేసిన %d ఫైల్‌లు కూడా.</item>
     </plurals>
+    <plurals name="toolbackup_backed_up_only">
+        <item quantity="one">టూల్స్‌తో చేసిన %d ఫైల్ బ్యాకప్ అయింది</item>
+        <item quantity="other">టూల్స్‌తో చేసిన %d ఫైల్‌లు బ్యాకప్ అయ్యాయి</item>
+    </plurals>
     <string name="err_ux3_backup_newer">ఈ బ్యాకప్ ScanAnyTime కొత్త వెర్షన్‌తో చేయబడింది. దీన్ని రీస్టోర్ చేయడానికి యాప్‌ను అప్‌డేట్ చేయండి.</string>
     <string name="err_ux3_backup_not_a_document">ఈ బ్యాకప్‌లో టూల్ ఫలితాలు ఉన్నాయి, పత్రం కాదు.</string>
 </resources>

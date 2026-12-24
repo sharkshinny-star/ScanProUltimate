@@ -362,6 +362,8 @@ internal class DocumentExporter(
     private fun toolResultFiles(): List<File> =
         File(context.filesDir, ToolResultsStore.DIR).listFiles { f -> f.isFile && !f.name.startsWith(".") }.orEmpty().sortedBy { it.name }
 
+    suspend fun hasToolResults(): Boolean = withContext(Dispatchers.IO) { toolResultFiles().isNotEmpty() }
+
     private fun folderExists(folder: Uri): Boolean = runCatching {
         context.contentResolver.query(folder, arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID), null, null, null)?.use { it.moveToFirst() } ?: false
     }.getOrDefault(false)
@@ -410,7 +412,10 @@ interface BackupResume {
  */
 const val BACKUP_INDEX_PREFIX = "ScanPro backup summary_"
 
-data class BackupOutcome(val written: Int, val skipped: Int, val toolResults: Int = 0, val folders: Int = 0)
+data class BackupOutcome(val written: Int, val skipped: Int, val toolResults: Int = 0, val folders: Int = 0) {
+    /** Documents and tool results together: a backup of tool results alone is a backup too. */
+    val items: Int get() = written + toolResults
+}
 
 /** Largest set of tool results put in one package: a restore stages about four times a package in the cache. */
 internal const val TOOL_BUNDLE_MAX_BYTES = 256L * 1024 * 1024

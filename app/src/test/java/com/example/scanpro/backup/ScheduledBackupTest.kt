@@ -48,6 +48,28 @@ class ScheduledBackupTest {
         assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 2, skipped = 1)))
         assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 0, skipped = 2)))
         assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 0, skipped = 0)))
+        // Files made with the tools alone are a complete backup too.
+        assertTrue(ScheduledBackupFolders.shouldPrune(o.copy(written = 0, toolResults = 2)))
+        assertFalse(ScheduledBackupFolders.shouldPrune(o.copy(written = 0, skipped = 1, toolResults = 2)))
+    }
+
+    @Test fun aRunOfToolResultsAloneKeepsTheLastBackupWithDocuments() {
+        val day = 24L * 60 * 60 * 1000
+        val documentsRun = 1_700_000_000_000L
+        val store = ScheduledBackupStore(ApplicationProvider.getApplicationContext<Application>(), FakeBox())
+        val documents = com.example.scanpro.data.BackupOutcome(written = 3, skipped = 0)
+        val toolsOnly = com.example.scanpro.data.BackupOutcome(written = 0, skipped = 0, toolResults = 2)
+        // Nothing with documents was ever backed up: nothing to protect.
+        assertEquals(null, ScheduledBackupFolders.toProtect(toolsOnly, store.state()))
+        store.record(ScheduledBackupStatus.OK, documentsRun)
+        for (n in 1..4) {
+            assertEquals(ScheduledBackupFolders.nameFor(documentsRun), ScheduledBackupFolders.toProtect(toolsOnly, store.state()))
+            store.record(ScheduledBackupStatus.OK, documentsRun + n * day, withDocuments = false)
+        }
+        assertEquals(documentsRun + 4 * day, store.state().lastRunAt)
+        // A partial run keeps it as well; a complete run with documents takes its place.
+        assertEquals(ScheduledBackupFolders.nameFor(documentsRun), ScheduledBackupFolders.toProtect(documents.copy(skipped = 1), store.state()))
+        assertEquals(null, ScheduledBackupFolders.toProtect(documents, store.state()))
     }
 
     @Test fun partialRunsStillPruneButKeepTheLastCompleteFolder() {

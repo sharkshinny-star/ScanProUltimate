@@ -10,6 +10,10 @@
         <item quantity="one">टूल से बनी %d फ़ाइल भी।</item>
         <item quantity="other">टूल से बनी %d फ़ाइलें भी।</item>
     </plurals>
+    <plurals name="toolbackup_backed_up_only">
+        <item quantity="one">टूल से बनी %d फ़ाइल का बैकअप हो गया</item>
+        <item quantity="other">टूल से बनी %d फ़ाइलों का बैकअप हो गया</item>
+    </plurals>
     <string name="err_ux3_backup_newer">यह बैकअप ScanAnyTime के नए वर्ज़न से बना है। इसे रीस्टोर करने के लिए ऐप अपडेट करें।</string>
     <string name="err_ux3_backup_not_a_document">इस बैकअप में टूल के नतीजे हैं, कोई दस्तावेज़ नहीं।</string>
 </resources>

@@ -10,6 +10,10 @@
         <item quantity="one">%d file made with the tools too.</item>
         <item quantity="other">%d files made with the tools too.</item>
     </plurals>
+    <plurals name="toolbackup_backed_up_only">
+        <item quantity="one">Backed up %d file made with the tools</item>
+        <item quantity="other">Backed up %d files made with the tools</item>
+    </plurals>
     <string name="err_ux3_backup_newer">This backup was made by a newer version of ScanAnyTime. Update the app to restore it.</string>
     <string name="err_ux3_backup_not_a_document">This backup holds tool results, not a document.</string>
 </resources>

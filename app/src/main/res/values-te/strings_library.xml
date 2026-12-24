@@ -247,7 +247,7 @@
     <string name="settings_backup_intro_title">మీ లైబ్రరీని బ్యాకప్ చేయండి</string>
     <string name="settings_backup_intro_body">ప్రతి డాక్యుమెంట్ మీరు ఎంచుకున్న ఫోల్డర్‌లో ప్రత్యేక ఎన్‌క్రిప్టెడ్ ఫైల్‌గా సేవ్ అవుతుంది; క్లౌడ్ డ్రైవ్ ఫోల్డర్ కూడా పనిచేస్తుంది.\n\nతదుపరి దశలో పాస్‌వర్డ్ సెట్ చేస్తారు. దాన్ని తిరిగి పొందలేము, కాబట్టి భద్రంగా ఉంచండి.</string>
     <string name="settings_backup_choose_folder">ఫోల్డర్ ఎంచుకోండి</string>
-    <string name="settings_backup_nothing">బ్యాకప్ చేయడానికి ఇంకా స్కాన్‌లు లేవు. టూల్స్‌తో చేసిన ఫైళ్లు బ్యాకప్‌లో ఉండవు.</string>
+    <string name="settings_backup_nothing">బ్యాకప్ చేయడానికి ఇంకా ఏమీ లేదు.</string>
     <string name="lib_restore_aside_title">మునుపటి లైబ్రరీని పునరుద్ధరించాలా?</string>
     <string name="lib_restore_aside_body">యాప్ పాత వెర్షన్ ఇన్‌స్టాల్ అయినప్పుడు మీ లైబ్రరీని పక్కన పెట్టారు. ఈ వెర్షన్ దాన్ని మళ్లీ చదవగలదు. అందులోని పత్రాలను పునరుద్ధరించాలా? ఆ తర్వాత మీరు స్కాన్ చేసినవి అలాగే ఉంటాయి.</string>
     <string name="lib_restore_aside_confirm">పునరుద్ధరించు</string>

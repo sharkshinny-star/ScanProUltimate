@@ -22,7 +22,7 @@
     <string name="r7_restore_what_title">आप क्या रीस्टोर करना चाहते हैं?</string>
     <string name="r7_restore_what_folder">पूरा बैकअप फ़ोल्डर</string>
     <string name="r7_restore_what_file">एक बैकअप फ़ाइल</string>
-    <string name="r7_restore_summary_old_body">यह बैकअप पुराने संस्करण से बना है और इसमें सारांश नहीं है। पूरा होने पर दिखेगा कि क्या रीस्टोर हुआ।</string>
+    <string name="r7_restore_summary_old_body">इस बैकअप में सारांश नहीं है। पूरा होने पर दिखेगा कि क्या रीस्टोर हुआ।</string>
     <string name="r7_restore_summary_no_duplicates">इनमें से कोई भी अभी आपकी लाइब्रेरी में नहीं है।</string>
     <string name="r7_restore_skip">डुप्लिकेट छोड़ें</string>
     <string name="r7_restore_skip_example">जो दस्तावेज़ पहले से हैं, वैसे ही रहेंगे।</string>

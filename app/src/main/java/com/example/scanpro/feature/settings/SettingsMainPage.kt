@@ -95,6 +95,7 @@ private val GROUP_HEADERS = listOf(R.string.settings_group_general, R.string.set
 /** What the main page shows besides the list of pages. */
 internal class SettingsOverview(
     val documentCount: Int,
+    val toolResultCount: Int = 0,
     val trashCount: Int,
     val trashRetentionDays: Int,
     val storageBytes: Long,
@@ -168,7 +169,7 @@ internal fun SettingsMainPage(
 @Composable
 private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String = when (page) {
     SettingsPage.BACKUP -> if (overview.lastBackupAt > 0L) backupStatusText(overview.lastBackupAt)
-        else if (overview.documentCount > 0) stringResource(R.string.settings_ux3_backup_none_short)
+        else if (overview.documentCount > 0 || overview.toolResultCount > 0) stringResource(R.string.settings_ux3_backup_none_short)
         else stringResource(R.string.settings_ux3_backup_nothing_yet)
     SettingsPage.RECYCLE_BIN -> stringResource(
         R.string.settings_recycle_bin_summary,
