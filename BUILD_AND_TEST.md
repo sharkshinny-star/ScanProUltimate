@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-24 (run 10, fixes F842-F845 on `b585cdec` to `9e902f9c`: full suite once, in five parts, on `9e902f9c`: 6,441 tests, 201 skipped; 90 failed in part 5 from a native SQLite open error in Robolectric, and part 5 re-run in full passed 1,658 with 0 failures; lint 0 errors. So not one clean full run. See "Latest results (2026-12-24, run 10)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (run 9, fixes F836-F841 on `4349609e` to `736029ae`: full suite once, in five parts, on `1859ddfd` (run 9 merged with the other session's Edit PDF additions F814-F817 and fold cut F818): 6,359 tests, 1 failed, 0 errors, 201 skipped, no test file without a result; lint 0 errors. The failure was a set-up fault in this run's own new `SharedOtherFilesTest`, fixed in `736029ae` (test file only); after it only part 5 ran again (1,634 tests, 0 failed), not the whole suite or lint. See "Latest results (2026-12-24, run 9)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (Document mode cuts an open book at the fold, F818: full suite on `bc588090`, in five parts: 6,263 tests, 0 failed, 201 skipped, no test file without a result (the scanner part was ended once by the known native `FloatBuffer` crash and ran again); `lintDebug` 0 errors, 233 warnings; `bundleRelease` 67.5 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Scan bench: all 8 page-finder gates kept, the two new fold ones included (13 of 13 flat pages whole, 4 of 4 books cut); DocScanner dev 112 found, 107 within 2 %; SmartDoc dev 584 and 565; `check-floors.sh` still exits 1 for the stale filter baselines (R381). Not run: a phone, CI.)
 Last updated: 2026-12-24 (Edit PDF on scans F814, tables without rules F815, pictures F816, review fixes F817: full suite on `8ef7886f` (the three Edit PDF additions and their review fixes, merged with run 8 of another session, F830-F835), in five parts: 6,263 tests, 0 failed, 201 skipped, no test file without a result; `lintDebug` 0 errors, 233 warnings; `bundleRelease` 67.5 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Before the merge: the Edit PDF area (`feature.tools.edit.*`, `imaging.doc.*`, `ArchitectureRulesTest`) on `32dd01ab` 491 tests, 0 failed. Not run: a phone, the scan bench, CI.)
@@ -74,8 +75,27 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
 
+## Latest results (2026-12-24, run 10: F842-F845)
+
+- Full unit suite, once, in five parts on `9e902f9c` (17:06 to about 17:28 UTC): 6,441 tests, 90 failures, 0 errors, 201 skipped; 928 classes, no duplicates, no test file without a result. The full run was not clean and was not repeated as a whole; part 5 was, and passed.
+
+  | Part | Tests | Failures | Skipped |
+  |---|---|---|---|
+  | `feature.tools` | 1,527 | 0 | 3 |
+  | other `feature` | 977 | 0 | 0 |
+  | `imaging` | 1,301 | 0 | 3 |
+  | `scanner` and `work` | 978 | 0 | 0 |
+  | the rest (part 5) | 1,658 | 90 | 195 |
+
+- `:app:lintDebug` on the same commit: exit 0, 0 errors (report stamped 2026-12-24T17:27:26; 249 results below error level, not compared with an earlier run).
+- The 90 failures: 12 classes, all in `com.example.scanpro.data` (`DocumentRepositoryTest` 20, `FolderRestoreTest` 19, `RepositoryEditsTest` 12, `BackupAllTest` 6, `ImportBackupTest` 6, `ImportScanPipelineTest` 6, `MovedAsideLibraryTest` 5, `ListedFoldersBackupTest` 4, `RepositoryStructureMergeTest` 4, `UnfinishedImportsTest` 4, `ScanNamePreviewTest` 3, `MetadataLockConcurrencyTest` 1), one after another between 17:17:37 and 17:18:27. All have the same error, `android.database.sqlite.SQLiteException: not an error (code 0 SQLITE_OK): Could not register Android SQL functions`, from Robolectric's native `nativeOpen`: the database could not be opened, no assertion failed.
+- Run again on the same commit: the 12 classes alone, 0 failures; all of part 5 with the same settings (two JVMs, 2 GB heap), 1,658 tests, 0 failures, 0 errors, 195 skipped. Judged an intermittent failure in one test JVM, not a regression; what sets it off was not found, and a link with test order or timing is not ruled out (R407).
+- Per-fix targeted tests: see F842-F845 in `AUDIT_FINDINGS.md`.
+- Not run: a phone (R406), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+
 ## Latest results (2026-12-24, run 9: F836-F841)
 
+- Pushed since: code up to `736029ae`, records `057864ca`.
 - Full unit suite, once, in five parts on `1859ddfd` (15:03 to about 15:27 UTC): 6,359 tests, 1 failure, 0 errors, 201 skipped; 917 classes, no duplicates, no test file without a result. This is the merged tree: run 9 with the other session's Edit PDF additions (F814-F817, merge `18ba8e00`) and fold cut (F818, merge `a8433090`). The full run was not fully green and was not repeated.
 
   | Part | Tests | Failures | Skipped |
@@ -1017,6 +1037,7 @@ documents/PDF (`PageRangesTest`, `PdfTextLayerMathTest`, `WordPlacementTest`, `F
 | Lint `TrustAllX509TrustManager` in `bcpkix-jdk15to18` | Suppressed in `app/lint.xml`: BouncyCastle's TLS tooling is never reached (PDFBox uses it only for certificate-encrypted PDFs). |
 | Material3 `@OptIn` "unnecessary" hints in the IDE | Keep them in `DocumentScreen`, `LibraryScreen` and two `PdfToolsScreen` functions: the compiler needs them. |
 | OpenCV Java wrapper warnings | Ignore: generated from upstream by `scripts/opencv`; edits would be overwritten. |
+| `SQLiteException: not an error (code 0 SQLITE_OK): Could not register Android SQL functions` in many `data` tests at once | Seen once (2026-12-24, run 10): Robolectric's native SQLite could not open a database in one test JVM. Cause not found (R407). Keep the results, then run the failed classes and the whole part again; both passed. |
 | Building while files are mid-edit | Release builds compile whatever is on disk; rerun after edits finish. |
 
 ## How to record a new run
