@@ -37,4 +37,15 @@ class FtsQueryTest {
         val query = buildFtsQuery("aa bb cc dd ee ff gg hh ii jj")!!
         assertEquals(8, query.split(" ").size)
     }
+
+    @Test
+    fun singleLettersAreMatchedAsWholeWords() {
+        assertEquals("content:c", buildExactFtsQuery("C"))
+        assertEquals("\"a c\"", buildExactFtsQuery("a/c"))
+        assertEquals("\"s k\"", buildExactFtsQuery("S.K."))
+        assertNull(buildExactFtsQuery("&"))
+        // Words that buildFtsQuery handles are not its business.
+        assertNull(buildExactFtsQuery("invoice"))
+        assertNull(buildExactFtsQuery("1"))
+    }
 }

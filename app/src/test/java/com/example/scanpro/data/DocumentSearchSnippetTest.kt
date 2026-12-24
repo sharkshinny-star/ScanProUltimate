@@ -141,4 +141,31 @@ class DocumentSearchSnippetTest {
         save("b", "Note", "बैठक कल होगी", updatedAt = 2L)
         assertEquals("b", search("कल").single().id)
     }
+
+    @Test
+    fun `a symbol or a single letter in the query does not lose the page that has the words`() {
+        save("a", "Bill 12", "Smith & Sons A/C No 1234 Vitamin C tablets")
+        save("b", "Bill 13", "vitamin tablets and milk, plan a and option c 1234", updatedAt = 2L)
+        // Its "&" is found by name, which must not make the symbol a condition for the others.
+        save("t", "Tom & Jerry", "Cartoon", updatedAt = 3L)
+        assertEquals("a", search("smith & sons").single().id)
+        val hit = search("a/c 1234").single()
+        assertEquals("a", hit.id)
+        assertEquals(1, hit.matchPage)
+        assertTrue(hit.matchSnippet, hit.matchSnippet!!.contains("${SNIPPET_MATCH_START}A$SNIPPET_MATCH_END"))
+        // Nothing but symbols still looks for them in the names.
+        assertEquals("t", search("&").single().id)
+    }
+
+    @Test
+    fun `a single letter is found as a word of its own, not as the start of one`() {
+        save("a", "Bill 12", "Vitamin C tablets")
+        save("b", "Bill 13", "vitamin tablets and milk, cold", updatedAt = 2L)
+        assertEquals("a", search("vitamin c").single().id)
+        save("h", "Form", "खंड क देखें", updatedAt = 3L)
+        save("i", "Note", "कल का काम", updatedAt = 4L)
+        val hit = search("क").single()
+        assertEquals("h", hit.id)
+        assertEquals("खंड ${SNIPPET_MATCH_START}क$SNIPPET_MATCH_END देखें", hit.matchSnippet)
+    }
 }

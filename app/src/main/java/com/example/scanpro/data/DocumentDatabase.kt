@@ -737,12 +737,14 @@ class DocumentDatabase internal constructor(
     /**
      * Every word of the query must be found somewhere in the document: in its title, folder or tags, or in
      * the text of any of its pages. Words may be on different pages, and a query can mix a title word with
-     * a page-text word.
+     * a page-text word. A word of symbols only (the "&" in "Smith & Sons") is left out unless the query has nothing else:
+     * page text has no index for symbols, so it would lose every document found by its text.
      */
     fun search(query: String): List<DocumentSummary> {
         val clean = query.trim()
         if (clean.isBlank()) return loadSummaries()
-        val words = clean.lowercase().split(Regex("\\s+")).asSequence().filter { it.isNotBlank() }.take(8).toList()
+        val typed = clean.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val words = typed.filter { LETTER_OR_DIGIT.containsMatchIn(it) }.ifEmpty { typed }.take(8)
         return room.runInTransaction<List<DocumentSummary>> {
             var matching: Set<String>? = null
             // Documents found by a word that is only in their page text, with that word's query: the result shows
@@ -768,7 +770,7 @@ class DocumentDatabase internal constructor(
                         ids += id
                         if ((id !in inMetadata) && (id !in textOnly)) textChecked.putIfAbsent(id, page)
                     }
-                } else buildFtsQuery(word)?.let { safeQuery ->
+                } else (buildFtsQuery(word) ?: buildExactFtsQuery(word))?.let { safeQuery ->
                     runCatching { dao.searchOcrDocumentIds(safeQuery) }.getOrDefault(emptyList()).forEach { id ->
                         ids += id
                         if ((id !in inMetadata) && (id !in textOnly) && (id !in textChecked)) textOnly[id] = safeQuery
@@ -863,10 +865,12 @@ internal class IndicWordCheck(word: String) {
      */
     val candidateQuery: String? = ftsTokens(word.replace(JOINERS, "")).flatMap { token ->
         Regex("[\\p{L}\\p{N}]+").findAll(token).map { "content:${it.value}" + if (it.range.last == token.lastIndex) "*" else "" }
-    }.takeIf { it.isNotEmpty() }?.joinToString(" ")
+    }.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: buildExactFtsQuery(word.replace(JOINERS, ""))
 
-    private val tokens = ftsTokens(plain(word))
-        .map { Regex("(?<![\\p{L}\\p{M}\\p{N}])$it[\\p{L}\\p{M}\\p{N}]*", RegexOption.IGNORE_CASE) }
+    /** What the text must have: words that start with each token, or for single letters just those letters on their own. */
+    private val tokens = ftsTokens(plain(word)).map { "$it[\\p{L}\\p{M}\\p{N}]*" }
+        .ifEmpty { singleLetters(plain(word)).map { "$it(?![\\p{L}\\p{M}\\p{N}])" } }
+        .map { Regex("(?<![\\p{L}\\p{M}\\p{N}])$it", RegexOption.IGNORE_CASE) }
 
     /** About a dozen words of [content] around the first match, matches marked as FTS4 `snippet()` does; null without a match. */
     fun snippet(content: String): String? {
@@ -913,6 +917,26 @@ internal fun buildFtsQuery(raw: String): String? {
     return tokens.takeIf { it.isNotEmpty() }?.joinToString(" ") { "content:$it*" }
 }
 
+private val LETTER_OR_DIGIT = Regex("[\\p{L}\\p{N}]")
+
+/** The letters of a word that is nothing but single letters: "c", "a/c", "s.k.". */
+private fun singleLetters(raw: String): List<String> =
+    raw.lowercase(Locale.ROOT).split(Regex("[^\\p{L}\\p{N}\\p{M}]+")).filter { LETTER_OR_DIGIT.containsMatchIn(it) }.take(8)
+
+/**
+ * The query for a word [buildFtsQuery] has no query for, as it is nothing but single letters. They match only as whole
+ * words: as a prefix, "c" would find nearly every page. Several ("a/c") are one phrase, so they must stand side by side;
+ * FTS4 finds nothing for a phrase limited to a column, and the id columns never have two one-letter terms in a row.
+ */
+internal fun buildExactFtsQuery(raw: String): String? {
+    if (ftsTokens(raw).isNotEmpty()) return null
+    val letters = singleLetters(raw)
+    return when (letters.size) {
+        0 -> null
+        1 -> "content:${letters.single()}"
+        else -> letters.joinToString(" ", "\"", "\"")
+    }
+}
 
 private fun ScanDocument.toEntity() = DocumentEntity(
     id = id,
