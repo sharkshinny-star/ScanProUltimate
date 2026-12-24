@@ -114,7 +114,7 @@ open class StampWatermarkLayoutTest {
     /** Tamil runs the same tests under a Tamil configuration (see [StampWatermarkLayoutTamilTest]). */
     protected open val tamil = false
 
-    /** F830: the page was 75 dp high between two rows of switches and the options (owner's screenshot, 2026-12-25). */
+    /** F900: the page was 75 dp high between two rows of switches and the options (owner's screenshot, 2026-12-25). */
     @Test fun thePageHasMoreRoomThanItsOptions() {
         run(tamil, 1f) { WatermarkEditor(Uri.fromFile(pdf()), onDismiss = {}, onConfirm = {}, onSwitchMode = {}) }
         rule.waitUntil(15_000) { runCatching { rule.onNodeWithTag("wm_presets").assertExists() }.isSuccess }

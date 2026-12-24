@@ -324,7 +324,7 @@ internal fun WatermarkEditor(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
-                    // No line about what the tool does here: the page below needs the room, and the play button shows it (F830).
+                    // No line about what the tool does here: the page below needs the room, and the play button shows it (F900).
                     Column {
                         TopAppBar(
                             title = { Text(stringResource(R.string.tools_tile_stamp_watermark), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
@@ -400,7 +400,7 @@ internal fun WatermarkEditor(
                     val whole = rememberScrollState()
                     Column(Modifier.fillMaxSize().then(if (tight) Modifier.moreBelowFade(whole, MaterialTheme.colorScheme.background).verticalScroll(whole) else Modifier)) {
                         // One row: a stamp on a page, a watermark on every page, or take out the one the PDF has (F295). Two rows
-                        // of two left the page itself a finger high (F830).
+                        // of two left the page itself a finger high (F900).
                         SegmentedChoice(
                             options = modes,
                             selected = if (removing) WM_REMOVE else WM_ADD,
