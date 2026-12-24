@@ -9,12 +9,11 @@ import com.example.scanpro.imaging.BlankAreaFinder
 import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.PdfTextLayerMath
-import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignGeometry
 import com.example.scanpro.imaging.SignPlacement
 import com.example.scanpro.imaging.SignSpots
 import com.example.scanpro.imaging.StampGesture
-import java.io.File
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlinx.coroutines.CancellationException
@@ -68,17 +67,17 @@ internal object SignStamps {
         floatArrayOf(-180f, -90f, 0f, 90f, 180f).firstOrNull { abs(degrees - it) <= StampGesture.SNAP_DEGREES } ?: degrees
 
     /**
-     * The look of the PDF's own text nearest ([x], [y]) on [page] of [file]: a screen font of its family and its weight,
+     * The look of the PDF's own text nearest ([x], [y]) on [page] of [doc]: a screen font of its family and its weight,
      * so the Match PDF preview looks roughly like what is saved. Plain sans when the page has no text or cannot be read.
+     * [doc] is not thread-safe: its owner calls this, and [pageWords], on one thread.
      */
-    fun matchedLook(file: File, page: Int, x: Float = 0.5f, y: Float = 0.8f): Pair<Typeface, Boolean> = try {
-        PdfToolsEngine.loadPdf(file).use { doc ->
-            val index = page.coerceIn(0, doc.numberOfPages - 1)
-            val p = doc.getPage(index)
-            val (w, h) = PdfTextLayerMath.shownSize(p.cropBox.width, p.cropBox.height, p.rotation)
-            val near = PdfTextEditor.spans(doc, index).filter { !it.invisible }
-                .minByOrNull { val dx = (it.left + it.right) / 2f - x * w; val dy = (it.top + it.bottom) / 2f - y * h; dx * dx + dy * dy }
-                ?: return@use Typeface.DEFAULT to false
+    fun matchedLook(doc: PDDocument, page: Int, x: Float = 0.5f, y: Float = 0.8f): Pair<Typeface, Boolean> = try {
+        val index = page.coerceIn(0, doc.numberOfPages - 1)
+        val p = doc.getPage(index)
+        val (w, h) = PdfTextLayerMath.shownSize(p.cropBox.width, p.cropBox.height, p.rotation)
+        val near = PdfTextEditor.spans(doc, index).filter { !it.invisible }
+            .minByOrNull { val dx = (it.left + it.right) / 2f - x * w; val dy = (it.top + it.bottom) / 2f - y * h; dx * dx + dy * dy }
+        if (near == null) Typeface.DEFAULT to false else {
             val face = when (PdfTextEditor.familyOfName(near.fontName)) {
                 PdfTextEditor.Family.SERIF -> Typeface.SERIF
                 PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
@@ -102,16 +101,12 @@ internal object SignStamps {
         }
     }
 
-    /** The words on [page] of [file] as shares of the page, the invisible OCR layer included; empty when unreadable. */
-    fun pageWords(file: File?, page: Int): List<SignSpots.Word> = if (file == null) emptyList() else try {
-        PdfToolsEngine.loadPdf(file).use { doc ->
-            if (page !in 0 until doc.numberOfPages) return@use emptyList()
-            val p = doc.getPage(page)
-            val (w, h) = PdfTextLayerMath.shownSize(p.cropBox.width, p.cropBox.height, p.rotation)
-            if (w <= 0f || h <= 0f) return@use emptyList()
-            PdfTextEditor.spans(doc, page).filter { it.text.isNotBlank() }.map {
-                SignSpots.Word(it.text, BlankAreaFinder.Area(it.left / w, it.top / h, it.right / w, it.bottom / h))
-            }
+    /** The words on [page] of [doc] as shares of the page, the invisible OCR layer included; empty when unreadable. */
+    fun pageWords(doc: PDDocument, page: Int): List<SignSpots.Word> = try {
+        val p = if (page in 0 until doc.numberOfPages) doc.getPage(page) else null
+        val (w, h) = p?.let { PdfTextLayerMath.shownSize(it.cropBox.width, it.cropBox.height, it.rotation) } ?: (0f to 0f)
+        if (w <= 0f || h <= 0f) emptyList() else PdfTextEditor.spans(doc, page).filter { it.text.isNotBlank() }.map {
+            SignSpots.Word(it.text, BlankAreaFinder.Area(it.left / w, it.top / h, it.right / w, it.bottom / h))
         }
     } catch (cancelled: CancellationException) {
         throw cancelled

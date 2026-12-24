@@ -23,10 +23,12 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.SignatureLibrary
 import java.io.File
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -219,6 +221,37 @@ class SignModeLayoutTest {
         inWidth(SIGN_SUGGEST_TAG)
         tall(SIGN_SUGGEST_TAG, 55.5f)
         pageKeepsRoom()
+    }
+
+    /** speed-1: the words were read once before the page's picture was there and again after it. */
+    @Test fun aPagesWordsAreReadOnceAndAWaitingSignatureIsStillPlaced() {
+        draft = EditSignDraft(context, SavedStateHandle(), scope, SignatureLibrary(context)) { stamps }
+        draft.addSaved(signature())
+        waitArmed()
+        val picture = drawnPage()
+        val label = com.example.scanpro.imaging.SignSpots.Word("Signature:", com.example.scanpro.imaging.BlankAreaFinder.Area(0.02f, 0.78f, 0.09f, 0.8f))
+        val read = ConcurrentLinkedQueue<Int>()
+        var page by mutableIntStateOf(0)
+        val source = SignPageSource(2, render = { _, _ -> delay(300); picture }, words = { read += it; listOf(label) })
+        rule.setContent {
+            ScanProTheme {
+                SignModePage(
+                    uri = android.net.Uri.parse("file:///none.pdf"), draft = draft, pageIndex = page, onClose = {},
+                    host = EditHost(bar = {}, onClose = {}, onPage = { page = it }), pages = source
+                )
+            }
+        }
+        rule.waitUntil(30_000) { ShadowLooper.idleMainLooper(); draft.state.value.placements.size == 1 }
+        rule.waitForIdle()
+        assertEquals("the first page's words", listOf(0), read.toList())
+        val at = draft.state.value.placements.single()
+        assertTrue("on the page's signature place: $at", at.centerY in 0.6f..0.8f && at.centerX < 0.5f)
+        // The same picture for the next page: its facts are still its own.
+        rule.runOnIdle { page = 1; draft.addSaved(signature()) }
+        rule.waitUntil(30_000) { ShadowLooper.idleMainLooper(); draft.state.value.placements.size == 2 }
+        rule.waitForIdle()
+        assertEquals("each page's words once", listOf(0, 1), read.toList())
+        assertEquals(1, draft.state.value.placements.last().pageIndex)
     }
 
     @Test fun portraitAtNormalText() = check(1f, "en-100")

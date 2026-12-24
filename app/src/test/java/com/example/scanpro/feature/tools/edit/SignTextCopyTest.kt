@@ -10,9 +10,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.SignatureLibrary
-import com.example.scanpro.feature.tools.sign.SignStamps
 import com.example.scanpro.imaging.FakePdfRenderer
 import com.example.scanpro.imaging.FakePdfRendererPage
+import com.example.scanpro.imaging.PdfToolsEngine
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -24,10 +24,16 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -70,11 +76,15 @@ class SignTextCopyTest {
 
     private fun copies() = context.cacheDir.listFiles { file -> file.name.startsWith("sign_text_") }.orEmpty().toList()
 
-    private fun pdf(word: String, y: Float): ByteArray = PDDocument().use { doc ->
-        val page = PDPage(PDRectangle.A4)
-        doc.addPage(page)
-        PDPageContentStream(doc, page).use { s ->
-            s.beginText(); s.setFont(PDType1Font.HELVETICA, 12f); s.newLineAtOffset(72f, y); s.showText(word); s.endText()
+    private fun pdf(word: String, y: Float): ByteArray = pdf(listOf(word), y)
+
+    private fun pdf(words: List<String>, y: Float): ByteArray = PDDocument().use { doc ->
+        for (word in words) {
+            val page = PDPage(PDRectangle.A4)
+            doc.addPage(page)
+            PDPageContentStream(doc, page).use { s ->
+                s.beginText(); s.setFont(PDType1Font.HELVETICA_BOLD, 12f); s.newLineAtOffset(72f, y); s.showText(word); s.endText()
+            }
         }
         ByteArrayOutputStream().also(doc::save).toByteArray()
     }
@@ -82,7 +92,55 @@ class SignTextCopyTest {
     private fun serve(stream: () -> InputStream) =
         shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { opened++; stream() }
 
-    private fun words(copy: SignTextCopy) = SignStamps.pageWords(copy.file, 0).map { it.text.trim() }
+    private fun words(copy: SignTextCopy) = words(copy, 0)
+
+    private fun words(copy: SignTextCopy, page: Int) = runBlocking { copy.words(page) }.map { it.text.trim() }
+
+    /** speed-1: each page shown used to read the whole PDF again. */
+    @Test fun thePdfIsLoadedOnceForAllItsPages() {
+        val own = File(context.cacheDir, "signtext_own.pdf").apply { writeBytes(pdf(listOf("Alpha", "Beta", "Gamma"), 780f)) }
+        serve { own.inputStream() }
+        for (from in listOf(uri, Uri.fromFile(own))) {
+            val docs = mutableListOf<PDDocument>()
+            val text = SignTextCopy(context, from) { file -> PdfToolsEngine.loadPdf(file).also(docs::add) }
+            assertEquals(listOf("Alpha", "Beta", "Gamma"), (0..2).flatMap { words(text, it) })
+            assertTrue("Match PDF sees the bold text", runBlocking { text.matchedLook(1) }.second)
+            assertEquals("whole-file loads of $from", 1, docs.size)
+            text.close()
+            assertEquals("no copy is left", emptyList<File>(), copies())
+            assertEquals("nothing is read once closed", emptyList<String>(), words(text, 0))
+            assertEquals("nor loaded again", 1, docs.size)
+            // The close was queued on the reading thread before that last read.
+            assertTrue("the document is closed", docs.single().document.isClosed)
+            assertTrue("the user's own file stays", own.exists())
+        }
+        own.delete()
+    }
+
+    /** Pages turned quickly: one read at a time, and a page left before its turn is not read at all. */
+    @Test fun aPageLeftBeforeItsTurnIsNotRead() = runBlocking {
+        val bytes = pdf("Alpha", 780f)
+        serve { ByteArrayInputStream(bytes) }
+        val loads = AtomicInteger()
+        val begun = CountDownLatch(1)
+        val go = CountDownLatch(1)
+        val text = SignTextCopy(context, uri) {
+            loads.incrementAndGet(); begun.countDown(); go.await(30, TimeUnit.SECONDS)
+            throw IOException("unreadable")
+        }
+        val first = scope.launch { text.words(0) }
+        assertTrue(begun.await(30, TimeUnit.SECONDS))
+        val passed = List(5) { scope.launch { text.words(it) } }
+        Thread.sleep(200)
+        assertEquals("one load at a time", 1, loads.get())
+        passed.forEach { it.cancel() }
+        go.countDown()
+        first.join()
+        passed.forEach { it.cancelAndJoin() }
+        assertEquals("only the page still wanted", emptyList<Any>(), text.words(0))
+        assertEquals(2, loads.get())
+        text.close()
+    }
 
     @Test fun thePdfSavedOverIsReadAfresh() {
         serve { ByteArrayInputStream(pdf("Alpha", 780f)) }

@@ -70,11 +70,17 @@ import com.example.scanpro.core.ui.rememberPdfPreviewSession
 import com.example.scanpro.feature.tools.pages.PageRangePicker
 import com.example.scanpro.feature.tools.sign.SignStamps
 import com.example.scanpro.feature.tools.sign.SignTextDialog
+import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignSpots
+import com.tom_roush.pdfbox.pdmodel.PDDocument
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 internal const val SIGN_MODE_TAG = "edit_sign_mode"
@@ -103,18 +109,54 @@ internal class SignPageSource(
     val matchedLook: suspend (page: Int) -> Pair<Typeface, Boolean> = { Typeface.DEFAULT to false }
 )
 
+/** One reading of a page's words. Not a data class: a new reading with the same words must have its facts worked out anew. */
+private class PageWords(val page: Int, val words: List<SignSpots.Word>)
+
 /**
  * A local file for [uri] to read its text from: the file itself, or a copy in the cache for a provider's uri. The copy
  * is made on first use, belongs to one opening of the PDF and is deleted by [close]: one kept under the uri's name was
  * still read after the same PDF had been saved over, so the page showed new words and the stamps followed the old ones.
+ *
+ * The document is opened once, on the first read, and kept until [close]: each page turned used to load the whole PDF
+ * again, and quick page turns ran several of those loads at once. PDFBox documents are not thread-safe, so it is opened,
+ * read and closed only on [reader]; a read whose page has been left before its turn came is dropped.
  */
-internal class SignTextCopy(private val context: Context, private val uri: Uri) : Closeable {
+internal class SignTextCopy(
+    private val context: Context,
+    private val uri: Uri,
+    private val load: (File) -> PDDocument = PdfToolsEngine::loadPdf
+) : Closeable {
+    private val reader: CoroutineDispatcher = BackgroundWork.tools.limitedParallelism(1)
     private val copy = File(context.cacheDir, "sign_text_${UUID.randomUUID()}.pdf")
 
     @Volatile private var closed = false
 
     /** Null when the PDF cannot be read or copied whole. The user's or the session's own file is never deleted here. */
     val file: File? by lazy { if (uri.scheme == "file") uri.path?.let(::File) else copied() }
+
+    /** On [reader] only. */
+    private var doc: PDDocument? = null
+
+    /** The words on [page], see [SignStamps.pageWords]; empty when the PDF cannot be read. */
+    suspend fun words(page: Int): List<SignSpots.Word> = read { SignStamps.pageWords(it, page) }.orEmpty()
+
+    /** See [SignStamps.matchedLook]; plain sans when the PDF cannot be read. */
+    suspend fun matchedLook(page: Int): Pair<Typeface, Boolean> =
+        read { SignStamps.matchedLook(it, page) } ?: (Typeface.DEFAULT to false)
+
+    /** withContext does not start a block whose caller was cancelled while it waited for its turn. */
+    private suspend fun <T> read(block: (PDDocument) -> T): T? = withContext(reader) { document()?.let(block) }
+
+    private fun document(): PDDocument? {
+        if (closed) return null
+        return doc ?: try {
+            file?.let(load)?.also { doc = it }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private fun copied(): File? {
         val whole = !closed && runCatching {
@@ -126,10 +168,17 @@ internal class SignTextCopy(private val context: Context, private val uri: Uri) 
         return null
     }
 
-    /** Never waits for a copy being made: that one deletes itself when it ends. */
+    /**
+     * Never waits: a copy being made deletes itself when it ends, and the document is closed on [reader] after any read
+     * still running there (a page being read cannot be stopped half way).
+     */
     override fun close() {
         closed = true
         copy.delete()
+        reader.asExecutor().execute {
+            runCatching { doc?.close() }
+            doc = null
+        }
     }
 }
 
@@ -165,8 +214,8 @@ internal fun SignModePage(
                     open.pageCount,
                     render = { page, width -> withContext(Dispatchers.IO) { open.render(page, width) } },
                     aspect = { page -> withContext(Dispatchers.IO) { open.pageSizePoints(page)?.let { (w, h) -> if (w > 0) h.toFloat() / w else null } } },
-                    words = { page -> withContext(Dispatchers.IO) { SignStamps.pageWords(text.file, page) } },
-                    matchedLook = { page -> withContext(Dispatchers.IO) { text.file?.let { SignStamps.matchedLook(it, page) } ?: (Typeface.DEFAULT to false) } }
+                    words = text::words,
+                    matchedLook = text::matchedLook
                 )
             }
         }
@@ -179,14 +228,26 @@ internal fun SignModePage(
     }
     val bitmap = rendered?.takeIf { it.first == page }?.second
     val pageAspect = bitmap?.let { it.height.toFloat() / it.width } ?: 1.414f
-    // E23: the page's words, lines and ink, worked out once per page picture off the main thread.
-    val factsOf by produceState<Pair<Bitmap?, SignStamps.PageFacts>?>(null, source, page, bitmap) {
+    // The page's words, read once per page: not again when its picture arrives.
+    val wordsOf by produceState<PageWords?>(null, source, page) {
         value = null
         val words = source?.let { runCatching { it.words(page) }.getOrNull() }.orEmpty()
-        value = withContext(Dispatchers.Default) { bitmap to SignStamps.pageFacts(words, bitmap?.takeIf { !it.isRecycled }) }
+        // A page left before its words were read must not pass for a page without words.
+        ensureActive()
+        value = PageWords(page, words)
+    }
+    val words = wordsOf?.takeIf { it.page == page }
+    // E23: the page's words, lines and ink, worked out off the main thread; null until the words of this page are there.
+    val factsOf by produceState<Triple<PageWords, Bitmap?, SignStamps.PageFacts>?>(null, words, bitmap) {
+        value = null
+        if (words != null) {
+            value = withContext(Dispatchers.Default) {
+                Triple(words, bitmap, SignStamps.pageFacts(words.words, bitmap?.takeIf { !it.isRecycled }))
+            }
+        }
     }
     // Only the facts of the page on the screen: for one frame after a page change the old page's are still there.
-    val facts = factsOf?.takeIf { it.first === bitmap }?.second
+    val facts = factsOf?.takeIf { it.first === words && it.second === bitmap }?.third
     LaunchedEffect(state.armed, bitmap, facts) {
         if (state.armed != null && bitmap != null && facts != null) draft.placeByItself(page, pageAspect, facts)
     }
