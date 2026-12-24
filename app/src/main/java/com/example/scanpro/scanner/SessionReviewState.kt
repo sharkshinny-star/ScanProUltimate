@@ -38,6 +38,7 @@ internal data class SessionPageReview(
  * are what a page with no choice of its own was given when this was written (Settings' default look and enhance switch),
  * for Save now, which runs without the camera. [idComposite] and [bookHalves] are file names of pages that are cut out
  * already (a composed ID card, the halves of a book spread). [idSheet] is how the card lies on that page, as text.
+ * [saveAsImages] is the Save step's format, Images (JPG) or PDF; null in a file written before it was kept.
  */
 internal data class SessionReviewState(
     val pages: Map<String, SessionPageReview> = emptyMap(),
@@ -52,6 +53,7 @@ internal data class SessionReviewState(
     val idSheet: String? = null,
     val bookLayout: Int? = null,
     val bookHalves: List<String> = emptyList(),
+    val saveAsImages: Boolean? = null,
 ) {
     fun toJson(): String = JSONObject().apply {
         put("version", SESSION_REVIEW_STATE_VERSION)
@@ -66,6 +68,7 @@ internal data class SessionReviewState(
         idSheet?.let { put("idSheet", it) }
         bookLayout?.let { put("bookLayout", it) }
         if (bookHalves.isNotEmpty()) put("bookHalves", JSONArray(bookHalves))
+        saveAsImages?.let { put("saveAsImages", it) }
         put("pages", JSONObject().apply {
             pages.forEach { (photo, page) ->
                 put(photo, JSONObject().apply {
@@ -108,6 +111,7 @@ internal data class SessionReviewState(
                 bookHalves = json.optJSONArray("bookHalves")?.let { array ->
                     (0 until array.length()).mapNotNull { i -> array.optString(i).takeIf(::isPlainPhotoName) }
                 }.orEmpty(),
+                saveAsImages = json.opt("saveAsImages") as? Boolean,
             )
         }
 

@@ -298,4 +298,5 @@
     <string name="scan_review_save_title">పత్రాన్ని సేవ్ చేయండి</string>
     <string name="scan_review_editor_cancel">మార్పులను రద్దు చేయండి</string>
     <string name="scan_review_editor_done">వర్తింపజేసి మూసివేయండి</string>
+    <string name="main_backup_in_progress">ScanAnyTime బ్యాకప్ అవుతోంది లేదా మరో ఫోన్‌కు బదిలీ అవుతోంది. కాసేపట్లో మళ్లీ ప్రయత్నించండి.</string>
 </resources>

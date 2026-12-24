@@ -322,4 +322,5 @@
     <string name="scan_review_save_title">Save document</string>
     <string name="scan_review_editor_cancel">Cancel editing</string>
     <string name="scan_review_editor_done">Apply and close</string>
+    <string name="main_backup_in_progress">ScanAnyTime is being backed up or moved to another phone. Try again in a moment.</string>
 </resources>

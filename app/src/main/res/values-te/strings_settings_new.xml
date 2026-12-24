@@ -14,6 +14,8 @@
     <string name="settings_scan_shortcut_title">హోమ్ స్క్రీన్‌కు స్కాన్ షార్ట్‌కట్ జోడించండి</string>
     <string name="settings_scan_shortcut_subtitle">నేరుగా కెమెరాను తెరిచే ఐకాన్</string>
     <string name="settings_pin_not_accepted">మీ హోమ్ స్క్రీన్ దీన్ని అంగీకరించలేదు. హోమ్ స్క్రీన్ నుండే జోడించి చూడండి.</string>
+    <string name="settings_pin_no_icon_hint">ఐకాన్ ఏదీ కనిపించకపోతే, మీ ఫోన్ యాప్ అనుమతుల్లో ఈ యాప్‌కు హోమ్ స్క్రీన్ షార్ట్‌కట్‌లను అనుమతించండి.</string>
+    <string name="settings_open_app_info">యాప్ సమాచారాన్ని తెరవండి</string>
 
     <string name="settings_group_camera">కెమెరా</string>
     <string name="settings_group_saving">సేవ్ చేయడం</string>

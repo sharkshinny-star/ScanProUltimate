@@ -6,6 +6,7 @@ import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.R
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.text.userRequire
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +54,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
 
     /** Renames the document. Returns true when another document already has this name, so the caller can say so. */
     suspend fun rename(id: String, title: String): Boolean = withContext(Dispatchers.IO) {
-        val clean = title.trim().take(MAX_TITLE_LENGTH)
+        val clean = title.trim().takeWhole(MAX_TITLE_LENGTH)
         userRequire(clean.isNotBlank(), R.string.err_name_required)
         val clash = db.loadHeaders().any { it.id != id && it.title.equals(clean, ignoreCase = true) }
         mutateDocument(id) { doc -> doc.copy(title = clean, updatedAt = now()) }
@@ -102,7 +103,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     }
 
     suspend fun setFolder(id: String, folder: String) = withContext(Dispatchers.IO) {
-        val wanted = folder.trim().take(80)
+        val wanted = folder.trim().takeWhole(80)
         // "bills" joins an existing "Bills" rather than starting a second folder that differs only in case.
         val existing = if (wanted.isBlank()) "" else db.loadHeaders(includeTrashed = true)
             .map { it.folderName }
@@ -112,7 +113,7 @@ internal class DocumentCatalog(private val store: DocumentStore) {
 
     suspend fun renameFolder(oldName: String, newName: String) = withContext(Dispatchers.IO) {
         val source = oldName.trim()
-        val target = newName.trim().take(80)
+        val target = newName.trim().takeWhole(80)
         userRequire(source.isNotBlank(), R.string.err_folder_name_required)
         userRequire(target.isNotBlank(), R.string.err_new_folder_name_required)
         store.metadataLock.withLock {

@@ -4,5 +4,6 @@
     <string name="r3_saving_hint">You can leave this screen. Your scan keeps saving, and you will be told when it is ready.</string>
     <string name="r3_saving_still">Still saving…</string>
     <string name="r3_tool_stopped_in_background">A PDF tool was stopped before it finished.</string>
+    <string name="r3_tool_ended_with_app">“%1$s” did not finish because ScanAnyTime was closed. Please start it again.</string>
     <string name="r3_google_try_again">Try Google again</string>
 </resources>

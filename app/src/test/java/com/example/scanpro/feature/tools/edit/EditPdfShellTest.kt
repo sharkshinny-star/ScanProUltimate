@@ -7,15 +7,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
@@ -29,6 +34,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +46,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
@@ -78,10 +85,10 @@ class EditPdfShellTest {
     private fun session(handle: SavedStateHandle = SavedStateHandle()) = EditPdfSessionViewModel(context, handle).also { sessions += it }
     private fun annotator() = AnnotatePdfViewModel(context, SavedStateHandle()).also { annotators += it }
 
-    private fun pdf(): File {
+    private fun pdf(pages: Int = 2): File {
         val file = File(context.cacheDir, "editshell_${System.nanoTime()}.pdf")
         PDDocument().use { doc ->
-            repeat(2) {
+            repeat(pages) {
                 val page = PDPage(PDRectangle.A4); doc.addPage(page)
                 PDPageContentStream(doc, page).use { cs ->
                     cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 14f); cs.newLineAtOffset(72f, 700f); cs.showText("Hello brave new world"); cs.endText()
@@ -410,6 +417,81 @@ class EditPdfShellTest {
         }
         if (waitForAnnotate) rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
         rule.waitForIdle()
+    }
+
+    /** Taps [mode] in the bar by action, not by touch: its chip may be scrolled partly off the edge. */
+    private fun tapMode(mode: EditMode) {
+        rule.onNodeWithTag("edit_mode_$mode").performSemanticsAction(SemanticsActions.OnClick)
+        rule.waitUntil(10_000) { mode == sessions.last().state.value!!.mode }
+        rule.waitForIdle()
+    }
+
+    /** Waits for the page counter in the bar, then checks that it says page 3 of 3. */
+    private fun assertPageThreeShown() {
+        rule.waitUntil(60_000) { rule.onAllNodes(hasTestTag(EDIT_PAGE_COUNTER_TAG)).fetchSemantics().isNotEmpty() }
+        rule.waitForIdle()
+        rule.onNode(hasTestTag(EDIT_PAGE_COUNTER_TAG)).assert(hasContentDescription(context.getString(R.string.scan_a11y_page_of, 3, 3)))
+    }
+
+    /** The real screen in Mark up on page 3 of a 3-page PDF. */
+    private fun showMarkUpOnPageThree(): AnnotatePdfViewModel {
+        val session = session()
+        val annotate = annotator()
+        session.start(Uri.fromFile(pdf(pages = 3)), EditMode.MARK_UP)
+        showShell(session, annotate)
+        annotate.setPage(2)
+        assertPageThreeShown()
+        return annotate
+    }
+
+    @Test fun addTextOpensOnThePageTheModeBeforeShowed() {
+        showMarkUpOnPageThree()
+        tapMode(EditMode.ADD_TEXT)
+        assertPageThreeShown()
+    }
+
+    @Test fun editTextOpensOnThePageTheModeBeforeShowed() {
+        showMarkUpOnPageThree()
+        tapMode(EditMode.EDIT_TEXT)
+        assertPageThreeShown()
+    }
+
+    @Test fun markUpOpensOnThePageTheModeBeforeShowed() {
+        val annotate = showMarkUpOnPageThree()
+        // No page counter to check here: Sign opens the PDF with PdfRenderer, which does not work under Robolectric.
+        tapMode(EditMode.SIGN)
+        tapMode(EditMode.MARK_UP)
+        rule.waitUntil(60_000) { annotate.state.value.pageCount == 3 }
+        assertEquals(2, annotate.state.value.page)
+        assertPageThreeShown()
+    }
+
+    /** Undo back into Mark up undoes one step before the PDF has been read: the page of that change is still the one shown. */
+    @Test fun undoBeforeThePdfIsReadShowsThePageOfTheChange() {
+        val annotate = annotator()
+        val mark = box.copy(page = 2)
+        // The file is held back until Undo has run: on a busy machine it was sometimes read before openWith returned.
+        val file = pdf(pages = 3)
+        val uri = Uri.parse("content://editshell.test/${file.name}")
+        val release = CountDownLatch(1)
+        shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { release.await(); file.inputStream() }
+        try {
+            annotate.openWith(uri, MarkUpSnapshot(listOf(mark), listOf(emptyList())))
+            annotate.undo()
+            assertEquals(0, annotate.state.value.pageCount)
+        } finally {
+            release.countDown()
+        }
+        waitFor("the PDF to be read") { annotate.state.value.pageCount == 3 }
+        assertEquals(2, annotate.state.value.page)
+    }
+
+    @Test fun markUpOpenedPastTheEndShowsTheLastPage() {
+        val annotate = annotator()
+        annotate.open(Uri.fromFile(pdf(pages = 3)), 99)
+        waitFor("the PDF to be read") { annotate.state.value.pageCount == 3 || annotate.state.value.failed }
+        assertFalse(annotate.state.value.failed)
+        assertEquals(2, annotate.state.value.page)
     }
 
     private fun assertBarBounded(widthDp: Float) {

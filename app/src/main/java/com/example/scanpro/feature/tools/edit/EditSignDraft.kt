@@ -513,6 +513,17 @@ internal class EditSignDraft(
         return count
     }
 
+    /**
+     * The shape of [page] (height / width) became known after stamps were put on it: each one there is kept whole on it,
+     * in the Undo and Redo steps too. It finishes the change that put them there, so it is no Undo step of its own.
+     */
+    fun keepWhole(page: Int, pageAspect: Float) {
+        val before = _state.value.placements
+        fun whole(list: List<SignPlacement>) = list.map { if (it.pageIndex == page) fit(it, pageAspect) else it }
+        _state.update { s -> s.copy(placements = whole(s.placements), undo = s.undo.map(::whole), redo = s.redo.map(::whole)) }
+        if (_state.value.placements != before) persist()
+    }
+
     private fun edit(index: Int, change: (SignPlacement) -> SignPlacement) {
         val own = !gesture
         if (own) beginChange()

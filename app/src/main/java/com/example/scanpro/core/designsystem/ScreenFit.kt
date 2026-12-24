@@ -1,5 +1,7 @@
 package com.example.scanpro.core.designsystem
 
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -44,3 +46,21 @@ fun Modifier.sideBarsPadding(): Modifier =
 /** Whether text is so large that a control beside it should stand under it instead. */
 @Composable
 fun isLargeText(): Boolean = LocalDensity.current.fontScale > 1.3f
+
+/**
+ * The narrowest window that has room for a panel of controls beside the picture. Not wider: an older 568 x 320 dp phone
+ * on its side can report 520 dp, because the navigation bar at its side is left out.
+ */
+private const val SIDE_PANEL_MIN_WINDOW_DP = 520
+
+/**
+ * Whether the controls go beside the picture instead of under it. Being wider than tall is not enough: so is a small
+ * split-screen window 360 dp wide, where the panel would leave the picture next to nothing.
+ */
+internal fun sidePanelFits(landscape: Boolean, widthDp: Int): Boolean = landscape && widthDp >= SIDE_PANEL_MIN_WINDOW_DP
+
+/** The same for the window this is drawn in. */
+@Composable
+internal fun sidePanelFits(): Boolean = LocalConfiguration.current.let {
+    sidePanelFits(it.orientation == Configuration.ORIENTATION_LANDSCAPE, it.screenWidthDp)
+}

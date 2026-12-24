@@ -15,6 +15,8 @@ import com.example.scanpro.scanner.reviewReopensGoogleScanner
 import com.example.scanpro.scanner.reviewBackOpensCamera
 import com.example.scanpro.scanner.reviewedScanName
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
+import com.example.scanpro.scanner.qrPictureFailureMessage
+import com.example.scanpro.scanner.qrReaderProblem
 import com.example.scanpro.scanner.CameraErrorRecovery
 import com.example.scanpro.scanner.CameraReopen
 import com.example.scanpro.scanner.CameraSetup
@@ -229,7 +231,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.util.PlayServicesState
 import com.example.scanpro.core.util.findActivity
+import com.example.scanpro.core.util.googlePlayServicesState
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
@@ -251,7 +255,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -264,7 +267,6 @@ import android.view.ScaleGestureDetector
 import androidx.camera.core.CameraState
 import androidx.camera.core.UseCase
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.app.ActivityCompat
 import androidx.exifinterface.media.ExifInterface
@@ -273,6 +275,7 @@ import androidx.lifecycle.Observer
 import com.example.scanpro.core.designsystem.bookHalfLetters
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.designsystem.renderSampleScanBitmap
+import com.example.scanpro.core.designsystem.sidePanelFits
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.data.SettingsStore
@@ -444,14 +447,23 @@ fun CameraScannerScreen(
     val newPageAdjustments = PageAdjustments.DEFAULT
     // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
     // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
-    val showCompatScanner = remember(context, compatScannerAvailable) { compatScannerAvailable ?: playServicesReady(context) }
+    val playServices = remember(context) { googlePlayServicesState(context) }
+    val showCompatScanner = compatScannerAvailable ?: (playServices == PlayServicesState.READY)
     // The Play build reads QR codes through Play services: without them (Huawei, many China-market phones) the reader
     // never starts, and "still downloading" would wait forever. Say so instead (OEM row 1).
-    val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner
+    // While they are being updated the reader is only late, so that case keeps the "still downloading" words.
+    // Play services are asked once, but the update can finish while the camera is open: the reader answering ends both.
+    var qrReaderAnswers by remember { mutableStateOf<Boolean?>(null) }
+    val qrProblem = qrReaderProblem(
+        bundled = com.example.scanpro.BuildConfig.BUNDLED_ML,
+        playServicesReady = showCompatScanner,
+        playServicesUpdating = playServices == PlayServicesState.UPDATING,
+        readerAnswers = qrReaderAnswers
+    )
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
-    val landscape = LocalConfiguration.current.orientation ==
-        Configuration.ORIENTATION_LANDSCAPE
+    // A window too narrow for that (split screen) keeps them below, as when upright.
+    val landscape = sidePanelFits()
     val sidePanelWidth = if (landscape) cameraSidePanelWidth() else 0.dp
     val panelClearance = if (landscape) sidePanelWidth + CAMERA_PANEL_GAP else 0.dp
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -902,7 +914,9 @@ fun CameraScannerScreen(
     LaunchedEffect(resumeSessionId) {
         if (resumeSessionId != null && !resumeOpened && pages.isNotEmpty()) {
             resumeOpened = true
-            resumedReview.value?.let { review -> applyResumedReview(scanState, review, pages) }
+            resumedReview.value?.let { review ->
+                applyResumedReview(scanState, review, pages, prefs.getBoolean(LAST_SAVE_AS_IMAGES_KEY, false))
+            }
             scanState.openReviewAt(0)
         }
     }
@@ -1059,7 +1073,6 @@ fun CameraScannerScreen(
     var outlinedFrame by remember { mutableStateOf<FrameCodes?>(null) }
     // Several codes found in a picture from the gallery: the person picks one from a list.
     var pictureCodes by remember { mutableStateOf<List<ScannedCode>>(emptyList()) }
-    var barcodeUnavailable by remember { mutableStateOf(false) }
     // QR mode's batch scan collects every new code without opening it; beep and vibrate are the person's choice.
     var qrBatch by remember { mutableStateOf(prefs.getBoolean("qr_batch", false)) }
     var qrBeep by remember { mutableStateOf(prefs.getBoolean("qr_beep", false)) }
@@ -1103,13 +1116,24 @@ fun CameraScannerScreen(
                     true
                 }
             },
-            onUnavailable = { barcodeUnavailable = true }
+            onReaderChanged = { qrReaderAnswers = it }
         )
     }
     val frameAnalyzer = remember { SwitchingAnalyzer(analyzer, barcodeAnalyzer) }
     // QR mode's gallery button: read a code from a screenshot or photo, like Lens.
     val codePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) barcodeAnalyzer.scanImage(uri) { codes ->
+        if (uri != null) barcodeAnalyzer.scanImage(
+            uri,
+            onFailed = { readerUnavailable ->
+                barcodeAnalyzer.resume()
+                status = resources.getString(
+                    qrPictureFailureMessage(
+                        needsPlayServices = qrProblem == R.string.scan_qr_needs_play_services,
+                        readerUnavailable = readerUnavailable || qrProblem == R.string.scan_qr_downloading
+                    )
+                )
+            }
+        ) { codes ->
             if (qrBatch && codes.isNotEmpty()) {
                 collect(codes)
                 barcodeAnalyzer.resume()
@@ -2565,6 +2589,9 @@ fun CameraScannerScreen(
         val hintTop = if (landscape || screenSize.width == 0) CAMERA_HINT_MIN_TOP else with(density) {
             cameraHintTop(cameraPictureTop(screenSize.width, screenSize.height, previewInsets).toDp(), statusBarTop.toDp())
         }
+        // The thumbnails float above the panel; in a very short window they would lie on Close and the other buttons.
+        val stripFits = with(density) { pageStripFits(screenSize.height.toDp(), panelHeightPx.toDp(), statusBarTop.toDp()) }
+        val stripTipFits = with(density) { pageStripFits(screenSize.height.toDp(), panelHeightPx.toDp(), statusBarTop.toDp(), withTip = true) }
         val previewTop by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.top.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewTop")
         val previewBottom by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.bottom.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewBottom")
         // One box for the camera image and everything drawn in its coordinates (page outline, QR outlines): both use this
@@ -2671,8 +2698,7 @@ fun CameraScannerScreen(
                 QrViewfinder(
                     hint = stringResource(
                         when {
-                            qrNeedsPlayServices -> R.string.scan_qr_needs_play_services
-                            barcodeUnavailable -> R.string.scan_qr_downloading
+                            qrProblem != null -> qrProblem
                             qrBatch -> R.string.qrscan_batch_on
                             outlinedFrame != null -> R.string.qr_pick_one_hint
                             else -> R.string.scan_qr_point
@@ -2703,7 +2729,7 @@ fun CameraScannerScreen(
                 // book frame. Landscape keeps it at the edge beside the side panel.
                 modifier = if (landscape) Modifier.align(Alignment.CenterEnd).padding(end = 12.dp + panelClearance) else
                     Modifier.align(Alignment.BottomCenter).padding(
-                        bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 12.dp + (if (pages.isNotEmpty()) 84.dp else 0.dp)
+                        bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 12.dp + (if (pages.isNotEmpty() && stripFits) 84.dp else 0.dp)
                     )
             )
         }
@@ -2918,7 +2944,7 @@ fun CameraScannerScreen(
 
         // Floating thumbnail strip in portrait: floats above the bottom panel so it never expands the panel
         // or shrinks the 4:3 camera viewfinder.
-        if (!landscape && pages.isNotEmpty()) {
+        if (!landscape && pages.isNotEmpty() && stripFits) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -2931,7 +2957,7 @@ fun CameraScannerScreen(
               Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // P7: once ever, after the first page: what a tap and a hold on a thumbnail do.
                 var cameraTipClosed by rememberSaveable { mutableStateOf(false) }
-                if (!cameraTipClosed && rememberScanTipDue(context, SCAN_TIP_CAMERA)) {
+                if (!cameraTipClosed && stripTipFits && rememberScanTipDue(context, SCAN_TIP_CAMERA)) {
                     ScanTip(stringResource(R.string.scan_tip_camera_pages), onDismiss = { cameraTipClosed = true })
                 }
                 CapturedStrip(

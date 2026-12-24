@@ -14,6 +14,8 @@
     <string name="settings_scan_shortcut_title">முகப்புத் திரையில் ஸ்கேன் ஷார்ட்கட்டைச் சேர்</string>
     <string name="settings_scan_shortcut_subtitle">நேரடியாக கேமராவைத் திறக்கும் ஐகான்</string>
     <string name="settings_pin_not_accepted">உங்கள் முகப்புத் திரை இதை ஏற்கவில்லை. முகப்புத் திரையிலிருந்தே சேர்த்துப் பாருங்கள்.</string>
+    <string name="settings_pin_no_icon_hint">ஐகான் எதுவும் தோன்றவில்லை என்றால், உங்கள் ஃபோனின் ஆப்ஸ் அனுமதிகளில் இந்த ஆப்ஸுக்கு முகப்புத் திரை ஷார்ட்கட்களை அனுமதிக்கவும்.</string>
+    <string name="settings_open_app_info">ஆப்ஸ் தகவலைத் திற</string>
 
     <string name="settings_group_camera">கேமரா</string>
     <string name="settings_group_saving">சேமித்தல்</string>

@@ -84,4 +84,73 @@ class LibrarySwipeUndoTest : RepositoryTestBase() {
         waitUntil("restored") { trashed(doc.id) == false }
         assertEquals(2, runBlocking { repository.loadDocument(doc.id) }!!.pages.size)
     }
+
+    private fun folderOf(id: String): String? = runBlocking { repository.loadDocument(id)?.folderName }
+
+    private fun field(owner: Any, name: String): Any = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)!!
+
+    /**
+     * Runs [start] and taps Stop while its first document is being saved: the test holds the lock that write needs, so
+     * that one document is saved after the Stop and the next is never begun.
+     */
+    private fun stopDuringTheFirstSave(start: () -> Unit) {
+        val lock = field(field(field(repository, "store"), "metadataLock"), "lock") as java.util.concurrent.locks.ReentrantLock
+        lock.lock()
+        try {
+            start()
+            waitUntil("the first save") { lock.hasQueuedThreads() }
+            viewModel.stopCurrent()
+        } finally {
+            lock.unlock()
+        }
+        waitUntil("stopped") { !operations.busy.value }
+    }
+
+    @Test fun aMoveStoppedPartWayOffersUndoForWhatMoved() {
+        val docs = listOf("Home", "Bills", "").map { folder ->
+            newDocument(1, title = "From $folder").also { runBlocking { repository.setFolder(it.id, folder) } }
+        }
+        stopDuringTheFirstSave { viewModel.moveToFolder(docs.map { it.id }.toSet(), "Old") }
+        assertEquals(listOf("Old", "Bills", ""), docs.map { folderOf(it.id) })
+
+        val message = operations.message.value!!
+        assertEquals(context.getString(R.string.common_stopped), message.text)
+        assertEquals(context.getString(R.string.common_undo), message.actionLabel)
+        message.onAction!!.invoke()
+        waitUntil("back where they were") { docs.map { folderOf(it.id) } == listOf("Home", "Bills", "") }
+    }
+
+    @Test fun aMoveStoppedBeforeAnythingChangedJustSaysStopped() {
+        // The first document is already in the folder, so the only save before the Stop changes nothing.
+        val docs = listOf("Old", "Bills").map { folder ->
+            newDocument(1, title = "From $folder").also { runBlocking { repository.setFolder(it.id, folder) } }
+        }
+        stopDuringTheFirstSave { viewModel.moveToFolder(docs.map { it.id }.toSet(), "Old") }
+        assertEquals(listOf("Old", "Bills"), docs.map { folderOf(it.id) })
+        assertEquals(context.getString(R.string.common_stopped), operations.message.value!!.text)
+        assertEquals(null, operations.message.value!!.actionLabel)
+    }
+
+    @Test fun aDeleteStoppedPartWayCountsWhatWasBinnedAndOffersUndo() {
+        val docs = List(3) { newDocument(1, title = "Doc $it") }
+        stopDuringTheFirstSave { viewModel.moveManyToTrash(docs.map { it.id }.toSet()) }
+        assertEquals(listOf(true, false, false), docs.map { trashed(it.id) })
+
+        val message = operations.message.value!!
+        assertEquals(context.resources.getQuantityString(R.plurals.msg_documents_moved_to_recycle_bin, 1, 1), message.text)
+        assertEquals(context.getString(R.string.common_undo), message.actionLabel)
+        message.onAction!!.invoke()
+        waitUntil("restored") { docs.none { trashed(it.id) == true } }
+    }
+
+    @Test fun theDeleteMessageCountsOnlyWhatWentToTheBin() {
+        val docs = List(2) { newDocument(1, title = "Doc $it") }
+        val already = newDocument(1, title = "Binned before", trashedAt = System.currentTimeMillis())
+        viewModel.moveManyToTrash((docs + already).map { it.id }.toSet())
+        waitUntil("the message") { operations.message.value != null }
+        assertEquals(context.resources.getQuantityString(R.plurals.msg_documents_moved_to_recycle_bin, 2, 2), operations.message.value!!.text)
+        operations.message.value!!.onAction!!.invoke()
+        waitUntil("restored") { docs.none { trashed(it.id) == true } }
+        assertEquals(true, trashed(already.id))
+    }
 }

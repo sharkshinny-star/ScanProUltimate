@@ -60,5 +60,6 @@ class FolderTilesTest {
         assertEquals("", cleanNewFolderName("   "))
         assertEquals(80, cleanNewFolderName("x".repeat(200)).length)
         assertFalse(cleanNewFolderName("a ".repeat(60)).endsWith(" "))
+        assertEquals("never half an emoji", "a".repeat(79), cleanNewFolderName("a".repeat(79) + "\uD83D\uDE00tail"))
     }
 }

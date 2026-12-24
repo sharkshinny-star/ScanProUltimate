@@ -40,6 +40,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.FitTextLines
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.imaging.ImageProcessor
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -330,7 +331,7 @@ internal fun ReviewNameField(
         OutlinedTextField(
             value = value,
             onValueChange = { typed ->
-                val clean = typed.copy(text = typed.text.replace("\n", " ").take(REVIEW_NAME_MAX_LENGTH))
+                val clean = typed.copy(text = typed.text.replace("\n", " ").takeWhole(REVIEW_NAME_MAX_LENGTH))
                 if (clean.text != value.text) {
                     edited = clean.text.isNotBlank()
                     val trimmed = clean.text.trim()

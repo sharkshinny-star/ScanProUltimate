@@ -26,6 +26,7 @@ import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -102,11 +103,15 @@ class SignModeParityTest {
 
     private val white = Bitmap.createBitmap(500, 707, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
 
-    /** Sign mode on a 4-page stand-in with one stamp placed and selected; returns the page the screen shows. */
-    private fun showWithStamp(draft: EditSignDraft): () -> Int {
+    /** Sign mode on a stand-in (4 pages unless given) with one stamp placed and selected; returns the page the screen shows. */
+    private fun showWithStamp(
+        draft: EditSignDraft,
+        source: SignPageSource = SignPageSource(4, render = { _, _ -> white }, aspect = { 707f / 500f }),
+        y: Float = 0.85f
+    ): () -> Int {
         draft.addSaved(signatureFile())
         waitFor("the stamp") { draft.state.value.armed != null }
-        draft.place(0, 0.5f, 0.85f, 707f / 500f)
+        draft.place(0, 0.5f, y, 707f / 500f)
         var page by mutableIntStateOf(0)
         rule.setContent {
             ScanProTheme {
@@ -116,7 +121,7 @@ class SignModeParityTest {
                     pageIndex = page,
                     onClose = {},
                     host = EditHost(bar = {}, onClose = {}, onPage = { page = it }),
-                    pages = SignPageSource(4, render = { _, _ -> white }, aspect = { 707f / 500f })
+                    pages = source
                 )
             }
         }
@@ -132,6 +137,32 @@ class SignModeParityTest {
         rule.onNodeWithTag("edit_sign_put_on_confirm").performClick()
         rule.waitForIdle()
         assertEquals(listOf(0, 1, 2, 3), draft.state.value.placements.map { it.pageIndex }.sorted())
+    }
+
+    /** edit-pdf-4: confirming before the other pages' shapes are read must not leave copies hanging off them. */
+    @Test fun copiesPutOnBeforeThePageShapesAreReadEndUpWholeOnEveryPage() {
+        val draft = draft()
+        val shapes = CompletableDeferred<Unit>()
+        showWithStamp(draft, SignPageSource(6, render = { _, _ -> white }, aspect = { page -> shapes.await(); if (page == 0) 1.414f else 0.707f }), y = 0.96f)
+        val steps = draft.state.value.undo.size
+        rule.onNodeWithTag(SIGN_PUT_ON_TAG).performClick()
+        rule.onNodeWithTag("page_chip_all").performClick()
+        rule.onNodeWithTag("edit_sign_put_on_confirm").performClick()
+        rule.waitForIdle()
+        assertEquals("the copies are there at once", 6, draft.state.value.placements.size)
+        // Undone and done again while the shapes are still being read: the copies that come back are whole as well.
+        draft.undo()
+        shapes.complete(Unit)
+        rule.waitForIdle()
+        draft.redo()
+        rule.waitForIdle()
+        val placements = draft.state.value.placements
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), placements.map { it.pageIndex }.sorted())
+        placements.filter { it.pageIndex != 0 }.forEach {
+            val bottom = it.centerY + it.widthFraction * 0.25f / 0.707f / 2f
+            assertTrue("page ${it.pageIndex}: the copy ends at $bottom of the page", bottom <= 1.0001f)
+        }
+        assertEquals("fitting is no Undo step of its own", steps + 1, draft.state.value.undo.size)
     }
 
     @Test fun rotateByTurnAndByTwist() {

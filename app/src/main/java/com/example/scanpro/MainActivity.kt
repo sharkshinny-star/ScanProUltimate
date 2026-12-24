@@ -1,5 +1,6 @@
 package com.example.scanpro
 
+import android.app.KeyguardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -7,6 +8,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -82,6 +84,8 @@ import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.migration.OptionalInject
+import dagger.hilt.android.migration.OptionalInjectCheck
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -116,6 +120,8 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withTimeoutOrNull
 
+// OptionalInject: without it, opening the app while Android backs it up or transfers it crashes (see onCreate).
+@OptionalInject
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
 
@@ -185,6 +191,14 @@ class MainActivity : FragmentActivity() {
         // the activity uses the app theme, so there the first frame is held back instead (same effect).
         val splash = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) installSplashScreen() else null
         super.onCreate(savedInstanceState)
+        // While Android backs up the app or moves it to another phone, the process runs with a plain Application instead
+        // of ScanProApplication, so nothing is injected. Say so and close before the view model or an injected field is
+        // touched. The process is left alone: ending it would stop the transfer, and Android ends it itself afterwards.
+        if (!OptionalInjectCheck.wasInjectedByHilt(this)) {
+            Toast.makeText(this, R.string.main_backup_in_progress, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         androidx.core.app.ActivityCompat.setPermissionCompatDelegate(OwnLaunchPermissionDelegate)
         // Screen off is a protected broadcast only the system sends. Below Android 13 ContextCompat guards a not-exported
         // receiver with a signature permission, which Robolectric's older SDKs refuse at registration; plain
@@ -225,6 +239,7 @@ class MainActivity : FragmentActivity() {
             BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
                 ?.takeIf(::isAllowedExternalUri)?.let { viewModel.queueExternalPdfView(it, closeAppOnBack = true) }
         }
+        savedInstanceState?.let(::restoreWaitingShares)
         enableEdgeToEdge()
         // The app draws behind both system bars; screens pad their own content with the insets. The
         // bars themselves stay available (hiding them took three-button navigation away from people).
@@ -492,9 +507,26 @@ class MainActivity : FragmentActivity() {
     private fun launchedFromHistory(intent: Intent?): Boolean =
         intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
+    /**
+     * Photos and several PDFs shared from another app that were still waiting (for the unlock, say) when Android closed
+     * the process are queued again. After a rotation the view model still holds them, so nothing is added twice.
+     */
+    private fun restoreWaitingShares(state: Bundle) {
+        if (viewModel.waitingSharedPdfs.isNotEmpty() || viewModel.waitingSharedPhotos.isNotEmpty()) return
+        fun saved(key: String): List<Uri> =
+            BundleCompat.getParcelableArrayList(state, key, Uri::class.java).orEmpty().filter(::isAllowedExternalUri)
+        saved(STATE_WAITING_PDFS).takeIf { it.isNotEmpty() }?.let { viewModel.submitSharedPdfs(it) }
+        saved(STATE_WAITING_PHOTOS).takeIf { it.isNotEmpty() }?.let { viewModel.submitSharedPhotos(it) }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         viewModel.pendingExternalPdfView?.let { outState.putParcelable(STATE_PENDING_PDF_VIEW, it) }
+        // At most MAX_SHARED_IMPORTS of each: repeated shares behind the lock must not outgrow what a Bundle can carry.
+        viewModel.waitingSharedPdfs.take(MAX_SHARED_IMPORTS).takeIf { it.isNotEmpty() }
+            ?.let { outState.putParcelableArrayList(STATE_WAITING_PDFS, ArrayList(it)) }
+        viewModel.waitingSharedPhotos.take(MAX_SHARED_IMPORTS).takeIf { it.isNotEmpty() }
+            ?.let { outState.putParcelableArrayList(STATE_WAITING_PHOTOS, ArrayList(it)) }
         googleScanFolder?.let { outState.putString(STATE_GOOGLE_SCAN_FOLDER, it) }
         googleReviewRequest?.let { outState.putString(STATE_GOOGLE_REVIEW_REQUEST, it.encode()) }
     }
@@ -582,7 +614,7 @@ class MainActivity : FragmentActivity() {
                             isAllowed = { true },
                             typeOf = types,
                             onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                            onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } },
+                            onImportImages = appViewModel::submitSharedPhotos,
                             onUnsupported = { appViewModel.showSharedFilesLeftOut(1) }
                         )
                     }
@@ -606,11 +638,9 @@ class MainActivity : FragmentActivity() {
                     val leftOut = uris.size - pdfs.size - images.size
                     // With PDFs the import's last message says it too: said now, that message would replace it.
                     if (leftOut > 0 && pdfs.isEmpty()) appViewModel.showSharedFilesLeftOut(leftOut, tooMany)
-                    if (pdfs.isNotEmpty()) appViewModel.submitExternalImport { appViewModel.importPdfs(pdfs, leftOut) }
+                    if (pdfs.isNotEmpty()) appViewModel.submitSharedPdfs(pdfs, leftOut)
                     // The photos open in the scan review first (F482), as one document to crop, filter and order.
-                    if (images.isNotEmpty()) {
-                        appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }
-                    }
+                    if (images.isNotEmpty()) appViewModel.submitSharedPhotos(images)
                 }
                 if (type.startsWith(MimeTypes.IMAGE_PREFIX) || type == MimeTypes.PDF) dispatchShared { type }
                 else if (uris.isNotEmpty()) typesScope.resolveTypesThen(uris, ::typeOf, then = ::dispatchShared)
@@ -624,7 +654,7 @@ class MainActivity : FragmentActivity() {
                         typeOf = types,
                         // Queued like an import, so a locked library is opened only after unlock.
                         onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } },
+                        onImportImages = appViewModel::submitSharedPhotos,
                         onUnsupported = { appViewModel.showSharedFilesLeftOut(1) }
                     )
                     // "Open with" from a file manager names the type (or the address ends in .pdf): the viewer is then
@@ -866,14 +896,14 @@ class MainActivity : FragmentActivity() {
                 BiometricManager.Authenticators.DEVICE_CREDENTIAL
         }
 
-        when (BiometricManager.from(this).canAuthenticate(authenticators)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> Unit
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
+        when (unlockReadiness(BiometricManager.from(this).canAuthenticate(authenticators), hasScreenLock(this))) {
+            UnlockReadiness.PROMPT -> Unit
+            UnlockReadiness.NO_SCREEN_LOCK -> {
                 if (onNoScreenLock != null) onNoScreenLock()
                 else viewModel.showMessage(getString(R.string.main_set_up_screen_lock))
                 return
             }
-            else -> {
+            UnlockReadiness.UNAVAILABLE -> {
                 viewModel.showMessage(getString(R.string.main_device_auth_unavailable))
                 return
             }
@@ -909,6 +939,8 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         private const val STATE_PENDING_PDF_VIEW = "pending_external_pdf_view"
+        private const val STATE_WAITING_PDFS = "waiting_shared_pdfs"
+        private const val STATE_WAITING_PHOTOS = "waiting_shared_photos"
         private const val STATE_GOOGLE_SCAN_FOLDER = "google_scan_folder"
         private const val STATE_GOOGLE_REVIEW_REQUEST = "google_review_request"
         private const val LAUNCH_SCREEN_MAX_HOLD_MS = 600L
@@ -957,6 +989,25 @@ class MainActivity : FragmentActivity() {
 
 /** Everything that decides the app's colours; a change to any of it crossfades the screen. */
 private data class AppTheme(val dark: Boolean, val palette: AccentPalette, val dynamicColor: Boolean)
+
+/** What the app can do when it needs the person to unlock it. */
+internal enum class UnlockReadiness { PROMPT, NO_SCREEN_LOCK, UNAVAILABLE }
+
+/**
+ * Reads [canAuthenticate], the answer of BiometricManager for "biometric or screen lock". When the phone has no PIN,
+ * pattern or password, Android 12 and later can report the sensor's own error (no hardware, unavailable) instead of
+ * "none enrolled" if its only biometric is weaker than class 3, so [deviceSecure] decides whether a screen lock is
+ * missing. With a screen lock set, any such error keeps the app locked.
+ */
+internal fun unlockReadiness(canAuthenticate: Int, deviceSecure: Boolean): UnlockReadiness = when {
+    canAuthenticate == BiometricManager.BIOMETRIC_SUCCESS -> UnlockReadiness.PROMPT
+    canAuthenticate == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED || !deviceSecure -> UnlockReadiness.NO_SCREEN_LOCK
+    else -> UnlockReadiness.UNAVAILABLE
+}
+
+/** Whether a PIN, pattern or password is set. If Android cannot say, it counts as set, so the app stays locked. */
+internal fun hasScreenLock(context: Context): Boolean =
+    context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure ?: true
 
 /**
  * Whether the launch screen steps aside at once instead of fading (performance audit 2026-12-22, finding 5): only when

@@ -397,6 +397,19 @@ class ScanReviewRedesignLayoutTest {
         shoot("review_redesign_landscape")
     }
 
+    /** Split screen on a small phone: wider than tall, but tools at the side left the page 16 dp (oem-display-2). */
+    @Test
+    @Config(qualifiers = "w360dp-h320dp-land-xhdpi")
+    fun aSmallWindowWiderThanTallKeepsThePageAboveTheTools() {
+        show()
+        val page = pageArea()
+        shoot("review_small_window_360x320")
+        // 60 % of what the top bar and Save leave of 320 dp; the tools under it scroll.
+        assertTrue("page $page", page.right - page.left > 300.dp && page.bottom - page.top >= 80.dp)
+        compose.onNode(hasTestTag(com.example.scanpro.scanner.ui.REVIEW_LANDSCAPE_TOOLS_TAG)).assertDoesNotExist()
+        assertSaveOnScreen()
+    }
+
     // ---- compact tools --------------------------------------------------------------------------------------------
 
     @Test

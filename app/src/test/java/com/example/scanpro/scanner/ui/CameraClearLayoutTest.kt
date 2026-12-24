@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.sidePanelFits
 import com.example.scanpro.model.CAMERA_SCAN_MODES
 import com.example.scanpro.scanner.Guidance
 import com.example.scanpro.ui.Sweep
@@ -132,10 +133,11 @@ class CameraClearLayoutTest {
     // ---- R61: held sideways, the navigation buttons (48 dp) and a camera cut-out (40 dp) are at the sides ---------------
 
     /** The bar and the panel with the screen's own modifiers; the panel holds one control as wide as it allows. */
-    private fun showSideways(landscape: Boolean = true) {
+    private fun showSideways() {
         Sweep.edgeToEdge(rule)
         rule.setContent {
             MaterialTheme {
+                val landscape = sidePanelFits()
                 val panel = if (landscape) cameraSidePanelWidth() else 0.dp
                 Box(Modifier.fillMaxSize().background(CameraBackdrop)) {
                     CameraTopBar(
@@ -202,8 +204,19 @@ class CameraClearLayoutTest {
         assertEquals(48f + 32f + 152f, cameraSidePanelWidth(480.dp, 0.dp, 48.dp).value, 0.01f)
     }
 
+    /** Split screen on a small phone: wider than tall, but with no room for a panel at the side (oem-display-2). */
+    @Test @Config(qualifiers = "w360dp-h320dp-land-xhdpi") fun aSmallWindowWiderThanTallKeepsEveryButtonWhole() {
+        showSideways()
+        Sweep.applyInsets(rule, 24, 0)
+        rule.onNodeWithTag("panel").assertDoesNotExist()
+        val row = listOf(text(R.string.common_close), "HD capture", "Google", text(R.string.scan_flash), "More")
+            .map { rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(it))).getUnclippedBoundsInRoot() }
+        row.zipWithNext { a, b -> assertTrue("$a runs over $b", a.right <= b.left + 0.5.dp) }
+        row.forEach { assertTrue("whole and in the window: $it", it.w() >= 47.5.dp && it.h() >= 47.5.dp && it.left >= 0.dp && it.right <= 360.dp) }
+    }
+
     @Test fun uprightTheTopBarStaysWhereItWas() {
-        showSideways(landscape = false)
+        showSideways()
         Sweep.applyInsets(rule, 24, 48, cutoutTop = 24)
         assertEquals(12f, close().left.value, 0.5f)
         assertEquals(32f, close().top.value, 0.5f)

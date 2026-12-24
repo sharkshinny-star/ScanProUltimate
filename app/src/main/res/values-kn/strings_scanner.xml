@@ -298,4 +298,5 @@
     <string name="scan_review_save_title">ದಸ್ತಾವೇಜನ್ನು ಉಳಿಸಿ</string>
     <string name="scan_review_editor_cancel">ಬದಲಾವಣೆಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ</string>
     <string name="scan_review_editor_done">ಅನ್ವಯಿಸಿ ಮತ್ತು ಮುಚ್ಚಿ</string>
+    <string name="main_backup_in_progress">ScanAnyTime ಅನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗುತ್ತಿದೆ ಅಥವಾ ಬೇರೆ ಫೋನ್‌ಗೆ ವರ್ಗಾಯಿಸಲಾಗುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
 </resources>

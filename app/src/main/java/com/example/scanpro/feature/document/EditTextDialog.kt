@@ -3,6 +3,8 @@ package com.example.scanpro.feature.document
 import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.UnsavedChangesSheet
+import com.example.scanpro.core.ui.unsavedBody
 import androidx.compose.foundation.layout.displayCutoutPadding
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -82,13 +84,29 @@ fun EditTextDialog(
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
     val replace = { lines.getOrNull(selected)?.let { onApply(TextEdit(it.left, it.top, it.right, it.bottom, text.trim())) } ?: Unit }
-    val guard = rememberLeaveGuard({ lines.getOrNull(selected).let { it != null && text.trim() != it.text } }, onDismiss, onSave = replace)
+    val retyped = { lines.getOrNull(selected).let { it != null && text.trim() != it.text } }
+    val guard = rememberLeaveGuard(retyped, onDismiss, onSave = replace)
+    // The line tapped while another one holds words not yet replaced: asked about first, never dropped silently.
+    var pending by rememberSaveable { mutableIntStateOf(-1) }
+    val select = { i: Int ->
+        pending = -1
+        lines.getOrNull(i)?.let { selected = i; text = it.text }
+        Unit
+    }
     val blue = onPaperAccent()
     val pagePreview = stringResource(R.string.a11y_page_preview)
 
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.
     Dialog(onDismissRequest = guard::close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         LeaveQuestion(guard)
+        if (pending >= 0) {
+            UnsavedChangesSheet(
+                body = unsavedBody(),
+                onSave = { pending = -1; replace() },
+                onDiscard = { select(pending) },
+                onKeepEditing = { pending = -1 }
+            )
+        }
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize().systemBarsPadding().displayCutoutPadding().imePadding().padding(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -131,9 +149,9 @@ fun EditTextDialog(
                                             val dy = maxOf(line.top - y, 0f, y - line.bottom) * 2f
                                             dx + dy
                                         }
-                                        if (hit != null) {
-                                            selected = hit
-                                            text = lines[hit].text
+                                        // The same line again keeps what was typed.
+                                        if (hit != null && hit != selected) {
+                                            if (retyped()) pending = hit else select(hit)
                                         }
                                     }
                                 }

@@ -51,7 +51,9 @@ import com.example.scanpro.feature.tools.edit.HeaderFooterDialog
 import com.example.scanpro.feature.tools.edit.OcrScriptDialog
 import com.example.scanpro.feature.tools.edit.PdfToTextDialog
 import com.example.scanpro.feature.tools.edit.RecolourPdfPage
+import com.example.scanpro.feature.tools.edit.SignedSaveQuestion
 import com.example.scanpro.feature.tools.edit.SourcePasswordDialog
+import com.example.scanpro.feature.tools.edit.rememberSignatureState
 import com.example.scanpro.feature.tools.edit.WatermarkEditor
 import com.example.scanpro.feature.tools.edit.flat
 import com.example.scanpro.feature.tools.edit.kind
@@ -1359,22 +1361,33 @@ fun PdfToolsScreen(
                     val base by produceState("", source) {
                         value = withContext(Dispatchers.IO) { PdfToolsEngine.sourceBaseName(context, source) }
                     }
+                    val signed = rememberSignatureState(source) { signatureState(context, it) }
+                    // Chosen in the Save sheet, not saved yet: the review page stays until the signature check or its warning is answered.
+                    var saveRequest by remember(source) { mutableStateOf<SaveRequest?>(null) }
                     ReviewAndSave(
                         before = source,
                         write = { out -> PdfFillScanTools.fillPdf(context, source, entries, out) },
                         family = "fill_scan",
                         suggestedName = OutputName.of(base.ifBlank { "PDF" }, "filled").removeSuffix(".pdf"),
                         canReplace = original != null,
-                        onSave = { request ->
-                            fillReview = null
-                            ui.savingEditor = EDITOR_FILL_SCAN
-                            viewModel.fillScannedForm(
-                                source, entries, request.fileName, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL }
-                            )
-                        },
+                        onSave = { saveRequest = it },
                         onBack = { fillReview = null; unsavedWork.saveCancelled() },
                         onOpenPage = { page -> fillReview = null; fillScanViewModel.setPage(page) }
                     )
+                    saveRequest?.let { request ->
+                        SignedSaveQuestion(
+                            request, signed,
+                            onSave = {
+                                fillReview = null
+                                ui.savingEditor = EDITOR_FILL_SCAN
+                                viewModel.fillScannedForm(
+                                    source, entries, request.fileName, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL }
+                                )
+                            },
+                            // Back on the review page, as in Edit PDF.
+                            onCancel = { saveRequest = null }
+                        )
+                    }
                 }
             }
 
@@ -1868,11 +1881,16 @@ fun PdfToolsScreen(
                     session = session,
                     onValueChange = viewModel::updateFormValue,
                     onSave = { flatten, request, original ->
-                        viewModel.saveForm(flatten, request.fileName, original)
-                        if (viewModel.form.value == null) savingForm = formKeeping?.id
+                        // As in saveFrom: the form's window covers the snackbar, so a refused Save is said in a toast.
+                        if (viewModel.progress.value != null) Toast.makeText(context, stillWorking, Toast.LENGTH_LONG).show()
+                        else {
+                            viewModel.saveForm(flatten, request.fileName, original)
+                            if (viewModel.form.value == null) savingForm = formKeeping?.id
+                        }
                     },
                     canReplaceFor = { source -> viewModel.formOriginalToOverwrite(source) },
                     suggestedName = { source -> OutputName.of(PdfToolsEngine.sourceBaseName(context, source), "filled").removeSuffix(".pdf") },
+                    signatureCheck = { source -> signatureState(context, source) },
                     onClose = { leaveKept(formKeeping); viewModel.closeForm(); leaveTool() }
                 ) }
             }

@@ -4,6 +4,7 @@ import com.example.scanpro.model.ScanDocument
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -81,6 +82,23 @@ class MovedAsideLibraryTest : RepositoryTestBase() {
         assertEquals("Real title", load(lost.id)!!.title)
         // The recovery's copies are no longer referenced by any record, so they are gone.
         assertTrue(recoveryCopies.none { it.exists() })
+    }
+
+    /** Binning a recovered copy leaves its times alike, so the bin itself must keep it from coming back as an active document. */
+    @Test fun aRecoveredCopyInTheBinStaysThere() = runBlocking {
+        val made = newDocument(1, title = "Recovered")
+        val recovered = made.copy(pages = made.pages.map { page ->
+            val copy = File(File(page.sourcePath).parentFile, "recovered_${page.id}.jpg")
+            File(page.sourcePath).renameTo(copy)
+            page.copy(sourcePath = copy.absolutePath)
+        })
+        withContext(Dispatchers.IO) { db.saveDocument(recovered) }
+        moveAside(5, made.copy(title = "Real title"))
+        repository.moveToTrash(made.id)
+
+        assertEquals(0, repository.restoreMovedAsideLibrary(repository.movedAsideLibrary()!!))
+        assertTrue(load(made.id)!!.isTrashed)
+        assertTrue(File(recovered.pages.single().sourcePath).isFile)
     }
 
     @Test fun restoreNeverOverwritesOrDuplicatesAnExistingDocument() = runBlocking {

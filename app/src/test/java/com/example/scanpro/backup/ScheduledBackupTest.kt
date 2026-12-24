@@ -4,9 +4,16 @@ import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ExistingPeriodicWorkPolicy
+import com.example.scanpro.feature.settings.turnOnScheduledBackup
+import java.security.InvalidKeyException
+import java.security.ProviderException
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,6 +112,64 @@ class ScheduledBackupTest {
         store.disable()
         assertFalse(store.state().enabled)
         assertNull(store.password())
+    }
+
+    /** Keys as the Keystore gives them, with [faults] calls that fail first. */
+    private class FakeKeys(var faults: Int = 0, var key: SecretKey? = null, val fault: () -> Exception = { ProviderException("Keystore") }) : KeystoreSecretBox.Keys {
+        var created = 0
+        var damaged = false
+        override fun existing(): SecretKey? {
+            if (damaged) throw InvalidKeyException("damaged")
+            if (faults > 0) { faults--; throw fault() }
+            return key
+        }
+        override fun create(): SecretKey = SecretKeySpec(ByteArray(32) { 7 }, "AES").also { created++; key = it }
+        override fun delete() { key = null; damaged = false }
+    }
+
+    @Test fun aKeystoreThatNeverWorksLeavesTheBackupOffWithNothingStored() {
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val store = ScheduledBackupStore(ctx, KeystoreSecretBox(FakeKeys(faults = Int.MAX_VALUE)))
+        val scheduled = mutableListOf<Int>()
+        val on = runBlocking { turnOnScheduledBackup(store, Uri.parse("content://tree/x"), "correct horse") { scheduled += it } }
+        assertFalse(on)
+        assertTrue("no job without a password", scheduled.isEmpty())
+        assertFalse(store.state().enabled)
+        assertTrue(ctx.getSharedPreferences("scheduled_backup", 0).all.isEmpty())
+    }
+
+    @Test fun onePassingKeystoreFaultIsTriedAgain() {
+        val keys = FakeKeys(faults = 1)
+        val store = ScheduledBackupStore(ApplicationProvider.getApplicationContext<Application>(), KeystoreSecretBox(keys))
+        val scheduled = mutableListOf<Int>()
+        assertTrue(runBlocking { turnOnScheduledBackup(store, Uri.parse("content://tree/x"), "correct horse") { scheduled += it } })
+        assertEquals(listOf(ScheduledBackupState.DEFAULT_DAYS), scheduled)
+        keys.faults = 1
+        assertEquals("correct horse", store.password())
+        assertEquals("the same key throughout", 1, keys.created)
+        // Not answering is not the same as lost: the caller is told, and the password opens once the Keystore is back.
+        keys.faults = 2
+        assertThrows(ProviderException::class.java) { store.password() }
+        assertEquals("correct horse", store.password())
+    }
+
+    @Test fun aDamagedKeyIsReplacedWhenSealing() {
+        val keys = FakeKeys(key = SecretKeySpec(ByteArray(32), "AES")).apply { damaged = true }
+        val box = KeystoreSecretBox(keys)
+        assertEquals("correct horse", box.open(box.seal("correct horse")))
+        assertEquals(1, keys.created)
+    }
+
+    @Test fun aLostOrOtherKeyReadsAsALostPassword() {
+        val keys = FakeKeys()
+        val box = KeystoreSecretBox(keys)
+        val sealed = box.seal("correct horse")
+        keys.key = SecretKeySpec(ByteArray(32) { 99 }, "AES")
+        assertNull("another key", box.open(sealed))
+        keys.key = null
+        assertNull("no key", box.open(sealed))
+        assertEquals("opening never makes a key", 1, keys.created)
+        assertNull("not sealed text", box.open("nonsense"))
     }
 
     @Test fun aStoppedRunIsRememberedForADayAndForgottenAfter() {

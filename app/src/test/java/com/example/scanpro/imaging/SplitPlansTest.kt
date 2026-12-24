@@ -77,7 +77,7 @@ class SplitPlansTest {
         PDDocument().use { doc ->
             repeat(6) { doc.addPage(PDPage()) }
             val outline = PDDocumentOutline()
-            listOf("Intro" to 0, "Chapter: one" to 2, "Chapter two" to 4).forEach { (title, page) ->
+            listOf("Intro" to 0, "Chapter: one" to 2, "z".repeat(59) + "\uD83D\uDE00tail" to 4).forEach { (title, page) ->
                 outline.addLast(PDOutlineItem().apply {
                     this.title = title
                     destination = PDPageFitDestination().apply { this.page = doc.getPage(page) }
@@ -90,7 +90,7 @@ class SplitPlansTest {
 
         val files = PdfToolsEngine.splitPdf(context, Uri.fromFile(source), SplitMode.BY_BOOKMARKS, outputDir = out)
 
-        assertEquals(listOf("book 01 Intro.pdf", "book 02 Chapter_ one.pdf", "book 03 Chapter two.pdf"), files.map { it.name })
+        assertEquals(listOf("book 01 Intro.pdf", "book 02 Chapter_ one.pdf", "book 03 ${"z".repeat(59)}.pdf"), files.map { it.name })
         files.forEach { file -> PDDocument.load(file).use { assertEquals(2, it.numberOfPages) } }
         // Each part keeps its own chapter's bookmark.
         PDDocument.load(files[1]).use { assertEquals("Chapter: one", it.documentCatalog.documentOutline.firstChild.title) }

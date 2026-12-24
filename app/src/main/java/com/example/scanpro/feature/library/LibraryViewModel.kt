@@ -10,6 +10,7 @@ import androidx.paging.cachedIn
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.R
 import com.example.scanpro.core.operations.OperationRunner
+import com.example.scanpro.core.operations.OperationStopped
 import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
@@ -24,6 +25,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.ui.copyFileToUri
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
@@ -31,6 +33,7 @@ import com.example.scanpro.feature.document.savePdfCopy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -190,7 +193,7 @@ class LibraryViewModel @Inject constructor(
 
     /** "New folder": the name joins the stored list, so the folder shows even with no document in it. */
     fun createFolder(name: String) {
-        val clean = name.trim().take(MAX_FOLDER_NAME)
+        val clean = name.trim().takeWhole(MAX_FOLDER_NAME)
         if (clean.isNotBlank()) savePreference { settings.addListedFolder(clean) }
     }
 
@@ -401,9 +404,13 @@ class LibraryViewModel @Inject constructor(
             val doc = repository.loadDocument(id) ?: return@forEach
             if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) before[id] = doc.folderName
         }
-        before.keys.forEach { repository.setFolder(it, folder) }
+        val landed = try {
+            before.keys.forEach { repository.setFolder(it, folder) }
+            before.keys.firstOrNull()?.let { repository.loadDocument(it)?.folderName }.orEmpty()
+        } catch (cancelled: CancellationException) {
+            throw stoppedMove(before) ?: cancelled
+        }
         // A name typed for a closed locked folder joins that folder, where Undo could not reach the documents: not offered.
-        val landed = before.keys.firstOrNull()?.let { repository.loadDocument(it)?.folderName }.orEmpty()
         val moved = if (FolderLock.hides(folderLock.hidden.value, landed)) emptyMap() else before.filterValues { it != folder.trim() }
         operations.showMessage(
             UiMessage(
@@ -411,6 +418,20 @@ class LibraryViewModel @Inject constructor(
                 actionLabel = if (moved.isEmpty()) null else context.getString(R.string.common_undo),
                 onAction = if (moved.isEmpty()) null else ({ moveBack(moved) })
             )
+        )
+    }
+
+    /**
+     * What a move stopped part-way says: "Stopped" with Undo for the documents that had already moved. Null when none had,
+     * or when they are in a closed locked folder, where Undo could not reach them. The folders are read again, because a
+     * Stop can arrive just after a document's move was saved.
+     */
+    private suspend fun stoppedMove(before: Map<String, String>): OperationStopped? = withContext(NonCancellable) {
+        val now = repository.folderNamesOf(before.keys.toList())
+        val moved = before.filter { (id, was) -> now[id]?.let { it != was } == true }
+        if (moved.isEmpty() || moved.keys.any { FolderLock.hides(folderLock.hidden.value, now.getValue(it)) }) null
+        else OperationStopped(
+            UiMessage(context.getString(R.string.common_stopped), actionLabel = context.getString(R.string.common_undo), onAction = { moveBack(moved) })
         )
     }
 
@@ -507,17 +528,30 @@ class LibraryViewModel @Inject constructor(
     /** False when nothing was selected, so the caller keeps its selection. */
     fun moveManyToTrash(ids: Set<String>): Boolean {
         if (ids.isEmpty()) return false
-        val label = if (ids.size == 1) context.getString(R.string.msg_moved_to_recycle_bin) else context.resources.getQuantityString(R.plurals.msg_documents_moved_to_recycle_bin, ids.size, ids.size)
         operations.run(context.resources.getQuantityString(R.plurals.msg_moving_documents_to_recycle_bin, ids.size, ids.size), null) {
             val accessibleIds = ids.filter { id ->
                 val doc = repository.loadDocument(id) ?: return@filter false
-                !FolderLock.hides(folderLock.hidden.value, doc.folderName)
+                !doc.isTrashed && !FolderLock.hides(folderLock.hidden.value, doc.folderName)
             }
-            accessibleIds.forEach { repository.moveToTrash(it) }
-            operations.showMessage(UiMessage(label, actionLabel = context.getString(R.string.common_undo), onAction = { restore(accessibleIds.toSet()) }))
+            try {
+                accessibleIds.forEach { repository.moveToTrash(it) }
+            } catch (cancelled: CancellationException) {
+                // Stopped part-way: read again which ones are in the bin, because a Stop can arrive just after a save.
+                val binned = withContext(NonCancellable) { accessibleIds.toSet() - repository.existingIds(accessibleIds.toSet()) }
+                throw if (binned.isEmpty()) cancelled else OperationStopped(binnedMessage(binned, asked = ids.size))
+            }
+            operations.showMessage(binnedMessage(accessibleIds.toSet(), asked = ids.size))
         }
         return true
     }
+
+    /** Says how many documents really went to the bin, out of [asked], and offers to bring those back. */
+    private fun binnedMessage(binned: Set<String>, asked: Int) = UiMessage(
+        if (asked == 1 && binned.size == 1) context.getString(R.string.msg_moved_to_recycle_bin)
+        else context.resources.getQuantityString(R.plurals.msg_documents_moved_to_recycle_bin, binned.size, binned.size),
+        actionLabel = if (binned.isEmpty()) null else context.getString(R.string.common_undo),
+        onAction = if (binned.isEmpty()) null else ({ restore(binned) })
+    )
 
     private fun restore(ids: Set<String>) =
         operations.enqueue(null, if (ids.size == 1) context.getString(R.string.msg_document_restored) else context.resources.getQuantityString(R.plurals.msg_documents_restored, ids.size, ids.size)) {

@@ -10,8 +10,11 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.scanpro.work.ScheduledBackupWorker
+import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.concurrent.TimeUnit
+import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -25,43 +28,94 @@ import java.util.Locale
  * Android Keystore and never leaves the device; the sealed text is useless anywhere else.
  */
 interface SecretBox {
+    /** Throws when the Keystore cannot seal it. */
     fun seal(plain: String): String
-    /** The original text, or null when it cannot be opened (key lost after a restore to another phone, or reset). */
+    /**
+     * The original text, or null when it can never be opened (key lost after a restore to another phone, or reset).
+     * Throws when the Keystore did not answer: the text may still open later.
+     */
     fun open(sealed: String): String?
 }
 
-class KeystoreSecretBox(private val alias: String = "scanpro_scheduled_backup") : SecretBox {
-    private fun key(): SecretKey {
-        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (store.getKey(alias, null) as? SecretKey)?.let { return it }
-        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        generator.init(
-            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .setKeySize(256)
-                .build()
-        )
-        return generator.generateKey()
+/** The Keystore is unreliable on some phones, so a failed call is tried once more after a short wait (as Google's Tink does). */
+class KeystoreSecretBox internal constructor(private val keys: Keys) : SecretBox {
+    constructor() : this(AndroidKeys("scanpro_scheduled_backup"))
+
+    /** Where the sealing key lives; tests replace it, as the JVM has no Android Keystore. */
+    internal interface Keys {
+        fun existing(): SecretKey?
+        fun create(): SecretKey
+        fun delete()
     }
 
-    override fun seal(plain: String): String {
-        val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, key()) }
+    override fun seal(plain: String): String = try {
+        retryOnce { sealOnce(plain) }
+    } catch (_: Exception) {
+        // The key itself may be damaged. A new one loses nothing: what is sealed here replaces the stored password.
+        forget()
+        sealOnce(plain)
+    }
+
+    private fun sealOnce(plain: String): String {
+        val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.ENCRYPT_MODE, keys.existing() ?: keys.create()) }
         val encrypted = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         return Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" + Base64.encodeToString(encrypted, Base64.NO_WRAP)
     }
 
-    override fun open(sealed: String): String? = runCatching {
-        val (iv, data) = sealed.split(":", limit = 2).map { Base64.decode(it, Base64.NO_WRAP) }
-        val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv)) }
-        String(cipher.doFinal(data), Charsets.UTF_8)
-    }.getOrNull()
-
-    fun forget() {
-        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias) }
+    override fun open(sealed: String): String? = try {
+        retryOnce { openOnce(sealed) }
+    } catch (_: BadPaddingException) {
+        null // sealed with another key (a failed GCM tag is a BadPaddingException)
+    } catch (fault: ProviderException) {
+        throw fault
+    } catch (fault: GeneralSecurityException) {
+        throw fault
+    } catch (_: Exception) {
+        null // not something this app sealed
     }
 
-    private companion object { const val TRANSFORM = "AES/GCM/NoPadding" }
+    private fun openOnce(sealed: String): String? {
+        val (iv, data) = sealed.split(":", limit = 2).map { Base64.decode(it, Base64.NO_WRAP) }
+        val key = keys.existing() ?: return null
+        val cipher = Cipher.getInstance(TRANSFORM).apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv)) }
+        return String(cipher.doFinal(data), Charsets.UTF_8)
+    }
+
+    private fun <T> retryOnce(block: () -> T): T {
+        try {
+            return block()
+        } catch (lost: BadPaddingException) {
+            throw lost
+        } catch (_: ProviderException) {
+        } catch (_: GeneralSecurityException) {
+        }
+        Thread.sleep(RETRY_WAIT_MS)
+        return block()
+    }
+
+    fun forget() { runCatching { keys.delete() } }
+
+    private class AndroidKeys(private val alias: String) : Keys {
+        private fun store() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        override fun existing(): SecretKey? = store().getKey(alias, null) as? SecretKey
+        override fun create(): SecretKey {
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            generator.init(
+                KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setKeySize(256)
+                    .build()
+            )
+            return generator.generateKey()
+        }
+        override fun delete() { store().deleteEntry(alias) }
+    }
+
+    private companion object {
+        const val TRANSFORM = "AES/GCM/NoPadding"
+        const val RETRY_WAIT_MS = 100L
+    }
 }
 
 /** [PAUSED] (F633): the system stopped a run part-way and it will go on where it stopped. */
@@ -106,11 +160,14 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
         return prefs.getString(KEY_RUN_FOLDER, null) != null && began > 0L && now >= began && now - began <= RESUME_WINDOW_MS
     }
 
-    fun enable(folder: Uri, password: String, everyDays: Int = state().everyDays) {
+    /** False, with nothing changed, when the phone's Keystore cannot seal the password: it is never stored unsealed. */
+    fun enable(folder: Uri, password: String, everyDays: Int = state().everyDays): Boolean {
+        val sealed = try { box.seal(password) } catch (_: Exception) { return false }
         clearRun() // a run in progress belongs to the old folder or password
         prefs.edit()
-            .putBoolean(KEY_ENABLED, true).putString(KEY_FOLDER, folder.toString()).putString(KEY_PASSWORD, box.seal(password))
+            .putBoolean(KEY_ENABLED, true).putString(KEY_FOLDER, folder.toString()).putString(KEY_PASSWORD, sealed)
             .putInt(KEY_DAYS, everyDays).putString(KEY_STATUS, ScheduledBackupStatus.NEVER.name).apply()
+        return true
     }
 
     fun disable() {
@@ -121,6 +178,7 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
 
     fun setEveryDays(days: Int) { prefs.edit().putInt(KEY_DAYS, days).apply() }
 
+    /** Null when it is lost for good; throws when the Keystore did not answer (see [SecretBox.open]). */
     fun password(): String? = prefs.getString(KEY_PASSWORD, null)?.let(box::open)
 
     /** [withDocuments] is false for a complete run that held only files the tools made. */

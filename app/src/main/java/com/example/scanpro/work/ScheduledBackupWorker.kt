@@ -38,7 +38,14 @@ class ScheduledBackupWorker @AssistedInject constructor(
         if (!state.enabled || folder == null) return Result.success()
         val granted = applicationContext.contentResolver.persistedUriPermissions.any { it.uri == folder && it.isWritePermission }
         if (!granted) { store.record(ScheduledBackupStatus.FOLDER_LOST); tell(AppNotifications.BackupProblem.FOLDER_LOST); return Result.success() }
-        val password = store.password()
+        val password = try {
+            store.password()
+        } catch (_: Exception) {
+            // The Keystore did not answer; the password may still be readable in a few minutes. Not for ever, though:
+            // after the last attempt it is reported as lost.
+            if (runAttemptCount < MAX_KEYSTORE_RETRIES) return Result.retry()
+            null
+        }
         if (password == null) { store.record(ScheduledBackupStatus.PASSWORD_LOST); tell(AppNotifications.BackupProblem.PASSWORD_LOST); return Result.success() }
         if (!repository.hasAnythingToBackUp()) return Result.success()
         // A foreground job (as ImportScanWorker, R95), so a large library is not stopped at the ten-minute job limit.
@@ -120,4 +127,6 @@ class ScheduledBackupWorker @AssistedInject constructor(
             if (ours) runCatching { DocumentsContract.deleteDocument(resolver, DocumentsContract.buildDocumentUriUsingTree(tree, id)) }
         }
     }
+
+    internal companion object { const val MAX_KEYSTORE_RETRIES = 3 }
 }

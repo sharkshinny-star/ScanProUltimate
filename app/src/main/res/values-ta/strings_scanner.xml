@@ -298,4 +298,5 @@
     <string name="scan_review_save_title">ஆவணத்தைச் சேமி</string>
     <string name="scan_review_editor_cancel">மாற்றங்களை ரத்து செய்</string>
     <string name="scan_review_editor_done">பயன்படுத்தி மூடு</string>
+    <string name="main_backup_in_progress">ScanAnyTime காப்புப் பிரதி எடுக்கப்படுகிறது அல்லது வேறு ஃபோனுக்கு மாற்றப்படுகிறது. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.</string>
 </resources>

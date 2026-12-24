@@ -103,6 +103,8 @@ internal fun DocEditScreen(
     onMoveLine: () -> Unit,
     /** A tap on a page in Review and save goes back to it: the page and a counter, so the same page works twice. */
     pageJump: Pair<Int, Int>? = null,
+    /** The page shown first, from 0: the one the mode before showed. */
+    startPage: Int = 0,
     source: DocPageSource? = null,
     /** Where the Undo steps are kept for a restart (null: not kept). */
     stateFile: File? = null,
@@ -123,7 +125,7 @@ internal fun DocEditScreen(
     }
     val model = vm.model
     val original = vm.original
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = startPage)
     val shown by remember { derivedStateOf { listState.pageShown() } }
     LaunchedEffect(shown) { host.onPage(shown) }
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }

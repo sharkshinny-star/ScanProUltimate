@@ -17,4 +17,5 @@
     <string name="settings_backup_auto_status_partial">Last backup missed some documents that could not be read. Older backups were kept.</string>
     <string name="settings_backup_auto_password_message">ScanAnyTime keeps this password sealed on this phone so backups can run without you. It cannot be shown again, so keep a note of it. The newest 3 backup folders are kept; older ones that ScanAnyTime made are removed.</string>
     <string name="settings_backup_auto_start">Turn on</string>
+    <string name="settings_backup_auto_not_turned_on">Automatic backup was not turned on: this phone could not store the password safely. Restart the phone and try again.</string>
 </resources>

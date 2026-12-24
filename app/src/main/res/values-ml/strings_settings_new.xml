@@ -14,6 +14,8 @@
     <string name="settings_scan_shortcut_title">ഹോം സ്ക്രീനിൽ സ്കാൻ കുറുക്കുവഴി ചേർക്കുക</string>
     <string name="settings_scan_shortcut_subtitle">നേരിട്ട് ക്യാമറ തുറക്കുന്ന ഒരു ഐക്കൺ</string>
     <string name="settings_pin_not_accepted">നിങ്ങളുടെ ഹോം സ്ക്രീൻ ഇത് സ്വീകരിച്ചില്ല. ഹോം സ്ക്രീനിൽ നിന്ന് ചേർക്കാൻ ശ്രമിക്കുക.</string>
+    <string name="settings_pin_no_icon_hint">ഐക്കൺ ഒന്നും വന്നില്ലെങ്കിൽ, ഫോണിന്റെ ആപ്പ് അനുമതികളിൽ ഈ ആപ്പിന് ഹോം സ്ക്രീൻ കുറുക്കുവഴികൾ അനുവദിക്കുക.</string>
+    <string name="settings_open_app_info">ആപ്പ് വിവരങ്ങൾ തുറക്കുക</string>
 
     <string name="settings_group_camera">ക്യാമറ</string>
     <string name="settings_group_saving">സംരക്ഷിക്കൽ</string>

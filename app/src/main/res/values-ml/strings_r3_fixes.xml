@@ -4,5 +4,6 @@
     <string name="r3_saving_hint">നിങ്ങൾക്ക് ഈ സ്ക്രീൻ വിട്ടുപോകാം. നിങ്ങളുടെ സ്കാൻ സേവ് ചെയ്യുന്നത് തുടരും, തയ്യാറാകുമ്പോൾ നിങ്ങളെ അറിയിക്കും.</string>
     <string name="r3_saving_still">ഇപ്പോഴും സേവ് ചെയ്യുന്നു…</string>
     <string name="r3_tool_stopped_in_background">ഒരു PDF ടൂൾ പൂർത്തിയാകുന്നതിനു മുമ്പ് നിർത്തി.</string>
+    <string name="r3_tool_ended_with_app">ScanAnyTime അടഞ്ഞുപോയതിനാൽ “%1$s” പൂർത്തിയായില്ല. ദയവായി അത് വീണ്ടും തുടങ്ങുക.</string>
     <string name="r3_google_try_again">Google വീണ്ടും പരീക്ഷിക്കുക</string>
 </resources>

@@ -201,6 +201,25 @@ class DocumentRepositoryTest : RepositoryTestBase() {
         assertTrue(repository.loadTrashSummaries().isEmpty())
     }
 
+    /** Undo of a delete puts the document back in its place: its modified time stays, while the bin orders and purges by deletion time. */
+    @Test fun deletingAndRestoringKeepTheModifiedTime() = runBlocking {
+        val older = newDocument(1).copy(updatedAt = 1_000L)
+        val newer = newDocument(1).copy(updatedAt = 2_000L)
+        withContext(Dispatchers.IO) { db.saveDocument(older); db.saveDocument(newer) }
+
+        repository.moveToTrash(newer.id)
+        Thread.sleep(5) // so the two deletion times differ
+        repository.moveToTrash(older.id)
+        assertEquals(1_000L, load(older.id)!!.updatedAt)
+        assertEquals(listOf(older.id, newer.id), repository.loadTrashSummaries().map { it.id })
+        assertEquals("a modified time long ago must not expire it", 0, repository.purgeExpiredTrash())
+
+        repository.restore(newer.id)
+        repository.restore(older.id)
+        assertEquals(1_000L, load(older.id)!!.updatedAt)
+        assertEquals(listOf(newer.id, older.id), withContext(Dispatchers.IO) { db.loadSummaries() }.map { it.id })
+    }
+
     /** The purge removes documents trashed long enough ago, with their files, and leaves recently trashed and active documents alone. */
     @Test fun purgeDeletesOnlyExpiredTrashAndItsFiles() = runBlocking {
         val now = System.currentTimeMillis()
@@ -253,5 +272,16 @@ class DocumentRepositoryTest : RepositoryTestBase() {
         assertNull(load(trashed.id))
         assertNotNull(load(active.id))
         withContext(Dispatchers.IO) { assertEquals(listOf(active.id), db.loadAll().map { it.id }) }
+    }
+
+    /** A name or folder longer than the limit is never cut in the middle of an emoji. */
+    @Test fun longNamesAndFoldersAreCutAtAWholeCharacter() = runBlocking {
+        val doc = newDocument(1)
+        repository.rename(doc.id, "a".repeat(119) + "\uD83D\uDE00tail")
+        repository.setFolder(doc.id, "b".repeat(79) + "\uD83D\uDE00tail")
+        assertEquals("a".repeat(119), load(doc.id)!!.title)
+        assertEquals("b".repeat(79), load(doc.id)!!.folderName)
+        repository.renameFolder("b".repeat(79), "c".repeat(79) + "\uD83D\uDE00tail")
+        assertEquals("c".repeat(79), load(doc.id)!!.folderName)
     }
 }

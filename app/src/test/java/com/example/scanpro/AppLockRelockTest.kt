@@ -1,5 +1,7 @@
 package com.example.scanpro
 
+import android.app.KeyguardManager
+import androidx.biometric.BiometricManager
 import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.security.FolderLock
@@ -16,10 +18,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.robolectric.Shadows.shadowOf
 
 /**
  * L1 (review round 2) through the ViewModel the activity reports to: with "Lock after: Immediately", the app's own
@@ -91,5 +95,35 @@ class AppLockRelockTest : RepositoryTestBase() {
         assertTrue(first.unlocked())
         // The process ended (or the activity finished for good): a new ViewModel starts locked, whatever happened before.
         assertFalse(newViewModel().unlocked())
+    }
+
+    /** oem-security-2: with no screen lock, Android 12+ may report the weak sensor's error instead of "none enrolled". */
+    @Test
+    fun aMissingScreenLockIsRecognisedWhateverTheSensorReports() {
+        val sensorErrors = listOf(
+            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE,
+            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE,
+            BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED
+        )
+        sensorErrors.forEach { code ->
+            assertEquals("code $code, no screen lock", UnlockReadiness.NO_SCREEN_LOCK, unlockReadiness(code, deviceSecure = false))
+            assertEquals("code $code, screen lock set", UnlockReadiness.UNAVAILABLE, unlockReadiness(code, deviceSecure = true))
+        }
+        listOf(true, false).forEach { secure ->
+            assertEquals(
+                UnlockReadiness.NO_SCREEN_LOCK,
+                unlockReadiness(BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED, secure)
+            )
+            assertEquals(UnlockReadiness.PROMPT, unlockReadiness(BiometricManager.BIOMETRIC_SUCCESS, secure))
+        }
+    }
+
+    @Test
+    fun screenLockIsReadFromTheDevice() {
+        val keyguard = shadowOf(context.getSystemService(KeyguardManager::class.java))
+        keyguard.setIsDeviceSecure(true)
+        assertTrue(hasScreenLock(context))
+        keyguard.setIsDeviceSecure(false)
+        assertFalse(hasScreenLock(context))
     }
 }

@@ -298,4 +298,5 @@
     <string name="scan_review_save_title">ഡോക്യുമെന്റ് സേവ് ചെയ്യുക</string>
     <string name="scan_review_editor_cancel">മാറ്റങ്ങൾ റദ്ദാക്കുക</string>
     <string name="scan_review_editor_done">പ്രയോഗിച്ച് അടയ്ക്കുക</string>
+    <string name="main_backup_in_progress">ScanAnyTime ബാക്കപ്പ് ചെയ്യുകയോ മറ്റൊരു ഫോണിലേക്ക് മാറ്റുകയോ ആണ്. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.</string>
 </resources>

@@ -14,6 +14,8 @@
     <string name="settings_scan_shortcut_title">होम स्क्रीन पर स्कैन शॉर्टकट जोड़ें</string>
     <string name="settings_scan_shortcut_subtitle">एक आइकन जो सीधे कैमरा खोलता है</string>
     <string name="settings_pin_not_accepted">आपकी होम स्क्रीन ने इसे स्वीकार नहीं किया। इसे होम स्क्रीन से जोड़कर देखें।</string>
+    <string name="settings_pin_no_icon_hint">अगर कोई आइकन नहीं दिखा, तो फ़ोन की ऐप अनुमतियों में इस ऐप के लिए होम स्क्रीन शॉर्टकट की अनुमति दें।</string>
+    <string name="settings_open_app_info">ऐप की जानकारी खोलें</string>
 
     <string name="settings_group_camera">कैमरा</string>
     <string name="settings_group_saving">सेव करना</string>

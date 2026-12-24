@@ -70,7 +70,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -81,6 +84,7 @@ import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
 import com.example.scanpro.imaging.FormFieldRules
+import com.example.scanpro.imaging.SignatureState
 import android.net.Uri
 import androidx.compose.runtime.produceState
 import com.example.scanpro.feature.tools.FormSaveMode
@@ -110,12 +114,19 @@ internal fun FormFillDialog(
     canReplaceFor: (Uri) -> Uri? = { null },
     /** The name offered for a new file, without ".pdf". Looked up off the main thread. */
     suggestedName: (Uri) -> String = { "filled" },
+    /** Whether the PDF is digitally signed: Save then says first that the signature stops being valid. Run off the main thread. */
+    signatureCheck: (Uri) -> SignatureState = { SignatureState.NOT_SIGNED },
     onClose: () -> Unit,
 ) {
     var askSave by rememberSaveable { mutableStateOf(value = false) }
     val original by produceState<Uri?>(null, session.uri) { value = withContext(Dispatchers.IO) { runCatching { canReplaceFor(session.uri) }.getOrNull() } }
     val offeredName by produceState("filled", session.uri) { value = withContext(Dispatchers.IO) { runCatching { suggestedName(session.uri) }.getOrDefault("filled") } }
+    val signed = rememberSignatureState(session.uri, signatureCheck)
+    // Chosen in the Save sheet, not saved yet: waiting for the signature check, or for the answer to its warning.
+    var saveRequest by remember(session.uri) { mutableStateOf<SaveRequest?>(null) }
     val changed = session.changes.size
+    // Save was asked for with every answer as it was: said here, as this window covers the screen's snackbar.
+    var nothingChanged by rememberSaveable(session.values) { mutableStateOf(false) }
     val missing = FormFieldRules.missingRequired(session.fields, session.values)
     val guard = rememberLeaveGuard({ changed > 0 }, onClose, onSave = { askSave = true }.takeIf { missing.isEmpty() })
     val close = guard::close
@@ -151,6 +162,13 @@ internal fun FormFillDialog(
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
+                        } else if (nothingChanged) {
+                            Text(
+                                stringResource(R.string.msg_tools_form_nothing_changed),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
+                            )
                         }
                         MainButton(onClick = { askSave = true }, enabled = missing.isEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                             Text(if (changed == 0) stringResource(R.string.common_save) else pluralStringResource(R.plurals.tools_form_save_changes, changed, changed))
@@ -180,15 +198,30 @@ internal fun FormFillDialog(
         }
     }
 
-    if (askSave) {
+    val chosen = saveRequest
+    if (askSave && chosen != null) {
+        SignedSaveQuestion(
+            chosen, signed,
+            onSave = {
+                askSave = false
+                saveRequest = null
+                onSave(chosen.formMode == FormSaveMode.LOCK_ANSWERS, chosen, original.takeIf { chosen.target == SaveTarget.REPLACE_ORIGINAL })
+            },
+            onCancel = { askSave = false; saveRequest = null; unsavedWork?.saveCancelled() }
+        )
+    } else if (askSave) {
         SaveSheet(
             family = "form",
             suggestedName = offeredName,
             canReplace = original != null,
             formOptions = true,
             onSave = { request ->
-                askSave = false
-                onSave(request.formMode == FormSaveMode.LOCK_ANSWERS, request, original.takeIf { request.target == SaveTarget.REPLACE_ORIGINAL })
+                // Locking the answers changes the PDF even when no answer did; keeping it fillable would save nothing.
+                if (changed == 0 && request.formMode != FormSaveMode.LOCK_ANSWERS) {
+                    askSave = false
+                    nothingChanged = true
+                    unsavedWork?.saveCancelled()
+                } else saveRequest = request
             },
             onDismiss = { askSave = false; unsavedWork?.saveCancelled() }
         )

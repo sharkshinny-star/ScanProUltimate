@@ -28,10 +28,19 @@ class ScanTextRetryTest {
 
     @Test fun noPlayServicesStopsAtOnce() = assertEquals(Action.GIVE_UP, ScanTextRetry.decide(Outcome.NO_PLAY_SERVICES, 0))
 
+    @Test fun playServicesTurnedOffStopAtOnceAndSayWhatWouldHelp() {
+        assertEquals(Action.GIVE_UP, ScanTextRetry.decide(Outcome.PLAY_SERVICES_OFF, 0))
+        assertEquals(R.string.msg_ocr_play_services_off, ScanTextRetry.gaveUpMessageRes(Outcome.PLAY_SERVICES_OFF))
+        assertEquals(R.string.msg_ocr_needs_play_services, ScanTextRetry.gaveUpMessageRes(Outcome.NO_PLAY_SERVICES))
+        assertEquals(R.string.msg_scan_text_gave_up, ScanTextRetry.gaveUpMessageRes(Outcome.PAGES_FAILED))
+        assertEquals(R.string.msg_scan_text_gave_up, ScanTextRetry.gaveUpMessageRes(Outcome.MODEL_NOT_READY))
+    }
+
     @Test fun aTextScanWithoutTextSaysNoTextOnlyWhenItWasReallyRead() {
         assertEquals(R.string.msg_no_text_found_in_scan, ImportScanWorker.noTextMessageRes(null))
         assertEquals(R.string.msg_ocr_model_downloading, ImportScanWorker.noTextMessageRes(TextFailure.MODEL_NOT_READY))
         assertEquals(R.string.msg_ocr_needs_play_services, ImportScanWorker.noTextMessageRes(TextFailure.NO_PLAY_SERVICES))
+        assertEquals(R.string.msg_ocr_play_services_off, ImportScanWorker.noTextMessageRes(TextFailure.PLAY_SERVICES_OFF))
         assertEquals(R.string.msg_scan_text_gave_up, ImportScanWorker.noTextMessageRes(TextFailure.OTHER))
     }
 
@@ -40,5 +49,6 @@ class ScanTextRetryTest {
         assertEquals(Outcome.PAGES_FAILED, ScanTextRetry.outcomeOf(TextReadResult(2)))
         assertEquals(Outcome.MODEL_NOT_READY, ScanTextRetry.outcomeOf(TextReadResult(1, modelNotReady = true)))
         assertEquals(Outcome.NO_PLAY_SERVICES, ScanTextRetry.outcomeOf(TextReadResult(1, needsPlayServices = true)))
+        assertEquals(Outcome.PLAY_SERVICES_OFF, ScanTextRetry.outcomeOf(TextReadResult(1, playServicesOff = true)))
     }
 }

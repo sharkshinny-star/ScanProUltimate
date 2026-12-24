@@ -140,8 +140,6 @@ import com.example.scanpro.core.designsystem.IllustratedDialog
 import com.example.scanpro.core.designsystem.OpenBookArt
 import com.example.scanpro.core.designsystem.PassportArt
 import com.example.scanpro.core.designsystem.SampleDocumentArt
-import com.google.android.gms.common.ConnectionResult
-import com.google.android.gms.common.GoogleApiAvailability
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.scanpro.core.designsystem.MainButton
@@ -439,12 +437,6 @@ internal fun decodeReviewAdjustments(entry: String): Pair<String, PageAdjustment
     val s = p[2].toFloatOrNull() ?: return null
     return p.last() to PageAdjustments(b, c, s, p[3].toBoolean(), p[4].toBoolean()).normalized()
 }
-
-/** Whether Google Play services can run here: the same check the compatibility scanner makes before it starts. */
-internal fun playServicesReady(context: Context): Boolean = runCatching {
-    GoogleApiAvailability.getInstance()
-        .isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS
-}.getOrDefault(false)
 
 /**
  * A camera error message as the phone can act on it (T54-08): these point to the ML Kit scanner, which needs Google

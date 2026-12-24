@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.model.CropQuad
@@ -79,6 +80,17 @@ internal fun capturedStripCache(): LruCache<String, Bitmap> =
     MemoryTrim.track(object : LruCache<String, Bitmap>(STRIP_THUMBNAIL_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     })
+
+/** The strip's height with the 8 dp under it and as much above, and what its one-time tip (three lines) adds. */
+private val STRIP_ROOM = 94.dp
+private val STRIP_TIP_ROOM = 74.dp
+
+/**
+ * Whether the strip floating above the control panel stays clear of [CameraTopBar] (56 dp below the status bar). In a
+ * very short split-screen window it does not, and it is left out: Done still opens the review, with every page.
+ */
+internal fun pageStripFits(window: Dp, panel: Dp, statusBar: Dp, withTip: Boolean = false): Boolean =
+    window - panel - statusBar - 56.dp >= STRIP_ROOM + (if (withTip) STRIP_TIP_ROOM else 0.dp)
 
 /**
  * The pages so far (R30, after Adobe Scan and Genius Scan): each drawn cut out and filtered the way it will be saved,
