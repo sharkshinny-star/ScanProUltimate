@@ -279,6 +279,7 @@ import com.example.scanpro.core.designsystem.sidePanelFits
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.data.TrashClock
 import com.example.scanpro.feature.qr.QrScanViewModel
 import com.example.scanpro.imaging.BookSpread
 import com.example.scanpro.model.ReviewMode
@@ -2224,7 +2225,7 @@ fun CameraScannerScreen(
             oldSessionsCleaned = true
             withContext(Dispatchers.IO) {
                 // The shared sweep: scans never saved are kept 30 days (problem 8), sessions a screen holds are left alone.
-                CacheCleaner.sweepSessions(scannerSessionRoot(context), System.currentTimeMillis())
+                CacheCleaner.sweepSessions(scannerSessionRoot(context), System.currentTimeMillis(), TrashClock.jumpedAhead(context))
             }
         }
     }

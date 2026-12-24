@@ -187,6 +187,22 @@ class CacheCleanerTest {
     }
 
     @Test
+    fun `a changed phone clock starts the 30 days of a never-saved scan again`() {
+        val files = temp.newFolder("files")
+        val root = File(files, SESSION_ROOT)
+        val scan = session(files, "scan", ageMs = 60 * day)
+        val empty = session(files, "empty", ageMs = 60 * day, photo = false)
+        CacheCleaner.sweepSessions(root, now, clockJumped = true)
+        assertTrue(scan.exists())
+        assertFalse(empty.exists())
+        // After a restart the jump can no longer be seen; the scan still has its 30 days, and no more than that.
+        CacheCleaner.sweepSessions(root, now + 60 * 60 * 1000)
+        assertTrue(File(scan, "raw_1.jpg").exists())
+        CacheCleaner.sweepSessions(root, now + 31 * day)
+        assertFalse(scan.exists())
+    }
+
+    @Test
     fun `write leftovers inside document folders go after a day, page and PDF files never`() {
         val files = temp.newFolder("files")
         val folder = File(files, "documents/doc1").apply { mkdirs() }

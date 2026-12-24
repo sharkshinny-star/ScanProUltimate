@@ -1,13 +1,17 @@
 package com.example.scanpro.data
 
 import android.app.Application
+import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.work.CacheCleaner
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 /** R95: a clock set months ahead must not empty the recycle bin. */
 @RunWith(RobolectricTestRunner::class)
@@ -34,5 +38,23 @@ class TrashClockTest {
     @Test fun afterARestartNothingIsCompared() {
         TrashClock.jumpedAhead(context, wall = 9_000_000L, sinceStart = 900_000L, boot = 1)
         assertFalse(TrashClock.jumpedAhead(context, wall = 9_000_000L + 90 * day, sinceStart = 1_000L, boot = 2))
+    }
+
+    @Test fun aCorrectedClockKeepsNeverSavedScansInTheAppsOwnSweep() {
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 4)
+        val now = System.currentTimeMillis()
+        val scan = File(context.filesDir, "$SESSION_ROOT/scan").apply {
+            mkdirs()
+            File(this, "raw_1.jpg").writeText("photo")
+            setLastModified(now - 60 * day)
+        }
+        // The app last ran in this power-on with the clock 60 days behind.
+        TrashClock.jumpedAhead(context, wall = now - 60 * day)
+        CacheCleaner.purge(context, now)
+        assertTrue(scan.exists())
+        // The phone restarts: the jump can't be seen any more.
+        Settings.Global.putInt(context.contentResolver, Settings.Global.BOOT_COUNT, 5)
+        CacheCleaner.purge(context, now + 60 * 60 * 1000)
+        assertTrue(scan.exists())
     }
 }

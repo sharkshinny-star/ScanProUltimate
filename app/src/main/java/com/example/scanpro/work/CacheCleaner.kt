@@ -1,6 +1,7 @@
 package com.example.scanpro.work
 
 import android.content.Context
+import com.example.scanpro.data.TrashClock
 import com.example.scanpro.imaging.ThumbnailStore
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.SESSION_ROOT
@@ -76,19 +77,29 @@ object CacheCleaner {
      * waiting for its import, or holding photos that were never saved (a killed app or a crash: listed under "Unsaved
      * scans" as not finished), is kept [PENDING_SESSION_MAX_AGE_MS] (30 days) however many there are: the screen promises
      * 30 days, so no count cap deletes one silently (R-debate item 7); a folder with no photo goes after a day.
+     *
+     * With [clockJumped] (the phone clock was changed, see [TrashClock]) an over-age session with photos is not that old:
+     * its 30 days start again at [now]. Skipping it would not be enough, as the jump can't be seen after a restart.
      */
-    internal fun sweepSessions(root: File, now: Long, held: (String) -> Boolean = ScanSessionClaims::isHeld) {
+    internal fun sweepSessions(
+        root: File,
+        now: Long,
+        clockJumped: Boolean = false,
+        held: (String) -> Boolean = ScanSessionClaims::isHeld
+    ) {
         val sessions = root.listFiles().orEmpty().filter { it.isDirectory && !held(it.name) }
         sessions.forEach { session ->
             val pending = File(session, SESSION_PENDING_IMPORT).exists()
             val hasPhotos = pending || sessionPhotos(session).isNotEmpty()
             val maxAge = if (hasPhotos) PENDING_SESSION_MAX_AGE_MS else SESSION_MAX_AGE_MS
-            if (now - session.lastModified() > maxAge) session.deleteRecursively()
+            if (now - session.lastModified() > maxAge) {
+                if (hasPhotos && clockJumped) session.setLastModified(now) else session.deleteRecursively()
+            }
         }
     }
 
     fun purge(context: Context, now: Long = System.currentTimeMillis()) {
-        purgeFolders(context.cacheDir, context.filesDir, now)
+        purgeFolders(context.cacheDir, context.filesDir, now, clockJumped = TrashClock.jumpedAhead(context, wall = now))
         ThumbnailStore.trim(context)
     }
 
@@ -121,7 +132,7 @@ object CacheCleaner {
     }
 
     /** The sweep itself, on plain folders so it can be tested without a device. */
-    internal fun purgeFolders(cache: File, files: File, now: Long) {
+    internal fun purgeFolders(cache: File, files: File, now: Long, clockJumped: Boolean = false) {
         cache.listFiles()?.forEach { file ->
             val isTemp = TEMP_PREFIXES.any { file.name.startsWith(it) }
             val keepForRestore = file.name.startsWith(RESTORABLE_PREFIX) && File(file, RESTORABLE_MARKER).exists()
@@ -139,7 +150,7 @@ object CacheCleaner {
         sweepToolResultPartials(File(files, com.example.scanpro.data.ToolResultsStore.DIR), now)
         // Scanner sessions nobody came back to (the scanner itself cleans them only when it is opened again).
         // Sessions moved from the cache to the app's files; the cache folder only holds ones from older versions.
-        listOf(File(cache, SESSION_ROOT), File(files, SESSION_ROOT)).forEach { root -> sweepSessions(root, now) }
+        listOf(File(cache, SESSION_ROOT), File(files, SESSION_ROOT)).forEach { root -> sweepSessions(root, now, clockJumped) }
         // Results of the PDF tools (including unlocked copies) are shareable for a day, then go.
         File(cache, "exports").listFiles()?.forEach { file ->
             if (file.name == "shared_parts" && file.isDirectory) {
