@@ -3,6 +3,7 @@ package com.example.scanpro.feature.settings
 import android.content.Intent
 import android.net.Uri
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
@@ -12,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -24,12 +26,17 @@ import com.example.scanpro.backup.ScheduledBackupStatus
 import com.example.scanpro.backup.ScheduledBackupStore
 import com.example.scanpro.core.designsystem.PasswordInputDialog
 import com.example.scanpro.core.ui.launchOrExplain
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** R152: the "Automatic backup" rows of the Backup page. Owns the folder picker, password dialog and WorkManager schedule. */
 @Composable
 internal fun ScheduledBackupSection() {
     val context = LocalContext.current
     val store = remember { ScheduledBackupStore(context) }
+    val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(store.state()) }
     var pickedFolder by rememberSaveable { mutableStateOf<Uri?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -49,9 +56,14 @@ internal fun ScheduledBackupSection() {
             confirmTwice = true
         ) { password ->
             pickedFolder = null
-            store.enable(folder, password)
-            ScheduledBackupScheduler.schedule(context, store.state().everyDays)
-            state = store.state()
+            scope.launch {
+                // Finished even if the page is left, so the backup is never on without its job.
+                withContext(NonCancellable) {
+                    val on = turnOnScheduledBackup(store, folder, password) { days -> ScheduledBackupScheduler.schedule(context, days) }
+                    if (!on) Toast.makeText(context, R.string.settings_backup_auto_not_turned_on, Toast.LENGTH_LONG).show()
+                    state = store.state()
+                }
+            }
         }
     }
     ScheduledBackupGroup(
@@ -70,6 +82,12 @@ internal fun ScheduledBackupSection() {
         }
     )
 }
+
+/** Off the main thread: the Keystore can be slow or need a second try. False when it could not keep the password; no job is set then. */
+internal suspend fun turnOnScheduledBackup(store: ScheduledBackupStore, folder: Uri, password: String, schedule: (everyDays: Int) -> Unit): Boolean =
+    withContext(Dispatchers.IO) {
+        store.enable(folder, password).also { on -> if (on) schedule(store.state().everyDays) }
+    }
 
 /** Stateless rows, so a layout test can render them without WorkManager or the Keystore. */
 @Composable
