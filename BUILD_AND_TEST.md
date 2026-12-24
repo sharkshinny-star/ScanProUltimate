@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2026-12-24 (run 8, fixes F830-F835 on `4a317319` to `e9b47a4b`: unit suite in five parts on `e9b47a4b`: 6,184 tests, 1 failed, 0 errors, 201 skipped; the failed class passed alone; lint 0 errors, 14 warnings. See "Latest results (2026-12-24, run 8)". Not run: a phone, a release build, the scan bench, CI.)
+
 Last updated: 2026-12-24 (run 7, fixes F806-F811 on `d0169045` to `b23ac015`: unit suite in parts on `b23ac015`: 6,108 tests, 1 failed, 0 errors, 201 skipped; the failed class passed alone; lint 0 errors. See "Latest results (2026-12-24, run 7)". Not run: a phone, a release build, the scan bench, CI.)
 
 Last updated: 2026-12-24 (dark mode F805 with the theme switch, merged with run 6: full suite on `bc41244b` (the dark mode batch merged with run 6 of another session, F800-F804), in five parts: 6,050 tests, 2 failed, 201 skipped, no test file without a result. Both failures were in `ViewerFirstPageOrderTest` (`theFirstPageIsDrawnBeforeThumbnailsAndPageSizes`, `aOnePagePdfIsDrawnAndReported`: the first page was opened twice, once for its quick picture and once for the sharp one, where one opening is expected). On the same commit the class alone passed (12 tests), the viewer, recycle bin and document packages together passed (419), and the whole part of the suite the class runs in passed when run again (930 tests, 0 failed): it shows only under the load of the full run (R383). Before the merge, the full suite on `cfd8932d` had 6,030 tests and 1 failed, `EnhanceImagePageSmallScreenTest.tamil2`: a slider of exactly 44 dp measured 43.99997 after the page moved one pixel; the check now allows 43.9 (`71c73f28`, that class 5 tests, 0 failed). `lintDebug` on `bc41244b` 0 errors, 232 warnings; `bundleRelease` 67.4 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Scan bench on `37acb5a9`: every page-finder floor kept; the filter floors differ from stale baselines (R381). Not run: a phone, CI.)
@@ -68,14 +70,33 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
 
+## Latest results (2026-12-24, run 8: F830-F835)
+
+- Unit suite on `e9b47a4b` (local, not pushed), once, in five parts (11:36 to about 11:56 UTC): 6,184 tests, 1 failure, 0 errors, 201 skipped; 902 classes, no duplicates, no test file without a result. The full run was not fully green and was not repeated.
+
+  | Part | Tests | Failures | Skipped |
+  |---|---|---|---|
+  | `feature.tools` | 1,469 | 1 | 3 |
+  | other `feature` | 948 | 0 | 0 |
+  | `imaging` | 1,240 | 0 | 3 |
+  | `scanner` and `work` | 952 | 0 | 0 |
+  | the rest | 1,575 | 0 | 195 |
+
+- `:app:lintDebug`: exit 0, 0 errors, 14 warnings (report stamped 2026-12-24T11:55:51).
+- The failure: `ProtectedSourceToolsTest.formEntriesComeBackWhenLockingTheResultAgainFails` (line 185, "the form window closes while the fill runs expected null"). The class passes alone, 4 of 4. Run 8 changes neither the test nor the form code; judged timing dependent from reading the code, not reproduced, test unchanged (R403).
+- Per-fix targeted tests: see F830-F835 in `AUDIT_FINDINGS.md`.
+- The remote branch has 6 newer commits of another session (F812, F813, R386) that are not in this tree; the merged tree has not been tested.
+- Not run: a phone (R400, R401), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+
 ## Latest results (2026-12-24, run 7: F806-F811)
 
-- Unit suite on `b23ac015` (local, not pushed), in parts with two test JVMs: 6,108 tests, 1 failure, 0 errors, 201 skipped; 895 result files, no duplicates, no test file without a result. `lintDebug`: exit 0, 0 errors (report stamped 2026-12-24T09:50:29 UTC).
+- Unit suite on `b23ac015` (pushed since, in merge `4ca34bf9`), in parts with two test JVMs: 6,108 tests, 1 failure, 0 errors, 201 skipped; 895 result files, no duplicates, no test file without a result. `lintDebug`: exit 0, 0 errors (report stamped 2026-12-24T09:50:29 UTC).
 - The failure: `FilesSelectionBarLayoutTest.marksAndBarAtTwiceTheTextSize`, a `NullPointerException` in Robolectric's `ActivityController.windowFocusChanged` while the test activity started, before any assertion. The class passes alone on the same commit (4 of 4). This run changes nothing in `feature/library` main code; judged timing or order dependent, root cause not found, test unchanged (R385).
 - Caused by this run and fixed: `ArchitectureRulesTest.noNewDependencyViolationsAndBaselineOnlyShrinks` failed on `4b5a65ac` because `d39f851d` made `work/KeptScans.kt` import from `scanner.ui`. Fixed in `b23ac015` without touching the baseline.
 - Two earlier full runs do not count. The first gave 0 tests: the kernel killed the Gradle daemon for lack of memory (5.5 GB, 95th build), and the lint figure it printed came from an old report. The second was partial: 4,361 tests, 1 failure (`ArchitectureRulesTest`), 161 skipped, one test JVM killed for memory (exit 137). Lint beside two test JVMs ran out of memory both times.
 - The scanner and work part first aborted with `Class not found: java/nio/FloatBuffer` (known, see below); run again together with imaging it passed, and the totals use that run.
 - Per-fix targeted tests: see F806-F811 in `AUDIT_FINDINGS.md`. The size report test runs the script through Gradle, which does not track the script: after a script-only edit use `--rerun`.
+- Merged check on `4ca34bf9` (run 7 merged with the remote branch, dark mode F805; pushed): 6,109 tests, 0 failed, 201 skipped, no test file without a result; lint 0 errors. Not run on it: a phone, a release build.
 - Not run: a phone (R384), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
 
 ## Latest results (2026-12-24, run 6: F800-F804)
