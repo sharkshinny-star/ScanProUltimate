@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-228 open items: 1 P0, 63 P1, 108 P2, 56 P3.
+229 open items: 1 P0, 63 P1, 108 P2, 57 P3.
 
 ### P0
 
@@ -400,6 +400,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R345** (LeakCanary (debug, OnePlus, 2026-12-18): a closed Compose `PopupLayout` (about 34 kB) stays reachable after using the camera's QR mode ⋮ menu and then Create barcode; Compose UI internals: `AndroidComposeView.layoutNodes` → `NodeChain.cachedDiffer` → `NodeChain$Diffe, …). The anchor node's cached modifier differ still lists the popup's old `onGloballyPositioned` element after the popup is removed, so the detached popup is kept until that node's modifiers change again.
   - Next: Re-check after the next Compose BOM update (its own task, with the checksum rules); if it persists, reproduce in a minimal screen and report upstream. Do not suppress it in LeakCanary.
+- **R383** (Viewer: under load the first page of a PDF is opened twice (`ViewerFirstPageOrderTest`, 2 failures in the full run on `bc41244b`, none when the class or its part of the suite runs again); `feature/viewer/PdfViewerScreen.kt` (the page's `LaunchedEffect(renderer, pageIndex, widthPx)`, `ren, …). Recorded uses were a draw 504 px wide, then one 1,512 px wide, where one opening with a quick and a sharp picture is expected: the page's drawing was cancelled between its two pictures and started again.
+  - Next: Log which key of the effect changed (width, renderer) in a run under load (`--max-workers=2` with the tools part running beside it); if it is the width, keep the quick picture's job alive through a change that ends at the same width.
 - **R379** (Run 6 leftovers: review edge cases not changed, a flaky test, unread translations; F800, F802, F803, F804). Rejected after review: (1) after the app is killed and restored with the single Delete permanently dialog open, the dialog closes on the first frame because the trash list starts empty (the View dialog already did this; nothing is deleted; a fix needs a "list loaded" signal); (2) Save as copy now… (more in the row)
   - Next: Watch `IdCardTwoSidesFlowTest` in the next full suite and lengthen its wait if it times out again; have the strings read; decide on `cropOf`.
 - **R381** (Scan-bench filter floors differ from their baselines (`check-floors.sh` exits 1 on `37acb5a9`); `scripts/scan-bench/check-floors.sh`, `scripts/scan-bench/results/floors-enhance.txt`, …). Run on 2026-12-24 with the DocScanner and SmartDoc photos present. Every page-finder floor is kept (extra noml hard 6 gates; DocScanner val 112 found, 101 within 2 %; SmartDoc dev 584 and 565) and `marks` is unchanged.
