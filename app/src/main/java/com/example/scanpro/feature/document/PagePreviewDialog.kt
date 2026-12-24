@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.BorderStroke
@@ -68,6 +67,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.AccentButton
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.GlassIconButton
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.sideBarsPadding
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanPage
 import com.example.scanpro.imaging.ImageProcessor
@@ -134,7 +135,7 @@ internal fun PagePreviewDialog(
         DarkDialogBars()
         Column(Modifier.fillMaxSize().background(DarkChrome.backdrop)) {
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().statusBarsPadding().sideBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back), onClick = onDismiss)
@@ -205,14 +206,14 @@ internal fun PagePreviewDialog(
                     cacheKey = pages,
                     thumbnail = { i -> ImageProcessor.decodeOrientedScaled(pages[i].imagePath, 96) },
                     floating = false,
-                    modifier = Modifier.fillMaxWidth().background(DarkChrome.panel).testTag(PAGE_PREVIEW_STRIP_TAG)
+                    modifier = Modifier.fillMaxWidth().background(DarkChrome.panel).sideBarsPadding().testTag(PAGE_PREVIEW_STRIP_TAG)
                 )
             }
             Row(
                 Modifier
                     .fillMaxWidth()
                     .background(DarkChrome.panel)
-                    .navigationBarsPadding()
+                    .bottomBarPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)

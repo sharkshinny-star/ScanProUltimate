@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -73,6 +72,8 @@ import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.designsystem.GlassIconButton
 import com.example.scanpro.core.designsystem.PageThumbnail
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.sideBarsPadding
 import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfCleanupTools
@@ -125,7 +126,7 @@ internal fun ExtractImagesPicker(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().sideBarsPadding().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back)) }
                     Text(
                         stringResource(R.string.cvt_ximg_choose_title),
@@ -139,7 +140,7 @@ internal fun ExtractImagesPicker(
                         }) { Text(stringResource(if (all) R.string.cvt_ximg_select_none else R.string.cvt_ximg_select_all)) }
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(Modifier.weight(1f).fillMaxWidth().sideBarsPadding(), contentAlignment = Alignment.Center) {
                     when {
                         failed -> Text(
                             stringResource(R.string.cvt_ximg_prepare_failed),
@@ -172,7 +173,7 @@ internal fun ExtractImagesPicker(
                     Surface(tonalElevation = 3.dp) {
                         MainButton(
                             onClick = onDismiss,
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp)
+                            modifier = Modifier.fillMaxWidth().bottomBarPadding().padding(16.dp)
                         ) { Text(pluralStringResource(R.plurals.cvt_ximg_pick_done, selected.size, selected.size)) }
                     }
                 }
@@ -266,7 +267,7 @@ private fun ExtractedImageViewer(
         DarkDialogBars()
         Column(Modifier.fillMaxSize().background(DarkChrome.backdrop)) {
             Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+                Modifier.fillMaxWidth().statusBarsPadding().sideBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 GlassIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_back), onClick = onDismiss)
@@ -288,7 +289,7 @@ private fun ExtractedImageViewer(
                 ZoomableFile(images[page].file, onZoomChange = { if (page == pager.currentPage) zoomed = it })
             }
             Row(
-                Modifier.fillMaxWidth().background(DarkChrome.panel).navigationBarsPadding().padding(16.dp),
+                Modifier.fillMaxWidth().background(DarkChrome.panel).bottomBarPadding().padding(16.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
                 if (ticked) {
