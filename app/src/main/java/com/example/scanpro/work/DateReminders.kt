@@ -138,6 +138,9 @@ class DateReminders internal constructor(
     /** True when the document has a reminder waiting: for its menu's "Cancel reminder". */
     suspend fun hasReminder(documentId: String): Boolean = LEADS.any { isScheduled(documentId, it) }
 
+    /** The wording of a reminder notice: the date is today, or tomorrow. */
+    enum class Notice { TODAY, TOMORROW }
+
     companion object {
         val LEADS = listOf(0, 1)
         const val HOUR_OF_DAY = 9
@@ -153,6 +156,25 @@ class DateReminders internal constructor(
         /** A reminder that wakes after the end of its due day is out of date and is not shown. */
         internal fun stillUseful(due: CalendarDate, nowMs: Long, zone: TimeZone): Boolean =
             nowMs < due.plusDays(1).atHourMillis(0, zone)
+
+        /**
+         * What a reminder that wakes at [nowMs] should say, or null to show nothing. WorkManager can run the day-before
+         * reminder late (Doze, a phone switched off overnight, battery restrictions), even on the due day itself: then it
+         * says "today", or nothing at all when the day's own reminder is still queued ([dayReminderQueued]), so the user
+         * never gets "tomorrow" on the day, or two notices for one date.
+         */
+        internal fun noticeFor(
+            due: CalendarDate,
+            lead: Int,
+            nowMs: Long,
+            zone: TimeZone,
+            dayReminderQueued: Boolean
+        ): Notice? {
+            if (!stillUseful(due, nowMs, zone)) return null
+            if (lead == 0) return Notice.TODAY
+            if (CalendarDate.today(nowMs, zone) < due) return Notice.TOMORROW
+            return if (dayReminderQueued) null else Notice.TODAY
+        }
     }
 }
 
@@ -173,7 +195,13 @@ class DateReminderWorker @AssistedInject constructor(
         val id = inputData.getString(KEY_DOCUMENT) ?: return Result.success()
         val due = inputData.getString(KEY_DUE)?.let(CalendarDate::parseIso) ?: return Result.success()
         val lead = inputData.getInt(KEY_LEAD, 0)
-        if (!DateReminders.stillUseful(due, System.currentTimeMillis(), TimeZone.getDefault())) return Result.success()
+        val now = System.currentTimeMillis()
+        val zone = TimeZone.getDefault()
+        // Only a day-before reminder that runs late, on the due day, needs to know whether the day's own one is queued.
+        val lateDayBefore = lead == 1 && DateReminders.stillUseful(due, now, zone) && CalendarDate.today(now, zone) >= due
+        val dayReminderQueued = lateDayBefore &&
+            WorkReminderQueue(applicationContext).isQueued(DateReminders.uniqueName(id, 0))
+        val notice = DateReminders.noticeFor(due, lead, now, zone, dayReminderQueued) ?: return Result.success()
         val document = try {
             repository.loadDocument(id)
         } catch (cancelled: CancellationException) {
@@ -182,7 +210,7 @@ class DateReminderWorker @AssistedInject constructor(
             return Result.retry()
         }
         if (document == null || document.isTrashed) return Result.success()
-        notifications.documentDateReminder(id, due.format(), dayBefore = lead == 1)
+        notifications.documentDateReminder(id, due.format(), dayBefore = notice == DateReminders.Notice.TOMORROW)
         return Result.success()
     }
 

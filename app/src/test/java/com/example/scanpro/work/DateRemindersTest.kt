@@ -169,4 +169,19 @@ class DateRemindersTest {
         assertEquals(listOf(CalendarDate(2027, 5, 2)), found("ABN 12 345 678 901\nDue Date: 02/05/2027\nAmount due \$120.00"))
         assertEquals(listOf(CalendarDate(2027, 5, 2)), found("Issued 25/04/2026\nDue Date: 02/05/2027\nAmount due \$120.00"))
     }
+
+    @Test
+    fun `a day-before reminder that runs late on the due day says today, or nothing when the day's own is queued`() {
+        val due = CalendarDate(2027, 1, 12)
+        val late = due.atHourMillis(8, utc)
+        assertEquals(DateReminders.Notice.TODAY, DateReminders.noticeFor(due, 1, late, utc, dayReminderQueued = false))
+        assertNull(DateReminders.noticeFor(due, 1, late, utc, dayReminderQueued = true))
+        assertEquals(
+            DateReminders.Notice.TOMORROW,
+            DateReminders.noticeFor(due, 1, due.plusDays(-1).atHourMillis(9, utc), utc, dayReminderQueued = true)
+        )
+        assertEquals(DateReminders.Notice.TODAY, DateReminders.noticeFor(due, 0, due.atHourMillis(9, utc), utc, dayReminderQueued = false))
+        assertNull(DateReminders.noticeFor(due, 1, due.plusDays(1).atHourMillis(0, utc), utc, dayReminderQueued = false))
+        assertNull(DateReminders.noticeFor(due, 0, due.plusDays(1).atHourMillis(0, utc), utc, dayReminderQueued = false))
+    }
 }
