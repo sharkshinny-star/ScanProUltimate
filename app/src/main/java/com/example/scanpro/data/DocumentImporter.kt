@@ -315,8 +315,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
         userRequire(packages.isNotEmpty(), R.string.r7_restore_err_no_backup)
         val (summaries, contents) = packages.partition { it.name.startsWith(BACKUP_INDEX_PREFIX) }
         val bytes = contents.sumOf { it.size.coerceAtLeast(0L) }
-        // The newest summary, if a resumed run left two; its name ends with the run's date.
-        val summary = summaries.maxByOrNull { it.name }
+        // The newest summary, if the folder holds more than one run or a resumed run left two.
+        val summary = summaries.minWithOrNull(newestBackupFirst)
             ?: return@withContext BackupPreview(contents, bytes, createdAt = 0L, documents = -1, duplicates = -1)
         val index = when (val restored = encryptedPackages.importAny(summary.uri, password.toCharArray())) {
             is EncryptedDocumentPackage.RestoredBackupIndex -> restored.also { it.tempDir.deleteRecursively() }.index
@@ -334,8 +334,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
      * H12: restores every package of a backup folder. A document already in the library (same name, made at the same
      * moment) is skipped with [DuplicateChoice.SKIP]; with [DuplicateChoice.REPLACE] the backup's copy is restored first
      * and only then the one in the library goes to the Recycle bin through [moveToTrash], so it can still be brought
-     * back and nothing is lost if the restore fails half-way. A wrong password or a full phone stops the run; any other
-     * damaged package is counted and the rest go on.
+     * back and nothing is lost if the restore fails half-way. A folder can hold several backups of one document: the
+     * packages are read newest first and only the newest version comes back, counted once. A wrong
+     * password or a full phone stops the run; any other damaged package is counted and the rest go on.
      */
     suspend fun restoreBackupFolder(
         files: List<BackupFile>,
@@ -349,6 +350,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH
         )
         val packages = files.filter { it.name.endsWith(".scanpro", ignoreCase = true) && !it.name.startsWith(BACKUP_INDEX_PREFIX) }
+            .sortedWith(newestBackupFirst)
         userRequire(packages.isNotEmpty(), R.string.r7_restore_err_no_backup)
         var restoredCount = 0
         var skipped = 0
@@ -356,6 +358,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
         var failed = 0
         var toolResults = 0
         val folders = LinkedHashSet<String>()
+        val handled = mutableListOf<HandledDocument>()
         packages.forEachIndexed { i, file ->
             val restored = try {
                 encryptedPackages.importAny(file.uri, password.toCharArray())
@@ -370,16 +373,25 @@ internal class DocumentImporter(private val store: DocumentStore) {
             }
             when (restored) {
                 is EncryptedDocumentPackage.RestoredDocument -> {
-                    // Looked up again for each package: two copies of one document in the same backup count once.
-                    val existing = db.loadSummaries().firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
-                    when {
-                        existing == null -> { restoreDocument(restored); restoredCount++ }
-                        choice == DuplicateChoice.SKIP -> { restored.tempDir.deleteRecursively(); skipped++ }
-                        else -> {
-                            restoreDocument(restored)
-                            moveToTrash(existing.id)
-                            replaced++
+                    val earlier = handled.firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
+                    if (earlier != null) {
+                        // Another backup of a document this run has dealt with: already counted, and used only when it is
+                        // newer after all (the names cannot tell when the phone's clock was changed between the backups).
+                        val ownCopy = earlier.restoredId
+                        if (ownCopy == null || restored.updatedAt <= earlier.updatedAt) restored.tempDir.deleteRecursively()
+                        else {
+                            earlier.restoredId = restoreDocument(restored).id
+                            earlier.updatedAt = restored.updatedAt
+                            moveToTrash(ownCopy)
                         }
+                    } else {
+                        val existing = db.loadSummaries().firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
+                        val restoredId = when {
+                            existing == null -> restoreDocument(restored).id.also { restoredCount++ }
+                            choice == DuplicateChoice.SKIP -> { restored.tempDir.deleteRecursively(); skipped++; null }
+                            else -> restoreDocument(restored).id.also { moveToTrash(existing.id); replaced++ }
+                        }
+                        handled += HandledDocument(restored.title, restored.createdAt, restored.updatedAt, restoredId)
                     }
                 }
                 is EncryptedDocumentPackage.RestoredToolResults -> toolResults += restoreToolResults(restored).added
@@ -824,6 +836,24 @@ internal class TextPending(val title: String, val rename: Boolean, val autoTitle
 
 /** H12: one file in a backup folder, as the folder lists it (nothing is read from it yet). */
 data class BackupFile(val uri: Uri, val name: String, val size: Long)
+
+private val BACKUP_STAMP = Regex("""_(\d{4}-\d{2}-\d{2})(?: ?\((\d+)\))?\.scanpro$""", RegexOption.IGNORE_CASE)
+
+/**
+ * The day in a backup file's name, and the number the folder added when that name was already taken that day
+ * ("Lease_2026-12-24 (1).scanpro"); an empty day when the name has none.
+ */
+internal fun backupStamp(name: String): Pair<String, Int> {
+    val match = BACKUP_STAMP.find(name) ?: return "" to 0
+    return match.groupValues[1] to (match.groupValues[2].toIntOrNull() ?: 0)
+}
+
+/** Backup files of the latest run first; files without a day in their name last. */
+internal val newestBackupFirst: Comparator<BackupFile> =
+    compareByDescending<BackupFile> { backupStamp(it.name).first }.thenByDescending { backupStamp(it.name).second }
+
+/** A document a folder restore has dealt with; [restoredId] is null when the library's own copy was kept. */
+private class HandledDocument(val title: String, val createdAt: Long, var updatedAt: Long, var restoredId: String?)
 
 /** H12: what to do with a backed-up document that is already in the library. */
 enum class DuplicateChoice { SKIP, REPLACE }

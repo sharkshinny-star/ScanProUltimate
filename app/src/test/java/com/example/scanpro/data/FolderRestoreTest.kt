@@ -151,4 +151,87 @@ class FolderRestoreTest : RepositoryTestBase() {
             assertEquals(R.string.r7_restore_err_summary_file, expected.messageRes)
         }
     }
+
+    /**
+     * Two "Back up all" runs in one folder: "Alpha" had 1 page in the first and 3 in the second, and "Only old" is in the
+     * first alone. [firstRunName] and [secondRunName] rename the runs' files (the test's clock gives both the same day);
+     * the library is empty afterwards, as on a new phone.
+     */
+    private fun twoRunsInOneFolder(firstRunName: (String) -> String, secondRunName: (String) -> String = { it }) = runBlocking(Dispatchers.IO) {
+        val alpha = newDocument(1, title = "Alpha")
+        val onlyOld = newDocument(2, title = "Only old")
+        assertEquals(2, repository.backupAll(tree, password).written)
+        val firstRun = folder.files.keys.toSet()
+        db.deleteDocument(onlyOld.id)
+        val page = alpha.pages.single()
+        db.saveDocument(alpha.copy(updatedAt = 5L, pages = List(3) { page.copy(id = "page$it", position = it) }))
+        assertEquals(1, repository.backupAll(tree, password).written)
+        folder.files.keys.toList().forEach { id ->
+            folder.files[id] = (if (id in firstRun) firstRunName else secondRunName)(folder.files.getValue(id))
+        }
+        db.deleteDocument(alpha.id)
+    }
+
+    private fun dated(day: String): (String) -> String = { it.replace(Regex("_\\d{4}-\\d{2}-\\d{2}"), "_$day") }
+
+    /** Restores [files] into the empty library and checks that the newest "Alpha" came back, once. */
+    private suspend fun assertNewestAlphaRestored(files: List<BackupFile>, choice: DuplicateChoice) {
+        val outcome = repository.restoreBackupFolder(files, password, choice)
+        val case = "$choice, ${files.map { it.name }}"
+        assertEquals(case, FolderRestoreOutcome(restored = 2, skippedDuplicates = 0, replaced = 0, failed = 0, toolResults = 0, folders = emptyList()), outcome)
+        val documents = active()
+        assertEquals(case, mapOf("Alpha" to 3, "Only old" to 2), documents.associate { it.title to it.pageCount })
+        assertEquals(case, 2, documents.size)
+        assertTrue(case, repository.loadTrashSummaries().isEmpty())
+        withContext(Dispatchers.IO) { documents.forEach { db.deleteDocument(it.id) } }
+    }
+
+    @Test fun twoBackupsInOneFolder_restoreTheNewestVersionOnce_inAnyListOrder() = runBlocking {
+        twoRunsInOneFolder(dated("2026-12-01"), dated("2026-12-24"))
+        for (choice in DuplicateChoice.entries) {
+            assertNewestAlphaRestored(listed(), choice)
+            assertNewestAlphaRestored(listed().reversed(), choice)
+        }
+    }
+
+    @Test fun twoBackupsOnOneDay_theNumberedOneIsTheNewer() = runBlocking {
+        twoRunsInOneFolder({ it }, { it.replace(".scanpro", " (1).scanpro") })
+        // The second run's summary is the one read: it lists Alpha alone.
+        assertEquals(1, repository.previewBackupFolder(listed(), password).documents)
+        for (choice in DuplicateChoice.entries) {
+            assertNewestAlphaRestored(listed(), choice)
+            assertNewestAlphaRestored(listed().reversed(), choice)
+        }
+    }
+
+    @Test fun aNewerVersionUnderAnOlderDateStillWins_andTheOtherGoesToTheRecycleBin() = runBlocking {
+        twoRunsInOneFolder(dated("2026-12-24"), dated("2026-12-01"))
+        val outcome = repository.restoreBackupFolder(listed(), password, DuplicateChoice.SKIP)
+        assertEquals(2, outcome.restored)
+        assertEquals(0, outcome.skippedDuplicates)
+        assertEquals(mapOf("Alpha" to 3, "Only old" to 2), active().associate { it.title to it.pageCount })
+        assertEquals(listOf(1), repository.loadTrashSummaries().map { it.pageCount })
+    }
+
+    @Test fun aDocumentInTheLibraryIsSkippedOrReplacedOnce_howeverManyBackupsHoldIt() = runBlocking {
+        twoRunsInOneFolder(dated("2026-12-01"), dated("2026-12-24"))
+        val own = newDocument(4, title = "Alpha")
+
+        val skip = repository.restoreBackupFolder(listed(), password, DuplicateChoice.SKIP)
+        assertEquals(1, skip.restored)
+        assertEquals(1, skip.skippedDuplicates)
+        assertEquals(4, active().single { it.title == "Alpha" }.pageCount)
+
+        val replace = repository.restoreBackupFolder(listed(), password, DuplicateChoice.REPLACE)
+        assertEquals(0, replace.restored)
+        assertEquals(2, replace.replaced)
+        assertEquals(3, active().single { it.title == "Alpha" }.pageCount)
+        assertEquals(own.id, repository.loadTrashSummaries().single { it.title == "Alpha" }.id)
+    }
+
+    @Test fun backupStampReadsTheDayAndTheNumber() {
+        assertEquals("2026-12-24" to 0, backupStamp("Lease_2026-12-24.scanpro"))
+        assertEquals("2026-12-24" to 12, backupStamp("Lease_2025-01-01_2026-12-24 (12).scanpro"))
+        assertEquals("" to 0, backupStamp("Lease.scanpro"))
+    }
 }
