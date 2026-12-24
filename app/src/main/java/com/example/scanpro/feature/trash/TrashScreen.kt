@@ -434,7 +434,13 @@ internal fun TrashScreen(
         ConfirmDialog(
             title = stringResource(R.string.trash_empty_dialog_title),
             // How many documents go (R230): "Every document" alone did not say whether that was 2 or 200.
-            message = pluralStringResource(R.plurals.trash_empty_dialog_message, documents.size, documents.size),
+            // Emptying also deletes every earlier file version (FileRecycleBin, plan A3), so count those too:
+            // with only versions in the bin the dialog used to say "0 documents" and then delete them all.
+            message = listOfNotNull(
+                if (documents.isNotEmpty()) pluralStringResource(R.plurals.trash_empty_dialog_message, documents.size, documents.size) else null,
+                if (files.isNotEmpty()) pluralStringResource(R.plurals.trash_empty_dialog_files, files.size, files.size) else null,
+                stringResource(R.string.trash_empty_dialog_undo)
+            ).joinToString(" "),
             confirmLabel = stringResource(R.string.trash_empty_action),
             destructive = true,
             onDismiss = { showEmptyDialog = false },

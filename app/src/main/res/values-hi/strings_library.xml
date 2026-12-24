@@ -75,9 +75,15 @@
     <string name="trash_delete_dialog_message">यह डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएगा। इसे पहले जैसा नहीं किया जा सकता।</string>
     <string name="trash_empty_dialog_title">रीसायकल बिन खाली करें?</string>
     <plurals name="trash_empty_dialog_message">
-        <item quantity="one">रीसायकल बिन का %d डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएगा। इसे पहले जैसा नहीं किया जा सकता।</item>
-        <item quantity="other">रीसायकल बिन के %d डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएंगे। इसे पहले जैसा नहीं किया जा सकता।</item>
+        <item quantity="one">रीसायकल बिन का %d डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएगा।</item>
+        <item quantity="other">रीसायकल बिन के %d डॉक्यूमेंट हमेशा के लिए डिलीट हो जाएंगे।</item>
     </plurals>
+    <!-- Machine-drafted; not yet checked by a native speaker. -->
+    <plurals name="trash_empty_dialog_files">
+        <item quantity="one">फ़ाइल का %d पुराना वर्शन हमेशा के लिए डिलीट हो जाएगा।</item>
+        <item quantity="other">फ़ाइलों के %d पुराने वर्शन हमेशा के लिए डिलीट हो जाएंगे।</item>
+    </plurals>
+    <string name="trash_empty_dialog_undo">इसे पहले जैसा नहीं किया जा सकता।</string>
     <string name="settings_feedback">फ़ीडबैक दें</string>
     <string name="settings_request_features">कोई फ़ीचर सुझाएं</string>
     <string name="settings_pdf_quality_title">डिफ़ॉल्ट PDF क्वालिटी</string>

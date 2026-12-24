@@ -81,9 +81,14 @@
     <string name="trash_delete_dialog_message">This document will be deleted for good. This can\'t be undone.</string>
     <string name="trash_empty_dialog_title">Empty the recycle bin?</string>
     <plurals name="trash_empty_dialog_message">
-        <item quantity="one">%d document in the recycle bin will be deleted for good. This can\'t be undone.</item>
-        <item quantity="other">%d documents in the recycle bin will be deleted for good. This can\'t be undone.</item>
+        <item quantity="one">%d document in the recycle bin will be deleted for good.</item>
+        <item quantity="other">%d documents in the recycle bin will be deleted for good.</item>
     </plurals>
+    <plurals name="trash_empty_dialog_files">
+        <item quantity="one">%d earlier file version will be deleted for good.</item>
+        <item quantity="other">%d earlier file versions will be deleted for good.</item>
+    </plurals>
+    <string name="trash_empty_dialog_undo">This can\'t be undone.</string>
 
     <!-- Settings screen -->
     <string name="settings_feedback">Give feedback</string>

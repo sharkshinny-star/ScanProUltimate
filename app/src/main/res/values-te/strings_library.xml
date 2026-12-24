@@ -75,9 +75,15 @@
     <string name="trash_delete_dialog_message">ఈ డాక్యుమెంట్ శాశ్వతంగా తొలగించబడుతుంది. దీన్ని అన్‌డూ చేయలేరు.</string>
     <string name="trash_empty_dialog_title">రీసైకిల్ బిన్ ఖాళీ చేయాలా?</string>
     <plurals name="trash_empty_dialog_message">
-        <item quantity="one">రీసైకిల్ బిన్‌లోని %d డాక్యుమెంట్ శాశ్వతంగా తొలగించబడుతుంది. దీన్ని అన్‌డూ చేయలేరు.</item>
-        <item quantity="other">రీసైకిల్ బిన్‌లోని %d డాక్యుమెంట్‌లు శాశ్వతంగా తొలగించబడతాయి. దీన్ని అన్‌డూ చేయలేరు.</item>
+        <item quantity="one">రీసైకిల్ బిన్‌లోని %d డాక్యుమెంట్ శాశ్వతంగా తొలగించబడుతుంది.</item>
+        <item quantity="other">రీసైకిల్ బిన్‌లోని %d డాక్యుమెంట్‌లు శాశ్వతంగా తొలగించబడతాయి.</item>
     </plurals>
+    <!-- Machine-drafted; not yet checked by a native speaker. -->
+    <plurals name="trash_empty_dialog_files">
+        <item quantity="one">ఫైల్ యొక్క %d పాత వెర్షన్ శాశ్వతంగా తొలగించబడుతుంది.</item>
+        <item quantity="other">ఫైల్‌ల %d పాత వెర్షన్‌లు శాశ్వతంగా తొలగించబడతాయి.</item>
+    </plurals>
+    <string name="trash_empty_dialog_undo">దీన్ని అన్‌డూ చేయలేరు.</string>
     <string name="settings_feedback">అభిప్రాయం ఇవ్వండి</string>
     <string name="settings_request_features">ఫీచర్ సూచించండి</string>
     <string name="settings_pdf_quality_title">డిఫాల్ట్ PDF క్వాలిటీ</string>

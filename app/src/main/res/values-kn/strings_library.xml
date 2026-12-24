@@ -75,9 +75,15 @@
     <string name="trash_delete_dialog_message">ಈ ಡಾಕ್ಯುಮೆಂಟ್ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="trash_empty_dialog_title">ರೀಸೈಕಲ್ ಬಿನ್ ಖಾಲಿ ಮಾಡಬೇಕೇ?</string>
     <plurals name="trash_empty_dialog_message">
-        <item quantity="one">ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುವ %d ಡಾಕ್ಯುಮೆಂಟ್ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</item>
-        <item quantity="other">ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುವ %d ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ. ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</item>
+        <item quantity="one">ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುವ %d ಡಾಕ್ಯುಮೆಂಟ್ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ.</item>
+        <item quantity="other">ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿರುವ %d ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ.</item>
     </plurals>
+    <!-- Machine-drafted; not yet checked by a native speaker. -->
+    <plurals name="trash_empty_dialog_files">
+        <item quantity="one">ಫೈಲ್‌ನ %d ಹಳೆಯ ಆವೃತ್ತಿ ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತದೆ.</item>
+        <item quantity="other">ಫೈಲ್‌ಗಳ %d ಹಳೆಯ ಆವೃತ್ತಿಗಳು ಶಾಶ್ವತವಾಗಿ ಅಳಿಸಲ್ಪಡುತ್ತವೆ.</item>
+    </plurals>
+    <string name="trash_empty_dialog_undo">ಇದನ್ನು ರದ್ದುಗೊಳಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="settings_feedback">ಪ್ರತಿಕ್ರಿಯೆ ನೀಡಿ</string>
     <string name="settings_request_features">ಫೀಚರ್ ಸೂಚಿಸಿ</string>
     <string name="settings_pdf_quality_title">ಡೀಫಾಲ್ಟ್ PDF ಗುಣಮಟ್ಟ</string>
