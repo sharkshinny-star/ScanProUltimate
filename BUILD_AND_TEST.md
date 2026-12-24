@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2026-12-24 (run 7, fixes F806-F811 on `d0169045` to `b23ac015`: unit suite in parts on `b23ac015`: 6,108 tests, 1 failed, 0 errors, 201 skipped; the failed class passed alone; lint 0 errors. See "Latest results (2026-12-24, run 7)". Not run: a phone, a release build, the scan bench, CI.)
+
 Last updated: 2026-12-24 (run 6, fixes F800-F804 on `8016a520` to `c6489c36`: full suite and lint once on `8974df8f`: 5,994 tests, 2 failed, 0 errors, 201 skipped; lint 0 errors (SARIF 245 results, none at error level). See "Latest results (2026-12-24, run 6)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (viewer bars F795, review fixes F796, speed F797, kept PDF pictures F798, name fix F799: full suite on `e5d78260`, in five parts: 6,029 tests, 1 failed, 201 skipped, no test file without a result. The failure, `EveryEditorAsksBeforeLeavingTest.saveSavesAndDoesNotLeaveOnItsOwn[straighten]` (a 60 s wait that ran out while two test workers shared the machine), passed when its class was run again alone on the same commit: 80 tests, 0 failed. Two earlier full runs the same day each had one failure of their own, both fixed before this run: a tablet test that looked for Share in the viewer's old place, and the ID copy test that expected the old creator name; one run hit the known Compose flake "recordModificationsOf and applyChanges concurrently" in `A11yToolsTest`, after which the filter tiles were made to write their state on the main thread only. `lintDebug` 0 errors, 232 warnings; `bundleRelease` 67.4 MB (`allowMissingPolicy`, not for upload), sideload arm64 49.1 MB unsigned, R8 keep check PASS, 16 KB alignment 0 misaligned. Not run: a phone, the scan bench floors, CI.)
 
@@ -47,7 +49,7 @@ python3 -I scripts/ci/r8-keep-check.py            # after a release build: class
 #   a test bundle that will not be uploaded: -Pscanpro.allowMissingPolicy=true (what CI passes)
 bash scripts/setup-upload-key.sh                  # once, on the owner's computer: upload key + SCANPRO_* signing values (outside the repo)
 ./gradlew -Pscanpro.sideload=true :app:assembleRelease   # per-ABI + universal APKs, translation built in
-scripts/ci/size-report.sh app/build/outputs/apk/release app/build/outputs/bundle/release
+scripts/ci/size-report.sh app/build/outputs/apk/release app/build/outputs/bundle/release   # lists the sizes only, no size limit (F811); fails when there is no arm64 APK
 python3 -I scripts/remaining-work.py              # rewrite the open-items block of REMAINING_WORK.md from AUDIT_FINDINGS.md (--check: only compare)
 ```
 
@@ -65,13 +67,24 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
 
+## Latest results (2026-12-24, run 7: F806-F811)
+
+- Unit suite on `b23ac015` (local, not pushed), in parts with two test JVMs: 6,108 tests, 1 failure, 0 errors, 201 skipped; 895 result files, no duplicates, no test file without a result. `lintDebug`: exit 0, 0 errors (report stamped 2026-12-24T09:50:29 UTC).
+- The failure: `FilesSelectionBarLayoutTest.marksAndBarAtTwiceTheTextSize`, a `NullPointerException` in Robolectric's `ActivityController.windowFocusChanged` while the test activity started, before any assertion. The class passes alone on the same commit (4 of 4). This run changes nothing in `feature/library` main code; judged timing or order dependent, root cause not found, test unchanged (R385).
+- Caused by this run and fixed: `ArchitectureRulesTest.noNewDependencyViolationsAndBaselineOnlyShrinks` failed on `4b5a65ac` because `d39f851d` made `work/KeptScans.kt` import from `scanner.ui`. Fixed in `b23ac015` without touching the baseline.
+- Two earlier full runs do not count. The first gave 0 tests: the kernel killed the Gradle daemon for lack of memory (5.5 GB, 95th build), and the lint figure it printed came from an old report. The second was partial: 4,361 tests, 1 failure (`ArchitectureRulesTest`), 161 skipped, one test JVM killed for memory (exit 137). Lint beside two test JVMs ran out of memory both times.
+- The scanner and work part first aborted with `Class not found: java/nio/FloatBuffer` (known, see below); run again together with imaging it passed, and the totals use that run.
+- Per-fix targeted tests: see F806-F811 in `AUDIT_FINDINGS.md`. The size report test runs the script through Gradle, which does not track the script: after a script-only edit use `--rerun`.
+- Not run: a phone (R384), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+
 ## Latest results (2026-12-24, run 6: F800-F804)
 
 - Full unit suite and `lintDebug`, once, on `8974df8f`: 5,994 tests run, 2 failed, 0 errors, 201 skipped. Lint 0 errors; the SARIF has 245 results, none at error level. Gradle ended with exit 1 only because of the two test failures.
 - Failure 1: `FirstRunBackTest.backOnAFirstRunStepReturnsToTheIntroAndAColdStartSkipsTheWelcome` (new in this run) depended on test order: `AppLockAfterStoreTest` leaves the app lock on in the shared settings store. Fixed in `c6489c36` (test `@Before` turns the lock off and resets the welcome flag). Re-run after the fix: `AppLockAfterStoreTest`, `FirstRunBackTest`, `LaunchSmokeTest`, `AppLockRelockTest` together 79 tests, 0 failed.
 - Failure 2: `IdCardTwoSidesFlowTest.aSideShotAgainIsAskedAboutAgain` timed out under suite load; passed when its class was re-run alone. Not from this run's commits; no change (R379).
 - Per-fix targeted tests: see F800-F804 in `AUDIT_FINDINGS.md`.
-- Not run: the full suite after `c6489c36`, a phone (R378), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+- Merged check on `bb83fa7b` (run 6 merged with the remote branch, pushed): 6,049 tests, 2 failed, 201 skipped; lint 0 errors. Both failures (`ViewerFirstPageOrderTest`, `ViewerMenuAndMarkupButtonLayoutTest`) passed when their classes were run alone; causes found and fixed in run 7 (F809).
+- Not run: a phone (R378), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
 
 ## Latest results (2026-12-12, confidence gate 0.42, dev only, no code change)
 
