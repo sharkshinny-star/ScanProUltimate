@@ -63,6 +63,7 @@ object AddScanEngine {
             runCatching { PdfStructureCarry.appendOutline(result, opened) }
             PdfStructureCarry.appendLayers(result, opened)
             runCatching { PdfStructureCarry.appendForm(result, opened) }
+            PdfStructureCarry.appendAttachments(result, opened)
             with(PdfToolsEngine) { result.dropLinksToMissingPages() }
             result.save(outputFile)
             val total = result.numberOfPages

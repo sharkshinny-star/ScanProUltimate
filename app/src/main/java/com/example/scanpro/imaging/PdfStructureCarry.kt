@@ -6,8 +6,12 @@ import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
 import com.tom_roush.pdfbox.cos.COSObject
+import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDDocumentNameDictionary
+import com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification
 import com.tom_roush.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentProperties
 import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
@@ -172,6 +176,50 @@ internal object PdfStructureCarry {
         }
     }
 
+    /**
+     * Adds the files attached to [source] (an invoice's XML, a tender's spreadsheets) to [target]'s. They are listed in the
+     * catalogue, which a new document does not get, so they were lost without a word. A file whose name in the list is
+     * taken already gets a number added. Split and Extract leave them out: a part holds only its pages. Best effort, a
+     * damaged list never stops the tool.
+     */
+    fun appendAttachments(target: PDDocument, source: PDDocument) {
+        runCatching {
+            val found = attachments(source)
+            if (found.isEmpty()) return
+            val all = LinkedHashMap<String, PDComplexFileSpecification>()
+            for ((base, file) in attachments(target) + found) {
+                var name = base
+                var n = 2
+                while (name in all) name = "${base}_${n++}"
+                all[name] = PDComplexFileSpecification(file)
+            }
+            val catalog = target.documentCatalog
+            val names = catalog.names ?: PDDocumentNameDictionary(catalog).also { catalog.names = it }
+            names.embeddedFiles = PDEmbeddedFilesNameTreeNode().apply { this.names = all }
+        }
+    }
+
+    /** The attached files of [doc] with their names in its list, read entry by entry so a damaged one loses only itself. */
+    private fun attachments(doc: PDDocument): List<Pair<String, COSDictionary>> {
+        val found = ArrayList<Pair<String, COSDictionary>>()
+        val seen: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())
+        fun walk(node: COSDictionary, depth: Int) {
+            if (depth > MAX_DEPTH || !seen.add(node)) return
+            node.getCOSArray(COSName.NAMES)?.let { names ->
+                for (i in 0 until names.size() - 1 step 2) {
+                    val name = names.getObject(i) as? COSString ?: continue
+                    val file = names.getObject(i + 1) as? COSDictionary ?: continue
+                    found += name.string to file
+                }
+            }
+            node.getCOSArray(COSName.KIDS)?.let { kids ->
+                for (i in 0 until kids.size()) (kids.getObject(i) as? COSDictionary)?.let { walk(it, depth + 1) }
+            }
+        }
+        doc.documentCatalog.cosObject.getCOSDictionary(COSName.NAMES)?.getCOSDictionary(COSName.EMBEDDED_FILES)?.let { walk(it, 0) }
+        return found
+    }
+
     private fun startsOff(config: COSDictionary?): Boolean = config?.getCOSName(COSName.BASE_STATE) == COSName.OFF
 
     private fun resolved(item: COSBase): COSBase? = if (item is COSObject) item.`object` else item
@@ -230,6 +278,6 @@ internal object PdfStructureCarry {
         else -> emptyList()
     }
 
-    /** Guards against a damaged file whose bookmarks or fields loop back on themselves. */
+    /** Guards against a damaged file whose bookmarks, fields or attached files loop back on themselves. */
     private const val MAX_DEPTH = 32
 }

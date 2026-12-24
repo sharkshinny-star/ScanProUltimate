@@ -8,11 +8,16 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDDocumentNameDictionary
+import com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification
+import com.tom_roush.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
@@ -33,7 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** R94: Merge and Extract keep the bookmarks and the form of the files they copy pages from, and hidden layers stay hidden. */
+/** R94: Merge and Extract keep the bookmarks and the form of the files they copy pages from, hidden layers stay hidden and attached files are kept. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PdfStructureCarryTest {
@@ -193,6 +198,65 @@ class PdfStructureCarryTest {
         PDDocument.load(out).use { assertLayerStillHidden(it, 1) }
     }
 
+    /**
+     * Two pages with "invoice.xml" ([text]) attached. With [nested] the list of attached files is a branch that holds the
+     * file's leaf and itself (a loop), and the leaf also has a damaged entry.
+     */
+    private fun attached(name: String, text: String, nested: Boolean = false): File {
+        val file = folder.newFile(name)
+        PDDocument().use { doc ->
+            repeat(2) { doc.addPage(PDPage(PDRectangle.A4)) }
+            val invoice = PDComplexFileSpecification().apply {
+                this.file = "invoice.xml"
+                embeddedFile = PDEmbeddedFile(doc, text.byteInputStream())
+            }
+            val tree = PDEmbeddedFilesNameTreeNode()
+            if (nested) {
+                val leaf = COSDictionary().apply {
+                    setItem(COSName.NAMES, COSArray().apply {
+                        add(COSString("broken")); add(COSName.D)
+                        add(COSString("invoice.xml")); add(invoice.cosObject)
+                    })
+                }
+                tree.cosObject.setItem(COSName.KIDS, COSArray().apply { add(leaf); add(tree.cosObject) })
+            } else {
+                tree.names = mapOf("invoice.xml" to invoice)
+            }
+            doc.documentCatalog.names = PDDocumentNameDictionary(doc.documentCatalog).apply { embeddedFiles = tree }
+            doc.save(file)
+        }
+        return file
+    }
+
+    /** The attached files' names in [file]'s list, with their text. */
+    private fun attachmentsOf(file: File): Map<String, String> = PDDocument.load(file).use { doc ->
+        doc.documentCatalog.names?.embeddedFiles?.names.orEmpty().mapValues { it.value.embeddedFile.toByteArray().decodeToString() }
+    }
+
+    @Test fun organiseAndMergeKeepAttachedFiles() = runBlocking {
+        val a = Uri.fromFile(attached("one.pdf", "<a/>"))
+        val b = Uri.fromFile(attached("two.pdf", "<b/>", nested = true))
+        val organised = File(folder.root, "organised.pdf")
+        PdfToolsEngine.organizePages(context, a, listOf(PageSpec(0)), organised)
+        assertEquals(mapOf("invoice.xml" to "<a/>"), attachmentsOf(organised))
+        PdfToolsEngine.organizePages(context, b, listOf(PageSpec(0)), organised)
+        assertEquals(mapOf("invoice.xml" to "<b/>"), attachmentsOf(organised))
+        val merged = File(folder.root, "merged.pdf")
+        PdfToolsEngine.mergePdfs(context, listOf(a, b), merged)
+        assertEquals(mapOf("invoice.xml" to "<a/>", "invoice.xml_2" to "<b/>"), attachmentsOf(merged))
+    }
+
+    @Test fun insertPagesAndAddScanKeepAttachedFiles() = runBlocking {
+        val base = Uri.fromFile(attached("base.pdf", "<a/>"))
+        val inserted = File(folder.root, "inserted.pdf")
+        val insertion = PageInsertion(Uri.fromFile(attached("extra.pdf", "<b/>")), rangeText = null, afterPosition = 2)
+        InsertPagesEngine.insertPages(context, base, listOf(PageSpec(0), PageSpec(1)), insertion, inserted)
+        assertEquals(mapOf("invoice.xml" to "<a/>", "invoice.xml_2" to "<b/>"), attachmentsOf(inserted))
+        val scanned = File(folder.root, "scanned.pdf")
+        addScan(base, scanned)
+        assertEquals(mapOf("invoice.xml" to "<a/>"), attachmentsOf(scanned))
+    }
+
     @Test fun insertPagesAndAddScanKeepHiddenLayersHidden() = runBlocking {
         val base = Uri.fromFile(layered("base.pdf", "Base"))
         val inserted = File(folder.root, "inserted.pdf")
@@ -202,9 +266,15 @@ class PdfStructureCarryTest {
             assertLayerStillHidden(doc, 0)
             assertLayerStillHidden(doc, 2)
         }
+        val scanned = File(folder.root, "scanned.pdf")
+        addScan(base, scanned)
+        PDDocument.load(scanned).use { assertLayerStillHidden(it, 0) }
+    }
+
+    /** Adds one scanned page to [base] and saves the result as [out]. */
+    private suspend fun addScan(base: Uri, out: File) {
         val picture = folder.newFile("scan.png")
         picture.outputStream().use { Bitmap.createBitmap(40, 60, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val scanned = File(folder.root, "scanned.pdf")
         // Robolectric cannot run android.graphics.pdf: PDFBox writes the scan's page instead (as in AddScanEngineTest).
         val writer = PdfExporter.writeStep
         PdfExporter.writeStep = { _, destination, _, _, _, _, _, _, _, _, _ ->
@@ -212,10 +282,9 @@ class PdfStructureCarryTest {
             emptyList()
         }
         try {
-            AddScanEngine.appendImages(context, base, listOf(Uri.fromFile(picture)), scanned)
+            AddScanEngine.appendImages(context, base, listOf(Uri.fromFile(picture)), out)
         } finally {
             PdfExporter.writeStep = writer
         }
-        PDDocument.load(scanned).use { assertLayerStillHidden(it, 0) }
     }
 }

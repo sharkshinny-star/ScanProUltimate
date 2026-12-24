@@ -126,6 +126,7 @@ object InsertPagesEngine {
                 runCatching { PdfStructureCarry.appendOutline(result, source) }
                 PdfStructureCarry.appendLayers(result, source)
                 runCatching { PdfStructureCarry.appendForm(result, source) }
+                PdfStructureCarry.appendAttachments(result, source)
             }
             with(PdfToolsEngine) { result.dropLinksToMissingPages() }
             result.save(outputFile)

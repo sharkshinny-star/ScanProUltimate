@@ -204,6 +204,7 @@ object PdfToolsEngine {
                 runCatching { PdfStructureCarry.appendOutline(mergedDoc, doc) }
                 PdfStructureCarry.appendLayers(mergedDoc, doc)
                 runCatching { PdfStructureCarry.appendForm(mergedDoc, doc) }
+                PdfStructureCarry.appendAttachments(mergedDoc, doc)
             }
             userRequire(totalPagesMerged > 0, R.string.tools_err_merge_no_pages)
             // Last, so the bookmarks and form fields just carried over move with their pages.
@@ -518,6 +519,7 @@ object PdfToolsEngine {
                 runCatching { PdfStructureCarry.appendOutline(newDoc, doc) }
                 PdfStructureCarry.appendLayers(newDoc, doc)
                 runCatching { PdfStructureCarry.appendForm(newDoc, doc) }
+                PdfStructureCarry.appendAttachments(newDoc, doc)
                 newDoc.dropLinksToMissingPages()
                 PdfStructureCarry.copyInformation(newDoc, doc)
                 outputFile.deleteIfFails { newDoc.save(outputFile) }
