@@ -44,13 +44,14 @@ object PdfTranslateTool {
         try {
             var needsNewPages = false
             var count = 0
+            val pageOcr = PdfToTextEngine.PageOcr({ input }, script, ocr, pageImage)
             val original = PdfToolsEngine.openPdf(input, "").use { document ->
                 count = document.numberOfPages
                 userRequire(count > 0, R.string.tools_err_no_pages)
-                val pages = PdfToTextEngine.PageOcr({ input }, script, ocr, pageImage).use { reader ->
+                val pages = pageOcr.use { reader ->
                     PdfToTextEngine.readPagesDetailed(document, { reader.read(it) }, withWords = false, onProgress = report)
                 }
-                userRequire(pages.any { it.source != PageTextSource.NONE }, R.string.err_translation_no_text)
+                pageOcr.requireText(pages, R.string.err_translation_no_text)
                 val read = PdfToTextEngine.buildModel(document, pages, withImages = output != TranslationOutput.TEXT)
                 needsNewPages = pages.any { it.source == PageTextSource.OCR } || read.pages.any { it.kind == PageKind.SCANNED && it.hasText }
                 read
@@ -62,6 +63,7 @@ object PdfTranslateTool {
             ) { text -> ensureActive(); translate(text) }
             report(count, count, AppStrings.get(R.string.tools_progress_saving_text))
             val notes = ArrayList<String>()
+            pageOcr.problem?.let { notes += it }
             var file = out
             try {
                 when (output) {

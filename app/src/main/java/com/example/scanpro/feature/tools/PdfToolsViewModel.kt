@@ -1220,6 +1220,7 @@ class PdfToolsViewModel @Inject constructor(
                         ?.let { context.getString(R.string.msg_pdf_text_ocr_pages, PdfToTextEngine.pageList(it)) },
                     outcome.emptyPages.takeIf { it.isNotEmpty() }
                         ?.let { context.getString(R.string.msg_pdf_text_empty_pages, PdfToTextEngine.pageList(it)) },
+                    outcome.ocrProblem,
                     // A protected PDF gives up its protection here: say so, the way Merge does.
                     context.getString(R.string.msg_pdf_text_unprotected).takeIf { password != null }
                 )

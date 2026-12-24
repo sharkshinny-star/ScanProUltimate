@@ -81,11 +81,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
                 }
                 true
             } ?: false
-            if (!ready) {
-                throw IllegalStateException(
-                    context.getString(R.string.msg_ocr_model_downloading_retry, context.getString(script.labelRes))
-                )
-            }
+            if (!ready) throw modelStillDownloading(context.getString(script.labelRes))
         }
         readyScripts += script
     }
@@ -178,10 +174,13 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
         return OcrResult(result.text.trim(), words)
     }
 
-    private companion object {
-        const val TAG = "ScanProOcr"
-        const val OCR_MAX_DIMENSION = 2400
-        const val MODEL_WAIT_MS = 60_000L
-        const val RECOGNISE_TIMEOUT_MS = 90_000L
+    internal companion object {
+        private const val TAG = "ScanProOcr"
+        private const val OCR_MAX_DIMENSION = 2400
+        private const val MODEL_WAIT_MS = 60_000L
+        private const val RECOGNISE_TIMEOUT_MS = 90_000L
+
+        /** After the wait: a message for people, so tools show it rather than calling the PDF damaged (E01). */
+        fun modelStillDownloading(scriptLabel: String) = UserFacingException(R.string.msg_ocr_model_downloading_retry, scriptLabel)
     }
 }
