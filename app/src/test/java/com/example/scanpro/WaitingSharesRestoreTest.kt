@@ -34,7 +34,10 @@ class WaitingSharesRestoreTest {
 
     @Before fun lockOn() {
         android.provider.Settings.Global.putFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
-        runBlocking { SettingsStore(context).setAppLock(true) }
+        runBlocking {
+            SettingsStore(context).setAppLock(true)
+            SettingsStore(context).setReviewMode(com.example.scanpro.model.DEFAULT_REVIEW_MODE)
+        }
     }
 
     // The settings DataStore is one instance per JVM: later tests in this fork expect the lock off.

@@ -11,6 +11,7 @@ import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.data.JsonCodec
 import com.example.scanpro.model.MAX_IMPORT_IMAGES
+import com.example.scanpro.model.DEFAULT_REVIEW_MODE
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.scanner.SESSION_ROOT
@@ -62,6 +63,8 @@ class GalleryImportLookTest : RepositoryTestBase() {
 
     @After
     fun tearDownViewModel() {
+        // One settings store per JVM: later tests in this fork expect the default review.
+        runBlocking { settings.setReviewMode(DEFAULT_REVIEW_MODE) }
         vmScope.cancel()
         StorageSpace.availableBytes = { Long.MAX_VALUE }
         scannerSessionRoot(context).deleteRecursively()
