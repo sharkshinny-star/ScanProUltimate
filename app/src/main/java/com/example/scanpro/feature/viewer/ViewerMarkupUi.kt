@@ -95,7 +95,7 @@ import kotlin.math.roundToInt
 
 internal const val MARKUP_TOOLBAR_TAG = "viewer_markup_toolbar"
 internal const val MARKUP_POPOVER_TAG = "viewer_markup_popover"
-internal const val MARKUP_FAB_TAG = "viewer_markup_fab"
+internal const val MARKUP_FAB_TAG = "viewer_bar_markup"
 internal const val MARKUP_ANY_COLOUR_TAG = "viewer_markup_any_colour"
 internal const val FAST_SCROLL_TAG = "viewer_fast_scroll"
 
@@ -145,12 +145,15 @@ internal class LiveInk {
 internal fun Modifier.markupLayer(page: Int, markup: ViewerMarkup, live: LiveInk, pageWidthPt: () -> Float): Modifier =
     drawWithContent {
         drawContent()
-        val pt = pageWidthPt().coerceAtLeast(1f)
-        val scale = size.width / pt
         live.tick
         val style = live.style?.takeIf { live.page == page && it.widthPt > 0f }
         val ink = if (style != null) live.preview() else null
         val shown = if (markup.visible) markup.strokes.filter { it.page == page } else emptyList()
+        // Nothing to draw on this page: its width is not read, so the pages of a long PDF being measured one by one (each
+        // writes its width) no longer redraw every page on screen each time (speed review 2026-12-24).
+        if (style == null && shown.isEmpty()) return@drawWithContent
+        val pt = pageWidthPt().coerceAtLeast(1f)
+        val scale = size.width / pt
         val colours = LinkedHashSet<Int>()
         for (s in shown) if (s.highlighter) colours += s.colour
         if (style != null && style.highlighter) colours += style.colour

@@ -466,7 +466,7 @@ object IdShare {
             }
             doc.documentInformation = PDDocumentInformation().apply {
                 if (!stripDetails) {
-                    creator = "ScanPro"
+                    creator = "ScanAnyTime"
                     creationDate = Calendar.getInstance()
                 }
             }

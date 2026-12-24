@@ -163,7 +163,10 @@ import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
@@ -467,8 +470,21 @@ fun ScanReviewScreen(
         // changed, a short one: the finished page, queued at once on the same thread, still goes first. A page left
         // meanwhile cancels this wait, so no work is spent on it.
         delay(if (changed) 350.milliseconds else 50.milliseconds)
-        withContext(BackgroundWork.previews) { runCatching { ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) }.getOrNull() }
-            ?.let { previews = it; previewsFrom.rendered = inputs; FilterPreviewMemory.put(memoryKey, it) }
+        // Each tile shows as soon as it is made: all six used to shimmer until the last was done, a second or more. A run that
+        // is no longer wanted (another page, another slider step) stops at its next tile and shows none of them.
+        val run = currentCoroutineContext()[Job]
+        // Handed over to this (the main) thread: state the screen reads is written here only, never from the preview thread.
+        val tiles = Channel<Pair<PageFilter, Bitmap>>(Channel.UNLIMITED)
+        val showing = launch { for (tile in tiles) previews = previews + tile }
+        try {
+            withContext(BackgroundWork.previews) {
+                runCatching {
+                    ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) { filter, tile -> run?.ensureActive(); tiles.trySend(filter to tile) }
+                }.getOrNull()
+            }?.let { showing.cancel(); previews = it; previewsFrom.rendered = inputs; FilterPreviewMemory.put(memoryKey, it) }
+        } finally {
+            showing.cancel(); tiles.close()
+        }
     }
     // The large view shows the chosen filter and sliders too (on the whole photo, so the outline still lines up).
     // Until the first render is ready, and if it fails, the plain photo stays up; later renders replace the last one.
@@ -492,14 +508,17 @@ fun ScanReviewScreen(
     var warpedPreviewBase by remember(key, rotationTick) { mutableStateOf<Bitmap?>(null) }
     // The outline [warpedPreviewBase] was cut with: the finished-page preview reuses it only while that is still the outline.
     var warpedBaseQuad by remember(key, rotationTick) { mutableStateOf<CropQuad?>(null) }
+    // The outline whose cut-out could not be made: only then does the preview below fall back to the photo's file.
+    var warpedBaseFailed by remember(key, rotationTick) { mutableStateOf<CropQuad?>(null) }
     LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop) {
         val image = bitmap ?: return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
         if (showsCrop) return@LaunchedEffect
         if (warpedPreviewBase != null) delay(100.milliseconds)
-        withContext(BackgroundWork.livePreview) {
+        val made = withContext(BackgroundWork.livePreview) {
             runCatching { ImageProcessor.prepareWarpedPreviewBase(image, quad, maxDimension = REVIEW_PREVIEW_MAX_SIDE) }.getOrNull()
-        }?.let { warpedPreviewBase = it; warpedBaseQuad = quad }
+        }
+        if (made != null) { warpedPreviewBase = made; warpedBaseQuad = quad } else warpedBaseFailed = quad
     }
 
     // Set by a tap on Remove fingers until the page has been looked at: with no finger on it the chip says so and goes back
@@ -519,7 +538,7 @@ fun ScanReviewScreen(
     // short rest after each render keeps the thread, and the phone, from running flat out. Nothing here runs on the
     // main thread but the state writes.
     val currentLook by rememberUpdatedState(pageFilter to pageAdjustments)
-    LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop, warpedPreviewBase) {
+    LaunchedEffect(bitmap, previewQuad, rotationTick, showsCrop, warpedPreviewBase, warpedBaseFailed) {
         if (bitmap == null) return@LaunchedEffect
         val quad = previewQuad ?: return@LaunchedEffect
         if (showsCrop) return@LaunchedEffect
@@ -527,6 +546,10 @@ fun ScanReviewScreen(
             val inputs = listOf(quad, filter, adjusted)
             if (inputs == resultFrom.rendered) return@collect
             val base = warpedPreviewBase?.takeIf { warpedBaseQuad == quad }
+            // The cut-out page is on its way (the effect above), and this one starts again when it is there. The fallback
+            // used to start meanwhile on the same thread: the photo was decoded and cut a second time, could not be stopped,
+            // and the look that was wanted waited behind it (speed review 2026-12-24).
+            if (base == null && warpedBaseFailed != quad) return@collect
             resultRendering = true
             try { withContext(BackgroundWork.livePreview) {
                 runCatching {

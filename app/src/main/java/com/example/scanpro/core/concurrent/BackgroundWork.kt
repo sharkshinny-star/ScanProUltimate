@@ -50,6 +50,13 @@ object BackgroundWork {
      */
     val livePreview: CoroutineDispatcher by lazy { pool("scanpro-live-preview", threads = 1) }
 
+    /**
+     * The pages of the PDF being read: their own thread, so the first page of a PDF just opened does not wait behind the
+     * file thumbnails of the list it was tapped in, which cannot be stopped once begun. One is enough: a PDF draws one
+     * page at a time.
+     */
+    val viewerPages: CoroutineDispatcher by lazy { pool("scanpro-viewer", threads = 1) }
+
     private val closer: ExecutorCoroutineDispatcher by lazy { pool("scanpro-close", threads = 1) }
 
     /**

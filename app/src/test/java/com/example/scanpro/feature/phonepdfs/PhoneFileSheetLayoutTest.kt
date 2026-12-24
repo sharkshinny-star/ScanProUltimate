@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.phonepdfs
 
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import android.app.Application
 import android.net.Uri
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -49,11 +53,11 @@ abstract class PhoneFileSheetLayoutBase {
         "Notes.txt" to listOf("open-with" to FileAction.OPEN_WITH, "share" to FileAction.SHARE)
     )
 
-    private fun show() {
+    private fun show(grid: Boolean = false) {
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 PhoneFilesList(
-                    state = PhoneFilesState(hasAccess = true, all = expected.keys.map(::file)), onRefresh = {}, onQueryChange = {}, onFilterChange = {},
+                    state = PhoneFilesState(hasAccess = true, all = expected.keys.map(::file), grid = grid), onRefresh = {}, onQueryChange = {}, onFilterChange = {},
                     onSortChange = {}, onToggleSelection = {}, onClearSelection = {}, onOpen = {}, onFileAction = { f, a -> log += f.name to a },
                     onSelectionAction = {}, processedCount = null
                 )
@@ -83,6 +87,21 @@ abstract class PhoneFileSheetLayoutBase {
 
     @Test fun eachKind() = check()
     @Test @Config(fontScale = 2f) fun eachKindAtTwiceTheTextSize() = check()
+
+    /** The grid has the same ⋮ on every file (it was missing): 48 dp, inside its cell, and it opens the same sheet. */
+    @Test fun theGridHasTheMenuToo() {
+        show(grid = true)
+        val name = "Photo.jpg"
+        val button = app.getString(R.string.phone_pdfs_more, name)
+        rule.onNode(hasScrollToNodeAction() and !SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange)).performScrollToNode(hasContentDescription(button))
+        val more = rule.onNode(hasTestTag(PHONE_CELL_MORE_TAG) and androidx.compose.ui.test.hasAnyDescendant(hasContentDescription(button)), useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("the button $more is 48 dp and on screen", more.right - more.left >= 47.5.dp && more.bottom - more.top >= 47.5.dp && more.left >= 0.dp && more.right <= 360.5.dp)
+        more(name)
+        sheet.holds(expected.getValue(name).map { it.first })
+        rule.onNodeWithTag(fileSheetRowTag("share")).performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(name to FileAction.SHARE, log.last())
+    }
 
     @Test fun rowsRunTheirAction() {
         show()

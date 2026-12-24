@@ -620,6 +620,11 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - `imaging/PdfLayoutTools.kt` (F173): `PdfNupTools` (2 or 4 pages per sheet as form objects, placed as displayed via `seenMatrix`) and `PdfHeaderFooterTools` (edge text placed as seen, picture fallback for scripts Helvetica lacks). Same seam pattern as the other tool engines.
 - `imaging/PdfCropRedactTools.kt` (F172): `PdfCropTools` (crop box per page, measured as displayed and mapped back through /Rotate) and `PdfRedactTools` (PDFBox text positions → black boxes → matched pages rasterised, others imported). Both follow `PdfCleanupTools`' seam pattern: the decisions take `pageSize`/`draw` lambdas, so the unit tests run without PdfRenderer.
 - `imaging/MatFilters.kt` (F171): COLOR/GRAY illumination is estimated content-free (ink closed away at low resolution, dark blocks filled from surrounding paper) instead of a plain blur of the page, and the COLOR path neutralises the lighting's colour cast from the paper's Lab a/b (clamped). Measured by `scripts/scan-bench` `enhance`, which scores every filter on degraded known pages.
+- Viewer bars (F795): `feature/viewer/ViewerBars.kt` holds the reading top bar (`ViewerTitleBar`), the line for a PDF that is not in
+  the library, the bottom bar of named actions and its Tools sheet; `PdfViewerScreen` keeps the search bar and the menu. Pages are
+  drawn on `BackgroundWork.viewerPages`, one thread of their own (F797).
+- `imaging/PdfThumbDisk.kt` (F798): first-page pictures of PDFs outside the library, kept in `cache/file_thumbs` between starts.
+  `mayKeep` is the rule that keeps anything from the app's own folders out; `SECURITY.md` has the reasons.
 - `scanner/PrintedBlockPage.kt` (F794): when the outline that won is a block printed on the page (paper beside all its sides, print
   inside), the page round it is looked for with the print wiped away; never for a block that is a sheet of its own on a larger one.
   The live camera looks once in six frames.

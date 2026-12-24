@@ -16,7 +16,7 @@
     <string name="r7_meta_original_kept">एक कॉपी सहेजी जाती है; मूल फ़ाइल वैसी ही रहती है।</string>
     <string name="r7_meta_remove_confirm">हटाएँ और कॉपी सहेजें</string>
     <string name="r7_restore_err_summary_file">यह फ़ाइल बैकअप का सारांश है। रीस्टोर करने के लिए पूरा बैकअप फ़ोल्डर चुनें।</string>
-    <string name="r7_restore_err_no_backup">इस फ़ोल्डर में कोई ScanPro बैकअप नहीं है।</string>
+    <string name="r7_restore_err_no_backup">इस फ़ोल्डर में कोई ScanAnyTime बैकअप नहीं है।</string>
     <string name="r7_restore_reading">बैकअप पढ़ा जा रहा है…</string>
     <string name="r7_restore_folder_password_message">बैकअप बनाते समय का पासवर्ड डालें। पहले बैकअप पढ़ा जाता है; आपके कहने तक कुछ रीस्टोर नहीं होता।</string>
     <string name="r7_restore_what_title">आप क्या रीस्टोर करना चाहते हैं?</string>

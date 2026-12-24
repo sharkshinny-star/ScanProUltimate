@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
@@ -91,81 +92,60 @@ class PdfViewerAddToLibraryLayoutTest {
     }
 
     @Test
-    fun addToLibraryActionFitsInTopBarAt360dpAndDoubleFont() {
+    fun theLineUnderTheBarFitsAt360dpAndDoubleFont() {
         show(dark = true, fontScale = 2f, onAddToLibrary = {})
-        val addLabel = ctx.getString(R.string.viewer_add_to_library)
-        val addNode = rule.onNodeWithContentDescription(addLabel)
-        addNode.assertIsDisplayed()
-        addNode.assertIsEnabled()
-
-        val bounds = addNode.getUnclippedBoundsInRoot()
-        assertTrue("top bar action $bounds escaped left edge", bounds.left >= 0.dp)
-        assertTrue("top bar action $bounds escaped 360 dp right edge", bounds.right <= 360.dp)
-        assertTrue("top bar action $bounds escaped top bar height", bounds.top >= 0.dp && bounds.bottom <= 80.dp)
-        assertTrue("touch target width ${bounds.right - bounds.left}", (bounds.right - bounds.left) >= 48.dp)
-        assertTrue("touch target height ${bounds.bottom - bounds.top}", (bounds.bottom - bounds.top) >= 48.dp)
-
-        // All companion top bar icons stay inside the 360 dp width without clipping or overlap.
-        val searchBounds = rule.onNodeWithContentDescription(ctx.getString(R.string.viewer_search_pdf)).getUnclippedBoundsInRoot()
-        val shareBounds = rule.onNodeWithContentDescription(ctx.getString(R.string.common_share)).getUnclippedBoundsInRoot()
-        val moreBounds = rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).getUnclippedBoundsInRoot()
-        assertTrue("add button $bounds overlaps search $searchBounds", bounds.right <= searchBounds.left + 0.5.dp)
-        assertTrue("more button $moreBounds escaped 360 dp width", moreBounds.right <= 360.dp)
-        assertTrue("share button $shareBounds escaped 360 dp width", shareBounds.right <= moreBounds.left + 0.5.dp)
+        val add = rule.onNodeWithContentDescription(ctx.getString(R.string.viewer_add_to_library))
+        add.assertIsDisplayed()
+        add.assertIsEnabled()
+        val bounds = add.getUnclippedBoundsInRoot()
+        assertTrue("Add $bounds is on screen", bounds.left >= 0.dp && bounds.right <= 360.5.dp)
+        assertTrue("touch target ${bounds.right - bounds.left} x ${bounds.bottom - bounds.top}", bounds.right - bounds.left >= 48.dp && bounds.bottom - bounds.top >= 48.dp)
+        val line = rule.onNodeWithText(ctx.getString(R.string.viewer_not_in_library)).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("the words $line end before the button $bounds", line.right <= bounds.left + 0.5.dp && line.left >= 0.dp)
+        // Under the name, which keeps the bar's width now that Add is not in it; Search and More stay in the bar.
+        val title = rule.onNodeWithTag(VIEWER_TITLE_TAG).getUnclippedBoundsInRoot()
+        assertTrue("the line $line is under the name $title", line.top >= title.bottom - 1.dp)
+        val search = rule.onNodeWithContentDescription(ctx.getString(R.string.viewer_search_pdf)).getUnclippedBoundsInRoot()
+        val more = rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).getUnclippedBoundsInRoot()
+        assertTrue("the name $title ends before Search $search", title.right <= search.left + 0.5.dp)
+        assertTrue("More $more is on screen", more.right <= 360.5.dp && search.right <= more.left + 0.5.dp)
+        assertTrue("the name has most of the bar: ${title.right - title.left}", title.right - title.left >= 190.dp)
     }
 
     @Test
-    fun addToLibraryAlsoAppearsInMenuAndTriggersOnce() {
+    fun addTriggersOnce() {
         var calls = 0
-        show(dark = false, fontScale = 1f, onAddToLibrary = { calls++ })
-
-        // Wait for the PDF to finish loading so the top-bar action is enabled.
+        show(onAddToLibrary = { calls++ })
         val addLabel = ctx.getString(R.string.viewer_add_to_library)
-        rule.waitUntil(5_000) {
-            runCatching { rule.onNodeWithContentDescription(addLabel).assertIsEnabled() }.isSuccess
-        }
-
-        // Open the overflow menu to verify the labelled menu item bounds as well.
-        rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
-        rule.waitForIdle()
-        val menuItem = rule.onNodeWithText(addLabel)
-        menuItem.assertIsDisplayed()
-        val menuBounds = menuItem.getUnclippedBoundsInRoot()
-        assertTrue("menu item $menuBounds outside 360 dp width", menuBounds.left >= 0.dp && menuBounds.right <= 360.dp)
-
-        // Tap the menu item once: callback runs once, and subsequent taps do not re-trigger.
-        menuItem.performClick()
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithContentDescription(addLabel).assertIsEnabled() }.isSuccess }
+        rule.onNodeWithContentDescription(addLabel).performClick()
         rule.waitForIdle()
         assertEquals(1, calls)
-
-        val topBarAdd = rule.onNodeWithContentDescription(addLabel)
-        topBarAdd.assertIsNotEnabled()
-        topBarAdd.performClick()
+        val again = rule.onNodeWithContentDescription(addLabel)
+        again.assertIsNotEnabled()
+        again.performClick()
         rule.waitForIdle()
         assertEquals(1, calls)
     }
 
     @Test
     fun addToLibraryIsHiddenWhenViewerIsNotExternal() {
-        show(dark = false, fontScale = 1f, onAddToLibrary = null)
-        val addLabel = ctx.getString(R.string.viewer_add_to_library)
-        rule.onNodeWithContentDescription(addLabel).assertDoesNotExist()
-        rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
-        rule.waitForIdle()
-        rule.onNodeWithText(addLabel).assertDoesNotExist()
+        show(onAddToLibrary = null)
+        rule.onNodeWithContentDescription(ctx.getString(R.string.viewer_add_to_library)).assertDoesNotExist()
+        rule.onNodeWithText(ctx.getString(R.string.viewer_not_in_library)).assertDoesNotExist()
     }
 
-    /** Audit row 21: the menu follows the document screen's order: the file, then moving around it, then output. */
     @Test
-    fun menuOrderMatchesTheDocumentScreen() {
-        show(dark = false, fontScale = 1f, onAddToLibrary = {}, withTools = true)
+    fun theMenuIsForMovingAroundThePdf() {
+        show(onAddToLibrary = {}, withTools = true)
         rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
         rule.waitForIdle()
-        val tops = listOf(
-            R.string.viewer_add_to_library, R.string.viewer_keep_screen_on, R.string.viewer_compress_pdf,
-            R.string.viewer_protect_with_password, R.string.viewer_print_save_as_pdf
-        ).map { rule.onNodeWithText(ctx.getString(it)).getUnclippedBoundsInRoot().top }
+        rule.onNodeWithText(ctx.getString(R.string.viewer_add_to_library)).assertDoesNotExist()
+        val tops = listOf(R.string.viewer_zoom_in, R.string.viewer_keep_screen_on).map { rule.onNodeWithText(ctx.getString(it)).getUnclippedBoundsInRoot().top }
         assertEquals("menu order $tops", tops.sorted(), tops)
+        for (gone in listOf(R.string.viewer_compress_pdf, R.string.viewer_protect_with_password, R.string.viewer_print_save_as_pdf)) {
+            rule.onNodeWithText(ctx.getString(gone)).assertDoesNotExist()
+        }
     }
 }
 

@@ -338,7 +338,7 @@ private fun PickFileRow(
         .padding(start = 8.dp, top = 6.dp, bottom = 6.dp)
         .testTag("tool-pick-row")
     Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
-        FileThumbnail(file.uri, "pdf", "${file.uri}|${file.time}")
+        FileThumbnail(file.uri, "pdf", "${file.uri}|${file.time}", keepOnDisk = true)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             PickFileName(file.name)

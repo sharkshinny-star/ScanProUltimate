@@ -23,5 +23,16 @@ class PrivateNamesTest {
         for (name in listOf("Report.pdf", "Divorce papersmith.pdf", "ID card of Ravi.pdf", "Papers.pdf", null)) assertFalse("$name", closed.gives(name))
     }
 
+    @Test fun `a tool's result is private too when it kept only part of the title`() {
+        val long = "Settlement between the two families about the house in Vijayawada and its garden"
+        val names = PrivateNames.of(listOf(scan(long, "Private"), scan("Loan papers redacted", "Private")), setOf("private"))
+        // As the tools name their results: the title's start, then the tool's word.
+        assertTrue(names.gives(com.example.scanpro.feature.tools.OutputName.of(long, "compressed")))
+        assertTrue(names.gives(com.example.scanpro.feature.tools.OutputName.of("Loan papers redacted", "compressed")))
+        assertTrue(names.gives("Loan papers compressed (2).pdf"))
+        assertFalse(names.gives("Settlement.pdf"))
+        assertFalse(names.gives("Loan offer compressed.pdf"))
+    }
+
     @Test fun `an open folder hides nothing`() = assertFalse(PrivateNames.of(scans, emptySet()).gives("Divorce papers.pdf"))
 }

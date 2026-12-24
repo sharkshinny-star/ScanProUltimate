@@ -16,7 +16,7 @@
     <string name="r7_meta_original_kept">ఒక కాపీ సేవ్ అవుతుంది; అసలు ఫైల్ అలాగే ఉంటుంది.</string>
     <string name="r7_meta_remove_confirm">తీసివేసి కాపీ సేవ్ చేయండి</string>
     <string name="r7_restore_err_summary_file">ఈ ఫైల్ బ్యాకప్ సారాంశం. పునరుద్ధరించడానికి మొత్తం బ్యాకప్ ఫోల్డర్‌ను ఎంచుకోండి.</string>
-    <string name="r7_restore_err_no_backup">ఈ ఫోల్డర్‌లో ScanPro బ్యాకప్ లేదు.</string>
+    <string name="r7_restore_err_no_backup">ఈ ఫోల్డర్‌లో ScanAnyTime బ్యాకప్ లేదు.</string>
     <string name="r7_restore_reading">బ్యాకప్ చదువుతోంది…</string>
     <string name="r7_restore_folder_password_message">బ్యాకప్ చేసినప్పటి పాస్‌వర్డ్ నమోదు చేయండి. ముందు బ్యాకప్ చదువుతాం; మీరు చెప్పే వరకు ఏదీ పునరుద్ధరించబడదు.</string>
     <string name="r7_restore_what_title">మీరు ఏమి పునరుద్ధరించాలనుకుంటున్నారు?</string>

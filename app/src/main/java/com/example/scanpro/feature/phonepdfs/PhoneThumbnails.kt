@@ -27,6 +27,8 @@ import kotlinx.coroutines.withContext
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import com.example.scanpro.core.memory.MemoryTrim
+import com.example.scanpro.imaging.PdfThumbDisk
+import java.io.File
 
 /**
  * Small thumbnails for "Files on this phone": the picture itself for images, the first page for PDFs. Made off the main
@@ -53,7 +55,13 @@ object PhoneThumbnails {
                 cache.get(key) ?: runCatching {
                     when (file.kind) {
                         PhoneFileKind.IMAGE -> image(context, file, px)
-                        PhoneFileKind.PDF -> pdfFirstPage(context, file, px)
+                        // From the copy kept on disk when there is one (F798): each start used to open and draw every PDF again.
+                        PhoneFileKind.PDF -> {
+                            val keeps = PdfThumbDisk.mayKeep(context, file.path?.let(::File) ?: file.uri)
+                            val version = "${file.modified}|${file.size}|$px"
+                            (if (keeps) PdfThumbDisk.read(context, file.uri.toString(), version) else null)
+                                ?: pdfFirstPage(context, file, px)?.also { if (keeps) PdfThumbDisk.write(context, file.uri.toString(), version, it) }
+                        }
                         else -> null
                     }
                 }.getOrNull().also { bitmap ->

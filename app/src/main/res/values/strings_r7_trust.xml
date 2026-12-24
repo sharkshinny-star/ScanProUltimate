@@ -16,7 +16,7 @@
     <string name="r7_meta_original_kept">A copy is saved; the original stays as it is.</string>
     <string name="r7_meta_remove_confirm">Remove and save a copy</string>
     <string name="r7_restore_err_summary_file">This file is the backup\'s summary. To restore, choose the whole backup folder.</string>
-    <string name="r7_restore_err_no_backup">There is no ScanPro backup in this folder.</string>
+    <string name="r7_restore_err_no_backup">There is no ScanAnyTime backup in this folder.</string>
     <string name="r7_restore_reading">Reading the backup…</string>
     <string name="r7_restore_folder_password_message">Enter the password the backup was made with. The backup is read first; nothing is restored until you say so.</string>
     <string name="r7_restore_what_title">What do you want to restore?</string>

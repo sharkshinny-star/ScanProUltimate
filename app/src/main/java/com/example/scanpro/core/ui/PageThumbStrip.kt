@@ -66,6 +66,11 @@ fun dragTarget(from: Int, offsetPx: Float, stepPx: Float, count: Int): Int =
  * and are cached per [cacheKey], so scrolling back does not draw them again. The strip is bounded in width and each cell
  * is a fixed 48 dp, so it never stretches inside a bar.
  */
+/** A cache for the strip's pictures: at most 6 MB, given up when the phone is short of memory. */
+fun pageThumbCache(): LruCache<Int, Bitmap> = MemoryTrim.track(object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
+    override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+})
+
 @Composable
 fun PageThumbStrip(
     pageCount: Int,
@@ -78,13 +83,12 @@ fun PageThumbStrip(
     selected: Set<Int>? = null,
     enabled: Boolean = true,
     onReorder: ((from: Int, to: Int) -> Unit)? = null,
-    floating: Boolean = true
+    floating: Boolean = true,
+    /** The pictures, when the caller keeps them longer than the strip is on screen ([pageThumbCache]); else the strip's own. */
+    cache: LruCache<Int, Bitmap>? = null
 ) {
-    val thumbs = remember(cacheKey) {
-        MemoryTrim.track(object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
-            override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-        })
-    }
+    val own = remember(cacheKey, cache == null) { if (cache == null) pageThumbCache() else null }
+    val thumbs = cache ?: own!!
     val stripState = rememberLazyListState()
     LaunchedEffect(currentPage) {
         val visible = stripState.layoutInfo.visibleItemsInfo.map { it.index }

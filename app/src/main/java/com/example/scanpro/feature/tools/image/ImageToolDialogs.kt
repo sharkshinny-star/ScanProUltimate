@@ -185,7 +185,8 @@ internal fun CompressImageDialog(
             else -> null
         }
     ) {
-        PickedFileRow(uri)
+        // Not for the copy a crop made: its name is the app's own, not the photo's.
+        if (!isCroppedCopy(uri)) PickedFileRow(uri)
         ImagePreviewCard(img, estimate, onCrop, loading = img != null && estimate == null && !targetMissing, failed = unreadable)
         if (img != null) BeforeAfterRow(context, img, estimate, format)
         val noGain = img != null && originalBytes > 0 && estimate?.let { it.bytes >= originalBytes } == true
@@ -336,7 +337,7 @@ internal fun ConvertImageDialog(
         actionSupport = if (single && unreadable) stringResource(R.string.img_tool_unreadable_short)
             else if (sameFormat) stringResource(R.string.img_convert_already, formatLabel(source)) else null
     ) {
-        if (single) PickedFileRow(uris.first())
+        if (single && !isCroppedCopy(uris.first())) PickedFileRow(uris.first())
         if (single) {
             ImagePreviewCard(img, estimate, onCrop = { onCropImage(0) }, loading = img != null && estimate == null && !exportPdf, failed = unreadable)
             if (img != null && !exportPdf) BeforeAfterRow(context, img, estimate, format)
@@ -586,7 +587,8 @@ internal fun ResizeImageDialog(
             else -> null
         }
     ) {
-        PickedFileRow(uri)
+        // Not for the copy a crop made: its name is the app's own, not the photo's.
+        if (!isCroppedCopy(uri)) PickedFileRow(uri)
         ImagePreviewCard(img, estimate, onCrop, loading = img != null && estimate == null && valid, failed = unreadable)
         if (img != null) BeforeAfterRow(context, img, estimate, format)
         if (enlarging) ImageToolNotice(stringResource(R.string.img_resize_enlarge_warning))

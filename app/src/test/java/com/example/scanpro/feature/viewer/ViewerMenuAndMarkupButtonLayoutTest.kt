@@ -46,8 +46,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * UX audit 2026-12-19, item 8: in the real viewer on a 360 x 640 dp phone (normal and 200 % text, English and Tamil)
- * the way into markup is a button with its name on it, 56 dp tall and wholly on screen; the menu no longer repeats
- * Mark up; Keep screen on is a switch that says on or off; and the tools sit under one heading.
+ * the way into markup has its name on it (an action of the bottom bar since F795), at least 56 dp tall and wholly on
+ * screen; the menu does not repeat Mark up or the tools; Keep screen on is a switch that says on or off.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -77,19 +77,18 @@ class ViewerMenuAndMarkupButtonLayoutTest {
 
     private fun check(fontScale: Float) {
         show(fontScale)
-        val markUp = ctx.getString(R.string.viewer_mk_edit)
-        // The button: its name on it, 56 dp tall, wider than a bare icon, wholly on screen.
+        val markUp = ctx.getString(R.string.viewer_mk_short)
+        // The way into markup is an action of the bottom bar with its name on it: at least 56 dp tall, wholly on screen.
         val fab = rule.onNodeWithTag(MARKUP_FAB_TAG).assertIsDisplayed().getUnclippedBoundsInRoot()
-        // Material reads the button out by its icon's description; its drawn label makes it wider than a bare 56 dp icon.
-        rule.onNode(hasContentDescription(markUp) and hasTestTag(MARKUP_FAB_TAG)).assertIsDisplayed()
-        assertEquals("button height at x$fontScale", 56f, (fab.bottom - fab.top).value, 0.6f)
-        assertTrue("button ${fab.right - fab.left} wide", fab.right - fab.left > 80.dp)
-        assertTrue("button $fab on screen", fab.left >= 0.dp && fab.right <= 360.5.dp && fab.bottom <= 640.5.dp && fab.top >= 0.dp)
+        rule.onNode(hasText(markUp) and hasTestTag(MARKUP_FAB_TAG)).assertIsDisplayed()
+        assertTrue("action ${fab.bottom - fab.top} tall at x$fontScale", fab.bottom - fab.top >= 55.5.dp)
+        assertTrue("action ${fab.right - fab.left} wide", fab.right - fab.left >= 48.dp)
+        assertTrue("action $fab on screen", fab.left >= 0.dp && fab.right <= 360.5.dp && fab.bottom <= 640.5.dp && fab.top >= 0.dp)
 
         rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
         rule.waitForIdle()
-        // Mark up is only the button. Zoom in is here for whoever cannot pinch or double tap: a row like the others.
-        rule.onAllNodes(hasText(markUp) and hasClickAction()).assertCountEquals(0)
+        // Mark up is only on the bar. Zoom in is here for whoever cannot pinch or double tap: a row like the others.
+        rule.onAllNodes(hasText(markUp) and hasClickAction() and !hasTestTag(MARKUP_FAB_TAG)).assertCountEquals(0)
         val zoom = rule.onNodeWithText(ctx.getString(R.string.viewer_zoom_in)).assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("zoom row $zoom on screen", zoom.left >= 0.dp && zoom.right <= 360.5.dp && zoom.bottom - zoom.top >= 48.dp)
         // Keep screen on: a switch row of 48 dp at least, inside the screen, that turns on with a tap and stays open.
@@ -101,11 +100,9 @@ class ViewerMenuAndMarkupButtonLayoutTest {
         keep.performClick()
         rule.waitForIdle()
         rule.onNodeWithTag(KEEP_SCREEN_ON_TAG).assertIsOn()
-        // The tools come under their heading, and Print after them.
-        val heading = rule.onNodeWithText(ctx.getString(R.string.lib_quick_pdf_tools)).getUnclippedBoundsInRoot()
-        val sign = rule.onNodeWithText(ctx.getString(R.string.tools_card_sign)).getUnclippedBoundsInRoot()
-        assertTrue("heading above the tools", heading.bottom <= sign.top + 1.dp && heading.top >= row.bottom - 1.dp)
-        assertTrue("tool row ${sign.right} on screen", sign.right <= 360.5.dp)
+        // What can be made of the PDF is on the bottom bar, not in this menu.
+        rule.onAllNodes(hasText(ctx.getString(R.string.viewer_compress_pdf))).assertCountEquals(0)
+        rule.onAllNodes(hasText(ctx.getString(R.string.viewer_print_save_as_pdf))).assertCountEquals(0)
     }
 
     @Test fun english() = check(1f)

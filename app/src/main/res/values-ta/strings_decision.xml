@@ -21,7 +21,7 @@
     <string name="kept_show_less">குறைவாகக் காட்டு</string>
     <string name="kept_remove_title">முடிக்காத இந்த வேலையை நீக்கவா?</string>
     <string name="kept_remove_body">%1$s கோப்பில் உங்கள் மாற்றங்கள் நீக்கப்படும். கோப்பு அப்படியே இருக்கும்.</string>
-    <string name="kept_remove_body_pictures">இங்கே அடுக்கிய படங்கள் ScanPro-இலிருந்து நீக்கப்படும். உங்கள் சொந்தப் படங்கள் அப்படியே இருக்கும்.</string>
+    <string name="kept_remove_body_pictures">இங்கே அடுக்கிய படங்கள் ScanAnyTime-விலிருந்து நீக்கப்படும். உங்கள் சொந்தப் படங்கள் அப்படியே இருக்கும்.</string>
     <string name="kept_left">சேமிக்காமல் மூடப்பட்டது</string>
     <string name="kept_gone_title">கோப்பைக் காணவில்லை</string>
     <string name="kept_gone_body">%1$s நகர்த்தப்பட்டது, நீக்கப்பட்டது அல்லது இனி திறக்க முடியாது. உங்கள் மாற்றங்கள் இன்னும் உள்ளன. தொடர, கோப்பை மீண்டும் தேர்வுசெய்யவும்.</string>
@@ -31,8 +31,8 @@
     <string name="kept_use_copy">வைத்துள்ள நகலிலிருந்து தொடர்</string>
     <string name="kept_continue_anyway">இருந்தும் தொடர்</string>
     <string name="kept_too_many_title">முடிக்காத கோப்புகள் அதிகம்</string>
-    <string name="kept_too_many_body">ScanPro முடிக்காத %1$d கோப்புகளை வைத்திருக்கும். மிகப் பழையது %2$s. அதை நீக்கவா?</string>
-    <string name="kept_too_many_body_pictures">ScanPro முடிக்காத %1$d கோப்புகளை வைத்திருக்கும். மிகப் பழையது படங்களின் PDF. அதை நீக்கவா?</string>
+    <string name="kept_too_many_body">ScanAnyTime முடிக்காத %1$d கோப்புகளை வைத்திருக்கும். மிகப் பழையது %2$s. அதை நீக்கவா?</string>
+    <string name="kept_too_many_body_pictures">ScanAnyTime முடிக்காத %1$d கோப்புகளை வைத்திருக்கும். மிகப் பழையது படங்களின் PDF. அதை நீக்கவா?</string>
     <string name="kept_remove_oldest">பழையதை நீக்கு</string>
     <string name="kept_keep_all">இப்போதைக்கு அனைத்தையும் வைத்திரு</string>
     <string name="kept_err_restore">உங்கள் மாற்றங்களில் சிலவற்றை மீட்க முடியவில்லை. அவை கருவிகள் தாவலில் இன்னும் உள்ளன.</string>

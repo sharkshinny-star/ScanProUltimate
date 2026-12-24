@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="viewer_mk_edit">மார்க் அப் செய்</string>
+    <string name="viewer_mk_short">மார்க் அப்</string>
     <string name="viewer_show_controls">கட்டுப்பாடுகளைக் காட்டு</string>
     <string name="viewer_fast_scroll">பக்கங்கள் வழியாக உருட்டு</string>
     <string name="viewer_fast_badge">%1$d/%2$d</string>

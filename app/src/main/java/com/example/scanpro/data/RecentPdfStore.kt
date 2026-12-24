@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.core.net.toUri
+import com.example.scanpro.imaging.PdfThumbDisk
 import com.example.scanpro.core.util.queryDisplayName
 
 /** A PDF from the device or a cloud app that the user opened in ScanPro. */
@@ -121,6 +122,8 @@ class RecentPdfStore @Inject constructor(@ApplicationContext private val context
         loadOnce()
         release(uri)
         save(_items.value.filterNot { it.uri == uri })
+        // Its kept picture goes with it (F798).
+        PdfThumbDisk.forget(context, uri.toString())
     }
 
     @Synchronized
@@ -128,6 +131,8 @@ class RecentPdfStore @Inject constructor(@ApplicationContext private val context
         loadOnce()
         _items.value.forEach { release(it.uri) }
         save(emptyList())
+        // "Clear list" also clears the pictures kept of PDFs, the phone's included; those are made again when next shown.
+        PdfThumbDisk.clear(context)
     }
 
     /** Drops entries whose file was deleted or whose access was revoked. */

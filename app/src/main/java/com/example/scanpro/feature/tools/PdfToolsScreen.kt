@@ -1272,7 +1272,8 @@ fun PdfToolsScreen(
               ToolOutputNamePreview(name) { typed -> viewModel.chooseOutputName(outputUri!!, outputTool!!, typed); outputRenames++ }
           }
           // Change on a tool's page: to its first page, also for a file that came from Home or Files without one (F789).
-          val changeTool = ui.returnToolPage ?: ui.selectedTool?.takeIf { usesToolPage(it) && returnTo == null }
+          // The tool that is open, not the one it was reached from: Crop pages opened from Organise changes its own file.
+          val changeTool = ui.selectedTool?.takeIf { usesToolPage(it) && (ui.returnToolPage != null || returnTo == null) } ?: ui.returnToolPage
           val returnToFileStep: (() -> Unit)? = remember(changeTool) { changeTool?.let { id -> { ui.returnToolPage = id } } }
           CompositionLocalProvider(LocalUnsavedWork provides unsavedWork, LocalEditedFile provides editedFile, LocalReturnToFileStep provides returnToFileStep) {
           ProvideToolPageHeader(ui.selectedTool, outputPreview) {
@@ -2066,6 +2067,9 @@ fun PdfToolsScreen(
 
             ui.insertBase?.takeIf { ui.savingEditor != PAGE_INSERT }?.let { flat ->
               optionsMemory.SaveableStateProvider(PAGE_INSERT) {
+               // No "Change" on the row of the PDF being added: it would leave Organise's unsaved pages, not choose another
+               // PDF. The page has its own button for that.
+               CompositionLocalProvider(LocalReturnToFileStep provides null) {
                 InsertPagesDialog(
                     baseUri = uri,
                     keptPages = flat.size / 2,
@@ -2077,6 +2081,7 @@ fun PdfToolsScreen(
                         }
                     }
                 )
+               }
               }
             }
           }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="viewer_mk_edit">मार्क अप करें</string>
+    <string name="viewer_mk_short">मार्क अप</string>
     <string name="viewer_show_controls">कंट्रोल दिखाएँ</string>
     <string name="viewer_fast_scroll">पन्नों में तेज़ी से जाएँ</string>
     <string name="viewer_fast_badge">%1$d/%2$d</string>
