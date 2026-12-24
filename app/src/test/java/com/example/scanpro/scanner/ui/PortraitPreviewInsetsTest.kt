@@ -1,6 +1,8 @@
 package com.example.scanpro.scanner.ui
 
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -35,5 +37,20 @@ class PortraitPreviewInsetsTest {
     @Test fun neverAboveTheScreen() {
         val (top, _) = portraitPreviewInsets(1000, 1400, 600, 5000f)
         assertTrue(top >= 0f)
+    }
+
+    /** A small phone's split-screen half, wider than tall, with the controls below the picture (oem-display-2). */
+    @Test fun aSplitScreenWindowWiderThanTallKeepsAPicture() {
+        val (top, bottom) = portraitPreviewInsets(360, 310, 160, 56f)
+        assertTrue("picture height ${310 - top - bottom}", top >= 0f && 310 - top - bottom >= 140f)
+    }
+
+    @Test fun thePageStripIsLeftOutWhereItWouldLieOnTheTopBar() {
+        // Above a 160 dp panel in a 310 dp window the strip would reach 64 dp; the bar ends at 24 + 56 dp.
+        assertFalse(pageStripFits(310.dp, 160.dp, 24.dp))
+        assertTrue(pageStripFits(340.dp, 160.dp, 24.dp))
+        assertFalse("its tip needs more", pageStripFits(340.dp, 160.dp, 24.dp, withTip = true))
+        // The smallest phones upright, with the ID card row and the navigation buttons in the panel.
+        assertTrue(pageStripFits(568.dp, 264.dp, 24.dp, withTip = true))
     }
 }

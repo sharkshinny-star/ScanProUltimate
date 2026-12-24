@@ -171,7 +171,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
-import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
@@ -188,6 +187,7 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import com.example.scanpro.core.designsystem.sidePanelFits
 import com.example.scanpro.core.ui.FilterPreviewMemory
 import kotlin.math.abs
 import kotlinx.coroutines.Job
@@ -401,8 +401,7 @@ fun ScanReviewScreen(
     var rotationTick by remember { mutableIntStateOf(0) }
     val blocked = working || processing
     // Turned sideways there is not room for the page and every control in one column: the controls move beside it.
-    val landscape = LocalConfiguration.current.orientation ==
-        Configuration.ORIENTATION_LANDSCAPE
+    val landscape = sidePanelFits()
     val primary = MaterialTheme.colorScheme.primary
     val desk = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DeskDark else DeskLight
 

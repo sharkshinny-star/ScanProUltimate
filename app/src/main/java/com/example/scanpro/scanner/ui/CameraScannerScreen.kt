@@ -254,7 +254,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.app.Activity
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -267,7 +266,6 @@ import android.view.ScaleGestureDetector
 import androidx.camera.core.CameraState
 import androidx.camera.core.UseCase
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.core.app.ActivityCompat
 import androidx.exifinterface.media.ExifInterface
@@ -276,6 +274,7 @@ import androidx.lifecycle.Observer
 import com.example.scanpro.core.designsystem.bookHalfLetters
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.designsystem.renderSampleScanBitmap
+import com.example.scanpro.core.designsystem.sidePanelFits
 import com.example.scanpro.core.designsystem.scenes.LoadingKind
 import com.example.scanpro.core.designsystem.scenes.ScanProLoading
 import com.example.scanpro.data.SettingsStore
@@ -456,8 +455,8 @@ fun CameraScannerScreen(
     val qrNeedsPlayServices = !com.example.scanpro.BuildConfig.BUNDLED_ML && !showCompatScanner && !qrUpdating
     val resources = LocalResources.current
     // Turned sideways the controls move into a panel on the right, so they don't cover most of a short screen.
-    val landscape = LocalConfiguration.current.orientation ==
-        Configuration.ORIENTATION_LANDSCAPE
+    // A window too narrow for that (split screen) keeps them below, as when upright.
+    val landscape = sidePanelFits()
     val sidePanelWidth = if (landscape) cameraSidePanelWidth() else 0.dp
     val panelClearance = if (landscape) sidePanelWidth + CAMERA_PANEL_GAP else 0.dp
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -2577,6 +2576,9 @@ fun CameraScannerScreen(
         val hintTop = if (landscape || screenSize.width == 0) CAMERA_HINT_MIN_TOP else with(density) {
             cameraHintTop(cameraPictureTop(screenSize.width, screenSize.height, previewInsets).toDp(), statusBarTop.toDp())
         }
+        // The thumbnails float above the panel; in a very short window they would lie on Close and the other buttons.
+        val stripFits = with(density) { pageStripFits(screenSize.height.toDp(), panelHeightPx.toDp(), statusBarTop.toDp()) }
+        val stripTipFits = with(density) { pageStripFits(screenSize.height.toDp(), panelHeightPx.toDp(), statusBarTop.toDp(), withTip = true) }
         val previewTop by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.top.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewTop")
         val previewBottom by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.bottom.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewBottom")
         // One box for the camera image and everything drawn in its coordinates (page outline, QR outlines): both use this
@@ -2715,7 +2717,7 @@ fun CameraScannerScreen(
                 // book frame. Landscape keeps it at the edge beside the side panel.
                 modifier = if (landscape) Modifier.align(Alignment.CenterEnd).padding(end = 12.dp + panelClearance) else
                     Modifier.align(Alignment.BottomCenter).padding(
-                        bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 12.dp + (if (pages.isNotEmpty()) 84.dp else 0.dp)
+                        bottom = with(LocalDensity.current) { panelHeightPx.toDp() } + 12.dp + (if (pages.isNotEmpty() && stripFits) 84.dp else 0.dp)
                     )
             )
         }
@@ -2930,7 +2932,7 @@ fun CameraScannerScreen(
 
         // Floating thumbnail strip in portrait: floats above the bottom panel so it never expands the panel
         // or shrinks the 4:3 camera viewfinder.
-        if (!landscape && pages.isNotEmpty()) {
+        if (!landscape && pages.isNotEmpty() && stripFits) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -2943,7 +2945,7 @@ fun CameraScannerScreen(
               Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 // P7: once ever, after the first page: what a tap and a hold on a thumbnail do.
                 var cameraTipClosed by rememberSaveable { mutableStateOf(false) }
-                if (!cameraTipClosed && rememberScanTipDue(context, SCAN_TIP_CAMERA)) {
+                if (!cameraTipClosed && stripTipFits && rememberScanTipDue(context, SCAN_TIP_CAMERA)) {
                     ScanTip(stringResource(R.string.scan_tip_camera_pages), onDismiss = { cameraTipClosed = true })
                 }
                 CapturedStrip(
