@@ -409,7 +409,8 @@ internal suspend fun sourceRestrictions(context: android.content.Context, origin
  * No [password] but [restrictions] (the source opens freely yet forbids printing, copying or editing, see
  * [sourceRestrictions]): the copy gets the same permission flags under a fresh random owner password, since the source's
  * own is not known. If that fails the copy is kept and [SharedCopyNotRestricted] is thrown, so the user can be asked.
- * Neither: [file] as it is.
+ * Both (the source's open password gives only limited rights): the copy opens with [password] and has [restrictions],
+ * under a fresh random owner password; a failure deletes the copy, as with [password] alone. Neither: [file] as it is.
  */
 internal suspend fun lockSharedCopy(
     file: java.io.File,
@@ -432,7 +433,8 @@ internal suspend fun lockSharedCopy(
     return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val staged = java.io.File(file.parentFile, file.name + ".locking")
         try {
-            com.example.scanpro.imaging.PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+            if (restrictions == null) com.example.scanpro.imaging.PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+            else com.example.scanpro.imaging.PdfSecurity.restrict(file, staged, restrictions, openPassword = password)
             if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
             file
         } catch (error: Throwable) {

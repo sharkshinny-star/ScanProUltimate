@@ -89,6 +89,34 @@ class MarkupSaveFlowProtectedTest {
     }
 
     @Test
+    fun aCopyMarkedUpFromAPdfWithAPasswordAndLimitsKeepsBoth() = runBlocking {
+        val opened = plain("report unlocked.pdf")
+        val original = File(folder.root, "report.pdf")
+        PdfSecurity.protect(opened, original, ProtectRequest(openPassword = "pw", permissionsPassword = "owner-secret-1"), enforceMinimum = false)
+        val flags = PDDocument.load(original, "pw").use { it.currentAccessPermission.permissionBytes }
+        val saver = ViewerMarkupSaver(ctx, { it })
+
+        val copy = saver.saveAsCopy(Uri.fromFile(opened), "report marked up", annotations(), flatten = false, author = "ScanPro") {
+            lockMarkedUpCopy(ctx, it, Uri.fromFile(original), protectedPdf = true, password = "pw")
+        }
+
+        try {
+            PDDocument.load(copy).close()
+            fail("the marked-up copy opened without the password")
+        } catch (_: InvalidPasswordException) {
+        }
+        PDDocument.load(copy, "pw").use { doc ->
+            val rights = doc.currentAccessPermission
+            assertFalse("the open password does not give every right", rights.isOwnerPermission)
+            assertFalse("no printing, as in the source", rights.canPrint())
+            assertFalse("no copying, as in the source", rights.canExtractContent())
+            assertFalse("no editing, as in the source", rights.canModify())
+            assertEquals(flags, rights.permissionBytes)
+            assertEquals(listOf("Ink"), doc.getPage(0).annotations.map { it.subtype })
+        }
+    }
+
+    @Test
     fun aCopyThatCannotBeProtectedIsDeletedAndNotKept() = runBlocking {
         val opened = plain("unlocked.pdf")
         val kept = mutableListOf<File>()
