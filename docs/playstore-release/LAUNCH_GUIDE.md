@@ -1,6 +1,6 @@
 # ScanAnyTime launch guide
 
-27 November 2026 (updated at F294). Written for the owner: every step left before the Play release, with the text to paste.
+24 December 2026. Written for the owner: every step left before the Play release, with the text to paste.
 
 The project configuration, R8 rules, Play manifest stripping (`MANAGE_EXTERNAL_STORAGE` removed by default), privacy policy HTML, and tests are ready; the steps below require your signing key, hosting confirmation, physical phone smoke-test, and Play Console. Work through them in order and tick each one off.
 
@@ -8,25 +8,25 @@ The project configuration, R8 rules, Play manifest stripping (`MANAGE_EXTERNAL_S
 
 Done in the project (branch `claude/awesome-clarke-ussjo3`):
 
-- Privacy policy completed in `docs/privacy-policy/index.html` (F264: developer `SharkShinny`, `sharkshinny@gmail.com`, 0 fill boxes left) and `scanpro.privacyPolicyUrl` set in `gradle.properties`.
+- Privacy policy in `docs/privacy-policy/index.html` (version 2.3; three gaps marked `[OWNER TO CONFIRM]` are left for you) and `scanpro.privacyPolicyUrl` set in `gradle.properties`.
 - Script that creates the upload key (`scripts/setup-upload-key.sh`).
 - `gradle.properties` defaults `scanpro.allFilesAccess=false` (F294) so every Play bundle omits `MANAGE_EXTERNAL_STORAGE` automatically.
 - LiteRT 2.3.0 JNI/wrapper keep rules added to `app/proguard-rules.pro` and third-party notices updated in `THIRD_PARTY_NOTICES.md` (F294).
-- Store listing text, app icon, feature graphic and seven screenshots.
+- Store listing text, app icon, feature graphic and six screenshots.
 - Native speaker review of Hindi, Tamil, Telugu, Kannada and Malayalam strings completed (F253).
-- 1,050 JVM unit tests passed (0 failed), `lintDebug` 0 errors, `lintVitalRelease` passed, `:app:compileReleaseKotlin` & `:translate:compileReleaseKotlin` passed.
+- Tests, lint and an unsigned release build pass; the newest numbers are at the top of `BUILD_AND_TEST.md`.
 
 Left for you, in order:
 
 - [x] Host `docs/privacy-policy/index.html` on GitHub Pages: live at `https://sharkshinny-star.github.io/scanpro-privacy/`, verified 2026-12-04 (HTTP 200, same bytes as the repo copy at `0a4db48`). Upload the file again whenever it changes
-- [ ] Decide `R92` (`jaudiotagger` 3.0.1 LGPL-2.1 source offer / notice in-app vs dropping audio tag writing)
 - [ ] Run `scripts/setup-upload-key.sh` and build the signed bundle (`./gradlew :app:bundleRelease`)
 - [ ] Upload the bundle to internal testing and install it on your phone
 - [ ] Do the phone pass (including the `R95` TalkBack/security checks, S69; the learned page finder is off for 1.0, R106, so there is no LiteRT GPU/CPU check) and report anything that fails
 - [ ] Record the foreground service video and capture one real camera screenshot
+- [ ] Fill the three gaps in the privacy page and upload it again (the live copy is older than the one here)
 - [ ] Fill in the Play Console forms
 - [ ] Enter the store listing text and upload the graphics
-- [ ] Confirm version code 7 is higher than anything uploaded before
+- [ ] Confirm version code 8 is higher than anything uploaded before
 - [ ] Run a closed test (12 testers, 14 days): **required**, the owner confirmed on 2026-12-04 that the account is a new personal one. Steps and a message for testers: section 3a
 - [ ] Submit for production and wait for Google's review
 
@@ -36,8 +36,8 @@ The page is `docs/privacy-policy/index.html`. It will live at `https://sharkshin
 
 | Field | Value |
 | --- | --- |
-| Effective date | 22 November 2026 |
-| Developer name | `SharkShinny` (filled in F264; 0 placeholders left) |
+| Version | 2.3 of 24 December 2026 |
+| Developer name | `SharkShinny`; **three gaps are left for you**: legal name and postal address (twice), and the grievance officer |
 | Contact | sharkshinny@gmail.com |
 | Children | Not directed at children under 13 |
 | File access | The Google Play version does not ask for access to all files |
@@ -110,7 +110,7 @@ What to watch for:
 - Warnings are usually fine; errors are not. Send the exact text of any error.
 - If Play asks for an "All files access" declaration, stop: the wrong bundle was uploaded.
 - "Signed with the wrong key" means an earlier upload used a different key.
-- Version code is 7. Play rejects a version code it has seen before.
+- Version code is 8 (`app/build.gradle.kts`). Play rejects a version code it has seen before: raise it by one for every new upload.
 
 ## 3a. Closed test (required: new personal account)
 
@@ -203,7 +203,7 @@ need your judgement. The full version with notes is `PLAYSTORE_DECLARATIONS.md`.
 | Ads | No, my app does not contain ads |
 | App access | All functionality is available without special access |
 | Content rating | Category Utility / Productivity; answer No to every question |
-| Target audience | 13–15, 16–17, 18 and over; does not appeal to children |
+| Target audience | 18 and over only; does not appeal to children (decided 2026-12-11; the simplest answer under India's DPDP Act, where under 18 is a child) |
 | Advertising ID | No, my app does not use an advertising ID |
 | Financial features | My app doesn't provide any financial features (your call) |
 | Health apps | My app doesn't provide any health features (your call) |
@@ -217,18 +217,19 @@ phone number become public on the listing from 1 March 2027.
 
 ### Data safety
 
-Submitted on 8 November; compare it with this.
+A form was submitted on 8 November. Open it and change it to this (last checked against the code on 2026-12-24).
 
 | Question | Answer |
 | --- | --- |
 | Does the app collect or share user data? | Yes (through Google's ML Kit library) |
 | Is all data encrypted in transit? | Yes |
 | Can users request deletion? | No: there is no account and you hold nothing (your call) |
-| App info and performance > Diagnostics | Collected, not shared, required, purpose: Analytics |
+| App info and performance > Diagnostics | Collected **and** shared (with Google, through ML Kit), required, purpose: Analytics |
 | App info and performance > Other app performance data | Same answers |
 | Device or other IDs | Same answers |
 | Photos, videos, files and docs | Not collected (processed on the phone only) |
-| Personal info, financial info, contacts, location, messages, audio, health | Not collected |
+| Location | Not collected. The app asks for it only when "Use my current location" is tapped in Create QR code, uses it on the phone and never sends or stores it; Play counts only data that leaves the phone |
+| Personal info, financial info, contacts, messages, audio, health | Not collected |
 | Crash logs | Not collected (your call; the cautious alternative is "collected, optional") |
 
 ### Foreground service (data sync)
@@ -257,72 +258,60 @@ This form also needs the video in section 8.
 
 ## 6. Store listing
 
-Enter these under Grow > Store presence > Main store listing. The source is `PLAYSTORE_STORE_LISTING.md`. Before
+Enter these under Grow > Store presence > Main store listing. The source is `store/listing/en-GB/` (the same three texts are
+there in Hindi, Kannada, Malayalam, Tamil and Telugu; claims are checked in `store/LISTING_KIT.md`). Before
 publishing, check on your phone that the description's claims hold (recognition languages, widget, Quick Settings tile,
 translation); none has been confirmed on a device.
 
-App name (28 of 30 characters):
+App name (30 of 30 characters):
 
 ```text
-ScanAnyTime: Scanner & PDF Tools
+Document Scanner - ScanAnyTime
 ```
 
 Short description (71 of 80 characters):
 
 ```text
-Scan documents to PDF, recognise text and work with PDFs on your phone.
+Scan documents, edit, merge, convert, compress and sign PDFs with ease.
 ```
 
-Full description (2,705 of 4,000 characters):
+Full description (1732 of 4,000 characters):
 
 ```text
-ScanAnyTime turns your phone into a document scanner and PDF toolkit. Your scans, recognised text and documents are kept in the app's private storage on your phone. There is no account and no advertising.
+PDF scanner and PDF tools in one app. Scan documents, edit, merge, convert, compress and sign PDFs with ease. No account, no ads, and your documents stay on your phone.
 
-SCAN
-• Camera scanning with automatic page-edge detection, perspective correction and crop you can adjust by hand
-• Scan modes for documents, books (split a two-page spread) and ID cards (front and back on one page)
-• Page filters (such as Original, Magic Colour and black and white), plus rotate, reorder and retake
-• Import photos with Android's photo picker, or PDFs and images shared from other apps
+ScanAnyTime finds the edges of a page, straightens it, cleans it up and saves it as a PDF. Scan anything, anytime: one app for all your PDF needs. Scanning, text recognition and the PDF tools run on the phone itself.
 
-RECOGNISE TEXT (OCR)
-• Recognises Latin, Devanagari, Chinese, Japanese and Korean text on the phone using Google ML Kit
-• Search your library by the words in your scans, then copy, correct or export the text
-• Make an existing PDF searchable
-• Text recognition is not perfect: check important details such as numbers and names before you rely on them
+WHAT YOU GET, ALL FREE
+• Document scanner with a live page outline and automatic capture when the page is steady, or crop by hand
+• Scan to PDF in modes for documents, whiteboards, receipts, ID cards, books and QR codes
+• Image to PDF: turn photos and pictures into a PDF
+• Filters that tidy shadows and colour before you save
+• OCR scanner: text recognition for searchable PDFs, so you can search inside your scans (Latin and Devanagari scripts, including Hindi)
+• Edit PDF: change the words, tables and pictures in a PDF
+• More than 45 PDF tools: merge PDF, split PDF, compress PDF, convert, password-protect, add your signature, annotate, fill forms, redact and more
+• A PDF reader to view and search the PDFs you open
+• Folders, tags, favourites, full-text search and a recycle bin
+• Locked folders that open with your fingerprint or face
+• An encrypted backup file that you keep, in a place you choose
+• A home-screen widget and quick tile for fast scanning
+• No watermark, no page limit, no subscription
 
-PDF TOOLS
-• Merge, split, extract, insert, rotate and organise pages; remove blank pages
-• Compress PDFs and images; resize, crop and convert images
-• Convert images and Office files to PDF, and PDF to images, Word, Excel or text
-• Add page numbers, headers and footers, watermarks and several pages per sheet
-• Fill PDF forms, flatten forms and comments, crop pages, convert to greyscale, invert colours
-• Edit the text of a PDF, and redact words or areas: redacted pages are redrawn as pictures and the saved copy is checked before it is kept
-• Sign PDF: draw your signature and place it on a page as an image. This is a visual signature, not a certified digital signature
-• Protect a PDF with a password, or remove a password you know
+IN YOUR LANGUAGE
+The app is available in English, Hindi, Kannada, Malayalam, Tamil and Telugu.
 
-QR AND BARCODES
-• Scan QR codes and barcodes, with a preview before a web link opens
-• Create QR codes, including a UPI payment code for your own UPI ID. ScanAnyTime does not make payments: paying opens the UPI app you choose
-• Keep a scan history, stored encrypted on your phone, or turn it off
-
-PRIVACY AND SECURITY
-• Optional app lock with your biometrics or screen lock, and locked folders
-• Password-protected backups you can export and restore
-• Your documents and recognised text are not uploaded. Google ML Kit, which powers text recognition, barcode scanning and translation, sends Google diagnostic information (such as device model and performance data, not your images or text). Language models and the optional translation feature are downloaded through Google Play when first needed
-
-ALSO
-• Translate recognised text on the phone after a one-time language download
-• Home-screen widget and Quick Settings tile to start a scan
-• App available in English, Hindi, Tamil, Telugu, Kannada and Malayalam
+PRIVATE BY DESIGN
+There is no sign-up, no ads and no server of ours. Your documents stay on your phone. Google's ML Kit components, used for text recognition and the scanner, may send diagnostic data to Google, never your images or text.
 ```
 
-Release notes for version 4.2.0:
+Release notes for version 4.2.0 (250 of 500 characters):
 
 ```text
-• Redaction now checks each saved copy and refuses to keep it if a redacted word is still inside the file
-• Rebuilt page, image, convert and edit tools, each with a preview of the result before it runs
-• Resizable home-screen widget
-• Fixes and clearer wording
+• Edit PDF: change words, tables and pictures, also on scanned pages
+• New PDF viewer with Share, Mark up, Sign and Edit at the bottom
+• Better page finding, also for open books
+• Clearer dark mode
+• Works offline, with app lock and encrypted backups
 ```
 
 | Field | Value |
@@ -331,7 +320,7 @@ Release notes for version 4.2.0:
 | Category | Productivity |
 | Contact email | sharkshinny@gmail.com |
 | Privacy policy | `https://sharkshinny-star.github.io/scanpro-privacy/` |
-| Listing language | English only, until a native speaker has read the five Indian-language translations |
+| Listing language | English first; the five Indian-language texts are in `store/listing/` and do not yet name Edit PDF |
 
 ## 7. Graphics and screenshots
 
@@ -341,15 +330,15 @@ All files are in `docs/playstore-release/assets/`. Upload them under Grow > Stor
 | --- | --- | --- |
 | App icon | `play-icon-512.png` | 512 × 512 |
 | Feature graphic | `play-feature-graphic-1024x500.png` | 1024 × 500 |
-| Screenshot 1 | `screenshots/01-library.png`: Keep every scan organised | 1080 × 1920 |
-| Screenshot 2 | `screenshots/02-search.png`: Find documents by the words inside them | 1080 × 1920 |
+| Screenshot 1 | `screenshots/01-review.png`: Straighten and clean every page | 1080 × 1920 |
+| Screenshot 2 | `screenshots/02-files.png`: Keep every scan organised | 1080 × 1920 |
 | Screenshot 3 | `screenshots/03-pdf-tools.png`: A full PDF toolkit on your phone | 1080 × 1920 |
-| Screenshot 4 | `screenshots/04-organise-pages.png`: Reorder, rotate and remove pages | 1080 × 1920 |
-| Screenshot 5 | `screenshots/05-document.png`: Crop, clean up and edit each page | 1080 × 1920 |
-| Screenshot 6 | `screenshots/06-qr.png`: Create and scan QR codes | 1080 × 1920 |
-| Screenshot 7 | `screenshots/07-app-lock.png`: Lock the app with your fingerprint | 1080 × 1920 |
+| Screenshot 4 | `screenshots/04-document.png`: Crop, sign and share a page | 1080 × 1920 |
+| Screenshot 5 | `screenshots/05-search.png`: Find the words inside your scans | 1080 × 1920 |
+| Screenshot 6 | `screenshots/06-app-lock.png`: Lock the app with your fingerprint | 1080 × 1920 |
 
-The seven screenshots are the app's real screens rendered from its code with sample documents, not photos of a phone.
+The six screenshots (24 December 2026) are the app's real screens rendered from its code with sample documents, not photos of a
+phone. `store/brand/build_screenshots.py` makes them again after a redesign.
 The one missing is the camera scanning a page, which only a real phone can capture. Play allows eight, so take that one
 yourself and put it first.
 
@@ -389,8 +378,6 @@ background, and returning to the app lands on the result screen.
 Not verified:
 
 - The keystore script has not been run on macOS, and no signed build exists yet.
-- Lint was not re-run after the build change.
-- The automatic build check on GitHub that the last code push triggered has not been looked at.
 - None of the recent features, including the build without all-files access, has been seen on a phone.
 - The store screenshots and graphics are awaiting your approval.
 

@@ -227,6 +227,14 @@ class ScreenScreenshotTest(private val dark: Boolean) {
     @Test
     fun scanReview() = shoot("07-scan-review") { ScanReview() }
 
+    /** For the store (`store/brand/build_screenshots.py`): the review as it is once its first-time tips have been seen. */
+    @Test
+    fun scanReviewForTheStore() {
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        listOf("scan_tip_review_reorder", "scan_tip_review_swipe_remove").forEach { com.example.scanpro.data.FirstRunHints.markSeen(context, it) }
+        shoot("07f-scan-review-store") { ScanReview() }
+    }
+
     // A phone on its side: the page sits on the left and the controls scroll in a column on the right.
     @Test
     @Config(qualifiers = "w800dp-h360dp-land-xxhdpi")
@@ -419,7 +427,7 @@ private class Samples(dir: File) {
     private val specs = listOf(
         Triple("Acme Supplies invoice 4471", "Work", ScanMode.DOCUMENT),
         Triple("Lease agreement, flat 3B", "Home", ScanMode.DOCUMENT),
-        Triple("Blue Bottle receipt", "Receipts", ScanMode.RECEIPT),
+        Triple("Corner Cafe receipt", "Receipts", ScanMode.RECEIPT),
         Triple("Passport copy", "Personal", ScanMode.ID_CARD),
         Triple("Sprint planning whiteboard", "Work", ScanMode.WHITEBOARD),
         Triple("Chapter 4, field notes", "Study", ScanMode.BOOK)

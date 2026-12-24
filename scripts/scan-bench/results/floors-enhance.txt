@@ -99,4 +99,3 @@ GRAY       |  65.9 |  66.1 (hard_shadow) |  93.4 | +12.6 | 0/10
 BW         |  76.5 |  76.5 (clean) | 100.0 | +18.9 | 0/10
 WHITEBOARD |  31.0 |  34.7 (low_contrast) |  98.3 | +17.9 | 0/10
 
-DocScanner dev: skipped (0/112 photos present, 0 manifest problems; run python3 -I fetch-docscanner.py)

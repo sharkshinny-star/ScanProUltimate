@@ -1,5 +1,9 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.scanner.scanRequestDestination
+import com.example.scanpro.scanner.scanDestination
+import com.example.scanpro.scanner.ScanDestination
+import com.example.scanpro.model.ScannerEngine
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.model.PdfQuality
@@ -37,15 +41,15 @@ class SettingsDefaultsTest {
         assertTrue(com.example.scanpro.core.ui.trashCountdown(now - 8 * day, now) is com.example.scanpro.core.ui.TrashCountdown.Days)
     }
 
-    /** F812: until the person chooses, a plain Scan opens Google's scanner (the app's camera where that cannot run). */
-    @Test fun aPlainScanOpensGooglesScannerUntilThePersonChooses() = runBlocking {
-        assertEquals(com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT, store.scannerEngine.first())
-        // Without Google Play services the app's own camera opens all the same, and a mode always uses it.
-        assertEquals(com.example.scanpro.scanner.ScanDestination.NATIVE_CAMERA, com.example.scanpro.scanner.scanDestination(store.scannerEngine.first(), playServicesAvailable = false))
-        assertEquals(com.example.scanpro.scanner.ScanDestination.ML_KIT, com.example.scanpro.scanner.scanDestination(store.scannerEngine.first(), playServicesAvailable = true))
-        assertEquals(com.example.scanpro.scanner.ScanDestination.NATIVE_CAMERA, com.example.scanpro.scanner.scanRequestDestination("ID_CARD", store.scannerEngine.first(), playServicesAvailable = true))
-        store.setScannerEngine(com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE)
-        assertEquals(com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE, store.scannerEngine.first())
+    /** F819: until the person chooses, a plain Scan opens the app's own camera; Google's scanner is a choice in Settings. */
+    @Test fun aPlainScanOpensTheAppsOwnCameraUntilThePersonChooses() = runBlocking {
+        assertEquals(ScannerEngine.SCANPRO_NATIVE, store.scannerEngine.first())
+        assertEquals(ScanDestination.NATIVE_CAMERA, scanDestination(store.scannerEngine.first(), playServicesAvailable = true))
+        store.setScannerEngine(ScannerEngine.GOOGLE_ML_KIT)
+        assertEquals(ScanDestination.ML_KIT, scanDestination(store.scannerEngine.first(), playServicesAvailable = true))
+        assertEquals("a phone without Google Play services", ScanDestination.NATIVE_CAMERA, scanDestination(store.scannerEngine.first(), playServicesAvailable = false))
+        assertEquals("a mode of the app's camera", ScanDestination.NATIVE_CAMERA, scanRequestDestination("ID_CARD", store.scannerEngine.first(), playServicesAvailable = true))
+        store.setScannerEngine(ScannerEngine.SCANPRO_NATIVE)
     }
 
     @Test fun defaultThemeIsLight() = runBlocking {

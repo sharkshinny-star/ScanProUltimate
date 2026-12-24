@@ -22,7 +22,8 @@ bad=0
 for mode in "${MODES[@]}"; do
   BASE="results/floors-$mode.txt"
   gradle -q run --args="$mode" >"$RAW" 2>&1 || { echo "FAILED: the $mode bench did not run. Last lines:" >&2; tail -20 "$RAW" >&2; exit 1; }
-  awk '/^DocScanner dev split/{exit} {print}' "$RAW" | grep -v -i -E '^Picked up| ms|time|seconds' >"$NOW"
+  # Without the parts that say which photos this machine has: a baseline must read the same with and without them.
+  awk '/^DocScanner dev split/{exit} /^== fires on real photos/{exit} {print}' "$RAW" | grep -v -i -E '^Picked up| ms|time|seconds|^DocScanner dev: skipped' >"$NOW"
   if [ "${1:-}" = "--update" ]; then cp "$NOW" "$BASE"; echo "Baseline updated: $BASE ($(wc -l <"$BASE") lines)"; continue; fi
   [ -f "$BASE" ] || { echo "No baseline at $BASE: run with --update first." >&2; exit 1; }
   if diff -u "$BASE" "$NOW" >/dev/null; then echo "Scan-bench floors, $mode: unchanged ($(wc -l <"$BASE") lines compared)."; else

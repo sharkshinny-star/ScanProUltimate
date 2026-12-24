@@ -62,7 +62,8 @@ source and destination languages. Play treats an SDK's collection as the app's.
 | **App activity › Other user-generated content** or **Personal info** | Not collected | Scans, text and photos are processed on the device and never sent. The translation request carries only the chosen language pair, not the text. |
 | Photos and videos | Not collected | Processed on the device only. |
 | Files and docs | Not collected | Same. |
-| Location, Contacts, Messages, Audio, Health, Financial | Not collected | Not requested. A business card's "Add to contacts" opens the Contacts app with prefilled fields; nothing is read. |
+| Location | Not collected | Asked for only when "Use my current location" is tapped (Create QR code, since 2026-12-22); used on the phone, never sent or stored. |
+| Contacts, Messages, Audio, Health, Financial | Not collected | Not requested. A business card's "Add to contacts" opens the Contacts app with prefilled fields; nothing is read. |
 
 Decided 2026-12-11 (owner delegated the choice; the policy now says so): tick "shared" as well as "collected" for the three ML Kit rows above, and set Play Console > App content > Target audience to 18 and over; check both against Google's current Play guidance for its SDKs before submitting (not verified from here). Original question: (1) whether to tick "shared" as well as "collected", since Play's sharing rules treat a transfer
 to an SDK provider as sharing unless the provider acts as your service provider; Google's own Play guidance for its SDKs

@@ -1,5 +1,8 @@
 # ScanAnyTime: Google Play store listing
 
+**The texts to paste are in `store/listing/en-GB/` and in `docs/playstore-release/LAUNCH_GUIDE.md` section 6 (2026-12-24).** The full
+description and release notes below are an older, longer version, kept for its evidence notes; do not paste them.
+
 Date: 2026-11-22 · Branch: `claude/awesome-clarke-ussjo3`
 Evidence: features checked against the source (string resources, tool list, manifest), listing rules from official Google
 documentation. The owner approves the final text.
