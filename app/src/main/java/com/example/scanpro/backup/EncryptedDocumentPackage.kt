@@ -2,6 +2,7 @@ package com.example.scanpro.backup
 
 import android.content.Context
 import android.net.Uri
+import androidx.annotation.VisibleForTesting
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.CropQuad
@@ -24,6 +25,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
+import java.security.NoSuchAlgorithmException
 import java.security.SecureRandom
 import java.util.UUID
 import java.util.zip.ZipEntry
@@ -36,6 +38,10 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
+import org.bouncycastle.crypto.PBEParametersGenerator
+import org.bouncycastle.crypto.digests.SHA256Digest
+import org.bouncycastle.crypto.generators.PKCS5S2ParametersGenerator
+import org.bouncycastle.crypto.params.KeyParameter
 import org.json.JSONArray
 import org.json.JSONObject
 import com.example.scanpro.R
@@ -227,6 +233,7 @@ class EncryptedDocumentPackage(private val context: Context) {
          * backups made with 210k still restore, and older app versions can restore these.
          */
         internal const val ITERATIONS = 600_000
+        private const val KEY_BITS = 256
         private const val MAX_RESTORE_BYTES = 2L * 1024 * 1024 * 1024
         /** The encrypted file itself: the unpacked limit plus room for chunk tags and zip headers. */
         private const val MAX_PACKAGE_BYTES = MAX_RESTORE_BYTES + (MAX_RESTORE_BYTES / 16)
@@ -760,11 +767,35 @@ class EncryptedDocumentPackage(private val context: Context) {
         }
 
         private fun deriveKey(password: CharArray, salt: ByteArray, iterations: Int): SecretKeySpec {
-            val spec = PBEKeySpec(password, salt, iterations, 256)
-            val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-            spec.clearPassword()
+            val bytes = try {
+                val factory = platformKeyFactory()
+                val spec = PBEKeySpec(password, salt, iterations, KEY_BITS)
+                try { factory.generateSecret(spec).encoded } finally { spec.clearPassword() }
+            } catch (missing: NoSuchAlgorithmException) {
+                deriveKeyBytesWithoutPlatform(password, salt, iterations)
+            }
             // SecretKeySpec keeps its own copy; don't leave a second one of the key on the heap.
             return SecretKeySpec(bytes, "AES").also { bytes.fill(0) }
+        }
+
+        /** The phone's own key derivation; a test replaces it to act as Android 7, which does not have this algorithm. */
+        @VisibleForTesting
+        internal var platformKeyFactory: () -> SecretKeyFactory = { SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256") }
+
+        /**
+         * The same PBKDF2-HMAC-SHA256 bytes from the bundled Bouncy Castle: Android has the algorithm only from 8.0, so
+         * on 7.0 and 7.1 no backup could be made or restored. The classes are called directly, because the provider named
+         * "BC" on Android is the system's own cut-down copy.
+         */
+        internal fun deriveKeyBytesWithoutPlatform(password: CharArray, salt: ByteArray, iterations: Int): ByteArray {
+            val passwordBytes = PBEParametersGenerator.PKCS5PasswordToUTF8Bytes(password)
+            try {
+                val generator = PKCS5S2ParametersGenerator(SHA256Digest())
+                generator.init(passwordBytes, salt, iterations)
+                return (generator.generateDerivedMacParameters(KEY_BITS) as KeyParameter).key
+            } finally {
+                passwordBytes.fill(0)
+            }
         }
 
         private inline fun <reified T : Enum<T>> enumOrDefault(value: String, default: T): T =

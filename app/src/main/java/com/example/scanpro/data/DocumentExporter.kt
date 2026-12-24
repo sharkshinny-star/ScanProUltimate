@@ -188,6 +188,11 @@ internal class DocumentExporter(
             password.length >= EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH
         )
+        // One key for the whole run: deriving it per document cost about a second each (see prepareKey).
+        // Before the dated folder is made, so a run that cannot make its key leaves no empty folder behind.
+        val key = password.toCharArray().let { chars ->
+            try { EncryptedDocumentPackage.prepareKey(chars) } finally { chars.fill('\u0000') }
+        }
         val root = DocumentsContract.buildDocumentUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
         // The scheduled backup (R152) writes each run into its own dated folder so a run never mixes with the last one.
         // F632: a run that was stopped goes on in its own folder, if that folder is still there; else a new one is made
@@ -212,10 +217,6 @@ internal class DocumentExporter(
         val inBackup = ArrayList<EncryptedDocumentPackage.BackupIndexEntry>()
         val byId = summaries.associateBy { it.id }
         fun listed(id: String) { byId[id]?.let { inBackup += EncryptedDocumentPackage.BackupIndexEntry(it.title, it.createdAt, it.pageCount) } }
-        // One key for the whole run: deriving it per document cost about a second each (see prepareKey).
-        val key = password.toCharArray().let { chars ->
-            try { EncryptedDocumentPackage.prepareKey(chars) } finally { chars.fill('\u0000') }
-        }
         val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(now()))
         // U32: the files the tools made go in too, in packages of their own after the documents (see toolResultBundles).
         val (bundles, tooLarge) = toolResultBundles(toolResultFiles())
