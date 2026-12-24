@@ -129,6 +129,9 @@ internal object ScanSessionClaims {
     const val HAND_OVER = "hand_over"
     const val UNDO = "undo"
 
+    /** Save now under "Unsaved scans", while it puts the two sides of an ID card on their page before the hand-over. */
+    const val SAVE_NOW = "save_now"
+
     /** Photos being copied into the session (gallery and Google scanner imports), until they are handed on. */
     const val STAGING = "staging"
 

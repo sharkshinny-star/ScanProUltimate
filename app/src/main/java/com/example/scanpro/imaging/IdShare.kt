@@ -502,6 +502,21 @@ object IdShare {
         }
     }
 
+    /**
+     * The scanner's page(s) of the straightened [sides], one of [destinations] each. False when they cannot be drawn or
+     * written; the caller then deletes what was started. A phone short of memory gets the page every other ID layout uses.
+     */
+    fun writeScanPages(sides: List<Bitmap>, sheet: Sheet, destinations: List<File>): Boolean {
+        fun draw(dpi: Float) = runCatching {
+            val made = renderPages(sides, sheet, dpi)
+            try { writeJpegs(made, destinations) } finally { made.forEach { it.recycle() } }
+        }.isSuccess
+        val dpi = scanDpi(sheet, sides.size)
+        return draw(dpi) || (dpi > SAVE_DPI && draw(SAVE_DPI))
+    }
+
+    /** A scanned side is read at this long edge at most: a filled A4 page (180 mm) at 250 dpi is 1772 px; side by side needs less. */
+    const val SCAN_SIDE_MAX = 2400
     private const val WATERMARK_ALPHA = 70
     /** A filled side is about 180 mm wide: 1600 px is 225 dpi there. */
     private const val SHARE_SIDE_MAX = 1600

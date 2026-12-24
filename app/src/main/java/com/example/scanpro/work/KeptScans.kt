@@ -2,6 +2,7 @@ package com.example.scanpro.work
 
 import com.example.scanpro.core.text.AppStrings
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.work.WorkManager
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
@@ -13,11 +14,23 @@ import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.scanner.sessionPhotos
 import com.example.scanpro.scanner.SessionReviewState
 import com.example.scanpro.scanner.readSessionReviewState
+import com.example.scanpro.scanner.OpenCvScanProcessor
+import com.example.scanpro.scanner.SessionPageReview
+import com.example.scanpro.scanner.stashIdSides
+import com.example.scanpro.scanner.writeIdSideCrops
+import com.example.scanpro.scanner.writeSessionPageOrder
+import com.example.scanpro.scanner.writeSessionReviewState
+import com.example.scanpro.scanner.ui.IdCardKind
+import com.example.scanpro.scanner.ui.encodeIdSheet
+import com.example.scanpro.imaging.IdShare
+import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.data.JsonCodec
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.defaultFilter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -72,13 +85,25 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
 
     /** Hands the scan to [ImportScanWorker] again, with the edits the user confirmed in the scanner when they are known. */
     suspend fun retry(id: String) = withContext(Dispatchers.IO) {
-        val session = File(scannerSessionRoot(context), id)
-        val scan = collect(scannerSessionRoot(context), emptySet(), ScanSessionClaims.sessions.value).firstOrNull { it.id == id } ?: return@withContext
-        // A fresh attempt restarts the 30 days: the user just showed they still want this scan.
-        session.setLastModified(System.currentTimeMillis())
-        ImportScanWorker.enqueue(context, retryInput(session, scan.photos))
+        // Drawing an ID card's page takes seconds: a second tap meanwhile must not draw or queue it again.
+        if (!retrying.add(id)) return@withContext
+        try {
+            val session = File(scannerSessionRoot(context), id)
+            val scan = collect(scannerSessionRoot(context), emptySet(), ScanSessionClaims.sessions.value).firstOrNull { it.id == id } ?: return@withContext
+            // Held, so the list does not offer Continue or Discard while the photos are being moved.
+            ScanSessionClaims.claim(id, ScanSessionClaims.SAVE_NOW)
+            // A fresh attempt restarts the 30 days: the user just showed they still want this scan.
+            session.setLastModified(System.currentTimeMillis())
+            ImportScanWorker.enqueue(context, retryInput(session, idCardOnOnePage(session, scan.photos)))
+        } finally {
+            ScanSessionClaims.release(id, ScanSessionClaims.SAVE_NOW)
+            retrying.remove(id)
+        }
         refresh.value++
     }
+
+    /** The scans [retry] is working on right now. */
+    private val retrying: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /** Deletes the scan's photos. Only after the user confirmed: they exist nowhere else. */
     suspend fun discard(id: String) = withContext(Dispatchers.IO) {
@@ -191,6 +216,57 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                 // A blank outline is "not recorded": the importer finds that page's outline itself.
                 .apply { if (crops.any { it.isEmpty() }) putString(ImportScanWorker.KEY_DETECT_CROPS, "1") }
                 .build()
+        }
+
+        /**
+         * The photos Save now sends for a scan that was never handed to the saving work (R366): the front and back of an
+         * ID card shot as "Both sides" are put side by side on one page, once, as finishing in the camera does, and that
+         * page is returned. Any other scan, and a card whose page cannot be made, gives [photos] unchanged.
+         *
+         * The order survives the app being killed: the page is complete before it gets its photo name, the session lists
+         * it before the sides move out of the way, so the session never holds only photos nobody lists.
+         */
+        internal fun idCardOnOnePage(session: File, photos: List<File>): List<File> {
+            if (photos.size != 2 || readRequest(session) != null) return photos
+            val review = readSessionReviewState(session) ?: return photos
+            if (review.mode != ScanMode.ID_CARD || review.idKind != IdCardKind.BOTH_SIDES.name || review.idComposite != null) return photos
+            // A page the camera composed just before it was killed, not recorded yet, is not a side.
+            if (photos.any { it.name.startsWith("id_") }) return photos
+            val sides = mutableListOf<Bitmap>()
+            val name = "id_${UUID.randomUUID()}.jpg"
+            val page = File(session, name)
+            val unfinished = File(session, "$name.tmp")
+            var listed = false
+            try {
+                val crops = photos.map { photo ->
+                    review.pages[photo.name]?.quad
+                        ?: runCatching { OpenCvScanProcessor.inspect(photo, 0f, ScanMode.ID_CARD).first }.getOrDefault(CropQuad.DEFAULT)
+                }
+                photos.forEachIndexed { i, photo -> sides += ImageProcessor.cropSourceToBitmap(photo, crops[i], IdShare.SCAN_SIDE_MAX) }
+                val sheet = IdShare.Sheet(IdShare.Layout.SIDE_BY_SIDE, IdShare.Size.FILL, copies = 1, edges = false)
+                if (!IdShare.writeScanPages(sides, sheet, listOf(unfinished)) || !unfinished.renameTo(page)) return photos
+                // A look or sliders set on both sides stay on the page.
+                val edits = photos.map { review.pages[it.name] }
+                val entry = SessionPageReview(
+                    quad = CropQuad.DEFAULT,
+                    filter = edits.map { it?.filter }.distinct().singleOrNull(),
+                    adjustments = edits.map { it?.adjustments }.distinct().singleOrNull()
+                )
+                listed = writeSessionPageOrder(session, listOf(name)) && writeSessionReviewState(
+                    session, review.copy(pages = review.pages + (name to entry), idComposite = name, idSheet = encodeIdSheet(sheet))
+                )
+                if (!listed) return photos
+                stashIdSides(session, *photos.toTypedArray())
+                writeIdSideCrops(session, crops)
+                return listOf(page)
+            } catch (_: Throwable) {
+                // An unreadable photo or too little memory: the two sides are saved as two pages rather than not at all.
+                return if (listed) listOf(page) else photos
+            } finally {
+                sides.forEach { it.recycle() }
+                unfinished.delete()
+                if (!listed && page.delete()) writeSessionPageOrder(session, photos.map { it.name })
+            }
         }
 
         /**

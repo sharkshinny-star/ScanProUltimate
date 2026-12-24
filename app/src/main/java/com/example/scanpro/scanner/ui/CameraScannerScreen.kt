@@ -1314,7 +1314,7 @@ fun CameraScannerScreen(
     suspend fun straightenedSides(photos: List<File>, crops: List<CropQuad?>): List<Bitmap>? = withContext(Dispatchers.Default) {
         try {
             photos.mapIndexed { i, photo ->
-                ImageProcessor.cropSourceToBitmap(photo, crops.getOrNull(i) ?: inspector.of(photo)?.first ?: CropQuad.DEFAULT, ID_SIDE_MAX)
+                ImageProcessor.cropSourceToBitmap(photo, crops.getOrNull(i) ?: inspector.of(photo)?.first ?: CropQuad.DEFAULT, IdShare.SCAN_SIDE_MAX)
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -1331,15 +1331,7 @@ fun CameraScannerScreen(
         val files = List(IdShare.pageCount(sheet, sides.size)) { File(sessionDir, "id_${UUID.randomUUID()}.jpg") }
         var placed = false
         try {
-            val drawn = withContext(Dispatchers.Default) {
-                fun draw(dpi: Float) = runCatching {
-                    val made = IdShare.renderPages(sides, sheet, dpi)
-                    try { IdShare.writeJpegs(made, files) } finally { made.forEach { it.recycle() } }
-                }.isSuccess
-                val dpi = IdShare.scanDpi(sheet, sides.size)
-                // A phone short of memory gets the page every other ID layout uses.
-                draw(dpi) || (dpi > IdShare.SAVE_DPI && draw(IdShare.SAVE_DPI))
-            }
+            val drawn = withContext(Dispatchers.Default) { IdShare.writeScanPages(sides, sheet, files) }
             if (!drawn || pages.toList() != replaced) return false
             val uris = files.map { Uri.fromFile(it) }
             val twoSides = scanState.idKind == IdCardKind.BOTH_SIDES
@@ -1484,7 +1476,7 @@ fun CameraScannerScreen(
                 val sides = withContext(Dispatchers.Default) {
                     runCatching {
                         captured.map { uri ->
-                            ImageProcessor.cropSourceToBitmap(File(uri.path.orEmpty()), quads[uri.toString()] ?: CropQuad.DEFAULT, ID_SIDE_MAX)
+                            ImageProcessor.cropSourceToBitmap(File(uri.path.orEmpty()), quads[uri.toString()] ?: CropQuad.DEFAULT, IdShare.SCAN_SIDE_MAX)
                         }
                     }.getOrNull()
                 }
@@ -3345,9 +3337,6 @@ private class IdPreviewRequest(
 ) {
     val state = IdPreviewState(sides = sides.size, passport = passport, initialSheet = sheet)
 }
-
-/** A side is read at this long edge at most: a filled A4 page (180 mm) at 250 dpi is 1772 px; side by side needs less. */
-private const val ID_SIDE_MAX = 2400
 
 /** S18: the back's own page of an ID card saved as separate pages (cut out like a book half, named "id_"). */
 private fun separateIdPages(pages: List<Uri>, composed: Uri?, cutOut: List<String>): List<Uri> = pages.filter {
