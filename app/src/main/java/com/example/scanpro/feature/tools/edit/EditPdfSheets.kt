@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.core.designsystem.MainButton
+import com.example.scanpro.core.text.takeWhole
 
 // ---- the sheets -----------------------------------------------------------------------------------------------
 
@@ -506,6 +507,9 @@ private fun ChangesSheet(state: EditorState, onClose: () -> Unit, calls: EditorC
     }
 }
 
+/** The Save name as typed: on one line, 80 characters at most, never cut in the middle of an emoji. */
+internal fun typedSaveName(typed: String): String = typed.replace('\n', ' ').takeWhole(80)
+
 /** Save: the new PDF's name, and a reminder that the original stays as it is. */
 @Composable
 private fun SaveSheet(state: EditorState, onClose: () -> Unit, onSave: (String) -> Unit) {
@@ -515,7 +519,7 @@ private fun SaveSheet(state: EditorState, onClose: () -> Unit, onSave: (String) 
         stringResource(R.string.tools_edit_save), { onSave(name.trim()) }, actionEnabled = name.isNotBlank() && state.edits.isNotEmpty()
     ) {
         OutlinedTextField(
-            value = name, onValueChange = { name = it.replace('\n', ' ').take(80) }, singleLine = true,
+            value = name, onValueChange = { name = typedSaveName(it) }, singleLine = true,
             label = { Text(stringResource(R.string.tools_edit_save_name)) }, suffix = { Text(".pdf") }, modifier = Modifier.fillMaxWidth()
         )
         Text(stringResource(R.string.tools_edit_save_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
