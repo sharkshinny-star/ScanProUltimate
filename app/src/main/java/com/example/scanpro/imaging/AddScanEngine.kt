@@ -45,6 +45,8 @@ object AddScanEngine {
             val opened = PdfToolsEngine.loadPdf(baseFile).also { base = it }
             val scanned = PdfToolsEngine.loadPdf(scanFile).also { scan = it }
             InsertPagesEngine.requireWithinLimit(opened.numberOfPages, scanned.numberOfPages)
+            // Only the scanned pages kept on the placement screen are counted: a removed one is not inserted.
+            var added = 0
             with(PdfToolsEngine) {
                 val all = opened.pages.toList() + scanned.pages.toList()
                 for (spec in order ?: all.indices.map { PageSpec(it) }) {
@@ -52,6 +54,7 @@ object AddScanEngine {
                     val page = all.getOrNull(spec.originalIndex) ?: continue
                     if (spec.rotationDegrees != 0) page.rotation = Math.floorMod(page.rotation + spec.rotationDegrees, 360)
                     result.addImportedPage(page)
+                    if (spec.originalIndex >= opened.numberOfPages) added++
                 }
             }
             userRequire(result.numberOfPages > 0, R.string.tools_err_no_pages)
@@ -60,7 +63,6 @@ object AddScanEngine {
             runCatching { PdfStructureCarry.appendForm(result, opened) }
             with(PdfToolsEngine) { result.dropLinksToMissingPages() }
             result.save(outputFile)
-            val added = scanned.numberOfPages
             val total = result.numberOfPages
             return@withContext PdfToolResult(
                 outputFile = outputFile,
