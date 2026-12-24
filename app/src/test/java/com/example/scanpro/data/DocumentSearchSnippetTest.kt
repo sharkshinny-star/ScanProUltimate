@@ -142,6 +142,49 @@ class DocumentSearchSnippetTest {
         assertEquals("b", search("कल").single().id)
     }
 
+    // A letter with a nukta (the dot below) has two spellings: one character, or the letter and the dot. Both are written
+    // as escapes here, so that no editor turns one into the other.
+
+    @Test
+    fun `a Hindi word with a nukta letter is found in either spelling`() {
+        save("one", "First", "\u0938\u095C\u0915 मार्ग")
+        save("two", "Second", "\u0938\u0921\u093C\u0915 मार्ग", updatedAt = 2L)
+        // The snippet shows the spelling the check compares, the same for both.
+        val marked = "${SNIPPET_MATCH_START}\u0938\u0921\u093C\u0915$SNIPPET_MATCH_END मार्ग"
+        for (typed in listOf("\u0938\u095C\u0915", "\u0938\u0921\u093C\u0915", "\u0938\u095C", "\u0938\u0921\u093C")) {
+            val hits = search(typed)
+            assertEquals(typed, listOf("two", "one"), hits.map { it.id })
+            if (typed.endsWith("\u0915")) hits.forEach { assertEquals(marked, it.matchSnippet) }
+        }
+        // Without the dot it is another letter.
+        assertTrue(search("\u0938\u0921\u0915").isEmpty())
+    }
+
+    @Test
+    fun `a nukta letter that composes is found in either spelling`() {
+        // Unlike the others, U+0931 is what normalising makes of the letter and the dot.
+        save("one", "First", "\u0915\u0931\u0915")
+        save("two", "Second", "\u0915\u0930\u093C\u0915", updatedAt = 2L)
+        for (typed in listOf("\u0915\u0931\u0915", "\u0915\u0930\u093C\u0915"))
+            assertEquals(typed, listOf("two", "one"), search(typed).map { it.id })
+    }
+
+    @Test
+    fun `a Bengali word with a nukta letter is found in either spelling`() {
+        save("one", "First", "\u09B8\u09AE\u09DF")
+        save("two", "Second", "\u09B8\u09AE\u09AF\u09BC", updatedAt = 2L)
+        for (typed in listOf("\u09B8\u09AE\u09DF", "\u09B8\u09AE\u09AF\u09BC"))
+            assertEquals(typed, listOf("two", "one"), search(typed).map { it.id })
+    }
+
+    @Test
+    fun `a title with a nukta letter is found in either spelling`() {
+        save("one", "\u0938\u095C\u0915", "")
+        save("two", "\u0938\u0921\u093C\u0915", "", updatedAt = 2L)
+        for (typed in listOf("\u0938\u095C\u0915", "\u0938\u0921\u093C\u0915"))
+            assertEquals(typed, listOf("two", "one"), search(typed).map { it.id })
+    }
+
     @Test
     fun `a symbol or a single letter in the query does not lose the page that has the words`() {
         save("a", "Bill 12", "Smith & Sons A/C No 1234 Vitamin C tablets")

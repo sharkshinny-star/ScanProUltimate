@@ -778,12 +778,16 @@ class DocumentDatabase internal constructor(
                 // Tags are stored as JSON, which writes / " and \ escaped, so a word with one of those is matched here too.
                 val candidates = if (word.any { it.code > 127 || it == '/' || it == '"' || it == '\\' }) dao.loadActiveDocuments()
                 else dao.searchMetadata(word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))
+                val indic = word.any { it in INDIC_SCRIPTS }
+                val plainWord = plain(word)
+                // A word in an Indian script can be spelt with other characters in the name than in the query (see [plain]).
+                fun inName(name: String) = name.contains(word, true) || (indic && plain(name).contains(plainWord, true))
                 candidates
-                    .filter { entity -> entity.title.contains(word, true) || entity.folderName.contains(word, true) ||
-                        JsonCodec.decodeStringList(entity.tagsJson).any { it.contains(word, true) } }
+                    .filter { entity -> inName(entity.title) || inName(entity.folderName) ||
+                        JsonCodec.decodeStringList(entity.tagsJson).any(::inName) }
                     .forEach { ids += it.id }
                 val inMetadata = HashSet(ids)
-                if (word.any { it in INDIC_SCRIPTS }) {
+                if (indic) {
                     checkedPages(IndicWordCheck(word)).forEach { (id, page) ->
                         ids += id
                         if ((id !in inMetadata) && (id !in textOnly)) textChecked.putIfAbsent(id, page)
@@ -817,9 +821,8 @@ class DocumentDatabase internal constructor(
 
     /** The first page of each document that really has the word, out of the pages FTS finds for it (see [IndicWordCheck]). */
     private fun checkedPages(check: IndicWordCheck): Map<String, CheckedPage> {
-        val ftsQuery = check.candidateQuery ?: return emptyMap()
         val found = HashMap<String, CheckedPage>()
-        runCatching {
+        for (ftsQuery in check.candidateQueries) runCatching {
             dao.searchOcrPages(ftsQuery).use { rows ->
                 while (rows.moveToNext()) {
                     val id = rows.getString(0)
@@ -868,6 +871,20 @@ internal fun rebaseStoredPaths(filesDir: String, exec: (String, Array<Any>) -> U
 /** Devanagari to Sinhala: the scripts whose vowel signs FTS4 splits words at. */
 private val INDIC_SCRIPTS = '\u0900'..'\u0DFF'
 
+/** Zero-width non-joiner and joiner. */
+private val JOINERS = Regex("[\u200C\u200D]")
+
+/**
+ * The letters with a nukta (the dot below) that have a character of their own which NFC never makes, by their spelling as
+ * letter and dot: Devanagari, Bengali, Gurmukhi and Odia.
+ */
+private val NUKTA_LETTERS = ("\u0958\u0959\u095A\u095B\u095C\u095D\u095E\u095F\u09DC\u09DD\u09DF" +
+    "\u0A33\u0A36\u0A59\u0A5A\u0A5B\u0A5E\u0B5C\u0B5D")
+    .associate { Normalizer.normalize(it.toString(), Normalizer.Form.NFD) to it.toString() }
+
+/** One spelling for the same word: composed the same way, without the invisible joiners. */
+private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC).replace(JOINERS, "")
+
 /** A page that has the searched word: its place in the document (0 for the first page) and the text around the word. */
 private class CheckedPage(val position: Int, val snippet: String)
 
@@ -878,12 +895,24 @@ private class CheckedPage(val position: Int, val snippet: String)
  */
 internal class IndicWordCheck(word: String) {
     /**
+     * One query for each spelling of the word: FTS4 has a letter with a nukta as one letter when the page has it as one
+     * character, and splits the word there when the dot is a character of its own. Most words have one spelling.
+     */
+    val candidateQueries: List<String> = word.replace(JOINERS, "").let { typed ->
+        val split = Normalizer.normalize(typed, Normalizer.Form.NFD)
+        val composed = NUKTA_LETTERS.entries.fold(Normalizer.normalize(typed, Normalizer.Form.NFC)) { text, (letters, one) ->
+            text.replace(letters, one)
+        }
+        listOf(split, composed).mapNotNull(::candidateQuery).distinct()
+    }
+
+    /**
      * The word's letters as FTS tokens, the last one a prefix unless a sign follows it. Not [buildFtsQuery]: a term that
      * ends in a sign makes FTS4 read the next term's `content:` as a word to look for.
      */
-    val candidateQuery: String? = ftsTokens(word.replace(JOINERS, "")).flatMap { token ->
+    private fun candidateQuery(spelling: String): String? = ftsTokens(spelling).flatMap { token ->
         Regex("[\\p{L}\\p{N}]+").findAll(token).map { "content:${it.value}" + if (it.range.last == token.lastIndex) "*" else "" }
-    }.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: buildExactFtsQuery(word.replace(JOINERS, ""))
+    }.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: buildExactFtsQuery(spelling)
 
     /** What the text must have: words that start with each token, or for single letters just those letters on their own. */
     private val tokens = ftsTokens(plain(word)).map { "$it[\\p{L}\\p{M}\\p{N}]*" }
@@ -905,14 +934,6 @@ internal class IndicWordCheck(word: String) {
             val token = tokens.firstOrNull { it.containsMatchIn(word) } ?: return@joinToString word
             token.replace(word) { SNIPPET_MATCH_START + it.value + SNIPPET_MATCH_END }
         }
-    }
-
-    /** One spelling for the same word: composed the same way, without the invisible joiners. */
-    private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC).replace(JOINERS, "")
-
-    private companion object {
-        /** Zero-width non-joiner and joiner. */
-        val JOINERS = Regex("[\u200C\u200D]")
     }
 }
 
