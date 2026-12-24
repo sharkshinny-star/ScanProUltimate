@@ -1,6 +1,7 @@
 package com.example.scanpro.scanner
 
 import com.example.scanpro.data.JsonCodec
+import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
@@ -20,6 +21,9 @@ internal const val SESSION_REVIEW_STATE = "review.json"
 
 /** The file's format version. A reader keeps every field it knows and ignores the rest, whatever version wrote it. */
 internal const val SESSION_REVIEW_STATE_VERSION = 1
+
+/** [SessionReviewState.idKind] of a card scanned front and back: the name of the camera's "both sides" choice. */
+internal const val SESSION_ID_KIND_BOTH_SIDES = "BOTH_SIDES"
 
 /** One page's review edits; null where the page has none (it then gets the session's usual look or outline). */
 internal data class SessionPageReview(
@@ -157,3 +161,17 @@ internal object SessionReviewWriter {
 
 /** How long the review state waits for the edits to settle before it is written (a slider sends many changes). */
 internal const val SESSION_REVIEW_WRITE_DELAY_MS = 400L
+
+/** [sheet] as text for [SessionReviewState.idSheet] and the camera's saved state: layout, size, copies, then "side:left:top" for each side moved by hand. */
+internal fun encodeIdSheet(sheet: IdShare.Sheet): String =
+    (listOf(sheet.layout.name, sheet.size.name, sheet.copies.toString()) + sheet.moved.map { (side, at) -> "$side:${at.first}:${at.second}" }).joinToString("|")
+
+/** The two-sided scan's sheet written by [encodeIdSheet], or null when it cannot be read. */
+internal fun decodeIdSheet(raw: String): IdShare.Sheet? = runCatching {
+    val parts = raw.split('|')
+    IdShare.Sheet(
+        layout = IdShare.Layout.valueOf(parts[0]), size = IdShare.Size.valueOf(parts[1]), copies = parts[2].toInt(),
+        moved = parts.drop(3).associate { entry -> entry.split(':').let { it[0].toInt() to (it[1].toFloat() to it[2].toFloat()) } },
+        edges = false,
+    )
+}.getOrNull()

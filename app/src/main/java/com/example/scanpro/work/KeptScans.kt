@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import androidx.work.WorkManager
 import com.example.scanpro.model.ScanMode
+import com.example.scanpro.scanner.SESSION_ID_KIND_BOTH_SIDES
 import com.example.scanpro.scanner.SESSION_IMPORT_FAILED
 import com.example.scanpro.scanner.SESSION_ROOT
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
@@ -16,12 +17,11 @@ import com.example.scanpro.scanner.SessionReviewState
 import com.example.scanpro.scanner.readSessionReviewState
 import com.example.scanpro.scanner.OpenCvScanProcessor
 import com.example.scanpro.scanner.SessionPageReview
+import com.example.scanpro.scanner.encodeIdSheet
 import com.example.scanpro.scanner.stashIdSides
 import com.example.scanpro.scanner.writeIdSideCrops
 import com.example.scanpro.scanner.writeSessionPageOrder
 import com.example.scanpro.scanner.writeSessionReviewState
-import com.example.scanpro.scanner.ui.IdCardKind
-import com.example.scanpro.scanner.ui.encodeIdSheet
 import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.data.JsonCodec
@@ -229,7 +229,7 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
         internal fun idCardOnOnePage(session: File, photos: List<File>): List<File> {
             if (photos.size != 2 || readRequest(session) != null) return photos
             val review = readSessionReviewState(session) ?: return photos
-            if (review.mode != ScanMode.ID_CARD || review.idKind != IdCardKind.BOTH_SIDES.name || review.idComposite != null) return photos
+            if (review.mode != ScanMode.ID_CARD || review.idKind != SESSION_ID_KIND_BOTH_SIDES || review.idComposite != null) return photos
             // A page the camera composed just before it was killed, not recorded yet, is not a side.
             if (photos.any { it.name.startsWith("id_") }) return photos
             val sides = mutableListOf<Bitmap>()
