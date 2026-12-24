@@ -7,7 +7,9 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -109,6 +111,16 @@ class PdfStraightenToolsTest {
         stripper.getText(doc)
         val m = first!!.textMatrix
         return Math.toDegrees(atan2(m.shearY.toDouble(), m.scaleX.toDouble()))
+    }
+
+    /** pdfout-10: a Q too many in the page's own content must not end the turn part-way down the page. */
+    @Test fun aSpareQDoesNotUndoTheTurn() = PDDocument().use { doc ->
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        val name = PDResources().also { page.resources = it }.add(PDType1Font.HELVETICA).name
+        page.setContents(PDStream(doc, "q Q Q BT /$name 12 Tf 50 60 Td (AFTER) Tj ET".toByteArray().inputStream()))
+        PdfStraightenTools.straightenPage(doc, 0, 5f)
+        assertEquals(5.0, textAngle(doc), 0.01)
     }
 
     @Test fun savingWrapsTheContentInARotationAboutTheCentreAndKeepsTheText() {

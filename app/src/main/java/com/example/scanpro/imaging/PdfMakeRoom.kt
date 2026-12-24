@@ -3,7 +3,6 @@ package com.example.scanpro.imaging
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
-import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
@@ -80,12 +79,16 @@ internal object PdfMakeRoom {
     private fun near(b: SeenBox, top: Boolean, h: Float) = if (top) b.top else h - b.bottom
     private fun far(b: SeenBox, top: Boolean, h: Float) = if (top) b.bottom else h - b.top
 
-    /** Whether some text on [page] overlaps [zone] at one edge, and the distance of the text nearest that edge (among the text that reaches into the zone). */
+    /**
+     * Whether some text on [page] overlaps [zone] at one edge, and the distance of the text nearest that edge (among the
+     * text that reaches into the zone). Text wholly outside the page as seen (a crop hid it) does not count, and of
+     * text the edge cuts through only the part inside does: [apply] keeps the rest hidden.
+     */
     private fun nearest(page: PageRoomInput, top: Boolean, zone: Zone): Float? {
         val h = page.seenHeight
-        val reaching = page.text.filter { near(it, top, h) < zone.hi + GAP_PT }
+        val reaching = page.text.filter { far(it, top, h) > 0f && near(it, top, h) < zone.hi + GAP_PT }
         val collides = reaching.any { far(it, top, h) > zone.lo - GAP_PT }
-        return if (collides) reaching.minOf { near(it, top, h) } else null
+        return if (collides) reaching.minOf { near(it, top, h) }.coerceAtLeast(0f) else null
     }
 
     /** The plan for the whole document: one scale or strip for every page, however few collide. */
@@ -120,7 +123,27 @@ internal object PdfMakeRoom {
     /** Applies [plan] to [page] in [doc]: scales the content and its annotations about the visible centre, or grows the page boxes. */
     fun apply(doc: PDDocument, page: PDPage, plan: RoomPlan) {
         if (plan.shrinks) shrink(doc, page, plan.scale)
-        if (plan.extends) extend(page, plan)
+        if (plan.extends) extend(doc, page, plan)
+    }
+
+    /**
+     * Wraps the content of [page] in `q <move> <clip to the page as it was> … Q`. The clip is there because what the old
+     * page hid outside its edge (Crop pages only hides it) must not come into view in the room that is made. As in
+     * [PdfPageFit], a spare Q in the page's own content comes back to the moved and clipped state, not out of it.
+     */
+    private fun wrap(doc: PDDocument, page: PDPage, move: String) {
+        val box = page.cropBox
+        val (unopened, open) = PdfPageFit.stackBalanceOrNone(page)
+        val before = "q\n" + move +
+            listOf(box.lowerLeftX, box.lowerLeftY, box.width, box.height).joinToString(" ", transform = PdfPageFit::num) + " re W n\n" +
+            "q\n".repeat(unopened)
+        val after = "\n" + "Q\n".repeat(open + 1)
+        fun stream(text: String) = PDStream(doc, text.toByteArray(Charsets.US_ASCII).inputStream())
+        val streams = ArrayList<PDStream>()
+        streams.add(stream(before))
+        page.contentStreams.forEach { streams.add(it) }
+        streams.add(stream(after))
+        page.setContents(streams)
     }
 
     private fun shrink(doc: PDDocument, page: PDPage, s: Float) {
@@ -129,13 +152,7 @@ internal object PdfMakeRoom {
         val cy = (box.lowerLeftY + box.upperRightY) / 2f
         val e = cx * (1 - s)
         val f = cy * (1 - s)
-        val pre = COSStream().also { st -> st.createOutputStream().use { it.write("q\n$s 0 0 $s $e $f cm\n".toByteArray()) } }
-        val post = COSStream().also { st -> st.createOutputStream().use { it.write("\nQ\n".toByteArray()) } }
-        val streams = ArrayList<PDStream>()
-        streams.add(PDStream(pre))
-        page.contentStreams.forEach { streams.add(it) }
-        streams.add(PDStream(post))
-        page.setContents(streams)
+        wrap(doc, page, listOf(s, 0f, 0f, s, e, f).joinToString(" ", transform = PdfPageFit::num) + " cm\n")
         for (annot in page.annotations) {
             annot.rectangle?.let {
                 annot.rectangle = PDRectangle(
@@ -151,7 +168,8 @@ internal object PdfMakeRoom {
         }
     }
 
-    private fun extend(page: PDPage, plan: RoomPlan) {
+    private fun extend(doc: PDDocument, page: PDPage, plan: RoomPlan) {
+        wrap(doc, page, move = "")
         val rot = ((page.rotation % 360) + 360) % 360
         val crop = page.cropBox
         var llx = crop.lowerLeftX; var lly = crop.lowerLeftY; var urx = crop.upperRightX; var ury = crop.upperRightY

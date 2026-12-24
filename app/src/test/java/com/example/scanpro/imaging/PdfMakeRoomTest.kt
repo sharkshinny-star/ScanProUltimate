@@ -5,15 +5,21 @@ import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSNumber
+import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
+import java.util.Collections
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -236,6 +242,65 @@ class PdfMakeRoomTest {
     fun anUnreadableFileHasNoPlan() {
         val broken = File(dir, "broken.pdf").apply { writeText("not a PDF") }
         assertEquals(null, runBlocking { PdfToolsEngine.planPageNumberRoom(context, Uri.fromFile(broken), PageNumbersConfig()) })
+    }
+
+    /** An A4 page cropped by hand 100 pt up, with the line [hidden] below the new edge and VISIBLE just above it. */
+    private fun croppedPage(doc: PDDocument, hidden: Boolean): PDPage {
+        val page = PDPage(PDRectangle(595f, 842f))
+        doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            cs.setFont(PDType1Font.HELVETICA, 10f)
+            if (hidden) { cs.beginText(); cs.newLineAtOffset(72f, 85f); cs.showText("HIDDEN"); cs.endText() }
+            cs.beginText(); cs.newLineAtOffset(72f, 110f); cs.showText("VISIBLE"); cs.endText()
+        }
+        page.cropBox = PDRectangle(0f, 100f, 595f, 742f)
+        return page
+    }
+
+    @Test
+    fun textACropHidDoesNotCountAsBeingInTheWay() {
+        fun planWith(hidden: Boolean, mode: RoomMode): RoomPlan = PDDocument().use { doc ->
+            croppedPage(doc, hidden)
+            PdfMakeRoom.plan(mode, listOf(PageRoomInput(742f, PdfMakeRoom.textBoxes(doc, 0), null, Zone(10f, 34f))))
+        }
+        for (mode in listOf(RoomMode.AUTO, RoomMode.MARGIN)) {
+            assertTrue(planWith(hidden = false, mode).any)
+            assertEquals(planWith(hidden = false, mode), planWith(hidden = true, mode))
+        }
+    }
+
+    /** Checked on the operators: PDFBox's own Android renderer draws text outside a clip, PDFium and Poppler do not. */
+    @Test
+    fun whatACropHidStaysHiddenWhenRoomIsMade() {
+        for (plan in listOf(RoomPlan(scale = 0.9f), RoomPlan(extendBottomPt = 30f))) PDDocument().use { doc ->
+            val page = croppedPage(doc, hidden = true)
+            val own = PDFStreamParser(page).run { parse(); tokens.size }
+            PdfMakeRoom.apply(doc, page, plan)
+            val tokens = PDFStreamParser(page).run { parse(); tokens }
+            val words = tokens.map { (it as? Operator)?.name ?: (it as? COSNumber)?.floatValue()?.toString() ?: "?" }
+            val clip = listOf("0.0", "100.0", "595.0", "742.0", "re", "W", "n")
+            val at = Collections.indexOfSubList(words, clip)
+            assertTrue("$plan: clipped to the old page first: ${words.take(16)}", at in 1..8)
+            assertEquals("$plan: only the wrapper is added", at + clip.size + own + 1, words.size)
+            assertEquals("Q", words.last())
+        }
+    }
+
+    /** pdfout-10: a Q too many in the page's own content must not end the shrink part-way down the page. */
+    @Test
+    fun aSpareQDoesNotUndoTheShrink() = PDDocument().use { doc ->
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        val name = PDResources().also { page.resources = it }.add(PDType1Font.HELVETICA).name
+        page.setContents(PDStream(doc, "q Q Q BT /$name 12 Tf 50 60 Td (AFTER) Tj ET".toByteArray().inputStream()))
+        PdfMakeRoom.apply(doc, page, RoomPlan(scale = 0.9f))
+        var first: TextPosition? = null
+        object : PDFTextStripper() {
+            override fun processTextPosition(text: TextPosition) { if (first == null) first = text }
+        }.getText(doc)
+        val matrix = first!!.textMatrix
+        assertEquals(PDRectangle.A4.width * 0.05f + 50f * 0.9f, matrix.translateX, 0.05f)
+        assertEquals(PDRectangle.A4.height * 0.05f + 60f * 0.9f, matrix.translateY, 0.05f)
     }
 
     @Test

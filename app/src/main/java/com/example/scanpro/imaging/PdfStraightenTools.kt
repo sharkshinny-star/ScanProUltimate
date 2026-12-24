@@ -194,7 +194,8 @@ object PdfStraightenTools {
 
     /**
      * Turns page [index] of [doc] by -[angle] degrees as seen (so a page tilted [angle] comes out straight), about the
-     * centre of its crop box, by wrapping its content in `q <rotation> cm … Q`.
+     * centre of its crop box, by wrapping its content in `q <rotation> cm … Q`. An
+     * unmatched q or Q in the page's own content does not end the turn early.
      */
     internal fun straightenPage(doc: PDDocument, index: Int, angle: Float) {
         val page = doc.getPage(index)
@@ -209,8 +210,9 @@ object PdfStraightenTools {
         val e = cx - (c * cx - s * cy)
         val f = cy - (s * cx + c * cy)
         fun n(v: Double) = String.format(Locale.US, "%.6f", v)
-        val before = stream(doc, "q ${n(c)} ${n(s)} ${n(-s)} ${n(c)} ${n(e)} ${n(f)} cm\n")
-        val after = stream(doc, "\nQ\n")
+        val (unopened, open) = PdfPageFit.stackBalanceOrNone(page)
+        val before = stream(doc, "q ${n(c)} ${n(s)} ${n(-s)} ${n(c)} ${n(e)} ${n(f)} cm\n" + "q\n".repeat(unopened))
+        val after = stream(doc, "\n" + "Q\n".repeat(open + 1))
         val contents = page.cosObject.getDictionaryObject(COSName.CONTENTS)
         val array = COSArray()
         array.add(before)

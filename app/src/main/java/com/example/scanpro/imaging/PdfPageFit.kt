@@ -140,6 +140,13 @@ internal object PdfPageFit {
         return -lowest to depth - lowest
     }
 
+    /** [stackBalance], or 0 to 0 when the page's instructions cannot be read (the page is then taken as balanced). */
+    internal fun stackBalanceOrNone(page: PDPage): Pair<Int, Int> = try {
+        stackBalance(page)
+    } catch (_: Exception) {
+        0 to 0
+    }
+
     /** [resources] with its patterns moved by [matrix] (a page's patterns ignore the page's own transform), or null when it has none. */
     private fun movedPatterns(doc: PDDocument, resources: PDResources?, matrix: Matrix): PDResources? {
         val all = resources?.cosObject ?: return null
@@ -229,7 +236,7 @@ internal object PdfPageFit {
     }
 
     /** A number as PDF writes it: a full stop for the decimals in every language, and no exponent. */
-    private fun num(value: Float): String = String.format(Locale.ROOT, "%.5f", value)
+    internal fun num(value: Float): String = String.format(Locale.ROOT, "%.5f", value)
 
     private val USER_UNIT = COSName.getPDFName("UserUnit")
     private val POINT_KEYS = listOf(COSName.QUADPOINTS, COSName.getPDFName("Vertices"), COSName.L, COSName.getPDFName("CL"))
