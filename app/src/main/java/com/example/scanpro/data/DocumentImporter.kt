@@ -17,6 +17,7 @@ import com.example.scanpro.model.ScanPage
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
@@ -40,10 +41,14 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.example.scanpro.imaging.ScanTitle
@@ -67,6 +72,23 @@ internal class DocumentImporter(private val store: DocumentStore) {
     private suspend fun renderAndOcr(page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, onTextFailure: ((Exception) -> Unit)? = null) =
         store.renderAndOcr(page, runOcr, redactionChanged, script, onTextFailure = onTextFailure)
     private fun copyUri(source: Uri, destination: File) = store.copyUri(source, destination)
+
+    /** [copyUri] that Stop ends at once: the copy is a blocking read, which cancelling the job alone does not reach. */
+    private suspend fun copyUriStoppable(source: Uri, destination: File) = coroutineScope {
+        val stop = CancellationSignal()
+        val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
+            try { awaitCancellation() } finally { stop.cancel() }
+        }
+        try {
+            store.copyUri(source, destination, stop)
+        } catch (error: Throwable) {
+            // A stream closed by Stop fails in its own way: that is "Stopped", not an unreadable file.
+            ensureActive()
+            throw error
+        } finally {
+            watcher.cancel()
+        }
+    }
 
     private val encryptedPackages = EncryptedDocumentPackage(context)
 
@@ -196,7 +218,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
         val tempPdf = File(context.cacheDir, "pdf_import_${UUID.randomUUID()}.pdf")
         val unlockedPdf = File(context.cacheDir, "pdf_unlocked_${UUID.randomUUID()}.pdf")
         try {
-            copyUri(pdfUri, tempPdf)
+            copyUriStoppable(pdfUri, tempPdf)
             // The pages drawn from the PDF need room beside the copy (R170).
             StorageSpace.requireFree(rootDir, StorageSpace.importNeed(tempPdf.length()))
             // The system PDF renderer cannot open protected files, so decrypt a copy with the password first.

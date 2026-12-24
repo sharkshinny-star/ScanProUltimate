@@ -2,6 +2,7 @@ package com.example.scanpro.core.util
 
 import android.content.Context
 import android.net.Uri
+import android.os.CancellationSignal
 import android.provider.OpenableColumns
 import com.example.scanpro.R
 import com.example.scanpro.core.text.UserFacingException
@@ -43,25 +44,41 @@ object FileLimits {
     /**
      * Copies [uri] to [target]: refused before the first byte when it is over [limit] or the phone has no room for it,
      * and stopped on the way when its size was not known. Nothing half-copied is left behind.
+     * Cancelling [stop] ends the copy, also when the provider has stalled: the stream is closed under the waiting read.
      */
-    fun copy(context: Context, uri: Uri, target: File, limit: Long, unreadable: Int = R.string.err_could_not_open_selected_file) {
+    fun copy(
+        context: Context,
+        uri: Uri,
+        target: File,
+        limit: Long,
+        unreadable: Int = R.string.err_could_not_open_selected_file,
+        stop: CancellationSignal? = null,
+    ) {
         check(context, uri, limit)
         sizeOf(context, uri)?.let { StorageSpace.requireFree(target.parentFile, it) }
         try {
             val input = context.contentResolver.openInputStream(uri) ?: userError(unreadable)
-            val copied = input.use { from -> target.outputStream().use { to -> pour(from, to, limit) { refuse(context, uri, null, limit) } } }
+            val copied = input.use { from ->
+                stop?.setOnCancelListener { runCatching { from.close() } }
+                target.outputStream().use { to -> pour(from, to, limit, stop) { refuse(context, uri, null, limit) } }
+            }
             if (copied == 0L) userError(R.string.err_file_empty)
         } catch (error: Throwable) {
             target.delete()
             throw error
+        } finally {
+            stop?.setOnCancelListener(null)
         }
     }
 
-    private inline fun pour(from: InputStream, to: OutputStream, limit: Long, tooMuch: () -> Nothing): Long {
+    private inline fun pour(from: InputStream, to: OutputStream, limit: Long, stop: CancellationSignal?, tooMuch: () -> Nothing): Long {
         val buffer = ByteArray(64 * 1024)
         var total = 0L
         while (true) {
+            stop?.throwIfCanceled()
             val n = from.read(buffer)
+            // Again after the read: a stream closed by Stop may answer "end of file", which is not a finished copy.
+            stop?.throwIfCanceled()
             if (n < 0) return total
             total += n
             if (total > limit) tooMuch()
