@@ -6,10 +6,12 @@ import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageProxy
 import com.example.scanpro.BuildConfig
+import com.example.scanpro.R
 import com.example.scanpro.imaging.ImageProcessor
 import com.google.android.gms.common.moduleinstall.ModuleInstall
 import com.google.android.gms.common.moduleinstall.ModuleInstallRequest
 import com.google.mlkit.common.MlKitException
+import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
@@ -29,6 +31,20 @@ private fun Barcode.toFrameCode() = FrameCode(
     boundingBox?.let { IntBox(it.left, it.top, it.right, it.bottom) }
 )
 
+/** True when the reader's model is not on the phone yet: Play services is still downloading it. */
+private fun isReaderUnavailable(error: Exception): Boolean =
+    (error as? MlKitException)?.errorCode == MlKitException.UNAVAILABLE
+
+/**
+ * What to say when the reader could not look at a picture, in the same words as the viewfinder's hint: "no code in
+ * that picture" would be wrong for a picture that was never read.
+ */
+internal fun qrPictureFailureMessage(needsPlayServices: Boolean, readerUnavailable: Boolean): Int = when {
+    needsPlayServices -> R.string.scan_qr_needs_play_services
+    readerUnavailable -> R.string.scan_qr_downloading
+    else -> R.string.scan_qr_none_in_image
+}
+
 /**
  * Reads QR codes and barcodes from camera frames with ML Kit, on the device, and reports every code in each frame
  * through [onCodes] (on the main thread). When [onCodes] returns true, or [pause] is called, it stops until
@@ -38,13 +54,14 @@ private fun Barcode.toFrameCode() = FrameCode(
 internal class BarcodeFrameAnalyzer(
     private val context: Context,
     private val onCodes: (FrameCodes) -> Boolean,
-    private val onUnavailable: () -> Unit = {}
+    private val onUnavailable: () -> Unit = {},
+    private val createScanner: () -> BarcodeScanner = { BarcodeScanning.getClient() }
 ) : ImageAnalysis.Analyzer, Closeable {
     // Created on first use: document mode never needs it, and creating it costs time before the preview.
     // Made under scannerLock, so close() also closes one being made on another thread, and one made after close()
     // is closed at once.
     private val scannerLock = Any()
-    private val scannerLazy = lazy(scannerLock) { BarcodeScanning.getClient().also { if (closed) it.close() } }
+    private val scannerLazy = lazy(scannerLock) { createScanner().also { if (closed) it.close() } }
     private val scanner by scannerLazy
     @Volatile private var paused = false
     @Volatile private var closed = false
@@ -56,9 +73,10 @@ internal class BarcodeFrameAnalyzer(
 
     /**
      * Reads a code from a picture (a screenshot of a ticket or a Wi-Fi card, say), like Lens's gallery button.
-     * Calls [onResult] with every code found, or an empty list when there is none or the picture can't be read.
+     * Calls [onResult] with every code found, or an empty list when there is none or the picture can't be opened.
+     * When the reader itself could not run it calls [onFailed] instead, with true when its model isn't downloaded yet.
      */
-    fun scanImage(uri: Uri, onResult: (List<ScannedCode>) -> Unit) {
+    fun scanImage(uri: Uri, onFailed: (readerUnavailable: Boolean) -> Unit, onResult: (List<ScannedCode>) -> Unit) {
         paused = true
         val main = Handler(Looper.getMainLooper())
         // Decoding a large photo takes a moment: off the main thread. ML Kit's listeners run on the main thread.
@@ -75,15 +93,15 @@ internal class BarcodeFrameAnalyzer(
             }
             val task = try {
                 scanner.process(input)
-            } catch (_: Exception) {
-                // Refused at once: no listener will run, so free the pixels and report that nothing was found.
+            } catch (error: Exception) {
+                // Refused at once: no listener will run, so free the pixels and report the failure here.
                 bitmap?.recycle()
-                main.post { onResult(emptyList()) }
+                main.post { onFailed(isReaderUnavailable(error)) }
                 return@thread
             }
             task
                 .addOnSuccessListener { codes -> onResult(codes.filter { !it.rawValue.isNullOrEmpty() }.map { scannedCodeFrom(it) }) }
-                .addOnFailureListener { onResult(emptyList()) }
+                .addOnFailureListener { onFailed(isReaderUnavailable(it)) }
                 // ML Kit reads the pixels until the task completes, so they are freed only then.
                 .addOnCompleteListener { bitmap?.recycle() }
         }
@@ -122,8 +140,7 @@ internal class BarcodeFrameAnalyzer(
                 }
             }
             .addOnFailureListener { error ->
-                val unavailable = (error as? MlKitException)?.errorCode == MlKitException.UNAVAILABLE
-                if (unavailable && !reportedUnavailable && !closed) {
+                if (isReaderUnavailable(error) && !reportedUnavailable && !closed) {
                     reportedUnavailable = true
                     onUnavailable()
                 }

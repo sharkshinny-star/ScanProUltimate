@@ -15,6 +15,7 @@ import com.example.scanpro.scanner.reviewReopensGoogleScanner
 import com.example.scanpro.scanner.reviewBackOpensCamera
 import com.example.scanpro.scanner.reviewedScanName
 import com.example.scanpro.scanner.BarcodeFrameAnalyzer
+import com.example.scanpro.scanner.qrPictureFailureMessage
 import com.example.scanpro.scanner.CameraErrorRecovery
 import com.example.scanpro.scanner.CameraReopen
 import com.example.scanpro.scanner.CameraSetup
@@ -1109,7 +1110,13 @@ fun CameraScannerScreen(
     val frameAnalyzer = remember { SwitchingAnalyzer(analyzer, barcodeAnalyzer) }
     // QR mode's gallery button: read a code from a screenshot or photo, like Lens.
     val codePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) barcodeAnalyzer.scanImage(uri) { codes ->
+        if (uri != null) barcodeAnalyzer.scanImage(
+            uri,
+            onFailed = { readerUnavailable ->
+                barcodeAnalyzer.resume()
+                status = resources.getString(qrPictureFailureMessage(qrNeedsPlayServices, readerUnavailable))
+            }
+        ) { codes ->
             if (qrBatch && codes.isNotEmpty()) {
                 collect(codes)
                 barcodeAnalyzer.resume()
