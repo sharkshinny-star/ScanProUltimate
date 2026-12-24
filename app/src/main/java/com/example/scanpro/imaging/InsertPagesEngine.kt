@@ -124,6 +124,7 @@ object InsertPagesEngine {
             // clean-up below cut every widget from its field, so a fillable form came out unfillable. Best effort.
             for (source in listOf(opened, second)) {
                 runCatching { PdfStructureCarry.appendOutline(result, source) }
+                PdfStructureCarry.appendLayers(result, source)
                 runCatching { PdfStructureCarry.appendForm(result, source) }
             }
             with(PdfToolsEngine) { result.dropLinksToMissingPages() }

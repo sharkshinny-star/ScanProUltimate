@@ -1,12 +1,18 @@
 package com.example.scanpro.imaging
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
@@ -16,6 +22,9 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** R94: Merge and Extract keep the bookmarks and the form of the files they copy pages from. */
+/** R94: Merge and Extract keep the bookmarks and the form of the files they copy pages from, and hidden layers stay hidden. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class PdfStructureCarryTest {
@@ -87,5 +96,126 @@ class PdfStructureCarryTest {
             // The field sits on page 1, which was left out: no form comes along.
             assertEquals(null, doc.documentCatalog.acroForm)
         }
+    }
+
+    /**
+     * Two pages; page 1 draws inside a layer called [layer], which is off when the file opens. With [startsOff] the
+     * file says so by "all layers off" plus a second layer that is on, instead of listing the hidden one.
+     */
+    private fun layered(name: String, layer: String, startsOff: Boolean = false): File {
+        val file = folder.newFile(name)
+        PDDocument().use { doc ->
+            fun group(title: String) = COSDictionary().apply {
+                setItem(COSName.TYPE, COSName.OCG)
+                setString(COSName.NAME, title)
+            }
+            val hidden = group(layer)
+            val shown = group("$layer shown")
+            val page = PDPage(PDRectangle.A4).also(doc::addPage)
+            doc.addPage(PDPage(PDRectangle.A4))
+            page.resources = PDResources().apply {
+                cosObject.setItem(COSName.PROPERTIES, COSDictionary().apply {
+                    setItem(COSName.getPDFName("MC0"), hidden)
+                    setItem(COSName.getPDFName("MC1"), shown)
+                })
+            }
+            page.setContents(PDStream(doc, "/OC /MC0 BDC 0 0 100 100 re f EMC".byteInputStream()))
+            fun list(vararg items: COSDictionary) = COSArray().apply { items.forEach(::add) }
+            doc.documentCatalog.cosObject.setItem(COSName.OCPROPERTIES, COSDictionary().apply {
+                setItem(COSName.OCGS, list(hidden, shown))
+                setItem(COSName.D, COSDictionary().apply {
+                    setItem(COSName.ORDER, list(hidden, shown))
+                    if (startsOff) {
+                        setItem(COSName.BASE_STATE, COSName.OFF)
+                        setItem(COSName.ON, list(shown))
+                    } else {
+                        setItem(COSName.OFF, list(hidden))
+                    }
+                })
+            })
+            doc.save(file)
+        }
+        return file
+    }
+
+    /** The layers' states in [doc] agree with [layered] for the page at [index]: its MC0 is off and its MC1 is on. */
+    private fun assertLayerStillHidden(doc: PDDocument, index: Int) {
+        val properties = doc.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES)
+        assertNotNull("the layer list is gone", properties)
+        val config = properties.getCOSDictionary(COSName.D)
+        val used = doc.getPage(index).resources.cosObject.getCOSDictionary(COSName.PROPERTIES)
+        fun count(list: COSArray?, name: String) =
+            (0 until (list?.size() ?: 0)).count { list!!.getObject(it) === used.getDictionaryObject(COSName.getPDFName(name)) }
+        for (name in listOf("MC0", "MC1")) {
+            assertEquals(1, count(properties.getCOSArray(COSName.OCGS), name))
+            assertEquals(1, count(config.getCOSArray(COSName.ORDER), name))
+        }
+        val startsOff = config.getCOSName(COSName.BASE_STATE) == COSName.OFF
+        fun isOff(name: String) = if (startsOff) count(config.getCOSArray(COSName.ON), name) == 0 else count(config.getCOSArray(COSName.OFF), name) == 1
+        assertTrue("the hidden layer is shown", isOff("MC0"))
+        assertFalse("the shown layer is hidden", isOff("MC1"))
+    }
+
+    @Test fun organiseExtractAndSplitKeepAHiddenLayerHidden() = runBlocking {
+        val src = Uri.fromFile(layered("plan.pdf", "Prices"))
+        val organised = File(folder.root, "organised.pdf")
+        PdfToolsEngine.organizePages(context, src, listOf(PageSpec(0)), organised)
+        PDDocument.load(organised).use { assertLayerStillHidden(it, 0) }
+        val extracted = File(folder.root, "extracted.pdf")
+        PdfToolsEngine.extractPages(context, src, listOf(0), extracted)
+        PDDocument.load(extracted).use { assertLayerStillHidden(it, 0) }
+        val splits = listOf(
+            PdfToolsEngine.splitPdf(context, src, SplitMode.SINGLE_PAGES, outputDir = folder.newFolder("single")),
+            PdfToolsEngine.splitPdf(context, src, SplitMode.EVERY_N_PAGES, everyNPages = 1, outputDir = folder.newFolder("every")),
+            PdfToolsEngine.splitPdf(context, src, SplitMode.PAGE_RANGES, customRangesText = "1, 1-2", outputDir = folder.newFolder("ranges")),
+            PdfToolsEngine.splitPdf(context, src, SplitMode.BY_SIZE, outputDir = folder.newFolder("size"), maxPartBytes = 100_000L)
+        )
+        splits.forEach { parts -> PDDocument.load(parts.first()).use { assertLayerStillHidden(it, 0) } }
+        PDDocument.load(splits[2][1]).use { assertLayerStillHidden(it, 0) }
+    }
+
+    @Test fun mergeKeepsEachFilesHiddenLayerHidden() = runBlocking {
+        // Each pair: does the file say "all layers off" instead of naming the hidden one?
+        for ((first, second) in listOf(false to false, false to true, true to false, true to true)) {
+            val a = layered("a-$first-$second.pdf", "A", first)
+            val b = layered("b-$first-$second.pdf", "B", second)
+            val out = File(folder.root, "merged-$first-$second.pdf")
+            PdfToolsEngine.mergePdfs(context, listOf(Uri.fromFile(a), Uri.fromFile(b)), out)
+            PDDocument.load(out).use { doc ->
+                assertLayerStillHidden(doc, 0)
+                assertLayerStillHidden(doc, 2)
+            }
+        }
+        // The first file has no layers at all.
+        val out = File(folder.root, "merged-plain.pdf")
+        val files = listOf(source("plain.pdf", "P", 1), layered("only.pdf", "Only"))
+        PdfToolsEngine.mergePdfs(context, files.map(Uri::fromFile), out)
+        PDDocument.load(out).use { assertLayerStillHidden(it, 1) }
+    }
+
+    @Test fun insertPagesAndAddScanKeepHiddenLayersHidden() = runBlocking {
+        val base = Uri.fromFile(layered("base.pdf", "Base"))
+        val inserted = File(folder.root, "inserted.pdf")
+        val insertion = PageInsertion(Uri.fromFile(layered("extra.pdf", "Extra")), rangeText = null, afterPosition = 2)
+        InsertPagesEngine.insertPages(context, base, listOf(PageSpec(0), PageSpec(1)), insertion, inserted)
+        PDDocument.load(inserted).use { doc ->
+            assertLayerStillHidden(doc, 0)
+            assertLayerStillHidden(doc, 2)
+        }
+        val picture = folder.newFile("scan.png")
+        picture.outputStream().use { Bitmap.createBitmap(40, 60, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val scanned = File(folder.root, "scanned.pdf")
+        // Robolectric cannot run android.graphics.pdf: PDFBox writes the scan's page instead (as in AddScanEngineTest).
+        val writer = PdfExporter.writeStep
+        PdfExporter.writeStep = { _, destination, _, _, _, _, _, _, _, _, _ ->
+            PDDocument().use { it.addPage(PDPage(PDRectangle.A4)); it.save(destination) }
+            emptyList()
+        }
+        try {
+            AddScanEngine.appendImages(context, base, listOf(Uri.fromFile(picture)), scanned)
+        } finally {
+            PdfExporter.writeStep = writer
+        }
+        PDDocument.load(scanned).use { assertLayerStillHidden(it, 0) }
     }
 }

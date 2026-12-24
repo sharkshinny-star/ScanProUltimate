@@ -61,6 +61,7 @@ object AddScanEngine {
             userRequire(result.numberOfPages > 0, R.string.tools_err_no_pages)
             // Bookmarks and form fields of the PDF come along, as in Insert pages. Best effort.
             runCatching { PdfStructureCarry.appendOutline(result, opened) }
+            PdfStructureCarry.appendLayers(result, opened)
             runCatching { PdfStructureCarry.appendForm(result, opened) }
             with(PdfToolsEngine) { result.dropLinksToMissingPages() }
             result.save(outputFile)

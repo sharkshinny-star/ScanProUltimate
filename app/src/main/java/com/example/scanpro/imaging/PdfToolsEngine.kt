@@ -202,6 +202,7 @@ object PdfToolsEngine {
             // are matched by identity, so a bookmark still finds its page when the files' pages are interleaved.
             sources.forEach { doc ->
                 runCatching { PdfStructureCarry.appendOutline(mergedDoc, doc) }
+                PdfStructureCarry.appendLayers(mergedDoc, doc)
                 runCatching { PdfStructureCarry.appendForm(mergedDoc, doc) }
             }
             userRequire(totalPagesMerged > 0, R.string.tools_err_merge_no_pages)
@@ -265,6 +266,7 @@ object PdfToolsEngine {
                                 // Bookmarks only: one form's fields are shared by every part, and each part's clean-up
                                 // would trim them for the next.
                                 runCatching { PdfStructureCarry.appendOutline(singleDoc, doc) }
+                                PdfStructureCarry.appendLayers(singleDoc, doc)
                                 singleDoc.dropLinksToMissingPages()
                                 PdfStructureCarry.copyInformation(singleDoc, doc)
                                 singleDoc.save(outFile)
@@ -284,6 +286,7 @@ object PdfToolsEngine {
                             PDDocument().use { chunkDoc ->
                                 for (i in pageIndex until end) chunkDoc.addImportedPage(doc.getPage(i))
                                 runCatching { PdfStructureCarry.appendOutline(chunkDoc, doc) }
+                                PdfStructureCarry.appendLayers(chunkDoc, doc)
                                 chunkDoc.dropLinksToMissingPages()
                                 PdfStructureCarry.copyInformation(chunkDoc, doc)
                                 chunkDoc.save(outFile)
@@ -352,6 +355,7 @@ object PdfToolsEngine {
                                         if ((pageNum in 1..totalPages)) rangeDoc.addImportedPage(source.getPage(pageNum - 1))
                                     }
                                     runCatching { PdfStructureCarry.appendOutline(rangeDoc, source) }
+                                    PdfStructureCarry.appendLayers(rangeDoc, source)
                                     rangeDoc.dropLinksToMissingPages()
                                     PdfStructureCarry.copyInformation(rangeDoc, source)
                                     rangeDoc.save(outFile)
@@ -378,6 +382,7 @@ object PdfToolsEngine {
         PDDocument().use { partDoc ->
             for (pageNum in pages) partDoc.addImportedPage(doc.getPage(pageNum - 1))
             runCatching { PdfStructureCarry.appendOutline(partDoc, doc) }
+            PdfStructureCarry.appendLayers(partDoc, doc)
             partDoc.dropLinksToMissingPages()
             PdfStructureCarry.copyInformation(partDoc, doc)
             partDoc.save(outFile)
@@ -421,6 +426,7 @@ object PdfToolsEngine {
                 // Pages chosen from a different file (or one that changed) must not produce an empty PDF.
                 userRequire(added > 0, R.string.tools_err_extract_none)
                 runCatching { PdfStructureCarry.appendOutline(extractedDoc, doc) }
+                PdfStructureCarry.appendLayers(extractedDoc, doc)
                 runCatching { PdfStructureCarry.appendForm(extractedDoc, doc) }
                 extractedDoc.dropLinksToMissingPages()
                 PdfStructureCarry.copyInformation(extractedDoc, doc)
@@ -510,6 +516,7 @@ object PdfToolsEngine {
                 }
                 userRequire(added > 0, R.string.tools_err_keep_one_page)
                 runCatching { PdfStructureCarry.appendOutline(newDoc, doc) }
+                PdfStructureCarry.appendLayers(newDoc, doc)
                 runCatching { PdfStructureCarry.appendForm(newDoc, doc) }
                 newDoc.dropLinksToMissingPages()
                 PdfStructureCarry.copyInformation(newDoc, doc)

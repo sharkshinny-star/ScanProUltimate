@@ -2,9 +2,13 @@ package com.example.scanpro.imaging
 
 import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSBase
+import com.tom_roush.pdfbox.cos.COSDictionary
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
+import com.tom_roush.pdfbox.cos.COSObject
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.graphics.optionalcontent.PDOptionalContentProperties
 import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
@@ -132,6 +136,57 @@ internal object PdfStructureCarry {
             added += field
         }
         form.fields = added
+    }
+
+    /**
+     * Carries [source]'s layers into [target]. Which layers are switched off is stored only in the catalogue, which a new
+     * document does not get, so a hidden layer (draft notes on a plan) was drawn over the page. The first file's list
+     * is used as it is; a later file's layers are added to it, off or on as they were. Best effort, a damaged list
+     * never stops the tool.
+     */
+    fun appendLayers(target: PDDocument, source: PDDocument) {
+        runCatching {
+            val from = source.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES) ?: return
+            val to = target.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES)
+            if (to == null) {
+                target.documentCatalog.ocProperties = PDOptionalContentProperties(from)
+                return
+            }
+            val fromConfig = from.getCOSDictionary(COSName.D)
+            val toConfig = to.getCOSDictionary(COSName.D) ?: COSDictionary().also { to.setItem(COSName.D, it) }
+            val groups = entries(from, COSName.OCGS)
+            val off = entries(fromConfig, COSName.OFF)
+            // With /BaseState /OFF every layer is off unless /ON names it; otherwise it is on unless /OFF names it.
+            val hidden = if (startsOff(fromConfig)) {
+                val on = entries(fromConfig, COSName.ON).map(::resolved)
+                groups.filter { group -> on.none { it === resolved(group) } }
+            } else {
+                off
+            }
+            addMissing(to, COSName.OCGS, groups)
+            addMissing(toConfig, COSName.OFF, hidden)
+            if (startsOff(toConfig)) {
+                addMissing(toConfig, COSName.ON, groups.filter { group -> hidden.none { resolved(it) === resolved(group) } })
+            }
+            for (key in listOf(COSName.ORDER, COSName.AS)) addMissing(toConfig, key, entries(fromConfig, key))
+        }
+    }
+
+    private fun startsOff(config: COSDictionary?): Boolean = config?.getCOSName(COSName.BASE_STATE) == COSName.OFF
+
+    private fun resolved(item: COSBase): COSBase? = if (item is COSObject) item.`object` else item
+
+    /** The array [key] of [dictionary] as stored, so references stay references. */
+    private fun entries(dictionary: COSDictionary?, key: COSName): List<COSBase> =
+        dictionary?.getCOSArray(key)?.let { array -> (0 until array.size()).mapNotNull(array::get) }.orEmpty()
+
+    /** Adds [items] to the array [key] of [dictionary] (made when missing), leaving out those it holds already. */
+    private fun addMissing(dictionary: COSDictionary, key: COSName, items: List<COSBase>) {
+        if (items.isEmpty()) return
+        val array = dictionary.getCOSArray(key) ?: COSArray().also { dictionary.setItem(key, it) }
+        val held: MutableSet<COSBase?> = Collections.newSetFromMap(IdentityHashMap())
+        entries(dictionary, key).forEach { held += resolved(it) }
+        items.forEach { if (held.add(resolved(it))) array.add(it) }
     }
 
     private fun keptPages(doc: PDDocument): Set<COSBase> =
