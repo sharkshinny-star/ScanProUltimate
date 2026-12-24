@@ -5,6 +5,7 @@ import com.example.scanpro.core.util.formatBytes
 import com.example.scanpro.core.util.findActivity
 import android.app.Activity
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.outOfSpaceMessageRes
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipDescription
@@ -40,6 +41,7 @@ import com.example.scanpro.core.util.fileSafeName
 import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.math.ceil
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,21 +49,20 @@ import kotlinx.coroutines.withContext
 /**
  * Every document's PDF is stored as "document.pdf", and the receiving app names the attachment after the
  * file. So a copy named after the title is made in the shareable export cache first, off the main thread.
+ * A copy that fails (a full phone) is thrown, and no copies are left behind.
  */
-private fun namedPdfCopies(context: Context, documents: List<ScanDocument>): List<File> {
-    val exports = shareFolder(context)
-    val used = HashSet<String>()
-    return documents.mapNotNull { document ->
-        val source = File(document.pdfPath)
-        if (!source.isFile) return@mapNotNull null
-        var name = "${fileSafeName(document.title)}.pdf"
-        var n = 2
-        while (!used.add(name.lowercase())) { name = "${fileSafeName(document.title)} ($n).pdf"; n++ }
-        val copy = File(exports, name)
-        source.copyTo(copy, overwrite = true)
-        copy
+private fun namedPdfCopies(context: Context, documents: List<ScanDocument>, copyFile: (File, File) -> Unit): List<File> =
+    inShareFolder(context) { exports ->
+        val used = HashSet<String>()
+        documents.mapNotNull { document ->
+            val source = File(document.pdfPath)
+            if (!source.isFile) return@mapNotNull null
+            var name = "${fileSafeName(document.title)}.pdf"
+            var n = 2
+            while (!used.add(name.lowercase())) { name = "${fileSafeName(document.title)} ($n).pdf"; n++ }
+            File(exports, name).also { copyFile(source, it) }
+        }
     }
-}
 
 /**
  * A folder of its own for one share, under the shareable export cache (F293). Copies used to share one name per title
@@ -76,13 +77,43 @@ private fun shareFolder(context: Context): File {
     return File(exports, "share_${UUID.randomUUID()}").apply { mkdirs() }
 }
 
+/** Runs [block] with a new [shareFolder], and removes the folder if it fails: half a share must not keep a full phone full. */
+private inline fun <T> inShareFolder(context: Context, block: (File) -> T): T {
+    val folder = shareFolder(context)
+    try {
+        return block(folder)
+    } catch (error: Throwable) {
+        folder.deleteRecursively()
+        throw error
+    }
+}
+
+/** Says why the copies for a share could not be made: a full phone in plain words, else [otherwise]. */
+private fun showShareError(context: Context, error: Throwable, otherwise: Int) {
+    val reason = outOfSpaceMessageRes(error)
+    Toast.makeText(context, context.getString(reason ?: otherwise), if (reason != null) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
+}
+
+private val copyOver: (File, File) -> Unit = { source, target -> source.copyTo(target, overwrite = true) }
+
 fun sharePdf(context: Context, document: ScanDocument) = sharePdfs(context, listOf(document))
 
-fun sharePdfs(context: Context, documents: List<ScanDocument>) {
+fun sharePdfs(context: Context, documents: List<ScanDocument>) = sharePdfs(context, documents, copyOver)
+
+/** [copyFile] is there for tests, which make it fail. */
+internal fun sharePdfs(context: Context, documents: List<ScanDocument>, copyFile: (File, File) -> Unit) {
     CoroutineScope(Dispatchers.Main.immediate).launch {
-        val files = withContext(Dispatchers.IO) { runCatching { namedPdfCopies(context, documents) }.getOrDefault(emptyList()) }
+        val notAvailable = if (documents.size == 1) R.string.core_pdf_not_available_yet else R.string.core_no_pdfs_to_share
+        val files = try {
+            withContext(Dispatchers.IO) { namedPdfCopies(context, documents, copyFile) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            showShareError(context, error, notAvailable)
+            return@launch
+        }
         if (files.isEmpty()) {
-            Toast.makeText(context, context.getString(if (documents.size == 1) R.string.core_pdf_not_available_yet else R.string.core_no_pdfs_to_share), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(notAvailable), Toast.LENGTH_SHORT).show()
             return@launch
         }
         val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.files", it) }
@@ -107,12 +138,23 @@ fun sharePdfs(context: Context, documents: List<ScanDocument>) {
  * Shares the document's pages as JPGs named [title]: the name the user just typed in the saved sheet, which may not have
  * reached [document] yet (the rename is saved in the background), so the old name was used (after-scan audit, 2026-12-16).
  */
-fun shareImages(context: Context, document: ScanDocument, title: String = document.title) {
+fun shareImages(context: Context, document: ScanDocument, title: String = document.title) =
+    shareImages(context, document, title, copyOver)
+
+/** [copyFile] is there for tests, which make it fail. */
+internal fun shareImages(context: Context, document: ScanDocument, title: String, copyFile: (File, File) -> Unit) {
     CoroutineScope(Dispatchers.Main.immediate).launch {
-        val uris = withContext(Dispatchers.IO) {
-            ArrayList(copyPagesForShare(context, document, title).mapNotNull { copy ->
-                runCatching { FileProvider.getUriForFile(context, "${context.packageName}.files", copy) }.getOrNull()
-            })
+        val uris = try {
+            withContext(Dispatchers.IO) {
+                ArrayList(copyPagesForShare(context, document, title, copyFile).mapNotNull { copy ->
+                    runCatching { FileProvider.getUriForFile(context, "${context.packageName}.files", copy) }.getOrNull()
+                })
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            showShareError(context, error, R.string.core_jpg_not_available)
+            return@launch
         }
         if (uris.isEmpty()) {
             Toast.makeText(context, context.getString(R.string.core_jpg_not_available), Toast.LENGTH_SHORT).show()
@@ -132,17 +174,17 @@ fun shareImages(context: Context, document: ScanDocument, title: String = docume
 /**
  * Copies of the document's page pictures named after [title], in a folder of this share's own (F293): the live page files
  * were shared, with names like page_000_<id>.jpg, and a later edit or page delete changed or removed what was being read.
- * A blank [title] uses the document's own. Pages whose picture is missing or cannot be copied are left out.
+ * A blank [title] uses the document's own. Pages whose picture is missing are left out. A copy that fails (a
+ * full phone) is thrown and no copies are left behind: a share with pages missing must not pass for the whole document.
  */
-internal fun copyPagesForShare(context: Context, document: ScanDocument, title: String): List<File> {
-    val folder = shareFolder(context)
+internal fun copyPagesForShare(
+    context: Context, document: ScanDocument, title: String, copyFile: (File, File) -> Unit = copyOver
+): List<File> = inShareFolder(context) { folder ->
     val base = fileSafeName(title.ifBlank { document.title })
     val pages = document.pages.sortedBy { it.position }.filter { File(it.imagePath).isFile }
-    return pages.mapIndexedNotNull { index, page ->
-        runCatching {
-            val name = if (pages.size == 1) "$base.jpg" else "$base - ${index + 1}.jpg"
-            File(folder, name).also { File(page.imagePath).copyTo(it, overwrite = true) }
-        }.getOrNull()
+    pages.mapIndexed { index, page ->
+        val name = if (pages.size == 1) "$base.jpg" else "$base - ${index + 1}.jpg"
+        File(folder, name).also { copyFile(File(page.imagePath), it) }
     }
 }
 
@@ -152,7 +194,10 @@ internal fun copyPagesForShare(context: Context, document: ScanDocument, title: 
  */
 internal const val MAX_INLINE_TEXT_CHARS = 100_000
 
-fun shareOcrText(context: Context, document: ScanDocument) {
+fun shareOcrText(context: Context, document: ScanDocument) = shareOcrText(context, document) { file, text -> file.writeText(text) }
+
+/** [writeText] is there for tests, which make it fail. */
+internal fun shareOcrText(context: Context, document: ScanDocument, writeText: (File, String) -> Unit) {
     val text = document.ocrText
     if (text.isBlank()) {
         Toast.makeText(context, context.getString(R.string.core_no_text_to_share), Toast.LENGTH_SHORT).show()
@@ -161,11 +206,10 @@ fun shareOcrText(context: Context, document: ScanDocument) {
     val chooserTitle = context.getString(R.string.core_share_recognized_text)
     if (text.length > MAX_INLINE_TEXT_CHARS) {
         // Too long for an extra: share it as a .txt file in the export cache instead (a few MB at most).
-        val file = runCatching {
-            File(shareFolder(context), "${fileSafeName(document.title)}.txt").apply { writeText(text) }
-        }.getOrNull()
-        if (file == null) {
-            Toast.makeText(context, context.getString(R.string.core_no_app_can_share), Toast.LENGTH_SHORT).show()
+        val file = try {
+            inShareFolder(context) { folder -> File(folder, "${fileSafeName(document.title)}.txt").also { writeText(it, text) } }
+        } catch (error: Throwable) {
+            showShareError(context, error, R.string.core_no_app_can_share)
             return
         }
         shareFile(context, file.path, "text/plain", chooserTitle)
