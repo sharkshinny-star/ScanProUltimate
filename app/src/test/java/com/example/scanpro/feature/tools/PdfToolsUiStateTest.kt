@@ -7,6 +7,7 @@ import androidx.compose.runtime.saveable.SaverScope
 import com.example.scanpro.imaging.MergeOptions
 import com.example.scanpro.imaging.TextExportFormat
 import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import java.io.Serializable
 import org.junit.Assert.assertEquals
@@ -348,6 +349,18 @@ class PdfToolsUiStateTest {
         assertEquals(second, r.optionsFor)
     }
 
+    /** Add scan to PDF: the page-placement screen comes back after Android restarts the activity. */
+    @Test fun scannedPagesBeingPlacedSurviveARestart() {
+        val scan = ToolScanPages(
+            listOf(file, second), listOf(CropQuad.DEFAULT, CropQuad.DEFAULT),
+            listOf(PageFilter.AUTO, PageFilter.ORIGINAL), listOf(null, PageAdjustments(brightness = 0.25f))
+        )
+        val s = PdfToolsUiState().apply { selectedTool = "add_scan"; pendingUri = file; scanPlacement = scan }
+        val r = roundTrip(s)
+        assertEquals(scan, r.scanPlacement)
+        assertTrue(r.pageUp)
+    }
+
     @Test fun freshStateRestoresAsFresh() {
         val r = roundTrip(PdfToolsUiState())
         assertNull(r.selectedTool)
@@ -360,6 +373,7 @@ class PdfToolsUiStateTest {
         assertNull(r.compareFiles)
         assertNull(r.batchFiles)
         assertNull(r.insertBase)
+        assertNull(r.scanPlacement)
         assertTrue(r.lastMergeReverse)
         assertEquals(0, r.compareSlot)
         assertNull(r.activeCropSourcePath)

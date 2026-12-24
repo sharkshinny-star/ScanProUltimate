@@ -461,6 +461,7 @@ internal class PdfToolsUiState {
                     "showPasswordDialog" to s.showPasswordDialog,
                     "showSplitDialog" to s.showSplitDialog,
                     "showOrganizerSheet" to s.showOrganizerSheet,
+                    "scanPlacement" to s.scanPlacement?.toBundle(),
                     "organizerMode" to s.organizerMode,
                     "showWatermarkDialog" to s.showWatermarkDialog,
                     "showPageNumbersDialog" to s.showPageNumbersDialog,
@@ -523,6 +524,7 @@ internal class PdfToolsUiState {
                     showPasswordDialog = m.flag("showPasswordDialog")
                     showSplitDialog = m.flag("showSplitDialog")
                     showOrganizerSheet = m.flag("showOrganizerSheet")
+                    scanPlacement = ToolScanPages.fromBundle(m["scanPlacement"] as? android.os.Bundle)
                     organizerMode = m["organizerMode"] as String? ?: "organize"
                     showWatermarkDialog = m.flag("showWatermarkDialog")
                     showPageNumbersDialog = m.flag("showPageNumbersDialog")
