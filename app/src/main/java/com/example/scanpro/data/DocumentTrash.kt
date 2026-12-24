@@ -27,8 +27,9 @@ internal class DocumentTrash(private val store: DocumentStore) {
         db.loadTrashSummaries()
     }
 
+    /** Deleting and restoring are not edits: updatedAt stays, so Undo puts the document back in its place in a list sorted by it. */
     suspend fun moveToTrash(id: String) = mutateDocument(id) { doc ->
-        doc.copy(isTrashed = true, trashedAt = now(), updatedAt = now())
+        doc.copy(isTrashed = true, trashedAt = now())
     }.also {
         // Undo history is not kept for a document in the Recycle bin (owner's answer 2026-12-11): text from earlier states leaves storage.
         store.history.clear(id)
@@ -43,7 +44,7 @@ internal class DocumentTrash(private val store: DocumentStore) {
         store.metadataLock.withLock {
             synchronized(trashLock) {
                 val doc = store.requireDocument(id)
-                db.saveDocumentMetadata(doc.copy(isTrashed = false, trashedAt = 0L, updatedAt = now()))
+                db.saveDocumentMetadata(doc.copy(isTrashed = false, trashedAt = 0L))
             }
         }
     }

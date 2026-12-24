@@ -201,6 +201,25 @@ class DocumentRepositoryTest : RepositoryTestBase() {
         assertTrue(repository.loadTrashSummaries().isEmpty())
     }
 
+    /** Undo of a delete puts the document back in its place: its modified time stays, while the bin orders and purges by deletion time. */
+    @Test fun deletingAndRestoringKeepTheModifiedTime() = runBlocking {
+        val older = newDocument(1).copy(updatedAt = 1_000L)
+        val newer = newDocument(1).copy(updatedAt = 2_000L)
+        withContext(Dispatchers.IO) { db.saveDocument(older); db.saveDocument(newer) }
+
+        repository.moveToTrash(newer.id)
+        Thread.sleep(5) // so the two deletion times differ
+        repository.moveToTrash(older.id)
+        assertEquals(1_000L, load(older.id)!!.updatedAt)
+        assertEquals(listOf(older.id, newer.id), repository.loadTrashSummaries().map { it.id })
+        assertEquals("a modified time long ago must not expire it", 0, repository.purgeExpiredTrash())
+
+        repository.restore(newer.id)
+        repository.restore(older.id)
+        assertEquals(1_000L, load(older.id)!!.updatedAt)
+        assertEquals(listOf(newer.id, older.id), withContext(Dispatchers.IO) { db.loadSummaries() }.map { it.id })
+    }
+
     /** The purge removes documents trashed long enough ago, with their files, and leaves recently trashed and active documents alone. */
     @Test fun purgeDeletesOnlyExpiredTrashAndItsFiles() = runBlocking {
         val now = System.currentTimeMillis()

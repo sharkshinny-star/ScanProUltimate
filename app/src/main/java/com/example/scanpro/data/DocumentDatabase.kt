@@ -586,9 +586,10 @@ class DocumentDatabase internal constructor(
                     // Library Recovery rebuilt this document from its files (flattened pages, no text, a date for a
                     // title): the moved-aside record is the better copy, and skipping it lost the text, titles,
                     // folders, tags and stars of every recovered document (F293). Only when the recovered copy was
-                    // never edited (recovery sets both times alike) and every page picture the record needs is there.
+                    // never edited (recovery sets both times alike) or deleted (binning it leaves the times alone), and
+                    // every page picture the record needs is there.
                     val existingPages = dao.loadPages(entity.id)
-                    val untouchedRecovery = existing.createdAt == existing.updatedAt && existingPages.isNotEmpty() &&
+                    val untouchedRecovery = existing.createdAt == existing.updatedAt && existing.trashedAt == 0L && existingPages.isNotEmpty() &&
                         existingPages.all { java.io.File(it.sourcePath).name.startsWith("recovered_") }
                     if (!untouchedRecovery || pages.isEmpty() || pages.any { !java.io.File(it.imagePath).isFile }) continue
                     val kept = pages.flatMap { listOf(it.sourcePath, it.imagePath) }.toSet()
