@@ -413,9 +413,10 @@ class EditPdfShellTest {
         val session = session()
         session.start(Uri.fromFile(pdf()), EditMode.MARK_UP)
         val annotate = annotator()
+        val textEditor = EditPdfTextViewModel(SavedStateHandle())
         rule.setContent {
             MaterialTheme {
-                EditPdfShell(session, EditPdfTextViewModel(SavedStateHandle()), annotate, "Letter", onSave = { _, _, _ -> }, onClosed = {}, limits = limits)
+                EditPdfShell(session, textEditor, annotate, "Letter", onSave = { _, _, _ -> }, onClosed = {}, limits = limits)
             }
         }
         rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }
