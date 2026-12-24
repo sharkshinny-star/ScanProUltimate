@@ -165,6 +165,14 @@ internal fun SignModePage(
     }
     val aspects = remember(source) { HashMap<Int, Float>() }
     LaunchedEffect(bitmap, page) { if (bitmap != null) aspects[page] = pageAspect }
+    // Pages given a copy by "Put on" before their shape was known: the copies are there at once and are made whole here.
+    var toFit by remember(source) { mutableStateOf(emptySet<Int>()) }
+    LaunchedEffect(source, toFit) {
+        if (source != null) for (p in toFit) {
+            val shape = aspects[p] ?: source.aspect(p)?.also { aspects[p] = it } ?: continue
+            draft.keepWhole(p, shape)
+        }
+    }
 
     var padOpen by rememberSaveable { mutableStateOf(false) }
     var typeOpen by rememberSaveable { mutableStateOf(false) }
@@ -397,6 +405,7 @@ internal fun SignModePage(
                                 val wanted = pagesChosen
                                 putOnOpen = false
                                 draft.putOn(selected, wanted) { aspects[it] }
+                                toFit = toFit + wanted.filter { it !in aspects }
                             },
                             modifier = Modifier.heightIn(min = 48.dp).testTag("edit_sign_put_on_confirm")
                         ) { Text(pluralStringResource(R.plurals.r6_sign_put_on_pages, pagesChosen.size, pagesChosen.size), maxLines = 1) }
