@@ -19,7 +19,10 @@ import kotlin.coroutines.coroutineContext
 import com.example.scanpro.R
 import com.example.scanpro.core.util.COPY_BUFFER
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.core.text.userRequire
+import kotlinx.coroutines.CancellationException
 
 /** What "Make searchable" did, page by page. */
 data class PdfOcrOutcome(
@@ -29,7 +32,9 @@ data class PdfOcrOutcome(
     val madeSearchable: Int,
     val alreadyHadText: Int,
     val noTextFound: Int,
-    val originalSizeBytes: Long
+    val originalSizeBytes: Long,
+    /** Pages that could not be drawn or read; they are saved as they were. */
+    val notRead: Int = 0
 )
 
 /**
@@ -44,6 +49,9 @@ object PdfOcrEngine {
      */
     private const val RENDER_DPI = 300f
     private const val MAX_RENDER_SIDE = 2400f
+
+    /** Time-outs in a row after which the recogniser is taken as stuck: each one costs a minute and a half. */
+    private const val MAX_TIMEOUTS_IN_A_ROW = 3
 
     suspend fun makeSearchable(
         context: Context,
@@ -80,11 +88,18 @@ object PdfOcrEngine {
                 val font = PdfTextLayer.loadFont(document)
                 var searchable = 0
                 var empty = 0
+                var notRead = 0
+                var timeoutsInARow = 0
+                var lastError: Exception? = null
                 ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                     // The shared opener names a protected or broken file in the app's words, not the renderer's.
                     PdfToolsEngine.openRenderer(pfd, input).use { renderer ->
                         needsText.forEachIndexed { step, index ->
                             if (!coroutineContext.isActive) throw InterruptedException("OCR cancelled")
+                            if (timeoutsInARow >= MAX_TIMEOUTS_IN_A_ROW) {
+                                notRead++
+                                return@forEachIndexed
+                            }
                             onProgress(step + 1, needsText.size, AppStrings.get(R.string.tools_progress_processing_page, index + 1, total))
                             // PDFBox can count more pages than the system renderer draws (a damaged page tree);
                             // such a page cannot be read, so it is counted as one with no text found.
@@ -92,20 +107,36 @@ object PdfOcrEngine {
                                 empty++
                                 return@forEachIndexed
                             }
-                            renderPage(renderer, index, pageImage)
-                            val result = ocr.recognizeDetailed(pageImage, script)
+                            // One bad page does not throw away the pages already read: it is counted and left as it was.
+                            val result = try {
+                                renderPage(renderer, index, pageImage)
+                                ocr.recognizeDetailed(pageImage, script)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                // A full phone or a lack of memory is not about this page.
+                                if (outOfSpaceMessageRes(error) != null) throw error
+                                val timedOut = error is UserFacingException && error.messageRes == R.string.msg_ocr_timed_out
+                                timeoutsInARow = if (timedOut) timeoutsInARow + 1 else 0
+                                lastError = error
+                                notRead++
+                                return@forEachIndexed
+                            }
+                            timeoutsInARow = 0
                             val written = PdfTextLayer.addInvisibleWords(document, document.getPage(index), result.words, font)
                             if (written > 0) searchable++ else empty++
                         }
                     }
                 }
                 if (searchable == 0) {
+                    // Nothing to save, and not because the pages are blank: say why.
+                    lastError?.let { throw it }
                     return@withContext PdfOcrOutcome(null, scope.size, 0, scope.size - needsText.size, empty, input.length())
                 }
                 onProgress(needsText.size, needsText.size, AppStrings.get(R.string.tools_progress_creating_pdf))
                 outputFile.parentFile?.mkdirs()
                 outputFile.deleteIfFails { document.save(outputFile) }
-                PdfOcrOutcome(outputFile, scope.size, searchable, scope.size - needsText.size, empty, input.length())
+                PdfOcrOutcome(outputFile, scope.size, searchable, scope.size - needsText.size, empty, input.length(), notRead)
             }
         } finally {
             input.delete()

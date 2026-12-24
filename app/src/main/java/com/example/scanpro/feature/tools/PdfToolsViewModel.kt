@@ -884,7 +884,8 @@ class PdfToolsViewModel @Inject constructor(
             val made = context.resources.getQuantityString(R.plurals.msg_tools_made_pages_searchable, outcome.madeSearchable, outcome.madeSearchable)
             val extras = listOfNotNull(
                 outcome.alreadyHadText.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.msg_tools_already_had_text, it, it) },
-                outcome.noTextFound.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.msg_tools_had_no_readable_text, it, it) }
+                outcome.noTextFound.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.msg_tools_had_no_readable_text, it, it) },
+                outcome.notRead.takeIf { it > 0 }?.let { context.resources.getQuantityString(R.plurals.msg_tools_pages_not_read, it, it) }
             )
             PdfToolResult(
                 outputFile = output,

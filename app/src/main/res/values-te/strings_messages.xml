@@ -180,6 +180,10 @@
         <item quantity="one">%1$dలో చదవగల టెక్స్ట్ లేదు</item>
         <item quantity="other">%1$dలో చదవగల టెక్స్ట్ లేదు</item>
     </plurals>
+    <plurals name="msg_tools_pages_not_read">
+        <item quantity="one">%1$d పేజీని చదవలేకపోయాం</item>
+        <item quantity="other">%1$d పేజీలను చదవలేకపోయాం</item>
+    </plurals>
     <string name="msg_tools_with_extras">%1$s (%2$s)</string>
     <plurals name="msg_tools_converting_images">
         <item quantity="one">%1$d చిత్రాన్ని మారుస్తోంది…</item>

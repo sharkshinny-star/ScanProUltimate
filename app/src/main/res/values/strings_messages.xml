@@ -195,6 +195,10 @@
         <item quantity="one">%1$d had no readable text</item>
         <item quantity="other">%1$d had no readable text</item>
     </plurals>
+    <plurals name="msg_tools_pages_not_read">
+        <item quantity="one">%1$d page could not be read</item>
+        <item quantity="other">%1$d pages could not be read</item>
+    </plurals>
     <string name="msg_tools_with_extras">%1$s (%2$s)</string>
     <plurals name="msg_tools_converting_images">
         <item quantity="one">Converting %1$d image…</item>

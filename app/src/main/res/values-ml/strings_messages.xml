@@ -180,6 +180,10 @@
         <item quantity="one">%1$d പേജിൽ വായിക്കാവുന്ന ടെക്സ്റ്റ് ഇല്ലായിരുന്നു</item>
         <item quantity="other">%1$d പേജുകളിൽ വായിക്കാവുന്ന ടെക്സ്റ്റ് ഇല്ലായിരുന്നു</item>
     </plurals>
+    <plurals name="msg_tools_pages_not_read">
+        <item quantity="one">%1$d പേജ് വായിക്കാനായില്ല</item>
+        <item quantity="other">%1$d പേജുകൾ വായിക്കാനായില്ല</item>
+    </plurals>
     <string name="msg_tools_with_extras">%1$s (%2$s)</string>
     <plurals name="msg_tools_converting_images">
         <item quantity="one">%1$d ചിത്രം മാറ്റുന്നു…</item>

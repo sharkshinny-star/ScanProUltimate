@@ -180,6 +180,10 @@
         <item quantity="one">%1$d-இல் படிக்கக்கூடிய உரை இல்லை</item>
         <item quantity="other">%1$d-இல் படிக்கக்கூடிய உரை இல்லை</item>
     </plurals>
+    <plurals name="msg_tools_pages_not_read">
+        <item quantity="one">%1$d பக்கத்தைப் படிக்க முடியவில்லை</item>
+        <item quantity="other">%1$d பக்கங்களைப் படிக்க முடியவில்லை</item>
+    </plurals>
     <string name="msg_tools_with_extras">%1$s (%2$s)</string>
     <plurals name="msg_tools_converting_images">
         <item quantity="one">%1$d படம் மாற்றப்படுகிறது…</item>
