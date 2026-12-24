@@ -113,7 +113,9 @@ internal object DocSaver {
         val moved: Map<Int, Map<Int, Float>> = emptyMap(),
         /** Pictures moved, resized, replaced or deleted; and the pages with one that could not be changed. */
         val imagesChanged: Int = 0,
-        val imagesFailed: List<Int> = emptyList()
+        val imagesFailed: List<Int> = emptyList(),
+        /** How far down each picture that moved with the text now is, by page and picture id: as [moved] for blocks. One placed by hand never is. */
+        val movedImages: Map<Int, Map<Int, Float>> = emptyMap()
     )
 
     /** Loads [input], saves [model]'s changes into it and writes it whole to [output] (never an incremental update). */
@@ -160,6 +162,8 @@ internal object DocSaver {
         val cellWords = HashSet<LineRun>()
         /** The table's rules and shading in their new places, drawn where the old ones were taken out. */
         val redraw = ArrayList<Pair<DocRect, Int>>()
+        /** The page's pictures as the page content draws them now, with their ids in the model. */
+        var pictures: Map<DocObjects.PageObject, Int> = emptyMap()
     }
 
     /**
@@ -322,7 +326,10 @@ internal object DocSaver {
             plans.associate { p ->
                 p.page.index to p.shiftOf.entries.mapNotNull { (k, v) -> if (k is DocBlock && v != 0f && k !in p.contOf) k.id to v else null }.toMap()
             },
-            imagesChanged, imagesFailed
+            imagesChanged, imagesFailed,
+            plans.associate { p ->
+                p.page.index to p.objectMoves.entries.mapNotNull { (o, dy) -> p.pictures[o]?.takeIf { dy != 0f && o !in p.objectRemoves }?.let { it to dy } }.toMap()
+            }
         )
     }
 
@@ -371,7 +378,11 @@ internal object DocSaver {
             byBlock.getOrPut(owner.id) { ArrayList() } += run to line.baseline
         }
         plan.byBlock = byBlock
-        val objects = DocObjects.scan(doc, i)
+        val scanned = DocObjects.scan(doc, i)
+        plan.pictures = picturesOf(page, scanned)
+        // A picture the person has placed stays where they put it: it is no part of the flow.
+        val byHand = page.images.filter { p -> p.placedByHand(original?.images?.firstOrNull { it.id == p.id }) }.map { it.id }.toSet()
+        val objects = scanned.filter { plan.pictures[it] !in byHand }
         val widgets = page.fixed.filterIsInstance<FixedItem.Widget>()
 
         // Lay out the changed blocks with the PDF's fonts.
@@ -571,6 +582,24 @@ internal object DocSaver {
         for (b in page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }) for ((r, _) in byBlock[b.id].orEmpty()) rich.measure(i).width(r.text, styleOf(r.span))
         plan.cut.forEach { s -> spans.getOrNull(s)?.let { cutTexts += it.text } }
         return plan
+    }
+
+    /**
+     * Which picture of [page]'s model each of [objects] is, by its box: the numbers no longer agree once a picture is
+     * taken off. Both are in drawing order, so pictures in one and the same box are told apart too.
+     */
+    private fun picturesOf(page: DocPage, objects: List<DocObjects.PageObject>): Map<DocObjects.PageObject, Int> {
+        val left = objects.filter { it.kind == DocObjects.Kind.IMAGE }.toMutableList()
+        fun near(a: DocRect, b: DocRect) =
+            abs(a.left - b.left) <= 0.6f && abs(a.top - b.top) <= 0.6f && abs(a.right - b.right) <= 0.6f && abs(a.bottom - b.bottom) <= 0.6f
+        val out = HashMap<DocObjects.PageObject, Int>()
+        for (p in page.images) {
+            if (p.deleted || p.id < 0) continue
+            val o = left.firstOrNull { near(it.rect, p.rect) } ?: continue
+            left -= o
+            out[o] = p.id
+        }
+        return out
     }
 
     /** Where [p]'s lines are on the page (one line at its baseline when only that is known). */

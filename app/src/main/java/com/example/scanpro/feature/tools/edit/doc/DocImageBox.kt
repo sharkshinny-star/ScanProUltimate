@@ -249,7 +249,7 @@ private fun BarButton(icon: ImageVector, description: Int, onClick: () -> Unit) 
     ) { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface) }
 }
 
-/** A picture not yet in the page's own picture: [shown] is how that has it (null: not at all), [now] how it is to be, [at] where (the frame's box while it is dragged). */
+/** A picture not yet in the page's own picture: [shown] is how that has it, in the box it is seen in there (null: not at all), [now] how it is to be, [at] where (the frame's box while it is dragged). */
 internal class PendingImage(val shown: DocImage?, val now: DocImage, val at: DocRect)
 
 /**

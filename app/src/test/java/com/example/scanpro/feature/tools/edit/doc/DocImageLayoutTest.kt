@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import android.app.Application
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +19,9 @@ import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.imaging.doc.DocEditTool
 import com.example.scanpro.imaging.doc.DocImage
+import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.ImageLock
 import com.example.scanpro.imaging.doc.image
@@ -57,14 +60,14 @@ open class DocImageLayoutTest {
     private val density = 3f
     private var scale = 1f
 
-    private fun show(fontScale: Float) {
+    private fun show(fontScale: Float, source: DocPageSource = DocEditTestKit.FakePages()) {
         // The screen measures words with the PDF library's standard fonts: ready before the first one is asked for.
         com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(context)
         rule.setContent {
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
                 ScanProTheme {
-                    DocEditScreen(uri = Uri.parse("file:///a.pdf"), vm = vm, host = DocEditTestKit.host, onMoveLine = {}, source = DocEditTestKit.FakePages())
+                    DocEditScreen(uri = Uri.parse("file:///a.pdf"), vm = vm, host = DocEditTestKit.host, onMoveLine = {}, source = source)
                 }
             }
         }
@@ -138,6 +141,46 @@ open class DocImageLayoutTest {
         rule.runOnIdle { vm.undo() }
         assertEquals(box, vm.model!!.image(0, 0)!!.rect)
         assertEquals(0 to 0, vm.picture)
+    }
+
+    /** Page pictures in which the words above the picture have grown by [dy] points. */
+    private class GrownPages(private val dy: Float, private val pages: DocPageSource = DocEditTestKit.FakePages()) : DocPageSource by pages {
+        override suspend fun editedPage(page: Int, model: DocModel, original: DocModel, widthPx: Int) =
+            DocEditTool.Preview(Bitmap.createBitmap(8, 11, Bitmap.Config.ARGB_8888), emptyMap(), mapOf(0 to dy))
+    }
+
+    private fun settle() { repeat(6) { rule.waitForIdle(); rule.mainClock.advanceTimeBy(300L); Thread.sleep(60L) }; rule.waitForIdle() }
+
+    private fun assertBox(what: String, expected: DocRect, tag: String) {
+        val page = bounds(DOC_PAGE_TAG + 0)
+        val b = bounds(tag)
+        assertEquals("$what left", page.left + expected.left * scale, b.left, 2f); assertEquals("$what top", page.top + expected.top * scale, b.top, 2f)
+        assertEquals("$what width", expected.width * scale, b.width, 2f); assertEquals("$what height", expected.height * scale, b.height, 2f)
+    }
+
+    @Test fun aPictureTheTextPushedDownIsTakenHoldOfWhereItIsSeenAndStaysWhereItIsDropped() {
+        val dy = 120f
+        show(1f, GrownPages(dy))
+        rule.runOnIdle { vm.typed(0, 1, DocEditTestKit.FIRST + " again") }
+        settle()
+        val seen = box.copy(top = box.top + dy, bottom = box.bottom + dy)
+        assertBox("picture", seen, DOC_IMAGE_TAG + "0_0")
+        // Where it was is no longer the picture; where it is seen is.
+        tapPage(box.centreX, box.top + 20f)
+        assertNull(vm.picture)
+        tapPage(seen.centreX, seen.bottom - 20f)
+        assertEquals(0 to 0, vm.picture)
+        assertBox("frame", seen, DOC_IMAGE_FRAME_TAG)
+        assertEquals("taking it in hand changes nothing", box, vm.model!!.image(0, 0)!!.rect)
+        rule.onNodeWithTag(DOC_IMAGE_FRAME_TAG).performTouchInput {
+            down(center); moveBy(Offset(30f * scale, 0f)); moveBy(Offset(10f * scale, 25f * scale)); up()
+        }
+        rule.waitForIdle()
+        val dropped = vm.model!!.image(0, 0)!!.rect
+        assertTrue("from where it was seen: $dropped", dropped.top > seen.top + 5f && dropped.top < seen.top + 26f && dropped.left > box.left + 5f)
+        assertBox("frame after the drop", dropped, DOC_IMAGE_FRAME_TAG)
+        settle()
+        assertBox("frame after the re-cut", dropped, DOC_IMAGE_FRAME_TAG)
     }
 
     @Test fun deleteTakesThePictureOffAndDoneLetsItGo() {

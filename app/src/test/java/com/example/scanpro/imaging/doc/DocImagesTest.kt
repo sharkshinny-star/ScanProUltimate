@@ -279,6 +279,59 @@ class DocImagesTest {
         assertTrue(text, "Hi picture page" in text); assertFalse("Hello" in text)
     }
 
+    /** A paragraph as wide as its column and a picture under it; with [caption] a line under that, which makes them one block of text round the picture. */
+    private fun column(caption: Boolean): File {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle(595f, h)); doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            for ((y, words) in listOf(700f to SENTENCE, 686f to SENTENCE) + if (caption) listOf(480f to "Caption line under it") else emptyList()) {
+                cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, y); cs.showText(words); cs.endText()
+            }
+            cs.drawImage(jpegImage(doc, a), 100f, 520f, 200f, 150f)
+        }
+        return File(dir, "column$caption.pdf").also { doc.save(it); doc.close() }
+    }
+
+    /** [m] with three more lines' worth of words in the paragraph above the picture. */
+    private fun grown(m: DocModel): DocModel {
+        val words = m.pages[0].textBlocks.first { "quick" in it.text }
+        val p = words.paragraphs.first()
+        return m.withBlock(0, words.edited(listOf(p.withText(p.text + " " + List(3) { SENTENCE }.joinToString(" "))) + words.paragraphs.drop(1)))
+    }
+
+    @Test fun aPicturePlacedByHandStaysThereWhenTheTextAboveItGrows() {
+        for (caption in listOf(false, true)) {
+            val input = column(caption)
+            val m = model(input)
+            val to = DocRect(110f, 420f, 310f, 570f)
+            val (out, report) = save(input, grown(m).withImage(0, m.image(0, 0)!!.copy(rect = to)), m, "placed.pdf")
+            assertEquals(1, report.imagesChanged)
+            assertTrue("${report.movedImages}", report.movedImages[0].orEmpty().isEmpty())
+            near(to, model(out).image(0, 0)!!.rect)
+            // The words under the picture still made room for the new ones above.
+            fun lineTop(d: DocModel) = d.pages[0].textBlocks.flatMap { it.paragraphs }.first { "Caption" in it.text }.baseline
+            if (caption) assertTrue(lineTop(model(out)) > lineTop(m) + 25f)
+        }
+    }
+
+    @Test fun aPictureLeftAloneMovesWithTheTextAndTheReportSaysHowFar() {
+        for (caption in listOf(false, true)) {
+            val input = column(caption)
+            val m = model(input)
+            val was = m.image(0, 0)!!.rect
+            val (out, report) = save(input, grown(m), m, "along.pdf")
+            val dy = report.movedImages.getValue(0).getValue(0)
+            assertTrue("moved $dy", dy > 25f)
+            near(was.copy(top = was.top + dy, bottom = was.bottom + dy), model(out).image(0, 0)!!.rect)
+            // Replaced by one of another shape, in the same place: it still goes with the text, as far.
+            val file = File(dir, "tall.jpg").also { it.writeBytes(ScanPrint.jpegBytes(picture(7, 60, 120), 0.9f)) }
+            val fitted = DocRect(was.centreX - 37.5f, was.top, was.centreX + 37.5f, was.bottom)
+            val (out2, report2) = save(input, grown(m).withImage(0, m.image(0, 0)!!.copy(rect = fitted, replacement = file.path)), m, "along2.pdf")
+            assertEquals(dy, report2.movedImages.getValue(0).getValue(0), 0.01f)
+            near(fitted.copy(top = fitted.top + dy, bottom = fitted.bottom + dy), model(out2).image(0, 0)!!.rect)
+        }
+    }
+
     @Test fun onATurnedPageAPictureStillGoesWhereItIsPut() {
         val input = fixture(rotate = 90)
         val m = model(input)
@@ -575,5 +628,9 @@ class DocImagesTest {
         near(to, model(out).image(0, 0)!!.rect)
         val words = PDDocument.load(out).use { PDFTextStripper().getText(it) }
         for (word in listOf("One", "Two", "Three", "Four", "Five")) assertTrue(word, word in words)
+    }
+
+    private companion object {
+        const val SENTENCE = "The quick brown fox jumps over the lazy dog and then sleeps in the warm sun all day"
     }
 }

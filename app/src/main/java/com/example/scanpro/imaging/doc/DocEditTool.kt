@@ -73,8 +73,8 @@ internal object DocEditTool {
         }
     }
 
-    /** A page as the save makes it, and how far down each block of it moved (by block id). */
-    class Preview(val picture: android.graphics.Bitmap, val moved: Map<Int, Float>)
+    /** A page as the save makes it, and how far down each block of it (by block id) and each picture that went with the text (by picture id) moved. */
+    class Preview(val picture: android.graphics.Bitmap, val moved: Map<Int, Float>, val movedImages: Map<Int, Float> = emptyMap())
 
     /**
      * A page of [file] with the model's changes drawn, for the screen: the page alone is copied out of the PDF, the
@@ -91,7 +91,7 @@ internal object DocEditTool {
             }
             fun only(m: DocModel) = DocModel(m.pages.filter { it.index == page }.map { it.copy(index = 0) })
             val report = DocSaver.saveTo(one, only(model), out, options(context, true), only(original))
-            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s -> s.render(0, widthPx) }?.let { Preview(it, report.moved[0].orEmpty()) }
+            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s -> s.render(0, widthPx) }?.let { Preview(it, report.moved[0].orEmpty(), report.movedImages[0].orEmpty()) }
         } finally {
             one.delete(); out.delete()
         }
