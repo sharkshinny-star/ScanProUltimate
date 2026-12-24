@@ -76,15 +76,17 @@ bash scripts/setup-upload-key.sh /path/to/your-existing-key.jks
 Build the signed bundle for Play:
 
 ```bash
-JAVA_HOME="/Applications/Android Studio Preview.app/Contents/jbr/Contents/Home" ./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/
+JAVA_HOME="/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home" ./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/
 ```
+
+If that folder does not exist, use the Android Studio folder that contains `Contents/jbr/Contents/Home/bin/java`, here and in the check below.
 
 A good build ends with the line "Play bundle check: app-release.aab does not declare MANAGE_EXTERNAL_STORAGE".
 
 Check that it is signed (it should print your name and a certificate, not "Not a signed jar file"):
 
 ```bash
-"/Applications/Android Studio Preview.app/Contents/jbr/Contents/Home/bin/keytool" -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
+"/Applications/Android Studio Preview 2.app/Contents/jbr/Contents/Home/bin/keytool" -printcert -jarfile app/build/outputs/bundle/release/app-release.aab
 ```
 
 Afterwards, save the password in a password manager and copy `~/scanpro-keys/scanpro-upload.jks` to a second safe place.
