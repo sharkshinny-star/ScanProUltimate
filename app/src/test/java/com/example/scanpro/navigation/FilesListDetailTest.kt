@@ -179,9 +179,14 @@ class FilesListDetailTest {
         rule.waitForIdle()
         val detail = boundsDp(DETAIL_PANE_TAG)
         val d = rule.density.density
-        for (label in listOf(R.string.common_share, R.string.common_more, R.string.common_back)) {
+        for (label in listOf(R.string.common_more, R.string.common_back)) {
             val b = rule.onNodeWithContentDescription(app.getString(label)).fetchSemanticsNode().boundsInRoot
             assertTrue("${app.getString(label)} inside the PDF's pane", b.left / d >= detail.left - 0.5f && b.right / d <= detail.right + 0.5f)
+        }
+        // Share is on the viewer's bottom bar (F795), which stays inside the pane too.
+        for (tag in listOf(com.example.scanpro.feature.viewer.VIEWER_BAR_TAG, com.example.scanpro.feature.viewer.viewerBarTag("share"))) {
+            val b = rule.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag inside the PDF's pane", b.left / d >= detail.left - 0.5f && b.right / d <= detail.right + 0.5f)
         }
     }
 
