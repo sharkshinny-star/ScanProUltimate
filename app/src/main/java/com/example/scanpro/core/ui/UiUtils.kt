@@ -419,20 +419,18 @@ fun printPdfFile(context: Context, file: File, title: String) {
  * Copies each of [files] into the folder [tree] (a tree link from the system folder picker) under its own name; the provider
  * numbers a name already taken rather than replacing it. Returns how many were written; a failed one is removed again.
  */
-fun copyFilesToTree(context: Context, files: List<File>, tree: Uri): Int {
+fun copyFilesToTree(context: Context, files: List<File>, tree: Uri): Int = files.count { copyFileToTree(context, it, tree) != null }
+
+/** [copyFilesToTree] for one [file]: the new document it was written to, or null when it failed (nothing of it is left). */
+fun copyFileToTree(context: Context, file: File, tree: Uri): Uri? {
     val resolver = context.contentResolver
-    val parent = runCatching {
-        android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
-    }.getOrNull() ?: return 0
-    var saved = 0
-    for (file in files) {
-        val target = runCatching {
-            android.provider.DocumentsContract.createDocument(resolver, parent, mimeForFile(file), file.name)
-        }.getOrNull() ?: continue
-        if (copyFileToUri(context, file.absolutePath, target)) saved++
-        else runCatching { android.provider.DocumentsContract.deleteDocument(resolver, target) }
-    }
-    return saved
+    val target = runCatching {
+        val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, android.provider.DocumentsContract.getTreeDocumentId(tree))
+        android.provider.DocumentsContract.createDocument(resolver, parent, mimeForFile(file), file.name)
+    }.getOrNull() ?: return null
+    if (copyFileToUri(context, file.absolutePath, target)) return target
+    runCatching { android.provider.DocumentsContract.deleteDocument(resolver, target) }
+    return null
 }
 
 private fun mimeForFile(file: File): String = when (file.extension.lowercase()) {

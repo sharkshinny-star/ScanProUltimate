@@ -550,6 +550,8 @@ fun CameraScannerScreen(
     // `status` holds short-lived feedback (captured, errors); live detection guidance is kept separately
     // so the per-frame analyser callback cannot overwrite it.
     var status by remember { mutableStateOf<String?>(null) }
+    // The same for the review, which does not draw `status`: it shows this as its own message and then clears it.
+    var reviewNotice by remember { mutableStateOf<String?>(null) }
     var liveGuidance by remember { mutableStateOf(resources.getString(R.string.scan_guidance_point_at_document)) }
     // Which hint [liveGuidance] holds, so a blurry frame can tell whether it still fits (liveHintRes).
     var liveHintShown by remember { mutableIntStateOf(R.string.scan_guidance_point_at_document) }
@@ -1150,6 +1152,11 @@ fun CameraScannerScreen(
     val onImagesFolderPicked = remember { mutableStateOf<((Uri?) -> Unit)?>(null) }
     val imagesFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { tree -> onImagesFolderPicked.value?.invoke(tree) }
 
+    /** Says why an "Images (JPG)" save stopped, where the user is looking: on the review, else on the camera. */
+    fun tellImagesNotSaved(message: String) {
+        if (scanState.reviewing || !permissionGranted) reviewNotice = message else status = message
+    }
+
     /**
      * Applies each page's confirmed crop, then hands the finished images to the importer. With "Images (JPG)" chosen the
      * user picks a folder first, each page is written there as a picture, and the scan then goes into the library as usual.
@@ -1184,7 +1191,7 @@ fun CameraScannerScreen(
                                 ScanImagePage(File(uri.path.orEmpty()), crops[i], chosen[i], adjustments[uri.toString()] ?: newPageAdjustments)
                             },
                             title, imagesTree,
-                            { c, f, u -> com.example.scanpro.core.ui.copyFilesToTree(c, f, u) }
+                            { c, f, u -> com.example.scanpro.core.ui.copyFileToTree(c, f, u) }
                         )
                     } catch (e: CancellationException) {
                         throw e // the scan was discarded or the screen closed: nothing more is written or saved
@@ -1196,7 +1203,7 @@ fun CameraScannerScreen(
                 if (written < inputs.size) {
                     // Nothing is saved yet: the scan stays in the review, so the user can pick another folder or choose PDF.
                     scanState.processing = false
-                    status = resources.getString(R.string.scan_save_images_failed)
+                    tellImagesNotSaved(resources.getString(R.string.scan_save_images_failed))
                     return@launch
                 }
             }
@@ -1218,7 +1225,7 @@ fun CameraScannerScreen(
 
     // Set on every composition (a screen turn while the folder picker is open still finds it).
     onImagesFolderPicked.value = { tree ->
-        if (tree != null) saveReviewed(tree, treeAsked = true) else status = resources.getString(R.string.scan_save_images_no_folder)
+        if (tree != null) saveReviewed(tree, treeAsked = true) else tellImagesNotSaved(resources.getString(R.string.scan_save_images_no_folder))
     }
 
     /**
@@ -1395,7 +1402,7 @@ fun CameraScannerScreen(
                 request.relayout -> Toast.makeText(context, R.string.id_layout_failed, Toast.LENGTH_LONG).show()
                 ok -> if (request.save) saveReviewed() else reviewOrSave()
                 else -> {
-                    status = resources.getString(R.string.scan_status_id_compose_failed)
+                    reviewNotice = resources.getString(R.string.scan_status_id_compose_failed)
                     scanState.openReviewAt(pages.lastIndex)
                 }
             }
@@ -1429,7 +1436,7 @@ fun CameraScannerScreen(
                 // The two sides stay as two pages rather than losing the capture, and are shown for a look.
                 scanState.endIdFinish()
                 idPageFailedFor = captured
-                status = resources.getString(R.string.scan_status_id_compose_failed)
+                reviewNotice = resources.getString(R.string.scan_status_id_compose_failed)
                 scanState.openReviewAt(pages.lastIndex)
                 return@LaunchedEffect
             }
@@ -1487,7 +1494,7 @@ fun CameraScannerScreen(
                 scanState.processing = false
                 if (sides == null) {
                     // The pages stay as they are rather than losing the capture, and are shown for a look.
-                    status = resources.getString(R.string.scan_status_id_compose_failed)
+                    reviewNotice = resources.getString(R.string.scan_status_id_compose_failed)
                     scanState.openReviewAt(pages.lastIndex)
                 } else {
                     idPreview = IdPreviewRequest(captured, sides, save, scanState.idKind == IdCardKind.PASSPORT)
@@ -2413,6 +2420,8 @@ fun CameraScannerScreen(
             // Both sides not on their page yet (the review opened from the strip, or after one side was shot again): the
             // same question and page as the camera's Done.
             onDone = { if (idAsksForCopies() && idPageFailedFor != pages.toList()) finishScan() else saveReviewed() },
+            notice = reviewNotice,
+            onNoticeShown = { reviewNotice = null },
             saveAnyway = openedForFlagged && pages.any { quality[it.toString()].orEmpty().isNotEmpty() },
             onRetakeIdSide = onRetakeIdSide,
             onCardLayout = onCardLayout,

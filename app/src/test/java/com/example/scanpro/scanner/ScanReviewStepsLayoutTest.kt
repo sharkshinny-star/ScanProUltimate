@@ -92,6 +92,8 @@ class ScanReviewStepsLayoutTest {
     private var saved = 0
     private var saveAsImages by mutableStateOf(false)
     private var defaultFilterSet: PageFilter? = null
+    private var notice by mutableStateOf<String?>(null)
+    private var processing by mutableStateOf(false)
 
     private fun photo(name: String): Uri {
         val file = folder.newFile("$name.jpg")
@@ -115,9 +117,10 @@ class ScanReviewStepsLayoutTest {
                 filters = filters,
                 adjustments = adjustments,
                 defaultFilter = defaultFilter, onDefaultFilterChange = { defaultFilterSet = it },
-                index = 0, processing = false, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = { saved++ }, onRetake = {},
+                index = 0, processing = processing, onIndexChange = {}, onAdd = {}, onBack = {}, onDone = { saved++ }, onRetake = {},
                 name = "", onNameChange = {}, folder = "Work", folders = listOf("Work"), onFolderChange = {},
-                saveAsImages = saveAsImages, onSaveAsImagesChange = { saveAsImages = it }
+                saveAsImages = saveAsImages, onSaveAsImagesChange = { saveAsImages = it },
+                notice = notice, onNoticeShown = { notice = null }
             )
         }
     }
@@ -316,6 +319,65 @@ class ScanReviewStepsLayoutTest {
         compose.onNode(hasText(app.getString(R.string.common_undo)) and hasClickAction()).performClick()
         compose.waitForIdle()
         assertEquals("only the page that was edited keeps its look", 1, adjustments.size)
+    }
+
+    // ---- what the review itself is told --------------------------------------------------------------------------
+
+    /** A failed "Images (JPG)" save says so on the review: the whole text, inside the screen and clear of Save. */
+    private fun assertNoticeShownClearOfSave() {
+        val text = app.getString(R.string.scan_save_images_failed)
+        // Set while the save still runs: it waits for the save to stop, which would otherwise take it down.
+        processing = true
+        notice = text
+        compose.waitForIdle()
+        compose.onAllNodes(hasText(text)).assertCountEquals(0)
+        processing = false
+        compose.waitForIdle()
+        compose.onNode(hasText(text)).assertExists()
+        assertNull("told once", notice)
+        val root = compose.onRoot().getUnclippedBoundsInRoot()
+        val message = bounds(REVIEW_MESSAGE_TAG)
+        assertTrue("message $message inside $root", message.left >= root.left && message.right <= root.right && message.top >= root.top && message.bottom <= root.bottom)
+        assertTrue("the message is up: $message", message.bottom - message.top >= 40.dp)
+        val save = bounds(REVIEW_SAVE_BUTTON_TAG)
+        assertFalse("message $message covers Save $save", overlap(message, save))
+        // The same text again (Save tapped again, the same folder) is told again.
+        notice = text
+        compose.waitForIdle()
+        compose.onNode(hasText(text)).assertExists()
+        assertNull(notice)
+    }
+
+    @Test
+    fun aNoticeShowsOnTheMainReviewClearOfSave() {
+        show()
+        compose.waitForReviewPage()
+        assertNoticeShownClearOfSave()
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun aNoticeShowsOnTheMainReviewClearOfSaveAtTwoTimesText() {
+        show()
+        compose.waitForReviewPage()
+        assertNoticeShownClearOfSave()
+    }
+
+    @Test
+    fun aNoticeShowsOnTheSaveStepClearOfSave() {
+        show()
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
+        assertNoticeShownClearOfSave()
+    }
+
+    @Test
+    @Config(fontScale = 2.0f)
+    fun aNoticeShowsOnTheSaveStepClearOfSaveAtTwoTimesText() {
+        show()
+        compose.waitForReviewPage()
+        compose.openReviewSaveStep()
+        assertNoticeShownClearOfSave()
     }
 
     // ---- the Save step --------------------------------------------------------------------------------------------
