@@ -3,6 +3,7 @@ package com.example.scanpro.imaging
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.io.RandomAccessFile
 import java.security.MessageDigest
 import android.content.ContentResolver
 import android.content.Context
@@ -22,7 +23,8 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 /**
  * Saves an edited PDF over the file the person opened (PLAN-edit-3), without ever losing the original:
  * 1. the edited file is opened again and checked (it reads, has pages, and is still protected when the source was);
- * 2. the original as it is now is copied to [Outcome.safetyCopy] before anything is written to it;
+ * 2. the original as it is now is copied, and the caller's `secure` moves the copy where the person can find it
+ *    ([Outcome.safetyCopy]), before anything is written to the original: the app or phone may stop during the write;
  * 3. the edited file is written over the original ("wt", truncating) and read back, and its hash must match;
  * 4. if the write fails part-way, or the read-back differs, the safety copy is written back.
  * The safety copy is kept either way, so the version before the edits can always be found.
@@ -48,7 +50,9 @@ object OriginalPdfReplace {
         expectProtected: Boolean,
         safetyCopy: File,
         readOriginal: () -> InputStream?,
-        writeOriginal: () -> OutputStream?
+        writeOriginal: () -> OutputStream?,
+        /** Moves the finished safety copy somewhere lasting and listed, and returns where it now is. */
+        secure: (File) -> File = { it }
     ): Outcome {
         try {
             check(edited, password, expectProtected)
@@ -62,6 +66,15 @@ object OriginalPdfReplace {
             safetyCopy.delete()
             return Outcome.Untouched(null, error)
         }
+        val secured = try {
+            secure(safetyCopy).also(::flushToDisk)
+        } catch (error: Exception) {
+            return Outcome.Untouched(safetyCopy, error)
+        }
+        return writeOver(edited, secured, readOriginal, writeOriginal)
+    }
+
+    private fun writeOver(edited: File, safetyCopy: File, readOriginal: () -> InputStream?, writeOriginal: () -> OutputStream?): Outcome {
         var started = false
         try {
             (writeOriginal() ?: error("cannot write the original")).use { out ->
@@ -82,6 +95,11 @@ object OriginalPdfReplace {
                 Outcome.RestoreFailed(safetyCopy, error)
             }
         }
+    }
+
+    /** The copy's bytes reach the storage before the original is cut off, so a battery that dies loses only one of them. */
+    private fun flushToDisk(file: File) {
+        runCatching { RandomAccessFile(file, "rw").use { it.fd.sync() } }
     }
 
     /** The edited file opens (with [password] when protected), has pages, and is protected exactly when the source was. */

@@ -57,7 +57,8 @@ internal interface ViewerEntryPoint {
 /** The app's saver: results go to Made with tools, the version before a replace to the Recycle bin. */
 internal fun appMarkupSaver(context: Context): ViewerMarkupSaver {
     val entry = EntryPointAccessors.fromApplication(context.applicationContext, ViewerEntryPoint::class.java)
-    return ViewerMarkupSaver(context, { file -> entry.toolResults().keep(file) }, entry.fileRecycleBin())
+    val results = entry.toolResults()
+    return ViewerMarkupSaver(context, results::keep, entry.fileRecycleBin(), onMovedToBin = results::refresh)
 }
 
 /**

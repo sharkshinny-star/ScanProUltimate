@@ -80,12 +80,70 @@ class OriginalPdfReplaceTest {
         assertArrayEquals(before, safety.readBytes())
     }
 
+    /** keep-2: the app or phone can stop during the write, so the only good copy must already be where it is listed. */
+    @Test fun aWriteCutShortByTheProcessEndingLeavesTheVersionBeforeInTheListedFolder() {
+        val before = pdf("before.pdf", 1).readBytes()
+        val edited = pdf("edited.pdf", 3)
+        val listed = File(dir, "listed").apply { mkdirs() }
+        val steps = mutableListOf<String>()
+        var original = before
+        try {
+            OriginalPdfReplace.replace(
+                edited, null, false, File(dir, "safety.pdf"),
+                secure = { copy -> steps += "secure"; File(listed, "kept.pdf").also { assertTrue(copy.renameTo(it)) } },
+                readOriginal = { ByteArrayInputStream(original) },
+                writeOriginal = {
+                    steps += "write"
+                    original = ByteArray(0)
+                    object : OutputStream() {
+                        override fun write(b: Int) { original += b.toByte(); if (original.size == 10) throw ProcessEnded() }
+                    }
+                }
+            )
+            org.junit.Assert.fail("the write was not cut short")
+        } catch (_: ProcessEnded) {
+        }
+        assertTrue("the original is cut off", original.size == 10)
+        assertTrue(steps.toString(), steps == listOf("secure", "write"))
+        assertArrayEquals(before, listed.listFiles()!!.single().readBytes())
+    }
+
+    /** Stands in for the process ending: not an Exception, so nothing in replace() can tidy up after it. */
+    private class ProcessEnded : Error()
+
+    @Test fun aFailedWriteIsPutBackFromTheSecuredCopy() {
+        val before = pdf("before.pdf", 1).readBytes()
+        val original = Original(before).apply { failAfter = 100 }
+        val secured = File(dir, "secured.pdf")
+        val outcome = OriginalPdfReplace.replace(
+            pdf("edited.pdf", 3), null, false, File(dir, "safety.pdf"),
+            original::read, original::write, secure = { copy -> assertTrue(copy.renameTo(secured)); secured }
+        )
+        assertTrue(outcome.toString(), outcome is OriginalPdfReplace.Outcome.Restored)
+        assertTrue(outcome.safetyCopy == secured)
+        assertArrayEquals(before, original.bytes)
+        assertArrayEquals(before, secured.readBytes())
+    }
+
+    @Test fun nothingIsWrittenWhenTheCopyCannotBeSecured() {
+        val before = pdf("before.pdf", 1).readBytes()
+        val original = Original(before)
+        var writes = 0
+        val outcome = OriginalPdfReplace.replace(
+            pdf("edited.pdf", 2), null, false, File(dir, "safety.pdf"),
+            original::read, { writes++; original.write() }, secure = { throw IOException("disk full") }
+        )
+        assertTrue(outcome is OriginalPdfReplace.Outcome.Untouched)
+        assertTrue(writes == 0)
+        assertArrayEquals(before, original.bytes)
+    }
+
     @Test fun aBrokenEditedFileIsRefusedBeforeAnythingIsWritten() {
         val before = pdf("before.pdf", 1).readBytes()
         val edited = File(dir, "broken.pdf").apply { writeText("not a pdf") }
         var writes = 0
         val original = Original(before)
-        val outcome = OriginalPdfReplace.replace(edited, null, false, File(dir, "safety.pdf"), original::read) { writes++; original.write() }
+        val outcome = OriginalPdfReplace.replace(edited, null, false, File(dir, "safety.pdf"), original::read, { writes++; original.write() })
         assertTrue(outcome is OriginalPdfReplace.Outcome.Untouched)
         assertTrue(writes == 0)
         assertArrayEquals(before, original.bytes)

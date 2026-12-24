@@ -278,7 +278,9 @@ internal class ViewerMarkupSaver(
     private val context: Context,
     private val keep: (File) -> File,
     /** Where the version before [saveOver] goes (plan A3); without one it is kept in the results as before. */
-    private val recycleBin: FileRecycleBin? = null
+    private val recycleBin: FileRecycleBin? = null,
+    /** Called when the version before has left the results for the Recycle bin, so their list is read again. */
+    private val onMovedToBin: () -> Unit = {}
 ) {
 
     /**
@@ -321,15 +323,18 @@ internal class ViewerMarkupSaver(
                 password = null,
                 expectProtected = false,
                 safetyCopy = safety,
+                // In the results before the original is touched: the app or phone may stop during the write.
+                secure = keep,
                 readOriginal = { context.contentResolver.openInputStream(original) },
                 writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
             )
-            // Replaced: an exact copy of the version before goes to the Recycle bin (30 days, restorable over this
-            // PDF). Otherwise, or when the bin cannot take it, it is kept in the results, so it is never lost.
+            // Replaced: an exact copy of the version before moves on to the Recycle bin (30 days, restorable over this
+            // PDF). Otherwise, or when the bin cannot take it, it stays in the results, so it is never lost.
             val binned = if (outcome is OriginalPdfReplace.Outcome.Replaced && recycleBin != null) {
                 runCatching { recycleBin.adopt(outcome.safetyCopy, "$baseName.pdf", original.toString()).file }.getOrNull()
             } else null
-            val kept = binned ?: outcome.safetyCopy?.let(keep)
+            if (binned != null) onMovedToBin()
+            val kept = binned ?: outcome.safetyCopy
             // Restoring failed: the original may be damaged, and the only good copy is the one just kept (m4).
             if (outcome is OriginalPdfReplace.Outcome.RestoreFailed) throw MarkupOriginalDamaged(kept?.name.orEmpty(), outcome.cause)
             check(outcome is OriginalPdfReplace.Outcome.Replaced) { "the PDF was not updated" }

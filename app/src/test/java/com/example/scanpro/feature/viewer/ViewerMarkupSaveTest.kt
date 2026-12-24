@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import com.example.scanpro.data.FileRecycleBin
+import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.feature.tools.SAVE_SHEET_NEW_TAG
 import com.example.scanpro.feature.tools.SAVE_SHEET_REPLACE_TAG
 import com.example.scanpro.feature.tools.SAVE_SHEET_SAVE_TAG
@@ -101,13 +102,21 @@ class ViewerMarkupSaveTest {
         val before = original.readBytes()
         val bin = FileRecycleBin({ folder.root.resolve("bin") }, System::currentTimeMillis)
         val kept = mutableListOf<File>()
-        val saver = ViewerMarkupSaver(ctx, { it.also(kept::add) }, bin)
+        val results = ToolResultsStore(ctx).apply { dirProvider = { folder.root.resolve("made_with_tools") } }
+        // keep-2: the version before is already in Made with tools, whole, while the original is still untouched.
+        val keep = { file: File ->
+            assertArrayEquals("kept before the original is written", before, original.readBytes())
+            results.keep(file).also(kept::add)
+        }
+        val saver = ViewerMarkupSaver(ctx, keep, bin, results::refresh)
         val markup = ViewerMarkup()
         markup.add(markup.newStroke(0, listOf(0.2f, 0.2f, 0.6f, 0.6f, 0.8f, 0.3f)))
 
         saver.saveOver(Uri.fromFile(original), "report", markup.toAnnotations { 612f to 792f }, flatten = false, author = "ScanPro")
 
-        assertTrue("nothing went to the results", kept.isEmpty())
+        assertEquals("report (before markup).pdf", kept.single().name)
+        assertFalse("it has moved on to the Recycle bin", kept.single().exists())
+        assertTrue("and is not listed in Made with tools too", results.items.value.isEmpty())
         val entry = bin.refresh().single()
         assertEquals("report.pdf", entry.name)
         assertArrayEquals("the Recycle bin holds the old bytes exactly", before, entry.file.readBytes())

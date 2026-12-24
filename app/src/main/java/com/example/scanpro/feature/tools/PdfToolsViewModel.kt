@@ -2057,15 +2057,18 @@ class PdfToolsViewModel @Inject constructor(
             password = if (locked) reprotectPassword else null,
             expectProtected = locked,
             safetyCopy = safety,
+            // In Made with tools before the original is touched: the app or phone may stop during the write.
+            secure = results::keep,
             readOriginal = { context.contentResolver.openInputStream(original) },
             writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
         )
-        // Replaced: the version before goes to the Recycle bin, restorable over the original for 30 days (A3). Any
-        // other outcome keeps it in Made with tools as before, where the failure message points.
+        // Replaced: the version before moves on to the Recycle bin, restorable over the original for 30 days (A3). Any
+        // other outcome leaves it in Made with tools, where the failure message points.
         val binned = (outcome as? OriginalPdfReplace.Outcome.Replaced)?.let {
             runCatching { recycleBin.adopt(it.safetyCopy, "$base.pdf", original.toString()) }.getOrNull()
         }
-        val kept = if (binned != null) null else outcome.safetyCopy?.let { results.keep(it) }
+        if (binned != null) results.refresh()
+        val kept = if (binned != null) null else outcome.safetyCopy
         val note = when (outcome) {
             is OriginalPdfReplace.Outcome.Replaced ->
                 if (binned != null) context.getString(R.string.save_replaced_with_backup)
