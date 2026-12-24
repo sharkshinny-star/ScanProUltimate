@@ -25,6 +25,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.feature.document.DocumentActions
 import com.example.scanpro.feature.document.DocumentDetailScreen
+import com.example.scanpro.feature.viewer.awaitViewerBar
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanPage
 import com.example.scanpro.model.ThemeMode
@@ -176,7 +177,7 @@ class FilesListDetailTest {
                 )
             }
         }
-        rule.waitForIdle()
+        rule.awaitViewerBar()
         val detail = boundsDp(DETAIL_PANE_TAG)
         val d = rule.density.density
         for (label in listOf(R.string.common_more, R.string.common_back)) {

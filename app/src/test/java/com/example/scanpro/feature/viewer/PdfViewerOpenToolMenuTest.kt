@@ -60,7 +60,7 @@ class PdfViewerOpenToolMenuTest {
                 PdfViewerScreen(title = "contract.pdf", pdfUri = Uri.fromFile(file), onBack = {}, onShare = {}, onOpenTool = onOpenTool)
             }
         }
-        rule.waitForIdle()
+        rule.awaitViewerBar()
     }
 
     private fun row(key: String) = rule.onNodeWithTag(viewerBarTag(key))

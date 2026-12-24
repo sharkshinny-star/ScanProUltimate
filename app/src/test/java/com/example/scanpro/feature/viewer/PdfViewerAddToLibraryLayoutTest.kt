@@ -8,7 +8,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -88,7 +90,7 @@ class PdfViewerAddToLibraryLayoutTest {
                 }
             }
         }
-        rule.waitForIdle()
+        rule.awaitViewerBar()
     }
 
     @Test
@@ -147,6 +149,15 @@ class PdfViewerAddToLibraryLayoutTest {
             rule.onNodeWithText(ctx.getString(gone)).assertDoesNotExist()
         }
     }
+}
+
+/**
+ * Waits until the PDF is open: the viewer opens it on Dispatchers.IO, which waitForIdle knows nothing about, so on a
+ * busy machine (or in the first test of a run) the bottom bar was looked for before there was a page.
+ */
+fun ComposeTestRule.awaitViewerBar() {
+    waitUntil(20_000) { onAllNodesWithTag(VIEWER_BAR_TAG).fetchSemanticsNodes().isNotEmpty() }
+    waitForIdle()
 }
 
 /** Robolectric's PdfRenderer reports 0 pages; expose 1 page so TopAppBar renders title + subtitle + actions. */

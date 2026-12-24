@@ -1505,12 +1505,16 @@ private fun PdfPageItem(
     var aspectRatio by remember { mutableFloatStateOf(knownAspect ?: 0.707f) }
     LaunchedEffect(knownAspect) { if (knownAspect != null) aspectRatio = knownAspect }
     var widthPx by remember { mutableIntStateOf(0) }
+    // The effects below work with the width they are keyed on. Reading widthPx itself, the effect of the first composition
+    // (width 0) could start after the layout had set it, draw, and be cancelled a frame later by the one keyed on the real
+    // width: the opening page's quick picture was drawn for nothing and its sharp one queued behind the page below.
+    val drawWidth = widthPx
 
     // Keyed on the renderer too: after a password unlock the same page index belongs to a different file.
     // Drawn at 1.5x the page's width on screen (a fixed 1440 px left small print soft on high-density phones).
-    LaunchedEffect(renderer, pageIndex, widthPx) {
-        if (widthPx == 0) return@LaunchedEffect
-        val targetW = (widthPx * 1.5f).toInt().coerceIn(720, 2400)
+    LaunchedEffect(renderer, pageIndex, drawWidth) {
+        if (drawWidth == 0) return@LaunchedEffect
+        val targetW = (drawWidth * 1.5f).toInt().coerceIn(720, 2400)
         // A cached page counts as sharp enough when it is as wide as renderPage would make it now: that width is capped
         // by the pixel budget, so on a tablet or in landscape (and for receipts) comparing with targetW alone never
         // matched, and every page scrolled back into view was rendered again.
@@ -1527,7 +1531,7 @@ private fun PdfPageItem(
             try {
                 isPageLoading = bitmap == null
                 awaitTurn()
-                val quickWidth = if (bitmap == null && wantsQuickPass()) widthPx / 2 else 0
+                val quickWidth = if (bitmap == null && wantsQuickPass()) drawWidth / 2 else 0
                 // One page at a time: PdfRenderer throws if a second page is opened before the first is closed,
                 // which is what left most pages blank when several were on screen.
                 val bmp = renderPage(
@@ -1555,12 +1559,12 @@ private fun PdfPageItem(
 
     // Zoomed in: redraw this page at the zoomed resolution so text stays crisp, within a memory budget. Not cached;
     // dropped again when zoomed back out or the page scrolls away.
-    LaunchedEffect(renderer, pageIndex, widthPx, zoom) {
-        if (zoom < 1.2f || widthPx == 0) {
+    LaunchedEffect(renderer, pageIndex, drawWidth, zoom) {
+        if (zoom < 1.2f || drawWidth == 0) {
             sharp = null
             return@LaunchedEffect
         }
-        val wanted = (widthPx * zoom * 1.25f).toInt()
+        val wanted = (drawWidth * zoom * 1.25f).toInt()
         val maxW = cappedPageWidth(aspectRatio, ZOOM_PIXEL_BUDGET)
         val targetW = minOf(wanted, maxW)
         if (targetW <= (bitmap?.width ?: 0)) {
