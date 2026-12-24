@@ -113,6 +113,75 @@ class FilesSelectionBarLayoutTest {
         assertTrue(rule.onAllNodes(hasTestTag(SELECTION_ACTION_BAR_TAG)).fetchSemanticsNodes().isEmpty())
     }
 
+    private fun listOf200(starred: Boolean = false) = (1..200).map { i ->
+        FolderHarness().others[0].copy(id = "d$i", title = "Paper number $i", updatedAt = 1_797_000_000_000L - i * FolderHarness.DAY, isFavorite = starred)
+    }
+
+    private fun titleCount(count: Int) = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().resources
+        .getQuantityString(R.plurals.lib_title_selected_count, count, count)
+
+    /** 90 of 200 documents are loaded: Select all still takes the whole list, after the one already picked and in the list's order. */
+    @Test
+    fun selectAllTakesTheDocumentsNotLoadedYetToo() {
+        val all = listOf200(starred = true)
+        val h = FolderHarness().apply { allListed = { all } }
+        rule.setContent { h.Screen(h.overview(listOf("Home")), documents = all.take(90)) }
+        rule.awaitFirstPage()
+        rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasText("Paper number 2"))
+        rule.selectViaSheet(rule.onNodeWithText("Paper number 2"))
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(titleCount(200)).assertExists()
+        // The second tap clears.
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodes(hasTestTag(SELECTION_ACTION_BAR_TAG)).fetchSemanticsNodes().isEmpty())
+        // Again, and Delete: every document, the first pick first.
+        rule.selectViaSheet(rule.onNodeWithText("Paper number 2"))
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECTION_DELETE_TAG).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("d2") + all.map { it.id }.filter { it != "d2" }, h.deleted.single().toList())
+    }
+
+    /** All 200 are starred, 110 of them not loaded: the More menu offers to remove the stars, not to add them. */
+    @Test
+    fun aWhollyStarredSelectionOffersToRemoveTheStars() {
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        val all = listOf200(starred = true)
+        val h = FolderHarness().apply { allListed = { all } }
+        rule.setContent { h.Screen(h.overview(listOf("Home")), documents = all.take(90)) }
+        rule.awaitFirstPage()
+        rule.selectViaSheet(rule.onNodeWithText("Paper number 1"))
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECTION_MORE_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(app.getString(R.string.lib_menu_remove_from_favorites)).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(all.map { it.id }.toSet() to false), h.starred)
+    }
+
+    /** The selection was closed while the list was still being read: the answer selects nothing. */
+    @Test
+    fun selectAllAnsweredAfterTheSelectionWasClosedSelectsNothing() {
+        val all = listOf200()
+        val answer = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val h = FolderHarness().apply { allListed = { answer.await(); all } }
+        rule.setContent { h.Screen(h.overview(listOf("Home")), documents = all.take(90)) }
+        rule.awaitFirstPage()
+        rule.selectViaSheet(rule.onNodeWithText("Paper number 1"))
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(titleCount(1)).assertExists()
+        rule.onNode(androidx.compose.ui.test.hasContentDescription(androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>().getString(R.string.lib_cd_clear_selection))).performClick()
+        rule.waitForIdle()
+        answer.complete(Unit)
+        rule.waitForIdle()
+        assertTrue(rule.onAllNodes(hasTestTag(SELECTION_ACTION_BAR_TAG)).fetchSemanticsNodes().isEmpty())
+    }
+
     /** The export goes on after the More menu has closed, and after the selection (and so the bar) has gone. */
     @Test
     fun exportExpensesFinishesAfterItsMenuHasClosed() {

@@ -645,18 +645,35 @@ class DocumentDatabase internal constructor(
      */
     fun pagedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean = sort.defaultAscending, tag: String = ""): Flow<PagingData<DocumentSummary>> =
         Pager(PagingConfig(pageSize = 30, prefetchDistance = 30, enablePlaceholders = false)) {
-            // The tag is matched as a whole JSON string, quotes included, so "tax" does not match "taxi".
-            // LIKE wildcards in the tag are escaped, so a tag "a_b" no longer also lists documents tagged "axb".
-            val wantedTag = JsonCodec.encodeStringList(listOf(tag.trim())).removePrefix("[").removeSuffix("]").removeSurrounding("\"")
-                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                .takeIf { tag.isNotBlank() }.orEmpty()
-            when (sort) {
-                LibrarySort.UPDATED -> dao.pagedByUpdated(folder.trim(), favoritesOnly, wantedTag, ascending)
-                LibrarySort.CREATED -> dao.pagedByCreated(folder.trim(), favoritesOnly, wantedTag, ascending)
-                LibrarySort.NAME -> dao.pagedByName(folder.trim(), favoritesOnly, wantedTag, ascending)
-                LibrarySort.SIZE -> dao.pagedBySize(folder.trim(), favoritesOnly, wantedTag, ascending)
-            }
+            summarySource(folder, favoritesOnly, sort, ascending, tag)
         }.flow.map { data -> data.map { row -> row.toSummary() } }
+
+    /** Everything [pagedSummaries] lists for the same filters, in the same order: one page as long as the list (Select all). */
+    suspend fun listedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean, tag: String): List<DocumentSummary> {
+        while (true) {
+            val source = summarySource(folder, favoritesOnly, sort, ascending, tag)
+            when (val result = source.load(PagingSource.LoadParams.Refresh(key = null, loadSize = Int.MAX_VALUE, placeholdersEnabled = false))) {
+                is PagingSource.LoadResult.Page -> return result.data.map { it.toSummary() }
+                is PagingSource.LoadResult.Error -> throw result.throwable
+                // The library changed during the read: read it again.
+                is PagingSource.LoadResult.Invalid -> Unit
+            }
+        }
+    }
+
+    private fun summarySource(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean, tag: String): PagingSource<Int, DocumentSummaryRow> {
+        // The tag is matched as a whole JSON string, quotes included, so "tax" does not match "taxi".
+        // LIKE wildcards in the tag are escaped, so a tag "a_b" no longer also lists documents tagged "axb".
+        val wantedTag = JsonCodec.encodeStringList(listOf(tag.trim())).removePrefix("[").removeSuffix("]").removeSurrounding("\"")
+            .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            .takeIf { tag.isNotBlank() }.orEmpty()
+        return when (sort) {
+            LibrarySort.UPDATED -> dao.pagedByUpdated(folder.trim(), favoritesOnly, wantedTag, ascending)
+            LibrarySort.CREATED -> dao.pagedByCreated(folder.trim(), favoritesOnly, wantedTag, ascending)
+            LibrarySort.NAME -> dao.pagedByName(folder.trim(), favoritesOnly, wantedTag, ascending)
+            LibrarySort.SIZE -> dao.pagedBySize(folder.trim(), favoritesOnly, wantedTag, ascending)
+        }
+    }
 
     fun loadOverview(recentLimit: Int): LibraryOverview = room.runInTransaction<LibraryOverview> {
         val facets = dao.loadFacetRows().map { (folder, tagsJson, favorite) ->

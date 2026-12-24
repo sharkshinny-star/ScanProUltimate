@@ -79,6 +79,8 @@ class DocumentRepository @Inject constructor(
         tag: String = ""
     ) =
         catalog.pagedSummaries(folder, favoritesOnly, sort, ascending, tag)
+    suspend fun listedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean, tag: String): List<DocumentSummary> =
+        catalog.listedSummaries(folder, favoritesOnly, sort, ascending, tag)
     suspend fun loadOverview(recentLimit: Int): LibraryOverview = catalog.loadOverview(recentLimit)
     suspend fun loadOtherSummaries(excludeId: String, limit: Int): List<DocumentSummary> = catalog.loadOtherSummaries(excludeId, limit)
     /** Folder name of each active document in [ids] (ids with no active document are left out). */

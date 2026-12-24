@@ -27,6 +27,10 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     /** The Files list as pages; see [DocumentDatabase.pagedSummaries]. */
     fun pagedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean = sort.defaultAscending, tag: String = "") = db.pagedSummaries(folder, favoritesOnly, sort, ascending, tag)
 
+    /** The whole Files list for the same filters; see [DocumentDatabase.listedSummaries]. */
+    suspend fun listedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean, tag: String): List<DocumentSummary> =
+        withContext(Dispatchers.IO) { db.listedSummaries(folder, favoritesOnly, sort, ascending, tag) }
+
     suspend fun loadOverview(recentLimit: Int): LibraryOverview = withContext(Dispatchers.IO) { db.loadOverview(recentLimit) }
 
     suspend fun loadOtherSummaries(excludeId: String, limit: Int): List<DocumentSummary> =
