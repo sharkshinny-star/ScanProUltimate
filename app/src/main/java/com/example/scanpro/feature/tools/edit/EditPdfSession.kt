@@ -5,6 +5,7 @@ import com.example.scanpro.imaging.PdfLimits
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.SignPlacement
 import com.example.scanpro.imaging.doc.changedBlocks
+import com.example.scanpro.imaging.doc.changedImages
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -292,7 +293,10 @@ internal fun changedPagesOf(state: EditSessionState, pending: PendingEdits?): In
         is PendingEdits.Text -> pending.snapshot.edits.mapTo(pages) { it.page }
         is PendingEdits.MarkUp -> pending.snapshot.annotations.mapTo(pages) { it.page }
         is PendingEdits.Sign -> pending.snapshot.placements.mapTo(pages) { it.pageIndex }
-        is PendingEdits.Doc -> pending.snapshot.current.changedBlocks(pending.snapshot.original).mapTo(pages) { it.first }
+        is PendingEdits.Doc -> {
+            pending.snapshot.current.changedBlocks(pending.snapshot.original).mapTo(pages) { it.first }
+            pending.snapshot.current.changedImages(pending.snapshot.original).mapTo(pages) { it.first }
+        }
         null -> Unit
     }
     return pages.size

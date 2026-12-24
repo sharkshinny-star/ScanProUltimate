@@ -111,6 +111,9 @@ class EditPdfSessionViewModel @Inject constructor(
     /** Where the picture of a mark being set up is copied to: the session's own folder. Null when the session is not kept (a protected PDF). */
     internal fun markFolder(): File? = dir?.takeIf { keptId != null }?.let { File(it, "marks") }
 
+    /** Where a picture chosen to replace one in the PDF (Edit text) is copied to: the session's own folder, so it stays and goes with the session. */
+    internal fun pictureFolder(): File? = dir?.let { File(it, "pictures") }
+
     init {
         val folder = dir
         if (folder != null) {

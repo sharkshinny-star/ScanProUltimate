@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode: pictures in the PDF (select, move, resize, replace, delete). -->
+<resources>
+    <string name="doc_image_desc">படம்</string>
+    <string name="doc_image_selected">தேர்ந்தெடுத்த படம். நகர்த்த இழுக்கவும்.</string>
+    <string name="doc_image_resize">படத்தின் அளவை மாற்ற இழுக்கவும்</string>
+    <string name="doc_image_replace">படத்தை மாற்று</string>
+    <string name="doc_image_delete">படத்தை நீக்கு</string>
+    <string name="doc_image_locked">இந்தப் படத்தை இங்கே மாற்ற முடியாது. இது ஒரு வரைபடத்தின் பகுதி, வெட்டப்பட்டது அல்லது திருப்பப்பட்டது.</string>
+    <string name="doc_image_failed">பக்கம் %1$d இன் ஒரு படத்தை மாற்ற முடியவில்லை, அப்படியே விடப்பட்டது.</string>
+    <string name="doc_image_pick_failed">அந்தப் படத்தைத் திறக்க முடியவில்லை.</string>
+</resources>

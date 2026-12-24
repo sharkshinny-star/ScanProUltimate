@@ -44,7 +44,9 @@ internal object DocSaver {
         /** Also clear bookmark titles, document details and other notes that quote removed words (R3; the save step's switch). */
         val scrubMentions: Boolean = true,
         /** Reads and writes the JPEG of a scanned page whose OCR text is edited (R6); null: such pages can't be edited. */
-        val scanCodec: DocScanPatch.Codec? = DocScanPatch.AndroidCodec
+        val scanCodec: DocScanPatch.Codec? = DocScanPatch.AndroidCodec,
+        /** Makes the image of a picture put in place of another. */
+        val imageSource: DocImages.Source = DocImages.AndroidSource
     )
 
     /** The RichFonts the save measures and draws [doc]'s changed text with, for [options]; the screen makes the same (R5). */
@@ -108,7 +110,10 @@ internal object DocSaver {
         val scanTooLong: List<FlowStop> = emptyList(),
         val scanFailed: List<FlowStop> = emptyList(),
         /** How far down each block that moved now is, by page and block id: where a screen showing the saved page finds it. */
-        val moved: Map<Int, Map<Int, Float>> = emptyMap()
+        val moved: Map<Int, Map<Int, Float>> = emptyMap(),
+        /** Pictures moved, resized, replaced or deleted; and the pages with one that could not be changed. */
+        val imagesChanged: Int = 0,
+        val imagesFailed: List<Int> = emptyList()
     )
 
     /** Loads [input], saves [model]'s changes into it and writes it whole to [output] (never an incremental update). */
@@ -170,6 +175,21 @@ internal object DocSaver {
         val margin = bottomMargin(model)
         val plans = ArrayList<PagePlan>()
         val cutTexts = ArrayList<String>()
+        // 0. Pictures the person moved, resized, replaced or deleted: first, so the text is planned on the page as it
+        // then is. A picture taken off or replaced leaves the page's resources too ([DocImages]), and the page's stored
+        // thumbnail, which still shows it, goes with it.
+        var imagesChanged = 0
+        val imagesFailed = ArrayList<Int>()
+        for (page in model.pages) {
+            if (page.index !in 0 until doc.numberOfPages) continue
+            val was = before.pages.firstOrNull { it.index == page.index }?.images.orEmpty().associateBy { it.id }
+            val changed = page.images.filter { was[it.id] != null && was[it.id] != it }
+            if (changed.isEmpty()) continue
+            val result = runCatching { DocImages.apply(doc, page.index, changed, options.imageSource) }.getOrElse { DocImages.Result(0, changed.map { it.id }) }
+            imagesChanged += result.changed
+            if (result.failed.isNotEmpty()) imagesFailed += page.index
+            if (result.changed > 0) dropStalePictures(doc.getPage(page.index))
+        }
         // Scanned pages: their edited OCR blocks are patched into the photo after the rest (R6); the page objects are
         // kept because continuation pages inserted before them renumber the pages.
         val scans = model.pages.filter { p -> p.index in 0 until doc.numberOfPages && p.textBlocks.any { it.dirty && it.kind == BlockKind.OCR } }
@@ -178,7 +198,7 @@ internal object DocSaver {
             if (page.editBlocks.none { it.dirty && it.kind != BlockKind.OCR } || page.index !in 0 until doc.numberOfPages) continue
             plans += plan(doc, page, before.pages.firstOrNull { it.index == page.index }, rich, margin, stops, skipped, cutTexts)
         }
-        if (plans.isEmpty() && scans.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null)
+        if (plans.isEmpty() && scans.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null, imagesChanged = imagesChanged, imagesFailed = imagesFailed)
 
         // 1. Pictures and rules: moved, or taken out for a continuation page (before the text, whose rewrite renumbers).
         val copies = HashMap<DocObjects.PageObject, List<Any>>()
@@ -294,7 +314,8 @@ internal object DocSaver {
             scanEdited, scanTooLong, scanFailed,
             plans.associate { p ->
                 p.page.index to p.shiftOf.entries.mapNotNull { (k, v) -> if (k is DocBlock && v != 0f && k !in p.contOf) k.id to v else null }.toMap()
-            }
+            },
+            imagesChanged, imagesFailed
         )
     }
 

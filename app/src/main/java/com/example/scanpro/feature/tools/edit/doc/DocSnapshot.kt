@@ -10,6 +10,9 @@ import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.TextBlock
 import com.example.scanpro.imaging.doc.changedBlocks
+import com.example.scanpro.imaging.doc.changedImages
+import com.example.scanpro.imaging.doc.image
+import com.example.scanpro.imaging.doc.withImage
 import com.example.scanpro.imaging.doc.textBlock
 import com.example.scanpro.imaging.doc.withBlock
 import com.example.scanpro.imaging.doc.withNewBlock
@@ -18,12 +21,13 @@ import org.json.JSONObject
 
 /**
  * Document mode's Undo steps as they are kept (R3): every snapshot of the model, oldest first, and which one is
- * current, each as only its changed blocks (the rest is the PDF as extracted, [original]). Encoded as JSON for the
- * session's working-copy list and for the file that lets the changes survive the app being ended.
+ * current, each as only its changed blocks and changed pictures (the rest is the PDF as extracted, [original]). Encoded
+ * as JSON for the session's working-copy list and for the file that lets the changes survive the app being ended. A
+ * replaced picture is kept as the path of its file, which lies in the session's own folder.
  */
 internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val original: DocModel) {
     val current: DocModel get() = models[index]
-    val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty()
+    val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty() && current.changedImages(original).isEmpty()
 
     fun encode(): String = JSONObject()
         .put("index", index).put("v", VERSION)
@@ -32,6 +36,9 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
 
     private fun blocksOf(model: DocModel) = JSONArray().also { arr ->
         for (p in model.pages) for (b in p.editBlocks) if (b.dirty) arr.put(encodeBlock(p.index, b))
+        for ((page, image) in model.changedImages(original)) arr.put(
+            JSONObject().put("page", page).put("image", image.id).put("rect", rect(image.rect)).put("deleted", image.deleted).apply { image.replacement?.let { put("file", it) } }
+        )
     }
 
     companion object {
@@ -47,7 +54,15 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                 var m = original
                 val arr = steps.getJSONArray(i)
                 for (k in 0 until arr.length()) {
-                    val (page, kept) = decodeBlock(arr.getJSONObject(k))
+                    val entry = arr.getJSONObject(k)
+                    if (entry.has("image")) {
+                        // A picture as it was left: over the page's own, when the page still has it.
+                        val at = entry.getInt("page")
+                        val own = original.image(at, entry.getInt("image")) ?: continue
+                        m = m.withImage(at, own.copy(rect = rect(entry.getJSONArray("rect")), deleted = entry.optBoolean("deleted"), replacement = if (entry.has("file")) entry.getString("file") else null))
+                        continue
+                    }
+                    val (page, kept) = decodeBlock(entry)
                     val block = onPage(kept, original.textBlock(page, kept.id), old)
                     m = if (m.textBlock(page, block.id) != null) m.withBlock(page, block) else m.withNewBlock(page, block)
                 }

@@ -35,7 +35,9 @@ internal object DocObjects {
         val kind: Kind, val rect: DocRect, val firstOp: Int, val lastOp: Int, val ctm: Matrix,
         val stroke: Int? = null, val fill: Int? = null, val lineWidth: Float = 1f, val name: COSName? = null,
         /** A path of level and upright lines and boxes only (what [FixedItem.Rule] and [FixedItem.Fill] describe); false for curves and slanted lines. */
-        val simple: Boolean = true
+        val simple: Boolean = true,
+        /** A picture that a clip in force cuts: not all of it shows. */
+        val clipped: Boolean = false
     ) {
         /** A line or a thin box: a rule, as [FixedItem.Rule] counts one. */
         val thin: Boolean get() = kind == Kind.PATH && minOf(rect.width, rect.height) <= 2.5f
@@ -169,7 +171,7 @@ internal object DocObjects {
     }
 
     /** Page coordinates and display points, as [com.example.scanpro.imaging.PdfTextEditor] turns them. */
-    private class Shape(page: PDPage) {
+    internal class Shape(page: PDPage) {
         val box = page.cropBox
         val rotation = ((page.rotation % 360) + 360) % 360
 
@@ -207,11 +209,19 @@ internal object DocObjects {
         private var start = PointF(0f, 0f)
         private var drawingName: COSName? = null
         private var complex = false
+        /** The clip in force on the page's own content (its box; null: none), whether it is a plain box, and those kept by `q`. */
+        private var clip: DocRect? = null
+        private var clipSimple = true
+        private val kept = ArrayList<Pair<DocRect?, Boolean>>()
 
         override fun processOperator(operator: Operator, operands: MutableList<COSBase>) {
             if (depth == 0) {
                 op++
                 drawingName = if (operator.name == "Do") operands.firstOrNull() as? COSName else null
+                when (operator.name) {
+                    "q" -> kept += clip to clipSimple
+                    "Q" -> kept.removeLastOrNull()?.let { clip = it.first; clipSimple = it.second }
+                }
             }
             super.processOperator(operator, operands)
         }
@@ -262,7 +272,11 @@ internal object DocObjects {
         override fun drawImage(pdImage: PDImage) {
             if (depth != 0) return
             val m = graphicsState.currentTransformationMatrix.clone()
-            out += PageObject(Kind.IMAGE, corners(m, 0f, 0f, 1f, 1f), op, op, m, name = drawingName)
+            val rect = corners(m, 0f, 0f, 1f, 1f)
+            val c = clip
+            // A plain box cuts the picture when the picture reaches past it; any other shape, when they meet at all.
+            val cut = c != null && (if (clipSimple) rect.left < c.left - 1f || rect.top < c.top - 1f || rect.right > c.right + 1f || rect.bottom > c.bottom + 1f else c.intersects(rect))
+            out += PageObject(Kind.IMAGE, rect, op, op, m, name = drawingName, clipped = cut)
         }
 
         private fun point(x: Float, y: Float) {
@@ -298,6 +312,11 @@ internal object DocObjects {
                 val m = graphicsState.currentTransformationMatrix.clone()
                 val rect = rectOf(xs, ys)
                 val kind = if (clipping) Kind.CLIP else Kind.PATH
+                if (clipping) {
+                    val c = clip
+                    clip = if (c == null) rect else DocRect(maxOf(c.left, rect.left), maxOf(c.top, rect.top), minOf(c.right, rect.right), minOf(c.bottom, rect.bottom))
+                    clipSimple = clipSimple && !complex
+                }
                 // A stroke reaches half its width past the path.
                 val half = if (stroke) graphicsState.lineWidth * maxOf(abs(m.scaleX), abs(m.scaleY)) / 2f else 0f
                 val r = DocRect(rect.left - half, rect.top - half, rect.right + half, rect.bottom + half)

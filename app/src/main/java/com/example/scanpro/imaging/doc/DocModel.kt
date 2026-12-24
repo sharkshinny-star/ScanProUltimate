@@ -40,7 +40,9 @@ internal data class DocPage(
     /** Text blocks and tables, in reading order ([DocBlock.order]). */
     val blocks: List<DocBlock>,
     val fixed: List<FixedItem>,
-    val columns: List<ColumnBand>
+    val columns: List<ColumnBand>,
+    /** The page's pictures as the editor takes hold of them ([DocImages]); a changed one differs from the extracted page's. */
+    val images: List<DocImage> = emptyList()
 ) {
     val textBlocks: List<TextBlock> get() = blocks.filterIsInstance<TextBlock>()
     val tables: List<DocTable> get() = blocks.filterIsInstance<DocTable>()
@@ -243,6 +245,31 @@ internal sealed interface FixedItem {
     data class Widget(override val rect: DocRect, val name: String?) : FixedItem
 }
 
+/** Why a picture cannot be selected in the editor. */
+internal enum class ImageLock {
+    /** Stored inside the page's instructions, not as a picture of its own. */
+    INLINE,
+    /** Inside a drawing (a form XObject). */
+    IN_DRAWING,
+    /** Cut by a clip: only part of it shows. */
+    CLIPPED,
+    /** Set at a slant. */
+    TURNED,
+    /** A stencil: a shape painted in a colour, not a picture. */
+    MASK,
+    /** As large as the page: a scan's photo or a background. Taps on it go to the text, as before. */
+    WHOLE_PAGE
+}
+
+/**
+ * A picture on a page. [id]: its number among the pictures the page's own content draws, in drawing order (below zero
+ * for one inside a drawing). [rect] is where it is now, in display points: a move or resize changes it. [deleted]: taken
+ * off the page. [replacement]: the file (JPEG or PNG) of the picture put in its place. [lock] says why it is left alone.
+ */
+internal data class DocImage(
+    val id: Int, val rect: DocRect, val lock: ImageLock? = null, val deleted: Boolean = false, val replacement: String? = null
+)
+
 internal data class ColumnBand(val left: Float, val right: Float, val top: Float, val bottom: Float)
 
 /** [model] with [block] added to page [page] (a block the user started by tapping blank space), after the others in reading order. */
@@ -252,6 +279,19 @@ internal fun DocModel.withNewBlock(page: Int, block: DocBlock): DocModel =
 /** [this] without the block [id] on page [page]. */
 internal fun DocModel.withoutBlock(page: Int, id: Int): DocModel =
     copy(pages = pages.map { p -> if (p.index != page) p else p.copy(blocks = p.blocks.filter { it.id != id }) })
+
+/** The picture [id] of page [page], or null. */
+internal fun DocModel.image(page: Int, id: Int): DocImage? = pages.firstOrNull { it.index == page }?.images?.firstOrNull { it.id == id }
+
+/** [this] with [image] in place of the picture with the same id on page [page]. */
+internal fun DocModel.withImage(page: Int, image: DocImage): DocModel =
+    copy(pages = pages.map { p -> if (p.index != page) p else p.copy(images = p.images.map { if (it.id == image.id) image else it }) })
+
+/** The pictures the person moved, resized, replaced or deleted: those that differ from [original]'s. Pairs of page index and picture. */
+internal fun DocModel.changedImages(original: DocModel): List<Pair<Int, DocImage>> = pages.flatMap { p ->
+    val was = original.pages.firstOrNull { it.index == p.index }?.images.orEmpty().associateBy { it.id }
+    p.images.filter { was[it.id] != null && was[it.id] != it }.map { p.index to it }
+}
 
 /** The block [id] of page [page], or null. */
 internal fun DocModel.textBlock(page: Int, id: Int): TextBlock? =

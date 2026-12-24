@@ -85,7 +85,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
+import androidx.compose.ui.semantics.onClick
 import com.example.scanpro.imaging.doc.DocAlign
+import com.example.scanpro.imaging.doc.DocImage
+import com.example.scanpro.imaging.doc.ImageLock
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocPage
 import com.example.scanpro.imaging.doc.DocScanPatch
@@ -253,6 +256,15 @@ internal fun docMarkers(block: TextBlock): List<Pair<Int, String>> {
 /** OCR words can be edited on a scan (R6, [DocScanPatch]); elsewhere they stay as they are. */
 internal fun editableKind(page: DocPage, block: TextBlock): Boolean = block.kind != BlockKind.OCR || DocScanPatch.editable(page)
 
+/**
+ * The picture of [page] under a touch at [x],[y] points: one that can be changed before one that cannot, the one drawn
+ * last when several. A picture as large as the page and one taken off are passed over.
+ */
+internal fun imageAt(page: DocPage, x: Float, y: Float): DocImage? {
+    val under = page.images.filter { !it.deleted && it.lock != ImageLock.WHOLE_PAGE && it.rect.contains(x, y) }
+    return under.lastOrNull { it.lock == null } ?: under.lastOrNull()
+}
+
 internal fun blockAt(page: DocPage, x: Float, y: Float, slack: Float, region: (TextBlock) -> DocRect = { it.region }): TextBlock? =
     page.editBlocks.filter { editableKind(page, it) && region(it).contains(x, y, slack) }
         .minByOrNull { b -> val at = region(b); val dx = x - at.centreX; val dy = y - at.centreY; dx * dx + dy * dy }
@@ -293,6 +305,13 @@ internal fun DocPageView(
     onBackspaceAtStart: (blockId: Int) -> Boolean,
     onMoveLine: () -> Unit,
     onResetZoom: () -> Unit,
+    /** The picture of this page that is in hand (its id), or null. */
+    imageInHand: Int? = null,
+    onTapImage: (id: Int) -> Unit = {},
+    /** A tap on a picture that cannot be changed (inside a drawing, cropped, turned): the screen says so. */
+    onImageLocked: () -> Unit = {},
+    onPlaceImage: (id: Int, rect: DocRect) -> Unit = { _, _ -> },
+    onDeleteImage: (id: Int) -> Unit = {},
     /** A tap on a scan with no words (R6): the screen says it can't be edited until it is made searchable. */
     onScanWithoutText: () -> Unit = {},
     /** The height the pages are seen through, in pixels: when it changes (the keyboard, the bars) the cursor's line is kept in view. */
@@ -319,11 +338,13 @@ internal fun DocPageView(
         LaunchedEffect(page.index, renderWidth) { source.original(page.index, renderWidth)?.let { original0 = it } }
         // The re-cut picture, by the save's own code, once typing has paused: soon after the block is let go of, a little
         // later while it is in hand. Until then what changed is drawn over the picture there is ([DocPageLayout.draw]).
-        LaunchedEffect(dirty, focused == null, renderWidth) {
-            if (dirty.isEmpty()) { recut = null; return@LaunchedEffect }
-            if (recut?.changed == dirty.associateBy { it.id }) return@LaunchedEffect
+        // The pictures that are not as the PDF has them: the re-cut picture is made for them as for changed text.
+        val pictures = current.images.filter { i -> before?.images?.firstOrNull { it.id == i.id }?.let { it != i } == true }
+        LaunchedEffect(dirty, pictures, focused == null, renderWidth) {
+            if (dirty.isEmpty() && pictures.isEmpty()) { recut = null; return@LaunchedEffect }
+            if (recut?.changed == dirty.associateBy { it.id } && recut?.images == pictures) return@LaunchedEffect
             delay(if (focused == null) RECUT_AFTER_MS else RECUT_TYPING_MS)
-            source.editedPage(page.index, model, original, renderWidth)?.let { recut = DocPicture(it.picture, dirty.associateBy { b -> b.id }, it.moved) }
+            source.editedPage(page.index, model, original, renderWidth)?.let { recut = DocPicture(it.picture, dirty.associateBy { b -> b.id }, it.moved, pictures) }
         }
         // The PDF's letter widths and typefaces (R5), read off the main thread, so the text is laid out as it is typed.
         var letters by remember(page.index) { mutableStateOf(DocScreenText.plain()) }
@@ -333,16 +354,28 @@ internal fun DocPageView(
             val fonts = source.fonts() ?: return@LaunchedEffect
             withContext(Dispatchers.Default) { runCatching { fonts.ready(current) }.getOrNull() }?.let { letters = it }
         }
-        val shown = remember(original0, recut, dirty.isEmpty()) { recut?.takeIf { dirty.isNotEmpty() } ?: DocPicture(original0) }
+        val shown = remember(original0, recut, dirty.isEmpty(), pictures.isEmpty()) { recut?.takeIf { dirty.isNotEmpty() || pictures.isNotEmpty() } ?: DocPicture(original0) }
         val live = remember(current, before, shown, letters) { DocPageLayout(current, before, shown, letters) }
         val picture: ImageBitmap? = remember(shown) { shown.bitmap?.asImageBitmap() }
         if (picture != null) Image(picture, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+        // The picture in hand and where its frame is (it follows the finger; the model follows when the finger lifts).
+        val inHand = imageInHand?.let { id -> current.images.firstOrNull { it.id == id && it.lock == null && !it.deleted } }
+        var frameBox by remember(page.index, inHand) { mutableStateOf(inHand?.rect) }
+        val firstRects = before?.images.orEmpty().associate { it.id to it.rect }
+        val pending = current.images.mapNotNull { now ->
+            val was = shown.images.firstOrNull { it.id == now.id } ?: before?.images?.firstOrNull { it.id == now.id } ?: return@mapNotNull null
+            val at = if (now.id == inHand?.id) frameBox ?: now.rect else now.rect
+            if (was == now && at == now.rect) null else PendingImage(was, now, at)
+        }
+        if (pending.isNotEmpty()) DocImagesPending(pending, original0, firstRects, page.width, scale)
 
         val onTap by rememberUpdatedState(onTapBlock)
         val onLong by rememberUpdatedState(onLongPressBlock)
         val onBlank by rememberUpdatedState(onTapBlank)
         val onBlurNow by rememberUpdatedState(onBlur)
         val onNoText by rememberUpdatedState(onScanWithoutText)
+        val onImage by rememberUpdatedState(onTapImage)
+        val onLocked by rememberUpdatedState(onImageLocked)
         val onReset by rememberUpdatedState(onResetZoom)
         var menuFor by remember(page.index) { mutableStateOf<Triple<Int, Offset, Int>?>(null) }
         val slack = TAP_SLACK_DP * density.density / scale
@@ -358,8 +391,12 @@ internal fun DocPageView(
                     onTap = { at ->
                         val x = at.x / scale; val y = at.y / scale
                         val hit = blockAt(seen.page, x, y, slack, seen::region)
+                        val image = if (hit == null) imageAt(seen.page, x, y) else null
                         if (hit != null) {
                             onTap(hit.id, offsetIn(hit, x, y))
+                        } else if (image != null) {
+                            // A picture: taken in hand, or (inside a drawing, cropped, turned) said to be out of reach.
+                            if (image.lock == null) onImage(image.id) else onLocked()
                         } else {
                             val column = if (seen.page.kind == PageKind.SCANNED) null else columnAt(seen.page, x)
                             if (column != null) onBlank(x, y, column.first, column.second) else onBlurNow()
@@ -407,6 +444,27 @@ internal fun DocPageView(
                     }
             )
         }
+        // One TalkBack node per picture that can be changed, and the frame round the one in hand.
+        val pictureWord = stringResource(R.string.doc_image_desc)
+        val deletePicture = stringResource(R.string.doc_image_delete)
+        for (image in current.images) {
+            if (image.lock != null || image.deleted || image.id == inHand?.id) continue
+            Box(
+                Modifier
+                    .offset { IntOffset((image.rect.left * scale).toInt(), (image.rect.top * scale).toInt()) }
+                    .size(with(density) { (image.rect.width * scale).toDp() }, with(density) { (image.rect.height * scale).toDp() })
+                    .testTag(DOC_IMAGE_TAG + page.index + "_" + image.id)
+                    .semantics {
+                        contentDescription = pictureWord
+                        onClick { onImage(image.id); true }
+                        customActions = listOf(CustomAccessibilityAction(deletePicture) { onDeleteImage(image.id); true })
+                    }
+            )
+        }
+        if (inHand != null) DocImageFrame(
+            inHand, frameBox ?: inHand.rect, current.width, current.height, scale,
+            onBox = { frameBox = it }, onPlace = { onPlaceImage(inHand.id, it) }
+        )
         val box = focused?.let { f -> current.editBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }
         if (box != null) {
             val (f, block) = box

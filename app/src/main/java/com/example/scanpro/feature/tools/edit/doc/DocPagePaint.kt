@@ -17,7 +17,11 @@ import com.example.scanpro.imaging.doc.TextBlock
 import kotlin.math.abs
 
 /** A picture of the page and what it shows: the changed blocks as they were then (none: the PDF as it is), and how far each block had moved. */
-internal class DocPicture(val bitmap: Bitmap?, val changed: Map<Int, TextBlock> = emptyMap(), val moved: Map<Int, Float> = emptyMap())
+internal class DocPicture(
+    val bitmap: Bitmap?, val changed: Map<Int, TextBlock> = emptyMap(), val moved: Map<Int, Float> = emptyMap(),
+    /** The pictures of the page that are changed in it (moved, replaced, deleted), as they are in it. */
+    val images: List<com.example.scanpro.imaging.doc.DocImage> = emptyList()
+)
 
 /** The page's text as it is now over the last [DocPicture] of it: where every block's lines are. */
 internal class DocPageLayout(

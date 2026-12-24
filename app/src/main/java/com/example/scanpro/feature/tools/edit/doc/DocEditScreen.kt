@@ -67,13 +67,21 @@ import com.example.scanpro.feature.tools.edit.EditHostBar
 import com.example.scanpro.feature.tools.edit.EditLead
 import com.example.scanpro.feature.tools.edit.EditorUndo
 import com.example.scanpro.feature.tools.edit.rememberKeyboardOpen
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.image
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.textBlock
 import java.io.File
 
 internal const val DOC_SCREEN_TAG = "doc_edit_screen"
 internal const val DOC_LIST_TAG = "doc_edit_pages"
+
+/** Where replacement pictures go when the editor has no session folder, under the cache folder. */
+internal const val DOC_PICTURES_PATH = "pdfedit_doc/pictures"
 
 /** The pinch range: fit width (1x) to three times that. */
 internal const val DOC_MAX_ZOOM = 3f
@@ -99,6 +107,8 @@ internal fun DocEditScreen(
     source: DocPageSource? = null,
     /** Where the Undo steps are kept for a restart (null: not kept). */
     stateFile: File? = null,
+    /** Where a picture chosen to replace one in the PDF is copied to: the session's own folder (null: under the cache). */
+    pictureDir: File? = null,
     /** Reads the document's model; replaceable in tests. */
     extract: suspend () -> DocModel = { throw IllegalStateException() }
 ) {
@@ -120,7 +130,7 @@ internal fun DocEditScreen(
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
     // One step back, for the system Back and the bar's arrow: out of the text being typed, then out of the editor (asking
     // about changes). Always taken here: this is drawn in the Tools tab, whose own Back would leave Tools for Home.
-    val stepBack = { if (vm.focus != null) vm.blur() else host.onClose() }
+    val stepBack = { if (vm.focus != null) vm.blur() else if (vm.picture != null) vm.dropImage() else host.onClose() }
     PreviewedBackHandler { stepBack() }
     val snackbar = remember { SnackbarHostState() }
     var hintShown by rememberSaveable { mutableStateOf(false) }
@@ -134,6 +144,20 @@ internal fun DocEditScreen(
     val scope = rememberCoroutineScope()
     val scanNote = stringResource(R.string.doc_scan_note)
     val scanNoText = stringResource(R.string.doc_scan_no_text)
+    val imageLocked = stringResource(R.string.doc_image_locked)
+    val pickFailed = stringResource(R.string.doc_image_pick_failed)
+    // The picture being replaced ("page:id") while the phone's picture chooser is open.
+    var replacing by rememberSaveable { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
+        val target = replacing?.split(':')?.mapNotNull(String::toIntOrNull)?.takeIf { it.size == 2 }
+        replacing = null
+        if (picked != null && target != null) scope.launch {
+            val made = DocImagePick.copyIn(context, picked, pictureDir ?: File(context.cacheDir, DOC_PICTURES_PATH))
+            val now = vm.model?.image(target[0], target[1])
+            if (made == null || now == null) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
+            else vm.replaceImage(target[0], target[1], made.first.path, DocImageMove.fitted(now.rect, made.second))
+        }
+    }
 
     val typing = isTyping(vm.focus != null)
     // The tip has been followed once a block is in hand: it gives its room back to the page.
@@ -211,8 +235,13 @@ internal fun DocEditScreen(
                                         onTapBlank = { x, y, left, right ->
                                             vm.newBlock(page.index, left, y - 6f, right - left, styleNear(page, x, y))
                                         },
-                                        onBlur = vm::blur,
+                                        onBlur = { vm.blur(); vm.dropImage() },
                                         onType = { id, text -> vm.typed(page.index, id, text) },
+                                        imageInHand = vm.picture?.takeIf { it.first == page.index }?.second,
+                                        onTapImage = { id -> vm.selectImage(page.index, id) },
+                                        onImageLocked = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(imageLocked) } },
+                                        onPlaceImage = { id, rect -> vm.placeImage(page.index, id, rect) },
+                                        onDeleteImage = { id -> vm.deleteImage(page.index, id) },
                                         onDelete = { id -> vm.delete(page.index, id) },
                                         onSplit = { id, offset -> vm.split(page.index, id, offset) },
                                         onJoinNext = { id -> vm.joinWithNext(page.index, id) },
@@ -245,6 +274,16 @@ internal fun DocEditScreen(
                     ownColour = own, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() }
                 )
             }
+            // A picture in hand has its own bar, in the same place.
+            val inHand = vm.picture
+            if (focused == null && inHand != null) DocImageBar(
+                onReplace = {
+                    replacing = "${inHand.first}:${inHand.second}"
+                    picker.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onDelete = { vm.deleteImage(inHand.first, inHand.second) },
+                onDone = vm::dropImage
+            )
         }
     }
 }

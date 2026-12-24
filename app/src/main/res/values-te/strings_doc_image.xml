@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode: pictures in the PDF (select, move, resize, replace, delete). -->
+<resources>
+    <string name="doc_image_desc">చిత్రం</string>
+    <string name="doc_image_selected">ఎంచుకున్న చిత్రం. జరపడానికి లాగండి.</string>
+    <string name="doc_image_resize">చిత్రం పరిమాణం మార్చడానికి లాగండి</string>
+    <string name="doc_image_replace">చిత్రాన్ని మార్చు</string>
+    <string name="doc_image_delete">చిత్రాన్ని తొలగించు</string>
+    <string name="doc_image_locked">ఈ చిత్రాన్ని ఇక్కడ మార్చలేరు. ఇది ఒక డ్రాయింగ్‌లో భాగం, కత్తిరించబడింది లేదా తిప్పబడింది.</string>
+    <string name="doc_image_failed">పేజీ %1$dలోని ఒక చిత్రాన్ని మార్చలేకపోయాం, అది ఉన్నట్లే వదిలేశాం.</string>
+    <string name="doc_image_pick_failed">ఆ చిత్రాన్ని తెరవలేకపోయాం.</string>
+</resources>

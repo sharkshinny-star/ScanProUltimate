@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode: pictures in the PDF (select, move, resize, replace, delete). -->
+<resources>
+    <string name="doc_image_desc">ಚಿತ್ರ</string>
+    <string name="doc_image_selected">ಆಯ್ಕೆ ಮಾಡಿದ ಚಿತ್ರ. ಸರಿಸಲು ಎಳೆಯಿರಿ.</string>
+    <string name="doc_image_resize">ಚಿತ್ರದ ಗಾತ್ರ ಬದಲಿಸಲು ಎಳೆಯಿರಿ</string>
+    <string name="doc_image_replace">ಚಿತ್ರ ಬದಲಿಸಿ</string>
+    <string name="doc_image_delete">ಚಿತ್ರ ಅಳಿಸಿ</string>
+    <string name="doc_image_locked">ಈ ಚಿತ್ರವನ್ನು ಇಲ್ಲಿ ಬದಲಿಸಲು ಆಗುವುದಿಲ್ಲ. ಇದು ಒಂದು ರೇಖಾಚಿತ್ರದ ಭಾಗ, ಕತ್ತರಿಸಲಾಗಿದೆ ಅಥವಾ ತಿರುಗಿಸಲಾಗಿದೆ.</string>
+    <string name="doc_image_failed">ಪುಟ %1$d ರ ಒಂದು ಚಿತ್ರವನ್ನು ಬದಲಿಸಲು ಆಗಲಿಲ್ಲ, ಅದನ್ನು ಇದ್ದಂತೆಯೇ ಬಿಡಲಾಗಿದೆ.</string>
+    <string name="doc_image_pick_failed">ಆ ಚಿತ್ರವನ್ನು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ.</string>
+</resources>

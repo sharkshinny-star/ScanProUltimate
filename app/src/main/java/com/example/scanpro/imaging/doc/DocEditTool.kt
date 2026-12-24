@@ -33,6 +33,7 @@ internal object DocEditTool {
         if (report.linksDropped > 0 || report.annotationsDropped > 0) add(AppStrings.get(R.string.doc_note_links))
         for (p in report.scanTooLong.map { it.page }.distinct()) add(AppStrings.get(R.string.doc_scan_too_long, p + 1))
         for (p in report.scanFailed.map { it.page }.distinct()) add(AppStrings.get(R.string.doc_scan_failed, p + 1))
+        for (p in report.imagesFailed.distinct()) add(AppStrings.get(R.string.doc_image_failed, p + 1))
     }
 
     fun stopNote(stop: DocSaver.FlowStop): String = AppStrings.get(stopRes(stop.reason), stop.page + 1)
