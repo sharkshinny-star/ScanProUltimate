@@ -147,7 +147,6 @@ import com.example.scanpro.core.ui.printPdfFile
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
-import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.example.scanpro.imaging.PdfRedactTools
 import java.io.File
 import java.io.FileOutputStream
@@ -222,7 +221,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.PasswordEye
 import com.example.scanpro.core.memory.MemoryTrim
-import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import java.io.FileNotFoundException
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
@@ -381,8 +379,6 @@ fun PdfViewerScreen(
         })
     }
     DisposableEffect(Unit) { onDispose { pageCache.evictAll() } }
-    // The text of every page with its glyph boxes, read once per file; each search then scans it (E17).
-    var searchIndex by remember { mutableStateOf<PdfRedactTools.TextIndex?>(null) }
     // Copies made for viewing (including decrypted ones) are removed when the viewer closes.
     // Added to from the loading and unlock coroutines and read on the main thread when the viewer closes, so it must
     // tolerate both at once.
@@ -390,7 +386,6 @@ fun PdfViewerScreen(
     var needsPassword by remember { mutableStateOf(false) }
     // The file actually on screen: an unlocked or unrestricted copy when the original is protected.
     var openedFile by remember { mutableStateOf<File?>(null) }
-    LaunchedEffect(openedFile) { searchIndex = null }
     var lockedFile by remember { mutableStateOf<File?>(null) }
     var passwordError by remember { mutableStateOf<String?>(null) }
 
@@ -604,7 +599,14 @@ fun PdfViewerScreen(
     val closeSearch = { isSearchActive = false; searchQuery = "" }
     PreviewedBackHandler(enabled = isSearchActive) { closeSearch() }
 
-    LaunchedEffect(searchQuery, openedFile) {
+    // The text of every page with its glyph boxes, read once per file (and once per protected copy or saved change);
+    // each search then scans it (E17). It outlives the query that started it, so typing on does not start it again.
+    val searchIndex = remember(pdfUri, openedFile, reloadKey) {
+        val file = openedFile
+        ViewerSearchIndex(scope) { readViewerText(context, pdfUri, file) }
+    }
+    DisposableEffect(searchIndex) { onDispose { searchIndex.cancel() } }
+    LaunchedEffect(searchQuery, searchIndex) {
         if (searchQuery.isBlank() || isImageMode) {
             searchHits = emptyList()
             if (!searchRestoring) currentMatchIdx = 0
@@ -619,29 +621,7 @@ fun PdfViewerScreen(
         searchFailed = false
         try {
             val query = searchQuery
-            val index = searchIndex ?: withContext(Dispatchers.IO) {
-                // Read once per file (and once per protected copy); later queries only scan the strings.
-                val tempPdf = File(context.cacheDir, "search_temp_${System.currentTimeMillis()}.pdf")
-                try {
-                    // Search the file being shown; for a protected PDF that is the unlocked copy, not the original.
-                    val stream = openedFile ?: if (pdfUri.scheme == "file" && pdfUri.path != null) {
-                        File(pdfUri.path.orEmpty())
-                    } else {
-                        FileLimits.copy(context, pdfUri, tempPdf, MAX_IMPORT_BYTES)
-                        tempPdf
-                    }
-                    // Glyph positions as Redact text reads them (hidden OCR text included), so every place found has
-                    // boxes to highlight; line breaks and runs of spaces are one space, and hyphenated words join.
-                    if (!stream.exists()) PdfRedactTools.TextIndex(emptyList())
-                    else PDDocument.load(stream, MemoryUsageSetting.setupTempFileOnly()).use { pdDoc ->
-                        // Stop as soon as a newer query replaces this one.
-                        PdfRedactTools.buildIndex(pdDoc) { ensureActive() }
-                    }
-                } finally {
-                    // The copy is read once; never leave it behind.
-                    tempPdf.delete()
-                }
-            }.also { searchIndex = it }
+            val index = searchIndex.get()
             val hits = withContext(Dispatchers.Default) { PdfRedactTools.findHits(index, query) }
             searchHits = hits
             val matches = hits.map { it.page }
@@ -655,7 +635,8 @@ fun PdfViewerScreen(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
+            // Running out of memory on a huge page included: the search failed, the PDF stays open.
             searchHits = emptyList()
             searchFailed = true
         } finally {
@@ -665,7 +646,7 @@ fun PdfViewerScreen(
 
     // Why nothing was found: a scan with no text layer or an unreadable file is not the same as a word that is missing.
     val searchNotice = if (isSearchActive && searchQuery.isNotBlank() && !isSearchingText) {
-        searchNoticeFor(searchIndex?.takeIf { it.pageCount > 0 }?.hasText, searchFailed, matchingPageIndices)
+        searchNoticeFor(searchIndex.loaded?.takeIf { it.pageCount > 0 }?.hasText, searchFailed, matchingPageIndices)
     } else null
 
     val pdfReady = !isLoading && errorMessage == null && !isImageMode && pageCount > 0 && pdfRenderer != null
