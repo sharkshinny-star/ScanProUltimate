@@ -1604,7 +1604,7 @@ Measured("organise") {
     if (dialogs.editTextOpen && currentPage != null) {
         EditTextDialog(
             imagePath = currentPage.imagePath,
-            // A corrected page keeps its boxes only where each word was edited in place; otherwise there are none to tap.
+            // A corrected page keeps the boxes of its unchanged words; only a rewritten page has none to tap.
             words = currentPage.ocrWords,
             onDismiss = { dialogs.editTextOpen = false },
             onApply = { edit ->

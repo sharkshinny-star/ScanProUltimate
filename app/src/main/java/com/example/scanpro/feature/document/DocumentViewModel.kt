@@ -344,9 +344,12 @@ class DocumentViewModel @Inject constructor(
         operations.publishExport(ExportArtifact(file.absolutePath, MimeTypes.PDF, context.getString(R.string.msg_share_id_copy)))
     }
 
-    /** D4: [page]'s words read afresh on the phone; its stored words when recognition cannot run. */
+    /**
+     * D4: [page]'s words read afresh on the phone; its stored words when recognition cannot run, without those the user
+     * added (R186): they have no width, so a cover over one would hide nothing.
+     */
     suspend fun idSideWords(page: com.example.scanpro.model.ScanPage): List<com.example.scanpro.model.OcrWord> =
-        runCatching { repository.recogniseWords(page.imagePath) }.getOrNull() ?: page.ocrWords
+        runCatching { repository.recogniseWords(page.imagePath) }.getOrNull() ?: page.ocrWords.filter { it.right > it.left }
 
     fun exportLongImage() = run(R.string.msg_creating_long_image, null) {
         val file = repository.exportLongImage(id)

@@ -1,5 +1,6 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.intelligence.OcrLayout
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.model.OcrWord
@@ -17,6 +18,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 private val BOX = listOf(OcrWord("alpha", 0.1f, 0.1f, 0.3f, 0.15f), OcrWord("beta", 0.4f, 0.1f, 0.6f, 0.15f))
+private val THREE = BOX + OcrWord("gamma", 0.7f, 0.1f, 0.9f, 0.15f)
 
 /** R185, R184 and R186: edits that read a page, wait on text recognition, then save. */
 class RepositoryStaleSnapshotTest : RepositoryTestBase() {
@@ -173,15 +175,92 @@ class RepositoryStaleSnapshotTest : RepositoryTestBase() {
         assertEquals(BOX.map { it.left }, after.ocrWords.map { it.left })
     }
 
-    @Test fun aCorrectionThatChangesTheWordCountIsUnpositioned() = runBlocking {
+    @Test fun aCorrectionThatAddsAWordKeepsTheOtherWordsBoxes() = runBlocking {
         val doc = newDocument(1)
         val page = doc.page(0)
         runBlocking(Dispatchers.IO) { db.saveDocument(doc.copy(pages = listOf(page.copy(ocrText = "alpha beta", ocrWords = BOX)))) }
-        repository.updatePageOcrText(doc.id, page.id, "alpha beta gamma")
+        repository.updatePageOcrText(doc.id, page.id, "alpha new beta")
         val after = load(doc.id)!!.page(0)
-        assertEquals("alpha beta gamma", after.ocrText)
+        assertEquals("alpha new beta", after.ocrText)
         assertTrue(after.ocrEdited)
+        assertEquals(listOf(BOX[0], OcrWord("new", 0.3f, 0.1f, 0.3f, 0.15f), BOX[1]), after.ocrWords)
+    }
+
+    @Test fun aRewriteIsUnpositioned() = runBlocking {
+        val doc = newDocument(1)
+        val page = doc.page(0)
+        runBlocking(Dispatchers.IO) { db.saveDocument(doc.copy(pages = listOf(page.copy(ocrText = "alpha beta", ocrWords = BOX)))) }
+        repository.updatePageOcrText(doc.id, page.id, "something else entirely")
+        val after = load(doc.id)!!.page(0)
+        assertEquals("something else entirely", after.ocrText)
         assertTrue(after.ocrWords.isEmpty())
+    }
+
+    @Test fun aSplitWordSharesItsOldBox() {
+        val words = correctedWords("alpha beta gamma", THREE, "alpha be ta gamma")
+        assertEquals(listOf("alpha", "be", "ta", "gamma"), words.map { it.text })
+        assertEquals(THREE[0], words[0])
+        assertEquals(THREE[2], words[3])
+        assertEquals(0.4f, words[1].left, 0f)
+        assertEquals(0.5f, words[1].right, 1e-4f)
+        assertEquals(words[1].right, words[2].left, 0f)
+        assertEquals(0.6f, words[2].right, 0f)
+        assertTrue(words.all { it.top == 0.1f && it.bottom == 0.15f })
+    }
+
+    @Test fun mergedWordsTakeBothBoxesButNeverReachOverToAnotherLine() {
+        val below = OcrWord("delta", 0.1f, 0.3f, 0.3f, 0.35f)
+        val old = THREE + below
+        assertEquals(
+            listOf(OcrWord("alphabeta", 0.1f, 0.1f, 0.6f, 0.15f), THREE[2], below),
+            correctedWords("alpha beta gamma delta", old, "alphabeta gamma delta")
+        )
+        assertEquals(
+            listOf(THREE[0], THREE[1], OcrWord("gammadelta", 0.7f, 0.1f, 0.9f, 0.15f)),
+            correctedWords("alpha beta gamma delta", old, "alpha beta gammadelta")
+        )
+    }
+
+    @Test fun removedAndAddedWordsLeaveTheOthersExactlyWhereTheyWere() {
+        assertEquals(listOf(THREE[0], THREE[2]), correctedWords("alpha beta gamma", THREE, "alpha gamma"))
+        assertEquals(THREE + OcrWord("end", 0.9f, 0.1f, 0.9f, 0.15f), correctedWords("alpha beta gamma", THREE, "alpha beta gamma end"))
+        assertEquals(listOf(OcrWord("start", 0.1f, 0.1f, 0.1f, 0.15f)) + THREE, correctedWords("alpha beta gamma", THREE, "start alpha beta gamma"))
+        // Changes in two places at once: one word added, one removed, and one more added.
+        val both = correctedWords("alpha beta gamma", THREE, "one alpha gamma two three")
+        assertEquals(listOf("one", "alpha", "gamma", "two", "three"), both.map { it.text })
+        assertEquals(listOf(THREE[0], THREE[2]), both.filter { it.right > it.left })
+        listOf("alpha one two beta gamma", "one alpha beta gamma two").forEach { text ->
+            assertEquals(text, OcrLayout.lines(correctedWords("alpha beta gamma", THREE, text)).joinToString("\n") { it.text })
+        }
+    }
+
+    @Test fun twoCorrectionsInARowStayAligned() {
+        val first = correctedWords("alpha beta gamma", THREE, "alpha new beta gamma")
+        val second = correctedWords("alpha new beta gamma", first, "alpha new beta gam ma")
+        assertEquals(listOf("alpha", "new", "beta", "gam", "ma"), second.map { it.text })
+        assertEquals(first.take(3), second.take(3))
+        assertEquals(listOf(0.7f, 0.9f), listOf(second[3].left, second[4].right))
+    }
+
+    @Test fun aRewriteOfMostOfAPageHasNoBoxes() {
+        assertTrue(correctedWords("alpha beta gamma", THREE, "alpha is all that is left").isEmpty())
+        assertTrue(correctedWords("alpha beta gamma", THREE, "").isEmpty())
+    }
+
+    @Test fun aLongPageKeepsItsUnchangedWordsWhenTheMiddleIsTooLongToCompare() {
+        val old = List(6_000) { OcrWord("w$it", 0.1f, 0.1f, 0.2f, 0.2f) }
+        val text = old.joinToString(" ") { it.text }
+        val changed = old.mapIndexed { i, w -> if (i in 2_000 until 3_500) "x$i" else w.text }.toMutableList().apply { add(2_500, "extra") }
+        val words = correctedWords(text, old, changed.joinToString(" "))
+        assertEquals(changed, words.map { it.text })
+        assertEquals(old.take(2_000), words.take(2_000))
+        assertEquals(old.takeLast(2_500), words.takeLast(2_500))
+    }
+
+    @Test fun onAPageWithABlackOutReplacedWordsAreNotPositionedByGuessing() {
+        val words = correctedWords("alpha beta gamma", THREE, "alpha be ta gamma", hidesContent = true)
+        assertEquals(listOf("alpha", "be", "ta", "gamma"), words.map { it.text })
+        assertEquals(listOf(THREE[0], THREE[2]), words.filter { it.right > it.left })
     }
 
     @Test fun correctedWordsNeedsOldTextAndBoxesToAgree() {

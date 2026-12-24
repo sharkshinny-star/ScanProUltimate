@@ -340,8 +340,9 @@ internal class PageEditor(private val store: DocumentStore) {
         val page = doc.pages.firstOrNull { it.id == pageId } ?: userError(R.string.err_page_not_found)
         val corrected = text.trim()
         // Marked as hand-corrected so filters, crops and rotations afterwards do not read the page again and replace it.
-        // The word boxes follow the corrected words where that is reliable, and are dropped otherwise (R186).
-        val updated = page.copy(ocrText = corrected, ocrEdited = true, ocrWords = correctedWords(page.ocrText, page.ocrWords, corrected))
+        // The word boxes follow the corrected words, and are dropped only when the text was rewritten (R186).
+        val words = correctedWords(page.ocrText, page.ocrWords, corrected, page.annotations.any { it.hidesContent })
+        val updated = page.copy(ocrText = corrected, ocrEdited = true, ocrWords = words)
         val saved = try {
             store.commitPages(documentId, listOf(DocumentStore.PageChange(page, updated))).saved
         } catch (changed: DocumentStore.PageChangedException) {
@@ -506,17 +507,112 @@ internal fun newMarkup(type: AnnotationType): PageAnnotation? = when (type) {
 }
 
 /**
- * [corrected] text's word boxes (R186): the old boxes with each word's text replaced, when the correction has exactly as
- * many words as the old text and boxes, so every word is the same word edited. Anything else (words added, removed,
- * merged or split) has no reliable mapping, and the text is left without positions rather than guessed at.
+ * [corrected] text's word boxes (R186), always one per corrected word, or none at all.
+ *
+ * With as many words as before, each word is the same word edited and takes the old box. Otherwise the words that did
+ * not change keep their boxes exactly, and only the runs between them are worked out: words replaced by others share the
+ * old words' boxes, a removed word's box goes, and an added word, which was never seen on the picture, gets a box of no
+ * width beside its neighbour. That keeps it in its line and its place, but the PDF text layer treats it as unpositioned.
+ *
+ * With [hidesContent] (the page has a black-out or eraser mark) shared boxes are not guessed at either: such words get no
+ * width, so they stay out of the PDF text layer, where a wrong guess could step around the mark.
+ *
+ * Empty when the old text and boxes disagree, or when fewer than half of the old words are still there (a rewrite).
  */
-internal fun correctedWords(oldText: String, oldWords: List<OcrWord>, corrected: String): List<OcrWord> {
+internal fun correctedWords(oldText: String, oldWords: List<OcrWord>, corrected: String, hidesContent: Boolean = false): List<OcrWord> {
     if (oldWords.isEmpty()) return emptyList()
     val split = Regex("\\s+")
     val before = oldText.trim().split(split).filter { it.isNotEmpty() }
     val after = corrected.trim().split(split).filter { it.isNotEmpty() }
-    if (before.size != oldWords.size || after.size != oldWords.size) return emptyList()
-    return oldWords.mapIndexed { i, word -> word.copy(text = after[i]) }
+    if (before.size != oldWords.size) return emptyList()
+    if (after.size == oldWords.size) return oldWords.mapIndexed { i, word -> word.copy(text = after[i]) }
+    val kept = keptWords(before, after)
+    if (kept.count { it >= 0 } * 2 < before.size) return emptyList()
+    val result = ArrayList<OcrWord>(after.size)
+    var old = 0
+    var new = 0
+    while (new < after.size) {
+        if (kept[new] == old) {
+            result += oldWords[old++].copy(text = after[new++])
+            continue
+        }
+        var newEnd = new
+        while (newEnd < after.size && kept[newEnd] < 0) newEnd++
+        val oldEnd = if (newEnd < after.size) kept[newEnd] else oldWords.size
+        val texts = after.subList(new, newEnd)
+        if (oldEnd > old) {
+            result += replacedWords(oldWords.subList(old, oldEnd), texts, hidesContent)
+        } else {
+            val previous = result.lastOrNull()
+            val beside = previous ?: oldWords[oldEnd]
+            val x = previous?.right ?: beside.left
+            texts.forEach { result += OcrWord(it, x, beside.top, x, beside.bottom) }
+        }
+        old = oldEnd
+        new = newEnd
+    }
+    return result
+}
+
+/** Most word pairs compared when looking for unchanged words; a longer changed stretch counts as replaced throughout. */
+private const val MAX_WORD_PAIRS = 1_000_000L
+
+/** For each word of [after], the index of the same unchanged word in [before], or -1; the indices only ever go up. */
+private fun keptWords(before: List<String>, after: List<String>): IntArray {
+    val kept = IntArray(after.size) { -1 }
+    val shorter = minOf(before.size, after.size)
+    var start = 0
+    while (start < shorter && before[start] == after[start]) kept[start] = start++
+    var tail = 0
+    while (tail < shorter - start && before[before.size - 1 - tail] == after[after.size - 1 - tail]) {
+        tail++
+        kept[after.size - tail] = before.size - tail
+    }
+    // The longest common subsequence of what is left in the middle.
+    val m = before.size - tail - start
+    val n = after.size - tail - start
+    if (m == 0 || n == 0 || m.toLong() * n > MAX_WORD_PAIRS) return kept
+    val row = n + 1
+    val common = IntArray((m + 1) * row)
+    for (i in m - 1 downTo 0) for (j in n - 1 downTo 0) {
+        common[i * row + j] = if (before[start + i] == after[start + j]) common[(i + 1) * row + j + 1] + 1
+        else maxOf(common[(i + 1) * row + j], common[i * row + j + 1])
+    }
+    var i = 0
+    var j = 0
+    while (i < m && j < n) when {
+        before[start + i] == after[start + j] -> kept[start + j++] = start + i++
+        common[(i + 1) * row + j] >= common[i * row + j + 1] -> i++
+        else -> j++
+    }
+    return kept
+}
+
+/** Boxes for [texts], typed in place of the words [old]; see [correctedWords] for [hidesContent]. */
+private fun replacedWords(old: List<OcrWord>, texts: List<String>, hidesContent: Boolean): List<OcrWord> {
+    val m = old.size
+    val n = texts.size
+    if (m == n) return old.mapIndexed { i, word -> word.copy(text = texts[i]) }
+    if (hidesContent) return texts.mapIndexed { j, text -> old[j * m / n].let { OcrWord(text, it.left, it.top, it.left, it.bottom) } }
+    if (n < m) return texts.mapIndexed { j, text ->
+        // Its share of the old boxes, but never reaching over to another line.
+        val share = old.subList(j * m / n, (j + 1) * m / n)
+        val first = share.first()
+        val line = share.filter { minOf(it.bottom, first.bottom) - maxOf(it.top, first.top) >= 0.5f * minOf(it.bottom - it.top, first.bottom - first.top) }
+        OcrWord(text, line.minOf { it.left }, line.minOf { it.top }, line.maxOf { it.right }, line.maxOf { it.bottom })
+    }
+    return texts.indices.groupBy { it * m / n }.flatMap { (box, words) ->
+        // One old box split between its words, left to right, by how long each word is.
+        val whole = old[box]
+        val total = words.sumOf { texts[it].length }
+        var done = 0
+        var left = whole.left
+        words.map { j ->
+            done += texts[j].length
+            val right = if (done == total) whole.right else whole.left + (whole.right - whole.left) * done / total
+            OcrWord(texts[j], left, whole.top, right, whole.bottom).also { left = right }
+        }
+    }
 }
 
 /** R147: the eraser annotation for [strokes] (fractions of the page); the brush is clamped to 0.5 % to 20 % of the width. */

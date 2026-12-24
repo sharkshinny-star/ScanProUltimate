@@ -334,7 +334,8 @@ data class ScanPage(
     val ocrEdited: Boolean = false,
     /**
      * Word positions for [ocrText] on the rendered page. Empty when unknown: for an [ocrEdited] page that means the
-     * correction could not be mapped onto the old words (R186), so the text is not positioned.
+     * correction could not be mapped onto the old words (R186), so the text is not positioned. A box of no width marks a
+     * word the user added: it says which line and place the word belongs to, not where it is on the picture.
      */
     val ocrWords: List<OcrWord> = emptyList(),
     /**

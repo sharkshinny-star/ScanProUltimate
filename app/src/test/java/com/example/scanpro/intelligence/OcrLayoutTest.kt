@@ -137,5 +137,15 @@ class OcrLayoutTest {
     fun `no words, no table`() {
         assertEquals(null, OcrLayout.detectTable(emptyList()))
     }
-}
 
+    @Test
+    fun wordsAddedByHandStayInTheirCellAndDoNotChangeTheColumns() {
+        val grid = (0 until 4).flatMap { r -> listOf(w("Big", 0.1f, 0.1f + r * 0.05f), w("Item$r", 0.14f, 0.1f + r * 0.05f), w("Price$r", 0.5f, 0.1f + r * 0.05f)) }
+        // Four added words of no width (R186) after each item: more of them than there are printed words in the table.
+        val edited = grid.flatMap { p ->
+            listOf(p) + if (p.text.startsWith("Item")) List(4) { OcrWord("n$it", p.right, p.top, p.right, p.bottom) } else emptyList()
+        }
+        assertEquals((0 until 4).map { listOf("Big Item$it n0 n1 n2 n3", "Price$it") }, OcrLayout.table(edited))
+        assertEquals(listOf(listOf("n")), OcrLayout.table(listOf(OcrWord("n", 0.1f, 0.1f, 0.1f, 0.2f))))
+    }
+}

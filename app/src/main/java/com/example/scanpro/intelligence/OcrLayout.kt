@@ -57,10 +57,11 @@ object OcrLayout {
     fun table(words: List<OcrWord>): List<List<String>> {
         val lines = lines(words)
         if (lines.isEmpty()) return emptyList()
-        val charWidth = words.filter { it.text.isNotEmpty() }
+        // Words the user added have no width (R186) and say nothing about the size of the print.
+        val charWidth = (words.filter { it.text.isNotEmpty() && it.right > it.left }
             .map { (it.right - it.left) / it.text.length }
             .sorted()
-            .let { it[it.size / 2] }
+            .let { it.getOrNull(it.size / 2) } ?: 0f)
             .coerceAtLeast(0.002f)
         val gap = charWidth * 2.2f
         val rows = lines.map { line ->

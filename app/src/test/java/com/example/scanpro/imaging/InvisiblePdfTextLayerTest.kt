@@ -144,6 +144,10 @@ class InvisiblePdfTextLayerTest {
         assertEquals(listOf("PUBLIC"), tokens)
         val unpositioned = page.copy(ocrWords = emptyList(), ocrEdited = true)
         assertEquals(null, PdfPageText.from(unpositioned))
+        // A word the user added has a box of no width (R186): written on a clean page, left out of one with a black-out.
+        val added = page.copy(ocrWords = page.ocrWords + OcrWord("ADDED", .3f, .1f, .3f, .13f), ocrEdited = true)
+        assertEquals(listOf("PUBLIC"), PdfPageText.from(added)!!.safeTokens().map { it.text })
+        assertEquals(listOf("PUBLIC", "SECRET", "ADDED"), PdfPageText.from(added.copy(annotations = emptyList()))!!.safeTokens().map { it.text })
     }
 
     @Test
