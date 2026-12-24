@@ -97,6 +97,16 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - The crash: SIGABRT, `JniConstants: Class not found: java/nio/FloatBuffer`, during `ReviewCardLayoutActionTamilTest.atNormalText`: the known Robolectric native graphics fault recorded further down in this file. Not fixed.
 - Per-fix targeted tests: see F846-F849 in `AUDIT_FINDINGS.md`.
 - Not run: a phone (R408), a release build (`bundleRelease`, sideload), R8 keep and 16 KB checks, the scan bench, CI.
+## Latest results (2026-12-24, the owner's phone report: F824-F829, F900-F903)
+
+- On `40c3644b` (before the merge with run 11): full suite in five parts, 6,465 tests, 0 failed, 203 skipped.
+- On `fc885c6c` (merged with run 11): full suite in five parts, 6,509 tests, 0 failed, 203 skipped, every test file gave
+  a result.
+- Same commit: lint 0 errors, 236 warnings; `bundleRelease` succeeded (unsigned, 67.7 MB); R8 keep check PASS; sideload build
+  succeeded; 16 KB check good for `arm64-v8a` and `x86_64`.
+- Remove shadows: 310 of 310 real page photos (202 dev, 108 held) are still judged pages.
+- Not run: anything on a phone (R390, R391), the scan bench, CI.
+
 ## Latest results (2026-12-24, filters for poor light: F822)
 
 On `22c67f25` (F822 merged with runs 9 and 10):
