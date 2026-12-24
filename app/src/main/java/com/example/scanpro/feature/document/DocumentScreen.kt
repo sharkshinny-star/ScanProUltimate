@@ -147,6 +147,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -1179,7 +1180,11 @@ Measured("organise") {
                         ) {
                             val blank = page.ocrText.isBlank()
                             Text(
-                                if (blank) stringResource(R.string.doc_no_text_recognized) else page.ocrText,
+                                when {
+                                    !blank -> page.ocrText
+                                    readingText -> stringResource(R.string.doc_reading_text)
+                                    else -> stringResource(R.string.doc_no_text_recognized)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = if (blank) null else FontFamily.Monospace,
                                 lineHeight = 20.sp,
@@ -1538,15 +1543,18 @@ Measured("organise") {
             onAdd = { text, placement -> dialogs.annotationTextOpen = false; onPlaceText(page.id, text, placement) }
         )
     }
-    if (dialogs.ocrEditOpen && currentPage != null) TextInputDialog(
-        title = stringResource(R.string.doc_edit_recognized_text),
-        initial = currentPage.ocrText,
-        label = stringResource(R.string.doc_ocr_text),
-        confirmLabel = stringResource(R.string.doc_save_text),
-        maxLines = 12,
-        asksBeforeClosing = true,
-        onDismiss = { dialogs.ocrEditOpen = false }
-    ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
+    // One dialog for each page, so a draft never carries over to another page.
+    if (dialogs.ocrEditOpen && currentPage != null) key(currentPage.id) {
+        TextInputDialog(
+            title = stringResource(R.string.doc_edit_recognized_text),
+            initial = currentPage.ocrText,
+            label = stringResource(R.string.doc_ocr_text),
+            confirmLabel = stringResource(R.string.doc_save_text),
+            maxLines = 12,
+            asksBeforeClosing = true,
+            onDismiss = { dialogs.ocrEditOpen = false }
+        ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
+    }
 
     if (dialogs.signatureOpen && currentPage != null) {
         SignaturePadDialog(

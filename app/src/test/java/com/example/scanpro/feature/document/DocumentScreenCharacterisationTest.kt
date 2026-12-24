@@ -75,6 +75,7 @@ class DocumentScreenCharacterisationTest {
     private val duplicated = mutableListOf<String>()
 
     private var onScreen by mutableStateOf(true)
+    private var readingText by mutableStateOf(false)
 
     private fun show(pageCount: Int = 2, others: List<DocumentSummary> = emptyList(), text: String = "") {
         val image = folder.newFile("p.jpg").also { file ->
@@ -96,6 +97,7 @@ class DocumentScreenCharacterisationTest {
                     busy = false,
                     busyLabel = null,
                     snackbarHostState = SnackbarHostState(),
+                    readingText = readingText,
                     actions = DocumentActions(
                         onBack = {},
                         onRename = {},
@@ -316,6 +318,19 @@ class DocumentScreenCharacterisationTest {
     }
 
     private fun tab(label: Int) = compose.onNode(hasText(app.getString(label)) and hasRole(Role.Tab))
+
+    @Test fun aBlankPageSaysItsTextIsStillBeingRead() {
+        readingText = true
+        show(pageCount = 1)
+        tab(R.string.doc_tab_text).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_reading_text)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.doc_no_text_recognized)).assertDoesNotExist()
+        compose.runOnIdle { readingText = false }
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_reading_text)).assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.doc_no_text_recognized)).assertExists()
+    }
 
     private fun scrollText(index: Int) {
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToIndex(index)
