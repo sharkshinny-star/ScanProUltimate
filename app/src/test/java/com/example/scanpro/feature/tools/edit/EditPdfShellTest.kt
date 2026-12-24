@@ -34,6 +34,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -45,6 +46,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowLooper
@@ -468,9 +470,18 @@ class EditPdfShellTest {
     @Test fun undoBeforeThePdfIsReadShowsThePageOfTheChange() {
         val annotate = annotator()
         val mark = box.copy(page = 2)
-        annotate.openWith(Uri.fromFile(pdf(pages = 3)), MarkUpSnapshot(listOf(mark), listOf(emptyList())))
-        annotate.undo()
-        assertEquals(0, annotate.state.value.pageCount)
+        // The file is held back until Undo has run: on a busy machine it was sometimes read before openWith returned.
+        val file = pdf(pages = 3)
+        val uri = Uri.parse("content://editshell.test/${file.name}")
+        val release = CountDownLatch(1)
+        shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { release.await(); file.inputStream() }
+        try {
+            annotate.openWith(uri, MarkUpSnapshot(listOf(mark), listOf(emptyList())))
+            annotate.undo()
+            assertEquals(0, annotate.state.value.pageCount)
+        } finally {
+            release.countDown()
+        }
         waitFor("the PDF to be read") { annotate.state.value.pageCount == 3 }
         assertEquals(2, annotate.state.value.page)
     }
