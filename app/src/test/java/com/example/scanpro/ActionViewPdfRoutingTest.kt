@@ -40,6 +40,7 @@ import org.robolectric.Shadows.shadowOf
 class ActionViewPdfRoutingTest : RepositoryTestBase() {
     private lateinit var vmScope: CoroutineScope
     private lateinit var appViewModel: AppViewModel
+    private var unsupported = 0
 
     @Before
     fun setUpViewModel() {
@@ -73,7 +74,8 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
             isAllowed = { isForeignContentUri(it, context.packageName) },
             typeOf = { MimeTypes.PDF },
             onOpenPdf = { openedUri = it; appViewModel.requestExternalPdfView(it) },
-            onImportImages = { importedImages += it }
+            onImportImages = { importedImages += it },
+            onUnsupported = { unsupported++ }
         )
 
         assertEquals(pdfUri, openedUri)
@@ -150,12 +152,12 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
         val opened = mutableListOf<Uri>()
         val imported = mutableListOf<List<Uri>>()
         for ((uri, type) in listOf(pdf to MimeTypes.PDF, photo to "image/jpeg")) {
-            dispatchExternalViewIntent(uri, { isForeignContentUri(it, context.packageName) }, { type }, { opened += it }, { imported += it })
+            dispatchExternalViewIntent(uri, { isForeignContentUri(it, context.packageName) }, { type }, { opened += it }, { imported += it }, { unsupported++ })
         }
         assertEquals(listOf(pdf), opened)
         assertEquals(listOf(listOf(photo)), imported)
         // ScanPro's own files are never opened for another app.
-        dispatchExternalViewIntent(Uri.parse("content://${context.packageName}.fileprovider/x.pdf"), { isForeignContentUri(it, context.packageName) }, { MimeTypes.PDF }, { opened += it }, { imported += it })
+        dispatchExternalViewIntent(Uri.parse("content://${context.packageName}.fileprovider/x.pdf"), { isForeignContentUri(it, context.packageName) }, { MimeTypes.PDF }, { opened += it }, { imported += it }, { unsupported++ })
         assertEquals(1, opened.size)
     }
 
@@ -169,13 +171,24 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
         val importedImages = mutableListOf<List<Uri>>()
         val allow: (Uri) -> Boolean = { isForeignContentUri(it, context.packageName) }
 
-        dispatchExternalViewIntent(imageUri, allow, { MimeTypes.JPEG }, { openedPdf = it }, { importedImages += it })
+        dispatchExternalViewIntent(imageUri, allow, { MimeTypes.JPEG }, { openedPdf = it }, { importedImages += it }, { unsupported++ })
         assertNull(openedPdf)
         assertEquals(listOf(listOf(imageUri)), importedImages)
 
-        dispatchExternalViewIntent(ownUri, allow, { MimeTypes.PDF }, { openedPdf = it }, { importedImages += it })
-        dispatchExternalViewIntent(fileUri, allow, { MimeTypes.PDF }, { openedPdf = it }, { importedImages += it })
+        dispatchExternalViewIntent(ownUri, allow, { MimeTypes.PDF }, { openedPdf = it }, { importedImages += it }, { unsupported++ })
+        dispatchExternalViewIntent(fileUri, allow, { MimeTypes.PDF }, { openedPdf = it }, { importedImages += it }, { unsupported++ })
         assertNull("own-package and file:// URIs must be ignored", openedPdf)
+        assertEquals(0, unsupported)
+    }
+
+    @Test
+    fun `a file that is neither a pdf nor a photo is reported, a refused one is not`() {
+        val allow: (Uri) -> Boolean = { isForeignContentUri(it, context.packageName) }
+        val nothing: (Any) -> Unit = { throw AssertionError("nothing opens or imports") }
+        dispatchExternalViewIntent(Uri.parse("content://com.other.files.provider/docs/5"), allow, { MimeTypes.XLSX }, nothing, nothing, { unsupported++ })
+        assertEquals(1, unsupported)
+        dispatchExternalViewIntent(Uri.parse("content://${context.packageName}.fileprovider/x.xlsx"), allow, { MimeTypes.XLSX }, nothing, nothing, { unsupported++ })
+        assertEquals("ScanPro's own files stay ignored", 1, unsupported)
     }
 
     class FakeDisplayNameProvider : ContentProvider() {

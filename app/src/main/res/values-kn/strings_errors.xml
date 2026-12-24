@@ -78,4 +78,8 @@
         <item quantity="one">ಹಂಚಿಕೊಂಡ %2$d ಫೈಲ್‌ಗಳಲ್ಲಿ ಮೊದಲ %1$d ಮಾತ್ರ ಇಂಪೋರ್ಟ್ ಆಗುತ್ತವೆ</item>
         <item quantity="other">ಹಂಚಿಕೊಂಡ %2$d ಫೈಲ್‌ಗಳಲ್ಲಿ ಮೊದಲ %1$d ಮಾತ್ರ ಇಂಪೋರ್ಟ್ ಆಗುತ್ತವೆ</item>
     </plurals>
+    <plurals name="err_share_files_left_out">
+        <item quantity="one">%1$d ಫೈಲ್ ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಇಲ್ಲಿ PDF ಮತ್ತು ಫೋಟೋಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಬಹುದು; Word, Excel ಮತ್ತು ಇತರ ಫೈಲ್‌ಗಳನ್ನು ಟೂಲ್‌ಗಳಿಂದ ತೆರೆಯಿರಿ</item>
+        <item quantity="other">%1$d ಫೈಲ್‌ಗಳನ್ನು ಬಿಟ್ಟುಬಿಡಲಾಗಿದೆ. ಇಲ್ಲಿ PDF ಮತ್ತು ಫೋಟೋಗಳನ್ನು ಹಂಚಿಕೊಳ್ಳಬಹುದು; Word, Excel ಮತ್ತು ಇತರ ಫೈಲ್‌ಗಳನ್ನು ಟೂಲ್‌ಗಳಿಂದ ತೆರೆಯಿರಿ</item>
+    </plurals>
 </resources>

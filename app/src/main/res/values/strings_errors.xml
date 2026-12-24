@@ -87,4 +87,8 @@
         <item quantity="one">Only the first %1$d of %2$d shared files will be imported</item>
         <item quantity="other">Only the first %1$d of %2$d shared files will be imported</item>
     </plurals>
+    <plurals name="err_share_files_left_out">
+        <item quantity="one">%1$d file was left out. PDFs and photos can be shared here; open Word, Excel and other files from Tools</item>
+        <item quantity="other">%1$d files were left out. PDFs and photos can be shared here; open Word, Excel and other files from Tools</item>
+    </plurals>
 </resources>

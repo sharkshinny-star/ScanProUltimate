@@ -591,22 +591,31 @@ class AppViewModel @Inject constructor(
         null
     }
 
+    private fun sharedFilesLeftOut(count: Int): String =
+        context.resources.getQuantityString(R.plurals.err_share_files_left_out, count, count)
+
+    /** Another app shared [count] files that are neither PDFs nor photos; [before] is said first (too many were shared). */
+    fun showSharedFilesLeftOut(count: Int, before: String? = null) =
+        operations.showMessage(UiMessage(listOfNotNull(before, sharedFilesLeftOut(count)).joinToString("\n"), isError = true))
+
     /**
      * PDFs picked or shared together, one document each. Every file is its own operation, so an edit still gets its turn
      * in between; a file that fails does not stop the rest, and the last one says which did not come in ([PdfBatchTally]).
+     * [leftOut]: files shared with them that are neither PDFs nor photos; the last message counts them. One PDF is then
+     * not opened by itself either: its document and "Scan saved" sheet would cover that message.
      */
-    fun importPdfs(uris: List<Uri>) {
-        if (uris.size <= 1) return uris.forEach { importPdf(it) }
+    fun importPdfs(uris: List<Uri>, leftOut: Int = 0) {
+        if (uris.isEmpty() || (uris.size == 1 && leftOut == 0)) return uris.forEach { importPdf(it) }
         pdfPasswordRequests.remove { it.uri in uris }
-        val tally = PdfBatchTally()
+        val tally = PdfBatchTally(if (leftOut > 0) sharedFilesLeftOut(leftOut) else null)
         uris.forEachIndexed { index, uri ->
             val last = index == uris.lastIndex
             operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
                 try {
                     if (importPdfOrAskPassword(uri, null) != null) tally.imported()
                 } catch (stopped: CancellationException) {
-                    // The runner now says "Stopped"; the files that failed before are still named, right after it.
-                    if (last && tally.hasFailures) operations.enqueue(null, null) { tally.message(context)?.let(operations::showMessage) }
+                    // The runner now says "Stopped"; what else there is to say (failed or left-out files) follows it.
+                    if (last && tally.hasProblems) operations.enqueue(null, null) { tally.message(context)?.let(operations::showMessage) }
                     throw stopped
                 } catch (error: Throwable) {
                     val reason = operationFailureText(context, error)

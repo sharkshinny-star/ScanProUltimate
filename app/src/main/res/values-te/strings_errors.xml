@@ -78,4 +78,8 @@
         <item quantity="one">షేర్ చేసిన %2$d ఫైల్‌లలో మొదటి %1$d మాత్రమే ఇంపోర్ట్ అవుతాయి</item>
         <item quantity="other">షేర్ చేసిన %2$d ఫైల్‌లలో మొదటి %1$d మాత్రమే ఇంపోర్ట్ అవుతాయి</item>
     </plurals>
+    <plurals name="err_share_files_left_out">
+        <item quantity="one">%1$d ఫైల్ వదిలివేయబడింది. ఇక్కడ PDFలు, ఫోటోలు షేర్ చేయవచ్చు; Word, Excel, ఇతర ఫైల్‌లను టూల్స్ నుండి తెరవండి</item>
+        <item quantity="other">%1$d ఫైల్‌లు వదిలివేయబడ్డాయి. ఇక్కడ PDFలు, ఫోటోలు షేర్ చేయవచ్చు; Word, Excel, ఇతర ఫైల్‌లను టూల్స్ నుండి తెరవండి</item>
+    </plurals>
 </resources>

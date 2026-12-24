@@ -78,4 +78,8 @@
         <item quantity="one">പങ്കിട്ട %2$d ഫയലുകളിൽ ആദ്യത്തെ %1$d എണ്ണം മാത്രമേ ഇംപോർട്ട് ചെയ്യൂ</item>
         <item quantity="other">പങ്കിട്ട %2$d ഫയലുകളിൽ ആദ്യത്തെ %1$d എണ്ണം മാത്രമേ ഇംപോർട്ട് ചെയ്യൂ</item>
     </plurals>
+    <plurals name="err_share_files_left_out">
+        <item quantity="one">%1$d ഫയൽ ഒഴിവാക്കി. ഇവിടെ PDF-കളും ഫോട്ടോകളും പങ്കിടാം; Word, Excel, മറ്റ് ഫയലുകൾ ടൂളുകളിൽ നിന്ന് തുറക്കുക</item>
+        <item quantity="other">%1$d ഫയലുകൾ ഒഴിവാക്കി. ഇവിടെ PDF-കളും ഫോട്ടോകളും പങ്കിടാം; Word, Excel, മറ്റ് ഫയലുകൾ ടൂളുകളിൽ നിന്ന് തുറക്കുക</item>
+    </plurals>
 </resources>

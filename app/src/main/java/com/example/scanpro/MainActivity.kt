@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import com.example.scanpro.core.security.ShortcutToken
 import com.example.scanpro.core.util.MimeTypes
 import com.example.scanpro.core.util.preferHighestRefreshRate
+import com.example.scanpro.core.util.queryDisplayName
 import com.example.scanpro.ui.EmphasizedDecelerate
 import com.example.scanpro.ui.LaunchIntro
 import com.example.scanpro.ui.LaunchIntroSchedule
@@ -81,6 +82,7 @@ import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import dagger.hilt.android.AndroidEntryPoint
+import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 import android.app.UiModeManager
@@ -534,12 +536,10 @@ class MainActivity : FragmentActivity() {
         // the ViewModel itself rather than `this`, which would leak a rotated-away Activity.
         val appViewModel = viewModel
         val action = intent.action
-        // Called off the main thread only (resolveTypesThen); the application's resolver, so no Activity is held meanwhile.
-        val resolver = applicationContext.contentResolver
-        fun typeOf(uri: Uri?): String {
-            val providerType = uri?.let { runCatching { resolver.getType(it) }.getOrNull() }
-            return resolveExternalMimeType(intent.type, providerType, uri?.toString())
-        }
+        // Called off the main thread only (resolveTypesThen); the application's context, so no Activity is held meanwhile.
+        val appContext = applicationContext
+        val intentType = intent.type
+        fun typeOf(uri: Uri): String = externalTypeOf(appContext, intentType, uri)
         // The ViewModel's scope: a rotation while the types are being asked for does not drop the shared files.
         val typesScope = appViewModel.viewModelScope
 
@@ -582,7 +582,8 @@ class MainActivity : FragmentActivity() {
                             isAllowed = { true },
                             typeOf = types,
                             onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                            onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
+                            onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } },
+                            onUnsupported = { appViewModel.showSharedFilesLeftOut(1) }
                         )
                     }
                 }
@@ -591,11 +592,10 @@ class MainActivity : FragmentActivity() {
                 val shared = sharedStreams(intent).filter(::isAllowedExternalUri)
                 // Another app can share any number of files; only the first ones are queued, and the user is told.
                 val uris = shared.take(MAX_SHARED_IMPORTS)
-                if (shared.size > uris.size) {
-                    appViewModel.showMessage(
-                        resources.getQuantityString(R.plurals.err_share_too_many_files, uris.size, uris.size, shared.size)
-                    )
-                }
+                val tooMany = if (shared.size > uris.size) {
+                    resources.getQuantityString(R.plurals.err_share_too_many_files, uris.size, uris.size, shared.size)
+                } else null
+                tooMany?.let(appViewModel::showMessage)
                 // Several PDFs arrive as one document each; images become the pages of one document. A sender that says
                 // all are images (or all PDFs) is trusted; otherwise each file's type is asked of its provider once, off
                 // the main thread, so sharing 100 photos makes no 200 calls into another app and holds no launch.
@@ -603,7 +603,10 @@ class MainActivity : FragmentActivity() {
                 fun dispatchShared(types: (Uri) -> String) {
                     val pdfs = uris.filter { types(it) == MimeTypes.PDF || it.toString().endsWith(".pdf", ignoreCase = true) }
                     val images = uris.filter { it !in pdfs && types(it).startsWith(MimeTypes.IMAGE_PREFIX) }
-                    if (pdfs.isNotEmpty()) appViewModel.submitExternalImport { appViewModel.importPdfs(pdfs) }
+                    val leftOut = uris.size - pdfs.size - images.size
+                    // With PDFs the import's last message says it too: said now, that message would replace it.
+                    if (leftOut > 0 && pdfs.isEmpty()) appViewModel.showSharedFilesLeftOut(leftOut, tooMany)
+                    if (pdfs.isNotEmpty()) appViewModel.submitExternalImport { appViewModel.importPdfs(pdfs, leftOut) }
                     // The photos open in the scan review first (F482), as one document to crop, filter and order.
                     if (images.isNotEmpty()) {
                         appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }
@@ -621,7 +624,8 @@ class MainActivity : FragmentActivity() {
                         typeOf = types,
                         // Queued like an import, so a locked library is opened only after unlock.
                         onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } }
+                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } },
+                        onUnsupported = { appViewModel.showSharedFilesLeftOut(1) }
                     )
                     // "Open with" from a file manager names the type (or the address ends in .pdf): the viewer is then
                     // queued at once, before the first frame, so the PDF is the first thing drawn. Only an intent that
@@ -971,15 +975,42 @@ internal fun launchScreenCutsToPdf(openingPdf: Boolean, appLock: Boolean?, theme
     }
 }
 
+/** The PDF or image type of an "Open with" intent when its own type or address already says so; null when the sender's provider must be asked. */
+internal fun typeKnownWithoutProvider(intentType: String?, uriString: String?): String? =
+    resolveExternalMimeType(intentType, null, uriString).takeIf { it == MimeTypes.PDF || it.startsWith(MimeTypes.IMAGE_PREFIX) }
+
+/**
+ * What [uri] from another app is: the type its provider or the intent gives, else, when that says nothing, what its file
+ * name says. Both ask the sender's provider, so call it off the main thread.
+ */
+internal fun externalTypeOf(context: Context, intentType: String?, uri: Uri): String {
+    val type = resolveExternalMimeType(intentType, runCatching { context.contentResolver.getType(uri) }.getOrNull(), uri.toString())
+    return if (isVagueType(type)) typeFromFileName(queryDisplayName(context, uri) ?: uri.lastPathSegment) ?: type else type
+}
+
+/** A type that says only "a file": the sender did not know, or did not say, what it is. */
+private fun isVagueType(type: String): Boolean = type.isBlank() || type.lowercase(Locale.ROOT) in VAGUE_TYPES
+
+private val VAGUE_TYPES = setOf(
+    "*/*", "application/*", "application/octet-stream", "binary/octet-stream", "application/download", "application/unknown", "application/x-pdf"
+)
+
+/** The type of a PDF or photo by its file name's ending; null for any other name. */
+internal fun typeFromFileName(name: String?): String? = when (name?.trim()?.substringAfterLast('.', "")?.lowercase(Locale.ROOT)) {
+    "pdf" -> MimeTypes.PDF
+    "jpg", "jpeg" -> MimeTypes.JPEG
+    "png" -> MimeTypes.PNG
+    "webp" -> MimeTypes.WEBP
+    "heic" -> "image/heic"
+    "heif" -> "image/heif"
+    else -> null
+}
+
 /**
  * Resolves the effective MIME type for an external share/view intent, checking the provider's own
  * `providerType` before falling back to `intentType` (senders frequently omit `intent.type` or pass
  * a wildcard or generic `"application/octet-stream"`).
  */
-/** The PDF or image type of an "Open with" intent when its own type or address already says so; null when the sender's provider must be asked. */
-internal fun typeKnownWithoutProvider(intentType: String?, uriString: String?): String? =
-    resolveExternalMimeType(intentType, null, uriString).takeIf { it == MimeTypes.PDF || it.startsWith(MimeTypes.IMAGE_PREFIX) }
-
 internal fun resolveExternalMimeType(
     intentType: String?,
     providerType: String?,

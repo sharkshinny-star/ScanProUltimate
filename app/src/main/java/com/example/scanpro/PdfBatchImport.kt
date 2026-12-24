@@ -8,13 +8,17 @@ import com.example.scanpro.core.text.takeWhole
  * What became of several PDFs imported together: each file is its own queued operation, and the last one says once how
  * many came in and which did not. A message per file was replaced by the next file's, so a failure went unseen.
  * A file that waits for its password or was stopped counts as neither. Used by one operation at a time.
+ * [note]: something else to say about the same share (files that are not PDFs were left out), at the end of the message.
  */
-internal class PdfBatchTally {
+internal class PdfBatchTally(private val note: String? = null) {
     private var imported = 0
     private val failedNames = mutableListOf<String>()
     private val reasons = mutableSetOf<String?>()
 
-    val hasFailures: Boolean get() = failedNames.isNotEmpty()
+    private val hasFailures: Boolean get() = failedNames.isNotEmpty()
+
+    /** Whether [message] says anything a "Stopped" must not swallow. */
+    val hasProblems: Boolean get() = hasFailures || note != null
 
     fun imported() { imported++ }
 
@@ -26,6 +30,11 @@ internal class PdfBatchTally {
 
     /** The one message for the whole batch, or null when there is nothing to say (every file waits for its password). */
     fun message(context: Context): UiMessage? {
+        val outcome = outcome(context)
+        return if (note == null) outcome else UiMessage(listOfNotNull(outcome?.text, note).joinToString("\n"), isError = true)
+    }
+
+    private fun outcome(context: Context): UiMessage? {
         val resources = context.resources
         if (!hasFailures) {
             if (imported == 0) return null

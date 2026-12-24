@@ -85,8 +85,8 @@ class PdfBatchImportTest : RepositoryTestBase() {
         return uri(name)
     }
 
-    private fun importAll(vararg uris: Uri): UiMessage? {
-        viewModel.importPdfs(uris.toList())
+    private fun importAll(vararg uris: Uri, leftOut: Int = 0): UiMessage? {
+        viewModel.importPdfs(uris.toList(), leftOut)
         val deadline = System.currentTimeMillis() + 30_000
         while (operations.busy.value) {
             check(System.currentTimeMillis() < deadline) { "the import never finished" }
@@ -126,6 +126,28 @@ class PdfBatchImportTest : RepositoryTestBase() {
         assertEquals("0 of 1 PDF imported. Could not import: bad.pdf\n" + context.getString(R.string.err_file_empty), message.text)
         assertTrue(message.isError)
         assertEquals(emptySet<String>(), titles())
+    }
+
+    private val leftOutText = "1 file was left out. PDFs and photos can be shared here; open Word, Excel and other files from Tools"
+
+    @Test fun onePdfSharedWithASpreadsheetIsImportedAndTheSpreadsheetIsMentioned() {
+        val message = importAll(good("contract.pdf"), leftOut = 1)!!
+        assertEquals("1 PDF imported\n$leftOutText", message.text)
+        assertTrue("shown long enough to read", message.isError)
+        assertEquals(setOf("contract"), titles())
+        assertNull("its document would cover the message", operations.openImportedRequest.value)
+    }
+
+    @Test fun leftOutFilesAreMentionedWhenThePdfWaitsForItsPasswordToo() {
+        assertEquals(leftOutText, importAll(protectedPdf("locked.pdf"), leftOut = 1)!!.text)
+    }
+
+    @Test fun leftOutFilesFollowTheTooManyMessage() {
+        viewModel.showSharedFilesLeftOut(2, "Only the first 200")
+        assertEquals(
+            "Only the first 200\n2 files were left out. PDFs and photos can be shared here; open Word, Excel and other files from Tools",
+            operations.message.value?.text
+        )
     }
 
     @Test fun oneFileIsImportedAndOpenedAsBeforeUnderItsOwnName() {
