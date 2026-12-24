@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_title">ScanAnyTime Plus</string>
+    <string name="plus_body">%1$s ScanAnyTime Plus-ന്റെ ഭാഗമാണ്. ഒറ്റത്തവണ പണമടയ്ക്കൽ, എന്നും നിങ്ങളുടേത്. സബ്സ്ക്രിപ്ഷൻ ഇല്ല.</string>
+    <string name="plus_point_edit">PDF-കൾ ഡോക്യുമെന്റ് പോലെ തിരുത്തുക: ടെക്സ്റ്റ്, പട്ടികകൾ, ചിത്രങ്ങൾ</string>
+    <string name="plus_point_convert">PDF-കൾ Excel ഷീറ്റുകളാക്കുക, വിവർത്തനം ചെയ്യുക</string>
+    <string name="plus_point_many">ഒരേസമയം പല ഫയലുകളിൽ പ്രവർത്തിക്കുക</string>
+    <string name="plus_buy">Plus നേടുക</string>
+    <string name="plus_buy_price">%1$s-ന് Plus നേടുക</string>
+    <string name="plus_restore">വാങ്ങൽ പുനഃസ്ഥാപിക്കുക</string>
+    <string name="plus_not_now">ഇപ്പോൾ വേണ്ട</string>
+</resources>

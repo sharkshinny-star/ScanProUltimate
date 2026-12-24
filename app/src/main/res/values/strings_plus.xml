@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ScanAnyTime Plus (F807): the sheet for a tool that needs Plus. Not shown today: every tool is free (core/plan/Plan.kt). -->
+    <string name="plus_title">ScanAnyTime Plus</string>
+    <string name="plus_body">%1$s is part of ScanAnyTime Plus. One payment, yours for good. No subscription.</string>
+    <string name="plus_point_edit">Edit PDFs like a document: text, tables and pictures</string>
+    <string name="plus_point_convert">Turn PDFs into Excel sheets and translate them</string>
+    <string name="plus_point_many">Work on many files at once</string>
+    <string name="plus_buy">Get Plus</string>
+    <string name="plus_buy_price">Get Plus for %1$s</string>
+    <string name="plus_restore">Restore purchase</string>
+    <string name="plus_not_now">Not now</string>
+</resources>

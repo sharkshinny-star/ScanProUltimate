@@ -1,6 +1,7 @@
 # Future plan: watermark and premium features for Edit PDF
 
-Status: **idea only, not to be built now** (owner, 2026-12-22). Nothing here is in the app: there is no billing code, no paid
+Status: **switched off** (owner, 2026-12-24: the plan switch and the Plus sheet are in the app, doing nothing; the paid plan is
+kept outside the build: `docs/planning/PLUS_SWITCH_ON.md`). Before that: idea only (owner, 2026-12-22). Nothing here is in the app: there is no billing code, no paid
 tier and no forced watermark. Do not build any of it unless the owner asks. Roadmap item X6 (`docs/planning/ROADMAP.md`).
 
 ## Keep this code (a future version builds on it)

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="plus_title">ScanAnyTime Plus</string>
+    <string name="plus_body">%1$s ScanAnyTime Plus का हिस्सा है। एक बार भुगतान, हमेशा के लिए आपका। कोई सदस्यता नहीं।</string>
+    <string name="plus_point_edit">PDF को दस्तावेज़ की तरह बदलें: टेक्स्ट, तालिकाएँ और तस्वीरें</string>
+    <string name="plus_point_convert">PDF को Excel शीट में बदलें और उनका अनुवाद करें</string>
+    <string name="plus_point_many">एक साथ कई फ़ाइलों पर काम करें</string>
+    <string name="plus_buy">Plus लें</string>
+    <string name="plus_buy_price">%1$s में Plus लें</string>
+    <string name="plus_restore">ख़रीदारी वापस लाएँ</string>
+    <string name="plus_not_now">अभी नहीं</string>
+</resources>
