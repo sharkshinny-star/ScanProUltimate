@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.copyFileToPickedUri
+import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.data.ToolResultsStore
@@ -240,7 +241,7 @@ internal fun MarkupSaveFlow(
             },
             dismissButton = {
                 Row2(
-                    { TextButton(onClick = { saveLauncher.launch(file.name) }) { Text(stringResource(R.string.viewer_mk_save_device)) } },
+                    { TextButton(onClick = { saveLauncher.launchOrExplain(context, file.name) }) { Text(stringResource(R.string.viewer_mk_save_device)) } },
                     { TextButton(onClick = { savedCopy = null }) { Text(stringResource(R.string.common_done)) } }
                 )
             }

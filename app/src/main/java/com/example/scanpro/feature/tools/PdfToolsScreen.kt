@@ -1491,7 +1491,7 @@ fun PdfToolsScreen(
                         startTool(next.id, Uri.fromFile(file))
                     },
                     onSaveAs = { saveCopy(result.outputFile) },
-                    onSaveAll = { saveAllLauncher.launch(null) },
+                    onSaveAll = { saveAllLauncher.launchOrExplain(context, null) },
                     // The dialog stays, so the next part can be opened when the person comes back.
                     onOpenPart = { part -> onOpenPdfViewer(Uri.fromFile(part), part.name) },
                     offerSaveToPhotos = ui.selectedTool == "pdf2img" || ui.selectedTool == "extract_images",

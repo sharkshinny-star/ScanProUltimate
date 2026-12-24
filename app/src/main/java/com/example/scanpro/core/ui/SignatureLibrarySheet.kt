@@ -138,7 +138,7 @@ internal fun SignatureLibrarySheet(
             MainButton(onClick = onDrawNew, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.sign_lib_draw_new), style = MaterialTheme.typography.titleMedium)
             }
-            OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            OutlinedButton(onClick = { picker.launchOrExplain(context, "image/*") }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text(stringResource(R.string.sign_lib_import))
             }
             if (importFailed) {
