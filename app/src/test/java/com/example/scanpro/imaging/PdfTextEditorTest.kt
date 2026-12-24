@@ -775,6 +775,37 @@ class PdfTextEditorTest {
         assertEquals(lines.map { lines }, paragraphsOf(*drawn.toTypedArray(), asked = lines))
     }
 
+    @Test fun aWordSplitAtALineEndOpensWhole() {
+        val lines = listOf("This is a long exam-", "ple of a broken word")
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle.A4)
+        doc.addPage(page)
+        PDPageContentStream(doc, page).use { cs ->
+            lines.forEachIndexed { i, t ->
+                cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 11f); cs.newLineAtOffset(72f, 700f - i * 14f); cs.showText(t); cs.endText()
+            }
+        }
+        reload(doc).use { d ->
+            val spans = PdfTextEditor.spans(d, 0)
+            val edit = PdfTextEditor.paragraph(spans, spans.first { it.text == lines[1] }.index)!!
+            assertEquals("This is a long example of a broken word", edit.text)
+            assertEquals(1, edit.joined.size)
+        }
+    }
+
+    @Test fun joinWordsDropsOnlyAHyphenThatSplitsAWord() {
+        assertEquals("a long example of it", PdfTextEditor.joinWords(listOf(" a long exam- ", "ple of it")))
+        assertEquals("a long example of it", PdfTextEditor.joinWords(listOf("a long exam\u00AD", "ple of it")))
+        assertEquals("one example split twice", PdfTextEditor.joinWords(listOf("one ex-", "am-", "ple split", "", "twice")))
+        assertEquals("pages 10- 12 of it", PdfTextEditor.joinWords(listOf("pages 10-", "12 of it")))
+        assertEquals("Smith- Jones", PdfTextEditor.joinWords(listOf("Smith-", "Jones")))
+        assertEquals("a dash - then more", PdfTextEditor.joinWords(listOf("a dash -", "then more")))
+        assertEquals("- then", PdfTextEditor.joinWords(listOf("-", "then")))
+        // The line that held the rest of the word was taken out: what follows it is another word.
+        assertEquals("a long exam- and more", PdfTextEditor.joinWords(listOf("a long exam-", "", "and more")))
+        assertEquals("", PdfTextEditor.joinWords(listOf("", " ")))
+    }
+
     @Test fun aParagraphKeepsTheChangesAlreadyMadeToItsLines() {
         blocks().use { doc ->
             val spans = PdfTextEditor.spans(doc, 0)

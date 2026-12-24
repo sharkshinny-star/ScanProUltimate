@@ -1768,14 +1768,36 @@ internal object PdfTextEditor {
         if (com.example.scanpro.imaging.doc.DocExtractor.listMarker(below) != null) return true
         if (besides(b).any { it.right <= b.left + 1f && b.left - it.right <= 4f * size && com.example.scanpro.imaging.doc.DocExtractor.MARK_ALONE.matches(it.text.trim()) }) return true
         val firstWord = (b.right - b.left) * below.substringBefore(' ').length / below.length.coerceAtLeast(1)
-        if (!above.endsWith('-') && a.right + 0.3f * size + 1.25f * firstWord < right - 1f) return true
+        if (above.lastOrNull() !in LINE_END_HYPHENS && a.right + 0.3f * size + 1.25f * firstWord < right - 1f) return true
         fun cell(line: Span, text: String) = text.none { it.isWhitespace() } && besides(line).isNotEmpty()
         return cell(a, above) && cell(b, below)
     }
 
+    /** What a line ends with when a word is split over its end: a hyphen, or a soft hyphen (U+00AD). */
+    private val LINE_END_HYPHENS = setOf('-', '\u00AD')
+
+    /**
+     * The texts of a paragraph's [lines] (top first) as one text: joined by a space, blank ones left out. A word split
+     * at a line's end (a letter and a hyphen, then a small letter) is made whole, as in PDF to Word: "exam-", "ple"
+     * is "example" (R236 b). "10-", "12" and "Smith-", "Jones" keep theirs. Known limit: "well-", "known" loses it.
+     */
+    internal fun joinWords(lines: List<String>): String {
+        val out = StringBuilder()
+        var previous = ""
+        for (line in lines.map { it.trim() }) {
+            // Asked of the line just above, not the text so far: a line taken out between them parts the words.
+            val split = previous.lastOrNull() in LINE_END_HYPHENS && previous.getOrNull(previous.length - 2)?.isLetter() == true &&
+                line.firstOrNull()?.isLowerCase() == true
+            if (split) out.setLength(out.length - 1) else if (out.isNotEmpty() && line.isNotEmpty()) out.append(' ')
+            out.append(line)
+            previous = line
+        }
+        return out.toString()
+    }
+
     /**
      * The paragraph [index] is in ([paragraphOf]) as one edit that changes nothing yet: its lines' words joined by
-     * spaces, wrapping at the paragraph's width, with the paragraph's own line spacing. Its [Edit.text] can then be
+     * spaces (a word split by a hyphen made whole, [joinWords]), wrapping at the paragraph's width, with the paragraph's own line spacing. Its [Edit.text] can then be
      * changed as a whole (empty removes the paragraph; a typed line break starts a new one below it).
      * Changes already made to its lines ([edits]) are carried over: each line reads as it was changed to (a removed line
      * adds no words), and the block keeps the first line's own change (weight, size, colour, position), so nothing
@@ -1787,7 +1809,7 @@ internal object PdfTextEditor {
         fun changed(span: Span) = edits.lastOrNull { !it.isNew && it.page == span.page && it.index == span.index }
         val spacing = if (lines.size < 2) LINE_SPACING else ((lines.last().top - first.top) / (lines.size - 1) / first.fontSize.coerceAtLeast(1f))
         return (changed(first) ?: unchanged(first)).copy(
-            text = lines.map { (changed(it)?.text ?: it.text).trim() }.filter { it.isNotEmpty() }.joinToString(" "),
+            text = joinWords(lines.map { changed(it)?.text ?: it.text }),
             wrap = true, lineSpacing = spacing, joined = lines.drop(1).map { it.index }
         )
     }
