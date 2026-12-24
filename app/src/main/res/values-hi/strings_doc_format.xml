@@ -21,4 +21,6 @@
     <string name="doc_fmt_numbers">क्रमांकित सूची</string>
     <string name="doc_fmt_split">यहाँ से बाँटें</string>
     <string name="doc_fmt_join">अगले से जोड़ें</string>
+    <string name="doc_fmt_font_size">फ़ॉन्ट %1$s, आकार %2$s पॉइंट</string>
+    <string name="doc_fmt_font_value">फ़ॉन्ट %1$s</string>
 </resources>

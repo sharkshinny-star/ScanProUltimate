@@ -24,7 +24,7 @@ import java.io.File
  *   typeface the save's shaper ([com.example.scanpro.imaging.PhoneTextShaper]) draws its outlines with.
  * [close] closes the copy and deletes the font files.
  */
-internal class DocScreenFonts(private val doc: PDDocument, private val options: DocSaver.Options, cacheDir: File) : Closeable {
+internal class DocScreenFonts(private val doc: PDDocument, private val options: DocSaver.Options, cacheDir: File, private val carried: (RunStyle) -> Typeface? = { null }) : Closeable {
     /** This session's own folder under `cache/pdfedit_doc/fonts/`, so closing one session never takes another's files. */
     val cache = DocFontCache(java.io.File(DocFontCache.dirIn(cacheDir), java.util.UUID.randomUUID().toString()))
     private val chains = HashMap<Int, DocFontChain>()
@@ -75,7 +75,7 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
             letters.associateWith { runCatching { measure.width(it.toString(), style) / 100f }.getOrDefault(0f) }.filterValues { it > 0f }
         }
         val embedded = byStyle.keys.map { it.fontRef }.distinct().associateWith { ref -> if (ref.isEmpty()) null else runCatching { cache.extract(doc, page.index, ref) }.getOrNull() }
-        return DocScreenText(advances, embedded, embedded.values.filterNotNull().associate { it.file to loaded(it.file) }, options.shaper)
+        return DocScreenText(advances, embedded, embedded.values.filterNotNull().associate { it.file to loaded(it.file) }, options.shaper, carried)
     }
 
     /** The fallback chain for page [page] (used under this object's lock: it reads the copy). */
@@ -87,7 +87,7 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
     /** The typeface that draws [link] in [style]. */
     fun typeface(link: FontLink, style: RunStyle): Typeface = when (link) {
         is FontLink.Pdf -> loaded(link.font.file)?.let { Typeface.create(it, styleOf(style)) } ?: systemTypeface(style.family, style.bold, style.italic)
-        is FontLink.Standard -> systemTypeface(link.family, style.bold, style.italic)
+        is FontLink.Standard -> carried(style) ?: systemTypeface(link.family, style.bold, style.italic)
         is FontLink.System -> systemTypeface(link.family, style.bold, style.italic)
         is FontLink.Script -> systemTypeface(style.family, style.bold, style.italic)
     }

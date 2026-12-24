@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import androidx.compose.ui.text.TextRange
+import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.PdfTextEditor.ListStyle
 import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocParagraph
@@ -14,6 +15,8 @@ internal sealed interface FormatOp {
     data object Underline : FormatOp
     data class SizeBy(val delta: Float) : FormatOp
     data class Colour(val rgb: Int) : FormatOp
+    /** The letters' font. [Family.ORIGINAL][PdfTextEditor.Family.ORIGINAL] is the PDF's own again, looked up in [own] by weight and slant. */
+    data class Font(val family: PdfTextEditor.Family, val own: List<RunStyle> = emptyList()) : FormatOp
     data class Align(val align: DocAlign) : FormatOp
     data class ListOf(val style: ListStyle) : FormatOp
 }
@@ -21,7 +24,9 @@ internal sealed interface FormatOp {
 /** The bar's buttons as they should look: which toggles are on, the size and colour at the cursor, the paragraph's align and list. */
 internal data class FormatState(
     val bold: Boolean, val italic: Boolean, val underline: Boolean, val size: Float, val colour: Int,
-    val align: DocAlign, val list: ListStyle
+    val align: DocAlign, val list: ListStyle,
+    /** The font at the cursor: the PDF's own ([PdfTextEditor.Family.ORIGINAL]) or the family chosen here. */
+    val family: PdfTextEditor.Family = PdfTextEditor.Family.ORIGINAL
 )
 
 /**
@@ -80,7 +85,7 @@ internal object RichFormat {
         }
     }
 
-    fun stateOf(paragraphs: List<DocParagraph>, selection: TextRange, pending: RunStyle?): FormatState {
+    fun stateOf(paragraphs: List<DocParagraph>, selection: TextRange, pending: RunStyle?, own: List<RunStyle> = emptyList()): FormatState {
         val from = selection.min; val to = selection.max
         val styles = if (from < to) stylesIn(paragraphs, from, to).ifEmpty { listOf(styleAt(paragraphs, to)) } else listOf(pending ?: styleAt(paragraphs, from))
         val first = styles.first()
@@ -89,8 +94,29 @@ internal object RichFormat {
             bold = styles.all { it.bold }, italic = styles.all { it.italic }, underline = styles.all { it.underline },
             size = first.size, colour = first.colour,
             align = hit.firstOrNull()?.align ?: DocAlign.LEFT,
-            list = hit.map { it.list }.distinct().singleOrNull() ?: ListStyle.NONE
+            list = hit.map { it.list }.distinct().singleOrNull() ?: ListStyle.NONE,
+            family = familyShown(first, own)
         )
+    }
+
+    /** Which font choice [style] stands for: "Same as PDF" for any of the PDF's own fonts, and for what the block had ([own]). */
+    fun familyShown(style: RunStyle, own: List<RunStyle>): PdfTextEditor.Family = when {
+        own.any { it.fontRef == style.fontRef && it.family == style.family } -> PdfTextEditor.Family.ORIGINAL
+        style.fontRef.isNotEmpty() && !style.family.carried -> PdfTextEditor.Family.ORIGINAL
+        else -> style.family
+    }
+
+    private fun font(op: FormatOp.Font, style: RunStyle): RunStyle {
+        if (op.family != PdfTextEditor.Family.ORIGINAL) return style.copy(fontRef = "", family = op.family)
+        val own = op.own.firstOrNull { it.bold == style.bold && it.italic == style.italic } ?: op.own.firstOrNull() ?: return style
+        return style.copy(fontRef = own.fontRef, family = own.family)
+    }
+
+    /** The letters a font choice changes when none are selected: all of the paragraphs the cursor is in, so the choice is seen at once. */
+    fun paragraphRange(paragraphs: List<DocParagraph>, cursor: Int): IntRange? {
+        val hit = touched(paragraphs, cursor, cursor).ifEmpty { return null }
+        val b = bounds(paragraphs)
+        return b[hit.first()].first..b[hit.last()].last
     }
 
     /** [op]'s character change applied to [style]; [on] is the toggled state to move to. */
@@ -100,6 +126,7 @@ internal object RichFormat {
         FormatOp.Underline -> style.copy(underline = on)
         is FormatOp.SizeBy -> style.copy(size = (style.size + op.delta).coerceIn(MIN_SIZE, MAX_SIZE))
         is FormatOp.Colour -> style.copy(colour = op.rgb and 0xFFFFFF)
+        is FormatOp.Font -> font(op, style)
         else -> style
     }
 

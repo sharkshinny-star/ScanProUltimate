@@ -1,5 +1,11 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import java.util.concurrent.ConcurrentHashMap
+import java.util.Optional
+import com.example.scanpro.imaging.doc.RunStyle
+import com.example.scanpro.imaging.CarriedFonts
+import androidx.core.content.res.ResourcesCompat
+import android.graphics.Typeface
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -65,7 +71,7 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
                 runCatching {
                     val doc = PDDocument.load(file)
                     if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
-                    DocScreenFonts(doc, DocEditTool.options(context, true), context.cacheDir)
+                    DocScreenFonts(doc, DocEditTool.options(context, true), context.cacheDir, carriedFaces(context))
                 }.getOrNull()
             }
         }?.let { made -> if (closed) { runCatching { made.close() }; null } else made.also { fonts = it } }
@@ -80,6 +86,16 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
     }
 
     companion object {
+        /** The typefaces of the fonts the app carries ([CarriedFonts]), each read once: the files the save puts in the PDF. */
+        fun carriedFaces(context: Context): (RunStyle) -> Typeface? {
+            val read = ConcurrentHashMap<Int, Optional<Typeface>>()
+            return { style ->
+                CarriedFonts.resourceOf(style.family, style.bold, style.italic)?.let { id ->
+                    read.getOrPut(id) { Optional.ofNullable(runCatching { ResourcesCompat.getFont(context, id) }.getOrNull()) }.orElse(null)
+                }
+            }
+        }
+
         /** Extracts the model of the PDF at [uri] (off the main thread). */
         suspend fun extract(context: Context, uri: Uri): DocModel = withContext(Dispatchers.Default) {
             val temp = PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docx_${UUID.randomUUID()}.pdf")

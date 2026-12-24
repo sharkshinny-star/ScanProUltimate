@@ -1,5 +1,14 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import com.example.scanpro.imaging.doc.RunStyle
+import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.feature.tools.edit.fontOf
+import com.example.scanpro.feature.tools.edit.familyName
+import com.example.scanpro.feature.tools.edit.FAMILIES
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.widthIn
@@ -68,7 +77,7 @@ internal val DOC_PALETTE = listOf(
 )
 
 /** Which button's choices the bar shows in place of its everyday buttons. */
-private enum class Choices { SIZE, COLOUR, ALIGN, LIST, PARAGRAPH }
+private enum class Choices { FONT, COLOUR, ALIGN, LIST, PARAGRAPH }
 
 private val TARGET = 48.dp
 private val SIZE_VALUE = 40.dp
@@ -76,14 +85,14 @@ private val SIZE_VALUE = 40.dp
 /**
  * The formatting bar (R4, plan §3): shown only while a block is being typed in, right above the keyboard (the screen keeps
  * it there; the bar adds no padding of its own). One row 48 dp high, never taller at large text sizes, whose buttons are
- * all on screen at 360 dp without scrolling: Bold, Italic, Underline, size, colour, alignment, list and Done. Every target
- * is 48 dp square, so where they do not all fit some are grouped rather than made smaller: size is one button that opens
- * minus, value and plus, and on a narrow phone alignment and lists share one. A group's choices take the bar's place
+ * all on screen at 360 dp without scrolling: Bold, Italic, Underline, font and size, colour, alignment, list and Done. Every
+ * target is 48 dp square, so where they do not all fit some are grouped rather than made smaller: font and size are one button
+ * that opens minus, value, plus and the fonts, and on a narrow phone alignment and lists share one. A group's choices take the bar's place
  * (not a menu in a window of its own, which would close the keyboard).
  */
 @Composable
 internal fun DocFormatBar(
-    state: FormatState, ownColour: Int?, onOp: (FormatOp) -> Unit,
+    state: FormatState, ownColour: Int?, onOp: (FormatOp) -> Unit, ownStyles: List<RunStyle> = emptyList(),
     /** Typing is over: the keyboard goes, the text stays. */
     onDone: () -> Unit,
     modifier: Modifier = Modifier
@@ -92,7 +101,7 @@ internal fun DocFormatBar(
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth().requiredHeight(TARGET).testTag(DOC_FORMAT_BAR_TAG)) {
             // Room for minus, value and plus on the bar itself; and for alignment and lists as two buttons.
-            val sizeInline = maxWidth >= TARGET * 9 + SIZE_VALUE
+            val sizeInline = maxWidth >= TARGET * 10 + SIZE_VALUE
             val listApart = maxWidth >= TARGET * 8
             val pick: (FormatOp) -> Unit = { choices = null; onOp(it) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -108,7 +117,8 @@ internal fun DocFormatBar(
                             Toggle(Icons.Default.FormatBold, R.string.doc_fmt_bold, state.bold) { onOp(FormatOp.Bold) }
                             Toggle(Icons.Default.FormatItalic, R.string.doc_fmt_italic, state.italic) { onOp(FormatOp.Italic) }
                             Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { onOp(FormatOp.Underline) }
-                            if (sizeInline) SizeSteps(state.size, onOp) else SizeButton(state.size) { choices = Choices.SIZE }
+                            FontButton(state, withSize = !sizeInline) { choices = Choices.FONT }
+                            if (sizeInline) SizeSteps(state.size, onOp)
                             ColourButton(state.colour) { choices = Choices.COLOUR }
                             val align = alignIcon(state.align)
                             if (listApart) {
@@ -119,7 +129,11 @@ internal fun DocFormatBar(
                                 ) { choices = Choices.LIST }
                             } else Press(align, R.string.doc_fmt_paragraph, true) { choices = Choices.PARAGRAPH }
                         }
-                        Choices.SIZE -> SizeSteps(state.size, onOp)
+                        Choices.FONT -> {
+                            if (!sizeInline) SizeSteps(state.size, onOp)
+                            // Stays open, as the size steps do, so fonts can be compared on the page.
+                            FontChoices(state.family) { onOp(FormatOp.Font(it, ownStyles)) }
+                        }
                         Choices.COLOUR -> ColourChoices(state.colour, ownColour) { pick(FormatOp.Colour(it)) }
                         Choices.ALIGN -> AlignChoices(state.align) { pick(FormatOp.Align(it)) }
                         Choices.LIST -> ListChoices(state.list) { pick(FormatOp.ListOf(it)) }
@@ -169,19 +183,49 @@ private fun SizeSteps(size: Float, onOp: (FormatOp) -> Unit) {
     Press(Icons.Default.Add, R.string.doc_fmt_size_up, size < RichFormat.MAX_SIZE) { onOp(FormatOp.SizeBy(1f)) }
 }
 
-/** The size as it is, in a frame that says it can be tapped; opens [SizeSteps]. */
+/** The font (a sample in it) and, [withSize], the size, in a frame that says it can be tapped; opens their choices. */
 @Composable
-private fun SizeButton(size: Float, onClick: () -> Unit) {
-    val spoken = stringResource(R.string.doc_fmt_size_value, sizeWords(size))
+private fun FontButton(state: FormatState, withSize: Boolean, onClick: () -> Unit) {
+    val spoken = if (withSize) stringResource(R.string.doc_fmt_font_size, familyName(state.family), sizeWords(state.size))
+    else stringResource(R.string.doc_fmt_font_value, familyName(state.family))
     Box(
         Modifier.size(TARGET).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = spoken },
         contentAlignment = Alignment.Center
     ) {
+        Column(
+            Modifier.size(width = 42.dp, height = 40.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+        ) {
+            // Capped, so the two lines stay inside the frame at large text sizes.
+            val line = MaterialTheme.typography.labelMedium.cappedFontScale(1f).copy(lineHeight = TextUnit.Unspecified)
+            Text("Aa", style = line, fontFamily = fontOf(state.family), fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            if (withSize) Text(sizeWords(state.size), style = line, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/** Every font by name, each written in itself, the PDF's own first; the row scrolls sideways. */
+@Composable
+private fun FontChoices(now: PdfTextEditor.Family, onPick: (PdfTextEditor.Family) -> Unit) {
+    for (family in FAMILIES) {
+        val on = family == now
         Box(
-            Modifier.size(width = 42.dp, height = 32.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
+            Modifier.requiredHeight(TARGET).widthIn(min = TARGET).clip(RoundedCornerShape(12.dp))
+                .selectable(on, role = Role.RadioButton) { onPick(family) }.padding(horizontal = 4.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(sizeWords(size), style = MaterialTheme.typography.labelLarge.cappedFontScale(), fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
+            Box(
+                Modifier.requiredHeight(36.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                    .border(1.dp, if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    familyName(family), style = MaterialTheme.typography.labelLarge.cappedFontScale(), fontFamily = fontOf(family), maxLines = 1, softWrap = false,
+                    color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
     }
 }

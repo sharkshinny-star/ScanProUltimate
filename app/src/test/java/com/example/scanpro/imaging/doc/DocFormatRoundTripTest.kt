@@ -68,6 +68,33 @@ class DocFormatRoundTripTest {
         assertTrue(!byWord.getValue("Large").bold && !byWord.getValue("Large").italic)
     }
 
+    /** Every font the bar offers for existing words: the saved words are in it, and "Same as PDF" leaves the PDF's own. */
+    @Test fun aFontChosenForExistingWordsIsTheOneInTheSavedPdf() {
+        val input = DocR2Fixtures.article(dir)
+        val m = PDDocument.load(input).use { DocExtractor.extract(it) }
+        val block = m.pages[0].textBlocks.first { tb -> tb.paragraphs.any { "Bravo" in it.text } }
+        val expected = mapOf(
+            PdfTextEditor.Family.SANS to "Helvetica", PdfTextEditor.Family.SERIF to "Times", PdfTextEditor.Family.MONO to "Courier",
+            PdfTextEditor.Family.ROBOTO to "Roboto", PdfTextEditor.Family.INTER to "Inter", PdfTextEditor.Family.GELASIO to "Gelasio",
+            PdfTextEditor.Family.MONTSERRAT to "Montserrat"
+        )
+        for ((family, name) in expected) {
+            val paragraphs = block.paragraphs.map { p -> if ("Bravo" in p.text) p.copy(runs = p.runs.map { it.copy(style = it.style.copy(fontRef = "", family = family)) }) else p }
+            val out = File(dir, "font_$family.pdf")
+            DocSaver.saveTo(input, m.withBlock(0, block.edited(paragraphs)), out, DocSaver.Options(fonts = com.example.scanpro.imaging.CarriedFonts(context)), original = m)
+            PDDocument.load(out).use { doc ->
+                val runs = PdfTextEditor.lines(doc, 0).flatMap { it.runs }
+                val font = runs.first { "Bravo" in it.text }.span.fontName
+                assertTrue("$family saved as $font", name.lowercase() in fontNameOf(doc, font).lowercase())
+                assertTrue("$family: the other words keep theirs", runs.filter { "Alpha" in it.text }.all { "helvetica" in fontNameOf(doc, it.span.fontName).lowercase() })
+            }
+        }
+    }
+
+    /** The font's real name, whether the span gives that already or the name of the page's resource. */
+    private fun fontNameOf(doc: PDDocument, name: String): String =
+        runCatching { doc.getPage(0).resources.getFont(com.tom_roush.pdfbox.cos.COSName.getPDFName(name))?.name }.getOrNull() ?: name
+
     @Test fun alignmentComesBack() {
         val back = saveAndRead(
             listOf(

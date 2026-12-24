@@ -21,4 +21,6 @@
     <string name="doc_fmt_numbers">எண் பட்டியல்</string>
     <string name="doc_fmt_split">இங்கே பிரி</string>
     <string name="doc_fmt_join">அடுத்ததுடன் இணை</string>
+    <string name="doc_fmt_font_size">எழுத்துரு %1$s, அளவு %2$s புள்ளிகள்</string>
+    <string name="doc_fmt_font_value">எழுத்துரு %1$s</string>
 </resources>

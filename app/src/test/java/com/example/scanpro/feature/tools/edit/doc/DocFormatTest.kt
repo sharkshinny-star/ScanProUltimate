@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools.edit.doc
 
 import android.app.Application
 import androidx.compose.ui.text.TextRange
+import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.PdfTextEditor.ListStyle
 import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocModel
@@ -49,6 +50,31 @@ class DocFormatTest {
         val s = vm.runs().first().second
         assertEquals(14f, s.size, 0f); assertEquals(0xC62828, s.colour); assertTrue(s.italic); assertTrue(s.underline)
         assertEquals(12f, vm.runs().last().second.size, 0f)
+    }
+
+    @Test fun aFontWithNothingSelectedChangesTheWholeParagraphAndSameAsPdfPutsItsOwnBack() {
+        val vm = vm()
+        val own = vm.runs()
+        vm.select(3, 3)
+        vm.format(FormatOp.Font(PdfTextEditor.Family.ROBOTO, vm.ownStyles(0, 1)))
+        assertEquals(setOf(PdfTextEditor.Family.ROBOTO to ""), vm.runs().map { it.second.family to it.second.fontRef }.toSet())
+        assertEquals(PdfTextEditor.Family.ROBOTO, RichFormat.stateOf(vm.block().paragraphs, TextRange(3), null, vm.ownStyles(0, 1)).family)
+        vm.format(FormatOp.Font(PdfTextEditor.Family.ORIGINAL, vm.ownStyles(0, 1)))
+        assertEquals(own, vm.runs())
+        assertEquals(PdfTextEditor.Family.ORIGINAL, RichFormat.stateOf(vm.block().paragraphs, TextRange(3), null, vm.ownStyles(0, 1)).family)
+        vm.undo(); vm.undo()
+        assertEquals(own, vm.runs())
+    }
+
+    @Test fun aFontOnASelectionChangesOnlyThoseLettersAndKeepsTheirWeight() {
+        val vm = vm()
+        vm.select(0, 5)
+        vm.format(FormatOp.Bold)
+        vm.format(FormatOp.Font(PdfTextEditor.Family.SERIF, vm.ownStyles(0, 1)))
+        val runs = vm.runs()
+        assertEquals(5, runs.first().first.length)
+        assertTrue(runs.first().second.bold && runs.first().second.family == PdfTextEditor.Family.SERIF)
+        assertTrue(runs.drop(1).none { it.second.family == PdfTextEditor.Family.SERIF })
     }
 
     @Test fun boldWithNothingSelectedStylesWhatIsTypedNext() {
