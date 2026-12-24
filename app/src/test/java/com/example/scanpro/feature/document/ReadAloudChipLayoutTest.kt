@@ -38,7 +38,7 @@ class ReadAloudChipLayoutTest {
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
                 MaterialTheme {
                     Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.onGloballyPositioned { w = it.size.width; h = it.size.height }) { ReadAloudChip("Some text", enabled = true) }
+                        Row(Modifier.onGloballyPositioned { w = it.size.width; h = it.size.height }) { ReadAloudChip("Some text", enabled = true, readAloud = rememberReadAloud("doc")) }
                     }
                 }
             }

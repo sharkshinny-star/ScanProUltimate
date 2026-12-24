@@ -594,6 +594,9 @@ internal fun DocumentDetailScreen(
     var tab by rememberSaveable(document.id) {
         mutableIntStateOf(if (document.scanMode == ScanMode.TEXT) DocumentTab.TEXT.ordinal else DocumentTab.PAGES.ordinal)
     }
+    // Held here, not in the Text tab's list, so scrolling the chip away does not stop the voice; another tab does.
+    val readAloud = rememberReadAloud(document.id)
+    LaunchedEffect(tab, readAloud) { if (tab != DocumentTab.TEXT.ordinal) readAloud.stop() }
     // Back from another tab goes to the one the document opened on, then out of the document; the bar's arrow too.
     val firstTab = if (document.scanMode == ScanMode.TEXT) DocumentTab.TEXT.ordinal else DocumentTab.PAGES.ordinal
     val stepBack = { if (tab != firstTab) tab = firstTab else onBack() }
@@ -1010,7 +1013,7 @@ Measured("organise") {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ActionChip(Icons.Default.ContentCopy, stringResource(R.string.doc_copy), hasText) { copyText(context, document.ocrText) }
-                        ReadAloudChip(document.ocrText, hasText)
+                        ReadAloudChip(document.ocrText, hasText, readAloud)
                         var exportMenuOpen by remember { mutableStateOf(false) }
                         Box {
                             ActionChip(Icons.Default.IosShare, stringResource(R.string.doc_export_txt), true, trailing = Icons.Default.ArrowDropDown) { exportMenuOpen = true }
