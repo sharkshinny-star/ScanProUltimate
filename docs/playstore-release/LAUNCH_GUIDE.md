@@ -239,7 +239,7 @@ Use case: Data sync > Local processing > Other.
 Description:
 
 ```text
-When the user starts a long task on their own document (for example compressing or merging PDFs, recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it running if they switch to another app and shows a notification with the task's progress. The work is done on the phone; nothing is uploaded.
+When the user starts a long task on their own document (for example saving or importing scanned pages, compressing or merging PDFs, recognising the text of a multi-page scan, or exporting), ScanAnyTime keeps it running if they switch to another app and shows a notification with the task's progress. It is also used for the encrypted automatic backup, if the user has switched that on. The work is done on the phone; nothing is uploaded.
 ```
 
 Impact if deferred:

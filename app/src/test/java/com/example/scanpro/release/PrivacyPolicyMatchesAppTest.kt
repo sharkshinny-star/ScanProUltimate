@@ -1,5 +1,6 @@
 package com.example.scanpro.release
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +50,24 @@ class PrivacyPolicyMatchesAppTest {
         assertFalse(section("network").contains("if you choose, showing its in-app rating card"))
         assertFalse(policy.contains("only for tasks you start"))
         assertSays("permissions", "automatic backup")
+    }
+
+    @Test
+    fun `the foreground service form names scan saves and the automatic backup and promises no Cancel button`() {
+        // play-6: both run in the foreground without a Cancel button (OperationForegroundService.workerForeground).
+        val guide = File("../docs/playstore-release/LAUNCH_GUIDE.md").readText()
+            .substringAfter("### Foreground service (data sync)").substringAfter("```text").substringBefore("```").trim()
+        val declarations = File("../docs/playstore-release/PLAYSTORE_DECLARATIONS.md").readText()
+            .substringAfter("## 5. Foreground service").substringAfter("**Description:** \"").substringBefore("\"")
+            .replace(Regex("\\s+"), " ")
+        assertEquals("the two copies of the description differ", guide, declarations)
+        listOf("saving or importing scanned pages", "automatic backup, if the user has switched that on")
+            .forEach { assertTrue("the description does not mention \"$it\"", guide.contains(it)) }
+        assertFalse(guide.contains("Cancel button"))
+        val checklist = File("../docs/release/PLAY_STORE_CHECKLIST.md").readText().lines()
+            .single { it.contains("**Foreground service declaration") }
+        assertFalse(checklist.contains("Cancel button"))
+        assertTrue("the checklist must point to the one text", checklist.contains("LAUNCH_GUIDE.md"))
     }
 
     @Test
