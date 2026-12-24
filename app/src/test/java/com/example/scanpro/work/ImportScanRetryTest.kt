@@ -41,6 +41,7 @@ class ImportScanRetryTest {
         assertEquals(BackoffPolicy.LINEAR, request.workSpec.backoffPolicy)
         assertEquals(10_000L, request.workSpec.backoffDelayDuration)
         assertTrue(request.tags.containsAll(listOf(ImportScanWorker.TAG, ImportScanWorker.SESSION_TAG_PREFIX + "s1")))
+        assertEquals("the finished run says which scan it saved", "s1", ImportScanWorker.sessionOf(request.tags))
     }
 
     @Test fun aScanOfSeveralPagesSaysWhichPageItIsOn() {

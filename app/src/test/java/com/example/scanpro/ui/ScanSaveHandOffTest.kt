@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.navigation.ScanProDestinations
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -28,5 +29,16 @@ class ScanSaveHandOffTest {
         assertFalse("editing a document is not interrupted", opensSavedScanFrom(ScanProDestinations.DOCUMENT))
         assertFalse(opensSavedScanFrom(ScanProDestinations.CAMERA_ROUTE))
         assertFalse(opensSavedScanFrom(ScanProDestinations.KEPT_SCANS))
+    }
+
+    @Test fun theSavingScreenOpensOnlyTheScanItWaitsFor() {
+        val saving = ScanProDestinations.SAVING_SCAN_ROUTE
+        val a = SavedScanAnnouncement("docA", "A")
+        assertFalse("scan A must not replace the screen that waits for B", opensSavedScanFrom(saving, "B", a))
+        assertTrue(opensSavedScanFrom(saving, "A", a))
+        assertTrue("a screen that does not know its scan", opensSavedScanFrom(saving, "", a))
+        assertTrue("a scan with no known session", opensSavedScanFrom(saving, "B", SavedScanAnnouncement("docA")))
+        ScanProDestinations.topLevel.forEach { assertTrue("$it", opensSavedScanFrom(it, "B", a)) }
+        assertTrue(opensSavedScanFrom(null, "B", a))
     }
 }

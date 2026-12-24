@@ -17,6 +17,7 @@ import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ScanPage
 import android.content.Context
 import android.net.Uri
+import android.os.CancellationSignal
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
@@ -515,14 +516,15 @@ internal class DocumentStore(
         doc.pages.forEach { ThumbnailStore.forget(context, it.imagePath) }
     }
 
-    /** Copies an imported file into app storage, refusing anything over [MAX_IMPORT_BYTES] so a huge share can't fill the device. */
-    internal fun copyUri(source: Uri, destination: File) {
+    /** Copies an imported file into app storage, refusing anything over [MAX_IMPORT_BYTES] so a huge share can't fill the device. [stop] ends it early. */
+    internal fun copyUri(source: Uri, destination: File, stop: CancellationSignal? = null) {
         destination.parentFile?.mkdirs()
         // Refuse up front when the declared size of the file will not fit (R170); an unknown size is checked as it is copied.
-        val declared = runCatching { context.contentResolver.openAssetFileDescriptor(source, "r")?.use { it.length } }.getOrNull() ?: -1L
+        val declared = runCatching { context.contentResolver.openAssetFileDescriptor(source, "r", stop)?.use { it.length } }.getOrNull() ?: -1L
+        stop?.throwIfCanceled()
         if (declared > 0) StorageSpace.requireFree(destination.parentFile, declared)
         try {
-            copyUriBytes(source, destination)
+            copyUriBytes(source, destination, stop)
         } catch (error: Throwable) {
             // Never leave a half-copied file behind: a full disk part-way through must not look like a finished import.
             destination.delete()
@@ -530,8 +532,8 @@ internal class DocumentStore(
         }
     }
 
-    private fun copyUriBytes(source: Uri, destination: File) {
-        FileLimits.copy(context, source, destination, MAX_IMPORT_BYTES)
+    private fun copyUriBytes(source: Uri, destination: File, stop: CancellationSignal?) {
+        FileLimits.copy(context, source, destination, MAX_IMPORT_BYTES, stop = stop)
     }
 
 }

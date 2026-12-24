@@ -230,6 +230,25 @@ class AddMoreTest(private val fontScale: Float, private val language: String) {
         assertTrue(Color.red(android.graphics.BitmapFactory.decodeFile(confirmed!![2].path).getPixel(10, 10)) > 200)
     }
 
+    @Test fun addedPicturesThatCannotBeReadAreCountedUntilTheNextPick() {
+        showImages(2)
+        fun leftOut(n: Int) = count(androidx.compose.ui.test.hasText(context.resources.getQuantityString(R.plurals.cvt_img2pdf_unreadable, n, n)))
+        fun addPhotos() {
+            rule.onNodeWithContentDescription(text(R.string.tools_add_more)).performClick(); rule.waitForIdle()
+            rule.onNodeWithText(text(R.string.tools_add_more_photos)).performClick()
+        }
+        val broken = File(context.cacheDir, "broken.jpg").apply { writeBytes(ByteArray(2_000) { (it * 31 + 7).toByte() }) }
+        photos = listOf(Uri.fromFile(broken), Uri.fromFile(File(context.cacheDir, "not_there.jpg")))
+        addPhotos()
+        rule.waitUntil(15_000) { leftOut(2) == 1 }
+
+        photos = listOf(photo("new"))
+        addPhotos()
+        rule.waitUntil(15_000) { count(androidx.compose.ui.test.hasText(context.resources.getQuantityString(R.plurals.core_pages, 3, 3))) > 0 }
+        rule.waitForIdle()
+        assertEquals("a pick with nothing wrong clears the notice", 0, leftOut(2))
+    }
+
     @Test fun mergeHasARowAfterTheLastFileThatAddsPdfs() {
         val files = List(2) { pdf("m$it", 2) }
         pdfs = listOf(pdf("third", 2))

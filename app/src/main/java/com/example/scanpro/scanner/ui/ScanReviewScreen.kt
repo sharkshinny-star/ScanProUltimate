@@ -313,7 +313,11 @@ fun ScanReviewScreen(
      * The review opened because a page was flagged ("If needed"): the main button reads "Save anyway (n)", with Retake
      * beside it, so saving a flagged page is a choice and not a default.
      */
-    saveAnyway: Boolean = false
+    saveAnyway: Boolean = false,
+    /** Something to tell the user on the review itself (a save that failed, no folder chosen); null for nothing. */
+    notice: String? = null,
+    /** Called once [notice] is up, so the caller clears it and the same text can be told again. */
+    onNoticeShown: () -> Unit = {}
 ) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -339,6 +343,14 @@ fun ScanReviewScreen(
     // still be missing from the document: the message goes when a save starts, and an Undo that arrives later does nothing.
     val saving by rememberUpdatedState(processing)
     LaunchedEffect(processing) { if (processing) reviewSnackbar.currentSnackbarData?.dismiss() }
+    // Only once the save has stopped: the line above takes down whatever is up while one runs.
+    LaunchedEffect(notice, processing) {
+        if (notice == null || processing) return@LaunchedEffect
+        reviewSnackbar.currentSnackbarData?.dismiss()
+        // In the review's own scope: clearing the notice restarts this effect, which would take the message down.
+        scope.launch { reviewSnackbar.showSnackbar(notice, duration = SnackbarDuration.Long) }
+        onNoticeShown()
+    }
     fun removePage(at: Int = current) {
         if (pages.size <= 1) { confirmDelete = true; return }
         if (at !in pages.indices) return

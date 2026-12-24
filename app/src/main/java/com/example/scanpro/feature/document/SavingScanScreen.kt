@@ -25,6 +25,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,6 +34,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -53,6 +56,7 @@ import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.operations.OperationRunner
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.work.ImportScanWorker
 import com.example.scanpro.work.KeptScanStore
@@ -138,6 +142,10 @@ internal fun savingScanState(
         .distinctUntilChanged()
 }
 
+/** The announced document's id when it is the scan of [session]; null for another scan, saved earlier, that finished meanwhile. */
+internal fun announcedIdFor(session: String, announced: Flow<SavedScanAnnouncement?>): Flow<String?> =
+    announced.map { it?.takeIf { saved -> saved.isFor(session) }?.id }
+
 /** The id of the document a finished run saved, or null (the first one, if more than one run saved). */
 internal fun savedDocumentIdOf(runs: List<SavingRun>): String? =
     runs.firstOrNull { it.state == WorkInfo.State.SUCCEEDED && it.documentId != null }?.documentId
@@ -173,7 +181,7 @@ internal class SavingScanViewModel @Inject constructor(
 
     val state: StateFlow<SavingScanState> = savingScanState(
         work = runs,
-        savedId = operations.openWhenIdleRequest,
+        savedId = announcedIdFor(session, operations.openWhenIdleRequest),
         unsaved = unsaved
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SavingScanState.SAVING)
 
@@ -191,6 +199,7 @@ internal fun SavingScanRoute(
     onBack: () -> Unit,
     onOpenUnsavedScans: () -> Unit,
     onOpenSaved: (String) -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     viewModel: SavingScanViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -204,7 +213,8 @@ internal fun SavingScanRoute(
         state = state,
         progressLabel = label,
         onBack = onBack,
-        onOpenUnsavedScans = onOpenUnsavedScans
+        onOpenUnsavedScans = onOpenUnsavedScans,
+        snackbarHostState = snackbarHostState
     )
 }
 
@@ -221,9 +231,12 @@ internal fun SavingScanScreen(
     state: SavingScanState,
     progressLabel: String?,
     onBack: () -> Unit,
-    onOpenUnsavedScans: () -> Unit
+    onOpenUnsavedScans: () -> Unit,
+    /** The shell's messages, such as an earlier scan that finished while this one waits. */
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(

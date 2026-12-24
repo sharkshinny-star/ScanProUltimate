@@ -22,7 +22,7 @@
     <string name="r7_restore_what_title">ನೀವು ಏನನ್ನು ಮರುಸ್ಥಾಪಿಸಲು ಬಯಸುತ್ತೀರಿ?</string>
     <string name="r7_restore_what_folder">ಪೂರ್ಣ ಬ್ಯಾಕಪ್ ಫೋಲ್ಡರ್</string>
     <string name="r7_restore_what_file">ಒಂದು ಬ್ಯಾಕಪ್ ಫೈಲ್</string>
-    <string name="r7_restore_summary_old_body">ಈ ಬ್ಯಾಕಪ್ ಹಳೆಯ ಆವೃತ್ತಿಯಿಂದ ಮಾಡಲಾಗಿದೆ, ಸಾರಾಂಶ ಇಲ್ಲ. ಮುಗಿದಾಗ ಏನು ಮರುಸ್ಥಾಪಿಸಲಾಯಿತು ಎಂದು ತೋರಿಸುತ್ತೇವೆ.</string>
+    <string name="r7_restore_summary_old_body">ಈ ಬ್ಯಾಕಪ್‌ನಲ್ಲಿ ಸಾರಾಂಶ ಇಲ್ಲ. ಮುಗಿದಾಗ ಏನು ಮರುಸ್ಥಾಪಿಸಲಾಯಿತು ಎಂದು ತೋರಿಸುತ್ತೇವೆ.</string>
     <string name="r7_restore_summary_no_duplicates">ಇವುಗಳಲ್ಲಿ ಯಾವುದೂ ಇನ್ನೂ ನಿಮ್ಮ ಲೈಬ್ರರಿಯಲ್ಲಿ ಇಲ್ಲ.</string>
     <string name="r7_restore_skip">ನಕಲುಗಳನ್ನು ಬಿಡಿ</string>
     <string name="r7_restore_skip_example">ಈಗಾಗಲೇ ಇರುವ ದಾಖಲೆಗಳು ಹಾಗೆಯೇ ಇರುತ್ತವೆ.</string>

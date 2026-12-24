@@ -150,6 +150,7 @@
     <string name="doc_larger">பெரியதாக்கு</string>
     <string name="doc_reading_text">உரை படிக்கப்படுகிறது…</string>
     <string name="doc_scan_saved">ஸ்கேன் சேமிக்கப்பட்டது</string>
+    <string name="doc_earlier_scan_saved">உங்கள் முந்தைய ஸ்கேன் சேமிக்கப்பட்டது</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d பக்கம்</item>
         <item quantity="other">%1$d பக்கங்கள்</item>

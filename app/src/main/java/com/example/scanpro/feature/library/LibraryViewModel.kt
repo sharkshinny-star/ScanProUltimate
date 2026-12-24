@@ -245,6 +245,18 @@ class LibraryViewModel @Inject constructor(
             }
             .cachedIn(viewModelScope)
 
+    /**
+     * Every document [documents] lists now, in the list's order, not only the pages loaded so far: what Select all picks.
+     * Like the list, it leaves out what closed locked folders hold.
+     */
+    suspend fun allListed(): List<DocumentSummary> {
+        val f = Filters(_query.value, folder.value, favoritesOnly.value, sort.value, sortAscending.value, tag.value)
+        val all = if (f.query.isBlank()) repository.listedSummaries(f.folder, f.favoritesOnly, f.sort, f.ascending, f.tag) else searchResults(f)
+        // Read after the documents, so a folder that closed meanwhile is left out too.
+        val hidden = folderLock.hidden.value
+        return if (FolderLock.hides(hidden, f.folder)) emptyList() else all.filterNot { it.inHidden(hidden) }
+    }
+
     private data class Filters(val query: String, val folder: String, val favoritesOnly: Boolean, val sort: LibrarySort, val ascending: Boolean, val tag: String)
 
     private suspend fun searchResults(f: Filters): List<DocumentSummary> {

@@ -210,8 +210,8 @@ class ImportScanWorker @AssistedInject constructor(
         FeedbackPrompts.recordCompletedScan(applicationContext)
         // Text scans copy their text instead; every other scan offers share/save straight away.
         if (mode == ScanMode.TEXT) copyRecognizedText(document, textFailure) else operations.offerScanSaved(document.id, inputData.getString(KEY_IMAGES_FOLDER))
-        // Opens the document only if the user is still on a top-level screen; see ScanProApp.
-        operations.requestOpenWhenIdle(document.id)
+        // Opens the document only if the user is still on a tab, or on the saving screen of this very scan; see ScanProApp.
+        operations.requestOpenWhenIdle(document.id, sessionOf(tags))
         // Photos that could not be read were left out: say how many, so a shorter scan is never a surprise (S2).
         if (skippedPhotos > 0) operations.showMessage(skippedPhotosMessage(applicationContext, skippedPhotos))
         notifications.taskFinished(applicationContext.getString(R.string.notify_scan_saved), document.id)
@@ -343,6 +343,10 @@ class ImportScanWorker @AssistedInject constructor(
         /** Every import carries this tag, plus [SESSION_TAG_PREFIX] and its session folder's name. */
         const val TAG = "import-scan"
         const val SESSION_TAG_PREFIX = "import-scan-session:"
+
+        /** The session key in a run's [tags] (see [workRequest]), or null when it has none. */
+        internal fun sessionOf(tags: Set<String>): String? =
+            tags.firstOrNull { it.startsWith(SESSION_TAG_PREFIX) }?.removePrefix(SESSION_TAG_PREFIX)
 
         private fun sessionDirOf(input: ImportRequest): File? =
             input.getString(KEY_REQUEST_FILE)?.let { File(it).parentFile }

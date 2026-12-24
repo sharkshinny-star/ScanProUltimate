@@ -43,12 +43,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.scanpro.OPEN_REQUEST_GRACE_MS
 import com.example.scanpro.OpenRequestAction
 import com.example.scanpro.openRequestAction
 import com.example.scanpro.AppViewModel
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.R
 import com.example.scanpro.model.ScannerEngine
@@ -147,7 +149,7 @@ fun ScanProApp(
     )
     // Several PDFs may be picked at once (long-press in the picker); each becomes its own document, as when shared.
     val pdfImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        uris.forEach(viewModel::importPdf)
+        viewModel.importPdfs(uris)
     }
     // The first PDF import explains the system picker once (tap, long-press for several, Select), then goes on to it.
     var importTipOpen by rememberSaveable { mutableStateOf(false) }
@@ -393,17 +395,20 @@ fun ScanProApp(
                 // (editing a document, scanning again) it would pull them away from what they are doing, so it is announced with
                 // an Open button instead.
                 LaunchedEffect(openWhenIdleRequest, libraryRevision) {
-                    val id = openWhenIdleRequest ?: return@LaunchedEffect
-                    if (viewModel.documentExists(id)) {
+                    val saved = openWhenIdleRequest ?: return@LaunchedEffect
+                    if (viewModel.documentExists(saved.id)) {
                         viewModel.clearOpenWhenIdleRequest()
-                        val route = navController.currentBackStackEntry?.destination?.route
-                        if (opensSavedScanFrom(route)) {
-                            navController.openSavedScan(id)
+                        val entry = navController.currentBackStackEntry
+                        val route = entry?.destination?.route
+                        if (opensSavedScanFrom(route, entry?.arguments?.getString(ScanProDestinations.SAVING_SESSION_ARG), saved)) {
+                            navController.openSavedScan(saved.id)
                         } else {
-                            viewModel.announceScanSaved(id)
+                            viewModel.announceScanSaved(saved.id, earlier = route == ScanProDestinations.SAVING_SCAN_ROUTE)
                         }
                     }
                 }
+
+                ImportedPdfHost(viewModel, navController)
 
                 // One pop-up for a file over a size limit, wherever it was picked, shared or opened.
                 com.example.scanpro.feature.feedback.TooBigFileHost(
@@ -714,8 +719,37 @@ internal fun savingScreenFor(route: String?): Boolean = route != null && route i
 
 /**
  * Whether a scan that has finished saving opens its document by itself from [route]: from a tab, and from "Saving your
- * scan", which is waiting for exactly that. Anywhere else it would pull the person away from what they are doing, so it
- * is announced with a Share as PDF button instead.
+ * scan" when that screen waits for this very scan ([savingSession] is the session it waits for, [saved] the scan that
+ * finished): an earlier scan must not open in place of the one just saved. Anywhere else it would pull the person away
+ * from what they are doing, so it is announced with a Share as PDF button instead.
  */
-internal fun opensSavedScanFrom(route: String?): Boolean =
-    route == null || route in ScanProDestinations.topLevel || route == ScanProDestinations.SAVING_SCAN_ROUTE
+internal fun opensSavedScanFrom(route: String?, savingSession: String? = null, saved: SavedScanAnnouncement? = null): Boolean =
+    route == null || route in ScanProDestinations.topLevel ||
+        (route == ScanProDestinations.SAVING_SCAN_ROUTE && saved?.isFor(savingSession) != false)
+
+/**
+ * Whether an imported PDF opens by itself from [route]: only from a tab. Not over the photo review, the camera or an open
+ * document, nor over "Saving your scan", where the person is waiting for that scan.
+ */
+internal fun opensImportedPdfFrom(route: String?): Boolean = route == null || route in ScanProDestinations.topLevel
+
+/**
+ * A PDF import that has ended: its document opens from a tab; anywhere else a "PDF imported" message offers Open. The
+ * screen is looked at when the import ends, not when it started: a long import leaves time to open the camera.
+ */
+@Composable
+internal fun ImportedPdfHost(viewModel: AppViewModel, navController: NavHostController) {
+    val request by viewModel.openImportedRequest.collectAsStateWithLifecycle()
+    val libraryRevision by viewModel.libraryRevision.collectAsStateWithLifecycle()
+    LaunchedEffect(request, libraryRevision) {
+        val id = request ?: return@LaunchedEffect
+        if (!viewModel.documentExists(id)) return@LaunchedEffect
+        if (opensImportedPdfFrom(navController.currentBackStackEntry?.destination?.route)) {
+            viewModel.onImportedPdfOpening(id)
+            navController.openDocument(id)
+        } else {
+            viewModel.announceImportedPdf(id)
+        }
+        viewModel.clearOpenImportedRequest(id)
+    }
+}

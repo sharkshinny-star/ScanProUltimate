@@ -4,6 +4,10 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.core.text.isAppMessage
 import com.example.scanpro.model.OcrScript
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -176,6 +180,61 @@ class PdfToTextTest {
         val outcome = runBlocking { convert(uri, output, "open sesame") }
         assertEquals(1, outcome.pageCount)
         assertTrue(output.readText().contains("Secret words"))
+    }
+
+    /** Text recognition that cannot start (no Play services); counts how often it was asked to. */
+    private inner class NoOcr : OcrEngine(context) {
+        var prepares = 0
+        override suspend fun prepare(script: OcrScript) {
+            prepares++
+            throw UserFacingException(R.string.msg_ocr_needs_play_services)
+        }
+    }
+
+    private fun convertWithoutOcr(pageTexts: List<String?>, output: File, ocr: OcrEngine) = runBlocking {
+        PdfToTextEngine.convert(context, Uri.fromFile(pdf("scan.pdf", pageTexts)), TextExportFormat.WORD, OcrScript.LATIN, ocr, "scan", output)
+    }
+
+    @Test
+    fun aScannedPdfWithoutTheTextModelSaysSoAfterOneTryInsteadOfBlamingThePdf() {
+        val ocr = NoOcr()
+        val output = File(dir, "scan.docx")
+
+        val error = runCatching { convertWithoutOcr(listOf(null, null, null), output, ocr) }.exceptionOrNull()
+
+        assertEquals(R.string.msg_ocr_needs_play_services, (error as UserFacingException).messageRes)
+        assertEquals(1, ocr.prepares)
+        assertFalse(output.exists())
+    }
+
+    @Test
+    fun aMixedPdfWithoutTheTextModelIsStillConvertedAndCarriesTheReason() {
+        val ocr = NoOcr()
+        val output = File(dir, "mixed.docx")
+
+        val outcome = convertWithoutOcr(listOf("Typed page", null, null), output, ocr)
+
+        assertTrue(output.length() > 0)
+        assertEquals(listOf(2, 3), outcome.emptyPages)
+        assertEquals(1, ocr.prepares)
+        assertEquals(AppStrings.get(R.string.msg_ocr_needs_play_services), outcome.ocrProblem)
+    }
+
+    @Test
+    fun aTypedPdfNeverAsksForTheTextModel() {
+        val ocr = NoOcr()
+
+        val outcome = convertWithoutOcr(listOf("Typed page", "Another typed page"), File(dir, "typed.docx"), ocr)
+
+        assertEquals(0, ocr.prepares)
+        assertEquals(null, outcome.ocrProblem)
+    }
+
+    @Test
+    fun aModelStillDownloadingAfterTheWaitIsAMessageForPeople() {
+        val error = OcrEngine.modelStillDownloading("Latin")
+        assertEquals(R.string.msg_ocr_model_downloading_retry, error.messageRes)
+        assertTrue(isAppMessage(error))
     }
 
     private suspend fun convert(uri: Uri, output: File, password: String?) =

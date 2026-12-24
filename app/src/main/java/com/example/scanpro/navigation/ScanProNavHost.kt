@@ -403,6 +403,7 @@ fun ScanProNavHost(
             SavingScanRoute(
                 onBack = dropUnlessResumed { navController.popBackStack() },
                 onOpenSaved = { id -> navController.openSavedScan(id) },
+                snackbarHostState = snackbarHostState,
                 onOpenUnsavedScans = dropUnlessResumed {
                     navController.navigate(ScanProDestinations.KEPT_SCANS) {
                         popUpTo(ScanProDestinations.SAVING_SCAN_ROUTE) { inclusive = true }

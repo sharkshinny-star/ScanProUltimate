@@ -5,8 +5,10 @@ import android.content.Context
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import androidx.annotation.StringRes
 import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.isAppMessage
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.model.OcrScript
 import com.example.scanpro.imaging.doc.DocExtractor
@@ -55,7 +57,9 @@ data class PdfTextOutcome(
     val emptyPages: List<Int>,
     val originalSizeBytes: Long,
     /** What the converted file holds (Word, Excel and text; null for PowerPoint). */
-    val summary: ConvertSummary? = null
+    val summary: ConvertSummary? = null,
+    /** Why pages could not be read by text recognition (its model or Play services is missing); null when it could run. */
+    val ocrProblem: String? = null
 )
 
 /** "3 pages · 2 tables · 14 paragraphs · 1 image", shown after converting. */
@@ -293,7 +297,7 @@ object PdfToTextEngine {
                 val withWords = format == TextExportFormat.EXCEL
                 val pages = pageOcr.use { reader -> readPagesDetailed(document, { index -> reader.read(index) }, withWords, onProgress) }
 
-                userRequire(pages.any { it.source != PageTextSource.NONE }, R.string.tools_err_pdf_text_none)
+                pageOcr.requireText(pages, R.string.tools_err_pdf_text_none)
                 onProgress(total, total, AppStrings.get(R.string.tools_progress_saving_text))
                 // Word, Excel and text are written from the document model; PowerPoint from the page texts.
                 val model = if (format == TextExportFormat.POWERPOINT) null else buildModel(document, pages, withImages = format == TextExportFormat.WORD)
@@ -310,7 +314,8 @@ object PdfToTextEngine {
                     ocrPages = pages.withIndex().filter { it.value.source == PageTextSource.OCR }.map { it.index + 1 },
                     emptyPages = pages.withIndex().filter { it.value.source == PageTextSource.NONE }.map { it.index + 1 },
                     originalSizeBytes = input.length(),
-                    summary = model?.let { ConvertSummary.of(it) }
+                    summary = model?.let { ConvertSummary.of(it) },
+                    ocrProblem = pageOcr.problem
                 )
             }
         } finally {
@@ -330,11 +335,30 @@ object PdfToTextEngine {
         private var descriptor: ParcelFileDescriptor? = null
         private var renderer: PdfRenderer? = null
         private var prepared = false
+        private var modelError: Exception? = null
+
+        /** Why text recognition could not start, in words for people; null when it could or was never needed. */
+        val problem: String? get() = modelError?.takeIf(::isAppMessage)?.message
+
+        /** Stops when no page of [pages] has text: with the reason recognition could not start, otherwise [noText]. */
+        fun requireText(pages: List<PdfTextPage>, @StringRes noText: Int) {
+            if (pages.any { it.source != PageTextSource.NONE }) return
+            modelError?.let { throw it }
+            userRequire(false, noText)
+        }
 
         suspend fun read(index: Int): OcrResult {
-            // Fetch the text model first (once), so a missing download is one clear error, not one per page.
+            // Fetch the text model first (once), so a missing download is one clear error, not a minute's wait per page.
+            modelError?.let { throw it }
             if (!prepared) {
-                ocr.prepare(script)
+                try {
+                    ocr.prepare(script)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    modelError = error
+                    throw error
+                }
                 prepared = true
             }
             val active = renderer ?: run {

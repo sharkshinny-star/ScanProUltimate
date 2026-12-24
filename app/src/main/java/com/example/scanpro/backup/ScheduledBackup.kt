@@ -72,7 +72,9 @@ data class ScheduledBackupState(
     val folder: Uri? = null,
     val everyDays: Int = DEFAULT_DAYS,
     val lastRunAt: Long = 0L,
-    val status: ScheduledBackupStatus = ScheduledBackupStatus.NEVER
+    val status: ScheduledBackupStatus = ScheduledBackupStatus.NEVER,
+    /** The last complete run that held documents; a run can hold only files the tools made. */
+    val lastDocumentsRunAt: Long = lastRunAt
 ) {
     companion object {
         const val DEFAULT_DAYS = 7
@@ -92,8 +94,12 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
         status = runCatching { ScheduledBackupStatus.valueOf(prefs.getString(KEY_STATUS, null) ?: "NEVER") }
             .getOrDefault(ScheduledBackupStatus.NEVER)
             // F634: "paused, will carry on" is only true while the run can still be taken up; after that it did not finish.
-            .let { if (it == ScheduledBackupStatus.PAUSED && !runCanGoOn(now)) ScheduledBackupStatus.FAILED else it }
+            .let { if (it == ScheduledBackupStatus.PAUSED && !runCanGoOn(now)) ScheduledBackupStatus.FAILED else it },
+        lastDocumentsRunAt = lastDocumentsRunAt()
     )
+
+    // Runs from before this was stored always held documents.
+    private fun lastDocumentsRunAt(): Long = prefs.getLong(KEY_LAST_DOCUMENTS_AT, prefs.getLong(KEY_LAST_AT, 0L))
 
     private fun runCanGoOn(now: Long): Boolean {
         val began = prefs.getLong(KEY_RUN_AT, 0L)
@@ -117,8 +123,14 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
 
     fun password(): String? = prefs.getString(KEY_PASSWORD, null)?.let(box::open)
 
-    fun record(status: ScheduledBackupStatus, now: Long = System.currentTimeMillis()) {
-        prefs.edit().putString(KEY_STATUS, status.name).apply { if (status == ScheduledBackupStatus.OK) putLong(KEY_LAST_AT, now) }.apply()
+    /** [withDocuments] is false for a complete run that held only files the tools made. */
+    fun record(status: ScheduledBackupStatus, now: Long = System.currentTimeMillis(), withDocuments: Boolean = true) {
+        prefs.edit().putString(KEY_STATUS, status.name).apply {
+            if (status == ScheduledBackupStatus.OK) {
+                putLong(KEY_LAST_DOCUMENTS_AT, if (withDocuments) now else lastDocumentsRunAt())
+                putLong(KEY_LAST_AT, now)
+            }
+        }.apply()
     }
 
     /**
@@ -158,6 +170,7 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
         const val RESUME_WINDOW_MS = 24L * 60 * 60 * 1000
         const val KEY_ENABLED = "enabled"; const val KEY_FOLDER = "folder"; const val KEY_PASSWORD = "sealed_password"
         const val KEY_DAYS = "every_days"; const val KEY_LAST_AT = "last_at"; const val KEY_STATUS = "status"
+        const val KEY_LAST_DOCUMENTS_AT = "last_documents_at"
     }
 }
 
@@ -171,15 +184,30 @@ object ScheduledBackupFolders {
     fun nameFor(now: Long): String =
         "ScanAnyTime backup " + SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date(now))
 
+    /** Whether [name] is a folder the scheduled backup makes; the restore looks inside those when their parent is picked. */
+    internal fun isOurs(name: String): Boolean = pattern.matches(name)
+
     /** The part of a name that orders it in time (the date and any " (n)"), so the two prefixes sort together. */
-    private fun ageKey(name: String): String = name.substringAfter(" backup ")
+    internal fun ageKey(name: String): String = name.substringAfter(" backup ")
 
     /**
      * BUG-data-1: a complete run prunes freely. If a document was skipped (unreadable pages) or nothing was written, the
      * folder of the last complete run may hold the last good copy of it, so that folder is kept as well. PARTIAL is not
      * stored as a last successful time (KEY_LAST_AT stays OK-only on purpose).
      */
-    fun shouldPrune(outcome: BackupOutcome): Boolean = outcome.skipped == 0 && outcome.written > 0
+    fun shouldPrune(outcome: BackupOutcome): Boolean = outcome.skipped == 0 && outcome.items > 0
+
+    /**
+     * The folder to keep besides the newest: none after a complete run with documents. A run of tool results alone keeps the
+     * last one that held documents, so a library that was emptied or lost does not cost its backups; [before] is the state
+     * before the run.
+     */
+    fun toProtect(outcome: BackupOutcome, before: ScheduledBackupState): String? {
+        val complete = shouldPrune(outcome)
+        if (complete && outcome.written > 0) return null
+        val at = before.lastDocumentsRunAt.takeIf { it > 0L } ?: before.lastRunAt.takeIf { !complete && it > 0L }
+        return at?.let(::nameFor)
+    }
 
     /**
      * Names to delete so only the newest [keep] of this app's own backup folders remain, plus the folders named [protect]
@@ -189,7 +217,7 @@ object ScheduledBackupFolders {
      * sorts as the oldest, and the run would otherwise delete the backup it had just written.
      */
     fun toPrune(names: List<String>, keep: Int = KEEP, protect: String? = null, current: String? = null): List<String> =
-        names.filter(pattern::matches).sortedByDescending(::ageKey).drop(keep)
+        names.filter(::isOurs).sortedByDescending(::ageKey).drop(keep)
             .filterNot { name -> listOfNotNull(protect, current).any { name == it || name.startsWith("$it (") } }
 }
 

@@ -4,6 +4,9 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.core.text.AppStrings
+import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.model.OcrScript
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -50,11 +53,11 @@ class PdfTranslateToolTest {
         }
     }
 
-    private fun run(output: TranslationOutput, original: File = source(), labels: MutableList<String> = mutableListOf(), translate: suspend (String) -> String = { words[it.trim()] ?: it }): TranslatedPdf {
+    private fun run(output: TranslationOutput, original: File = source(), labels: MutableList<String> = mutableListOf(), ocr: OcrEngine = OcrEngine(context), translate: suspend (String) -> String = { words[it.trim()] ?: it }): TranslatedPdf {
         val out = File(dir, "out.${output.extension}")
         return runBlocking {
             PdfTranslateTool.translate(
-                context, Uri.fromFile(original), output, OcrScript.LATIN, OcrEngine(context), "source", out,
+                context, Uri.fromFile(original), output, OcrScript.LATIN, ocr, "source", out,
                 report = { _, _, label -> labels += label }
             ) { sample -> assertTrue(sample, "garden" in sample); translate }
         }
@@ -84,6 +87,27 @@ class PdfTranslateToolTest {
         for (new in words.values) assertTrue(new in text.file.readText() && new in text.text)
         val word = ZipFile(run(TranslationOutput.WORD).file).use { zip -> zip.getInputStream(zip.getEntry("word/document.xml")).readBytes().decodeToString() }
         for (new in words.values) assertTrue(word, new in word)
+    }
+
+    @Test fun withoutTheTextModelAScanSaysSoAndAMixedPdfCarriesTheReason() {
+        var prepares = 0
+        val noOcr = object : OcrEngine(context) {
+            override suspend fun prepare(script: OcrScript) {
+                prepares++
+                throw UserFacingException(R.string.msg_ocr_needs_play_services)
+            }
+        }
+        val scan = File(dir, "scan.pdf")
+        PDDocument().use { doc -> repeat(3) { doc.addPage(PDPage()) }; doc.save(scan) }
+        val error = runCatching { run(TranslationOutput.TEXT, scan, ocr = noOcr) }.exceptionOrNull()
+        assertEquals(R.string.msg_ocr_needs_play_services, (error as UserFacingException).messageRes)
+        assertEquals(1, prepares)
+        assertFalse(File(dir, "out.txt").exists())
+
+        val mixed = source()
+        PDDocument.load(mixed).use { doc -> doc.addPage(PDPage()); doc.save(File(dir, "mixed.pdf")) }
+        val done = run(TranslationOutput.TEXT, File(dir, "mixed.pdf"), ocr = noOcr)
+        assertEquals(listOf(AppStrings.get(R.string.msg_ocr_needs_play_services)), done.notes)
     }
 
     @Test fun stoppingLeavesNoFile() {

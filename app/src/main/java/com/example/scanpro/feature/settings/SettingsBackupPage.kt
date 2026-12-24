@@ -74,7 +74,9 @@ internal fun BackupPage(
     /** The Backup reminder switch lives here (it was on the Notifications page); the permission flow is shared with that page. */
     notifications: NotificationSettings = NotificationSettings(),
     /** H12: restoring a whole backup folder, with its summary first, and the size line before a backup. */
-    folderRestore: FolderRestoreUi = FolderRestoreUi()
+    folderRestore: FolderRestoreUi = FolderRestoreUi(),
+    /** Files the tools made: part of the backup too, so they alone are enough for one. */
+    toolResultCount: Int = 0
 ) = SettingsPageColumn {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -106,8 +108,9 @@ internal fun BackupPage(
         PasswordInputDialog(
             title = stringResource(R.string.settings_backup_all),
             // H12: what is about to be written, before anything is ("42 documents, about 180 MB").
-            message = stringResource(R.string.settings_backup_password_message) + "\n\n" +
-                backupSizeLine(documentCount, folderRestore.libraryBytes),
+            message = stringResource(R.string.settings_backup_password_message) +
+                // Left out with only tool results to back up: it would read "0 documents".
+                if (documentCount > 0) "\n\n" + backupSizeLine(documentCount, folderRestore.libraryBytes) else "",
             minimumLength = EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             confirmLabel = stringResource(R.string.settings_backup_start),
             onDismiss = { backupFolder = null },
@@ -177,7 +180,8 @@ internal fun BackupPage(
                 { Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) }
             } else null,
             onClick = {
-                if (documentCount == 0) scope.launch { snackbarHostState.showSnackbar(nothingToBackUp) } else backupIntroOpen = true
+                if (documentCount == 0 && toolResultCount == 0) scope.launch { snackbarHostState.showSnackbar(nothingToBackUp) }
+                else backupIntroOpen = true
             }
         )
         SettingsRow(

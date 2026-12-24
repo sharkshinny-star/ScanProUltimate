@@ -179,6 +179,7 @@
     <!-- Scan saved sheet -->
     <string name="doc_reading_text">Reading text…</string>
     <string name="doc_scan_saved">Scan saved</string>
+    <string name="doc_earlier_scan_saved">Your earlier scan is saved</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d page</item>
         <item quantity="other">%1$d pages</item>

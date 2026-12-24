@@ -8,6 +8,7 @@ import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ScanPage
 import android.content.Context
+import android.database.Cursor
 import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
@@ -294,6 +295,13 @@ internal interface ScanDao {
             "WHERE page_fts MATCH :ftsQuery AND document_id = :documentId LIMIT 1)",
     )
     fun ocrMatchPosition(ftsQuery: String, documentId: String): Int?
+
+    /** Every page [ftsQuery] matches, with its text, for [IndicWordCheck]. A cursor, so the texts are not all in memory at once. */
+    @Query(
+        "SELECT page_fts.document_id, pages.position, page_fts.content FROM page_fts " +
+            "JOIN pages ON pages.id = page_fts.page_id WHERE page_fts MATCH :ftsQuery",
+    )
+    fun searchOcrPages(ftsQuery: String): Cursor
 
     @Query(
         "SELECT * FROM documents WHERE trashed_at = 0 AND " +
@@ -637,18 +645,35 @@ class DocumentDatabase internal constructor(
      */
     fun pagedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean = sort.defaultAscending, tag: String = ""): Flow<PagingData<DocumentSummary>> =
         Pager(PagingConfig(pageSize = 30, prefetchDistance = 30, enablePlaceholders = false)) {
-            // The tag is matched as a whole JSON string, quotes included, so "tax" does not match "taxi".
-            // LIKE wildcards in the tag are escaped, so a tag "a_b" no longer also lists documents tagged "axb".
-            val wantedTag = JsonCodec.encodeStringList(listOf(tag.trim())).removePrefix("[").removeSuffix("]").removeSurrounding("\"")
-                .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                .takeIf { tag.isNotBlank() }.orEmpty()
-            when (sort) {
-                LibrarySort.UPDATED -> dao.pagedByUpdated(folder.trim(), favoritesOnly, wantedTag, ascending)
-                LibrarySort.CREATED -> dao.pagedByCreated(folder.trim(), favoritesOnly, wantedTag, ascending)
-                LibrarySort.NAME -> dao.pagedByName(folder.trim(), favoritesOnly, wantedTag, ascending)
-                LibrarySort.SIZE -> dao.pagedBySize(folder.trim(), favoritesOnly, wantedTag, ascending)
-            }
+            summarySource(folder, favoritesOnly, sort, ascending, tag)
         }.flow.map { data -> data.map { row -> row.toSummary() } }
+
+    /** Everything [pagedSummaries] lists for the same filters, in the same order: one page as long as the list (Select all). */
+    suspend fun listedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean, tag: String): List<DocumentSummary> {
+        while (true) {
+            val source = summarySource(folder, favoritesOnly, sort, ascending, tag)
+            when (val result = source.load(PagingSource.LoadParams.Refresh(key = null, loadSize = Int.MAX_VALUE, placeholdersEnabled = false))) {
+                is PagingSource.LoadResult.Page -> return result.data.map { it.toSummary() }
+                is PagingSource.LoadResult.Error -> throw result.throwable
+                // The library changed during the read: read it again.
+                is PagingSource.LoadResult.Invalid -> Unit
+            }
+        }
+    }
+
+    private fun summarySource(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean, tag: String): PagingSource<Int, DocumentSummaryRow> {
+        // The tag is matched as a whole JSON string, quotes included, so "tax" does not match "taxi".
+        // LIKE wildcards in the tag are escaped, so a tag "a_b" no longer also lists documents tagged "axb".
+        val wantedTag = JsonCodec.encodeStringList(listOf(tag.trim())).removePrefix("[").removeSuffix("]").removeSurrounding("\"")
+            .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            .takeIf { tag.isNotBlank() }.orEmpty()
+        return when (sort) {
+            LibrarySort.UPDATED -> dao.pagedByUpdated(folder.trim(), favoritesOnly, wantedTag, ascending)
+            LibrarySort.CREATED -> dao.pagedByCreated(folder.trim(), favoritesOnly, wantedTag, ascending)
+            LibrarySort.NAME -> dao.pagedByName(folder.trim(), favoritesOnly, wantedTag, ascending)
+            LibrarySort.SIZE -> dao.pagedBySize(folder.trim(), favoritesOnly, wantedTag, ascending)
+        }
+    }
 
     fun loadOverview(recentLimit: Int): LibraryOverview = room.runInTransaction<LibraryOverview> {
         val facets = dao.loadFacetRows().map { (folder, tagsJson, favorite) ->
@@ -729,17 +754,21 @@ class DocumentDatabase internal constructor(
     /**
      * Every word of the query must be found somewhere in the document: in its title, folder or tags, or in
      * the text of any of its pages. Words may be on different pages, and a query can mix a title word with
-     * a page-text word.
+     * a page-text word. A word of symbols only (the "&" in "Smith & Sons") is left out unless the query has nothing else:
+     * page text has no index for symbols, so it would lose every document found by its text.
      */
     fun search(query: String): List<DocumentSummary> {
         val clean = query.trim()
         if (clean.isBlank()) return loadSummaries()
-        val words = clean.lowercase().split(Regex("\\s+")).asSequence().filter { it.isNotBlank() }.take(8).toList()
+        val typed = clean.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val words = typed.filter { LETTER_OR_DIGIT.containsMatchIn(it) }.ifEmpty { typed }.take(8)
         return room.runInTransaction<List<DocumentSummary>> {
             var matching: Set<String>? = null
             // Documents found by a word that is only in their page text, with that word's query: the result shows
             // the text around it, or it would be unclear why the document matched.
             val textOnly = HashMap<String, String>()
+            // The same for a word in an Indian script, whose page and snippet are already known from checking the text.
+            val textChecked = HashMap<String, CheckedPage>()
             for (word in words) {
                 val ids = HashSet<String>()
                 // Escape LIKE wildcards so typing % or _ searches for those characters instead of matching everything.
@@ -753,10 +782,15 @@ class DocumentDatabase internal constructor(
                         JsonCodec.decodeStringList(entity.tagsJson).any { it.contains(word, true) } }
                     .forEach { ids += it.id }
                 val inMetadata = HashSet(ids)
-                buildFtsQuery(word)?.let { safeQuery ->
+                if (word.any { it in INDIC_SCRIPTS }) {
+                    checkedPages(IndicWordCheck(word)).forEach { (id, page) ->
+                        ids += id
+                        if ((id !in inMetadata) && (id !in textOnly)) textChecked.putIfAbsent(id, page)
+                    }
+                } else (buildFtsQuery(word) ?: buildExactFtsQuery(word))?.let { safeQuery ->
                     runCatching { dao.searchOcrDocumentIds(safeQuery) }.getOrDefault(emptyList()).forEach { id ->
                         ids += id
-                        if ((id !in inMetadata) && (id !in textOnly)) textOnly[id] = safeQuery
+                        if ((id !in inMetadata) && (id !in textOnly) && (id !in textChecked)) textOnly[id] = safeQuery
                     }
                 }
                 matching = matching?.intersect(ids) ?: ids
@@ -769,6 +803,7 @@ class DocumentDatabase internal constructor(
                 .filter { it.trashedAt == 0L }
                 .toList()
             loadSummaries(entities.asSequence().sortedByDescending(DocumentEntity::updatedAt).map(DocumentEntity::id).toList()).map { summary ->
+                textChecked[summary.id]?.let { return@map summary.copy(matchSnippet = it.snippet, matchPage = it.position + 1) }
                 val ftsQuery = textOnly[summary.id] ?: return@map summary
                 val snippet = runCatching { dao.ocrSnippet(ftsQuery, summary.id, SNIPPET_MATCH_START, SNIPPET_MATCH_END) }.getOrNull()
                     ?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
@@ -777,6 +812,23 @@ class DocumentDatabase internal constructor(
                 summary.copy(matchSnippet = snippet, matchPage = page)
             }
         }
+    }
+
+    /** The first page of each document that really has the word, out of the pages FTS finds for it (see [IndicWordCheck]). */
+    private fun checkedPages(check: IndicWordCheck): Map<String, CheckedPage> {
+        val ftsQuery = check.candidateQuery ?: return emptyMap()
+        val found = HashMap<String, CheckedPage>()
+        runCatching {
+            dao.searchOcrPages(ftsQuery).use { rows ->
+                while (rows.moveToNext()) {
+                    val id = rows.getString(0)
+                    val position = rows.getInt(1)
+                    if (position >= (found[id]?.position ?: Int.MAX_VALUE)) continue
+                    check.snippet(rows.getString(2))?.let { found[id] = CheckedPage(position, it) }
+                }
+            }
+        }
+        return found
     }
 
     private fun hydrate(entity: DocumentEntity): ScanDocument = entity.toModel(
@@ -812,8 +864,59 @@ internal fun rebaseStoredPaths(filesDir: String, exec: (String, Array<Any>) -> U
     rebase("pages", "image_path")
 }
 
-internal fun buildFtsQuery(raw: String): String? {
-    val tokens = raw.lowercase(Locale.ROOT)
+/** Devanagari to Sinhala: the scripts whose vowel signs FTS4 splits words at. */
+private val INDIC_SCRIPTS = '\u0900'..'\u0DFF'
+
+/** A page that has the searched word: its place in the document (0 for the first page) and the text around the word. */
+private class CheckedPage(val position: Int, val snippet: String)
+
+/**
+ * Whether a page really has a word written in an Indian script. FTS4's unicode61 tokenizer splits such words at every
+ * vowel sign, so a match on "दिल्ली" only says that the page has the loose letters द and ल somewhere. FTS picks the
+ * candidate pages and this checks their text: each token of the word must start a word there (prefixes still match).
+ */
+internal class IndicWordCheck(word: String) {
+    /**
+     * The word's letters as FTS tokens, the last one a prefix unless a sign follows it. Not [buildFtsQuery]: a term that
+     * ends in a sign makes FTS4 read the next term's `content:` as a word to look for.
+     */
+    val candidateQuery: String? = ftsTokens(word.replace(JOINERS, "")).flatMap { token ->
+        Regex("[\\p{L}\\p{N}]+").findAll(token).map { "content:${it.value}" + if (it.range.last == token.lastIndex) "*" else "" }
+    }.takeIf { it.isNotEmpty() }?.joinToString(" ") ?: buildExactFtsQuery(word.replace(JOINERS, ""))
+
+    /** What the text must have: words that start with each token, or for single letters just those letters on their own. */
+    private val tokens = ftsTokens(plain(word)).map { "$it[\\p{L}\\p{M}\\p{N}]*" }
+        .ifEmpty { singleLetters(plain(word)).map { "$it(?![\\p{L}\\p{M}\\p{N}])" } }
+        .map { Regex("(?<![\\p{L}\\p{M}\\p{N}])$it", RegexOption.IGNORE_CASE) }
+
+    /** About a dozen words of [content] around the first match, matches marked as FTS4 `snippet()` does; null without a match. */
+    fun snippet(content: String): String? {
+        val text = plain(content)
+        if (!tokens.all { it.containsMatchIn(text) }) return null
+        val words = text.trim().split(Regex("\\s+"))
+        val first = words.indexOfFirst { word -> tokens.any { it.containsMatchIn(word) } }
+        if (first < 0) return null
+        val from = (first - 5).coerceAtLeast(0)
+        val to = (from + 12).coerceAtMost(words.size)
+        return words.subList(from, to).joinToString(
+            separator = " ", prefix = if (from > 0) "…" else "", postfix = if (to < words.size) "…" else "",
+        ) { word ->
+            val token = tokens.firstOrNull { it.containsMatchIn(word) } ?: return@joinToString word
+            token.replace(word) { SNIPPET_MATCH_START + it.value + SNIPPET_MATCH_END }
+        }
+    }
+
+    /** One spelling for the same word: composed the same way, without the invisible joiners. */
+    private fun plain(text: String) = Normalizer.normalize(text, Normalizer.Form.NFC).replace(JOINERS, "")
+
+    private companion object {
+        /** Zero-width non-joiner and joiner. */
+        val JOINERS = Regex("[\u200C\u200D]")
+    }
+}
+
+private fun ftsTokens(raw: String): List<String> =
+    raw.lowercase(Locale.ROOT)
         .replace(Regex("[^\\p{L}\\p{N}\\p{M}]+"), " ")
         .trim()
         .split(Regex("\\s+"))
@@ -821,12 +924,36 @@ internal fun buildFtsQuery(raw: String): String? {
         .filter { (it.length >= 2) || it.any { c -> c.isDigit() || (c.code > 0x2E80) } }
         .take(8)
         .toList()
+
+internal fun buildFtsQuery(raw: String): String? {
+    val tokens = ftsTokens(raw)
     // FTS4 prefix queries are `term*` without quotes ("term"* never matches), and limiting each term to
     // the content column keeps short prefixes from matching document/page id fragments. Tokens are
     // letters and digits only, so they need no further escaping. Space-separated terms are ANDed.
+    // A word in an Indian script matches too much this way, so search() uses IndicWordCheck for those instead.
     return tokens.takeIf { it.isNotEmpty() }?.joinToString(" ") { "content:$it*" }
 }
 
+private val LETTER_OR_DIGIT = Regex("[\\p{L}\\p{N}]")
+
+/** The letters of a word that is nothing but single letters: "c", "a/c", "s.k.". */
+private fun singleLetters(raw: String): List<String> =
+    raw.lowercase(Locale.ROOT).split(Regex("[^\\p{L}\\p{N}\\p{M}]+")).filter { LETTER_OR_DIGIT.containsMatchIn(it) }.take(8)
+
+/**
+ * The query for a word [buildFtsQuery] has no query for, as it is nothing but single letters. They match only as whole
+ * words: as a prefix, "c" would find nearly every page. Several ("a/c") are one phrase, so they must stand side by side;
+ * FTS4 finds nothing for a phrase limited to a column, and the id columns never have two one-letter terms in a row.
+ */
+internal fun buildExactFtsQuery(raw: String): String? {
+    if (ftsTokens(raw).isNotEmpty()) return null
+    val letters = singleLetters(raw)
+    return when (letters.size) {
+        0 -> null
+        1 -> "content:${letters.single()}"
+        else -> letters.joinToString(" ", "\"", "\"")
+    }
+}
 
 private fun ScanDocument.toEntity() = DocumentEntity(
     id = id,

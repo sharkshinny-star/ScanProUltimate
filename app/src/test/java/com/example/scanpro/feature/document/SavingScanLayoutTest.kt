@@ -1,7 +1,9 @@
 package com.example.scanpro.feature.document
 
 import android.app.Application
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -34,13 +36,15 @@ import org.robolectric.annotation.GraphicsMode
 class SavingScanLayoutTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun show(state: SavingScanState, fontScale: Float, label: String? = "Saving scan: page 3 of 5…", onBack: () -> Unit = {}, onKept: () -> Unit = {}) {
+    private fun show(state: SavingScanState, fontScale: Float, label: String? = "Saving scan: page 3 of 5…", onBack: () -> Unit = {}, onKept: () -> Unit = {}, message: String? = null) {
+        val messages = SnackbarHostState()
         rule.mainClock.autoAdvance = false
         rule.setContent {
+            LaunchedEffect(Unit) { message?.let { messages.showSnackbar(it, actionLabel = "Share as PDF") } }
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                    SavingScanScreen(pages = 5, state = state, progressLabel = label, onBack = onBack, onOpenUnsavedScans = onKept)
+                    SavingScanScreen(pages = 5, state = state, progressLabel = label, onBack = onBack, onOpenUnsavedScans = onKept, snackbarHostState = messages)
                 }
             }
         }
@@ -72,6 +76,18 @@ class SavingScanLayoutTest {
         checkBounds()
         val title = rule.onNodeWithText("Saving your scan").getBoundsInRoot()
         assertTrue("title inside the width: $title", title.left >= 0.dp && title.right <= 360.dp + 0.5.dp)
+    }
+
+    /** An earlier scan finished: its message sits at the bottom, and this scan's own title and Back stay where they were. */
+    @Test fun aMessageAboutAnEarlierScanStaysAtTheBottomAt200Percent() {
+        show(SavingScanState.SAVING, 2f, message = "Your earlier scan is saved")
+        checkBounds()
+        val root = rule.onRoot().getBoundsInRoot()
+        val text = rule.onNodeWithText("Your earlier scan is saved").getBoundsInRoot()
+        val share = rule.onNodeWithText("Share as PDF").getBoundsInRoot()
+        assertTrue("message in the lower half: $text", text.top > root.height / 2)
+        for (b in listOf(text, share)) assertTrue("inside the screen: $b", b.left >= 0.dp && b.right <= root.right && b.bottom <= root.bottom)
+        rule.onNodeWithText("Saving your scan").assertExists()
     }
 
     @Test fun withNoProgressLineYetItSaysMakingThePdf() {

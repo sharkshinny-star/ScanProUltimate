@@ -10,6 +10,10 @@
         <item quantity="one">ടൂളുകൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയ %d ഫയലും.</item>
         <item quantity="other">ടൂളുകൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയ %d ഫയലുകളും.</item>
     </plurals>
+    <plurals name="toolbackup_backed_up_only">
+        <item quantity="one">ടൂളുകൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയ %d ഫയൽ ബാക്കപ്പ് ചെയ്തു</item>
+        <item quantity="other">ടൂളുകൾ ഉപയോഗിച്ച് ഉണ്ടാക്കിയ %d ഫയലുകൾ ബാക്കപ്പ് ചെയ്തു</item>
+    </plurals>
     <string name="err_ux3_backup_newer">ഈ ബാക്കപ്പ് ScanAnyTime-ന്റെ പുതിയ പതിപ്പിൽ ഉണ്ടാക്കിയതാണ്. പുനഃസ്ഥാപിക്കാൻ ആപ്പ് അപ്ഡേറ്റ് ചെയ്യുക.</string>
     <string name="err_ux3_backup_not_a_document">ഈ ബാക്കപ്പിൽ ടൂൾ ഫലങ്ങളാണ്, പ്രമാണമല്ല.</string>
 </resources>

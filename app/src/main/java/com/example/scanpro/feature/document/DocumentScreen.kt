@@ -147,6 +147,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -594,6 +595,9 @@ internal fun DocumentDetailScreen(
     var tab by rememberSaveable(document.id) {
         mutableIntStateOf(if (document.scanMode == ScanMode.TEXT) DocumentTab.TEXT.ordinal else DocumentTab.PAGES.ordinal)
     }
+    // Held here, not in the Text tab's list, so scrolling the chip away does not stop the voice; another tab does.
+    val readAloud = rememberReadAloud(document.id)
+    LaunchedEffect(tab, readAloud) { if (tab != DocumentTab.TEXT.ordinal) readAloud.stop() }
     // Back from another tab goes to the one the document opened on, then out of the document; the bar's arrow too.
     val firstTab = if (document.scanMode == ScanMode.TEXT) DocumentTab.TEXT.ordinal else DocumentTab.PAGES.ordinal
     val stepBack = { if (tab != firstTab) tab = firstTab else onBack() }
@@ -1010,7 +1014,7 @@ Measured("organise") {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ActionChip(Icons.Default.ContentCopy, stringResource(R.string.doc_copy), hasText) { copyText(context, document.ocrText) }
-                        ReadAloudChip(document.ocrText, hasText)
+                        ReadAloudChip(document.ocrText, hasText, readAloud)
                         var exportMenuOpen by remember { mutableStateOf(false) }
                         Box {
                             ActionChip(Icons.Default.IosShare, stringResource(R.string.doc_export_txt), true, trailing = Icons.Default.ArrowDropDown) { exportMenuOpen = true }
@@ -1176,7 +1180,11 @@ Measured("organise") {
                         ) {
                             val blank = page.ocrText.isBlank()
                             Text(
-                                if (blank) stringResource(R.string.doc_no_text_recognized) else page.ocrText,
+                                when {
+                                    !blank -> page.ocrText
+                                    readingText -> stringResource(R.string.doc_reading_text)
+                                    else -> stringResource(R.string.doc_no_text_recognized)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = if (blank) null else FontFamily.Monospace,
                                 lineHeight = 20.sp,
@@ -1535,15 +1543,18 @@ Measured("organise") {
             onAdd = { text, placement -> dialogs.annotationTextOpen = false; onPlaceText(page.id, text, placement) }
         )
     }
-    if (dialogs.ocrEditOpen && currentPage != null) TextInputDialog(
-        title = stringResource(R.string.doc_edit_recognized_text),
-        initial = currentPage.ocrText,
-        label = stringResource(R.string.doc_ocr_text),
-        confirmLabel = stringResource(R.string.doc_save_text),
-        maxLines = 12,
-        asksBeforeClosing = true,
-        onDismiss = { dialogs.ocrEditOpen = false }
-    ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
+    // One dialog for each page, so a draft never carries over to another page.
+    if (dialogs.ocrEditOpen && currentPage != null) key(currentPage.id) {
+        TextInputDialog(
+            title = stringResource(R.string.doc_edit_recognized_text),
+            initial = currentPage.ocrText,
+            label = stringResource(R.string.doc_ocr_text),
+            confirmLabel = stringResource(R.string.doc_save_text),
+            maxLines = 12,
+            asksBeforeClosing = true,
+            onDismiss = { dialogs.ocrEditOpen = false }
+        ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
+    }
 
     if (dialogs.signatureOpen && currentPage != null) {
         SignaturePadDialog(

@@ -29,6 +29,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -229,6 +231,8 @@ internal fun ImagesToPdfEditor(
     var initialLoaded by rememberSaveable { mutableStateOf(startWith != null) }
     // The pictures as they were first loaded: moved back to that order with nothing else done is no change.
     var startIds by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+    // Pictures of the last pick that could not be read. The next step only gets the copies made here, so it cannot count them.
+    var leftOut by rememberSaveable { mutableIntStateOf(0) }
 
     suspend fun stage(uri: Uri, tag: Int): OrderedImage? = withContext(Dispatchers.IO) {
         var file: File? = null
@@ -255,11 +259,13 @@ internal fun ImagesToPdfEditor(
     val addImages = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         if (uris.isNotEmpty()) {
             pendingJobs++
+            leftOut = 0
             scope.launch {
                 try {
                     val base = order.size
                     val added = uris.mapIndexedNotNull { i, uri -> stage(uri, base + i) }
                     order.addAll(added)
+                    leftOut = uris.size - added.size
                     if (added.isNotEmpty()) changed = true
                 } finally {
                     pendingJobs--
@@ -275,6 +281,7 @@ internal fun ImagesToPdfEditor(
         pendingJobs++
         try {
             snapshotFlow { isLoading || !initialLoaded }.first { !it }
+            leftOut = 0
             val (dir, drawn) = drawScan(scan)
             val added = try {
                 drawn.mapIndexedNotNull { i, uri -> stage(uri, order.size + i) }
@@ -282,6 +289,7 @@ internal fun ImagesToPdfEditor(
                 withContext(NonCancellable + Dispatchers.IO) { dir.deleteRecursively() }
             }
             order.addAll(added)
+            leftOut = drawn.size - added.size
             if (added.isNotEmpty()) changed = true
             onScannedAdded(added.isNotEmpty())
         } catch (cancelled: CancellationException) {
@@ -317,6 +325,7 @@ internal fun ImagesToPdfEditor(
                 order.clear()
                 order.addAll(loaded)
                 startIds = ArrayList(loaded.map { it.id })
+                leftOut = initialUris.size - loaded.size
                 initialLoaded = true
             } finally {
                 isLoading = false
@@ -605,13 +614,17 @@ internal fun ImagesToPdfEditor(
                     when {
                         isLoading -> LoadingArea(size = 96.dp)
                         order.isEmpty() -> Column(
-                            Modifier.fillMaxSize().padding(32.dp),
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
                             Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(48.dp))
                             Spacer(Modifier.height(12.dp))
                             Text(stringResource(R.string.tools_err_no_images), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                            if (leftOut > 0) {
+                                Spacer(Modifier.height(8.dp))
+                                OrganizerBanner(pluralStringResource(R.plurals.cvt_img2pdf_unreadable, leftOut, leftOut), warning = true)
+                            }
                             Spacer(Modifier.height(16.dp))
                             OutlinedButton(onClick = { adding = true }) {
                                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -625,6 +638,7 @@ internal fun ImagesToPdfEditor(
                                 reveal = mapOf("img2pdf-add" to { grid.scrollToItem(order.size) }, "img2pdf-page" to { grid.scrollToItem(0) }),
                                 items = order.size
                             )
+                            if (leftOut > 0) OrganizerBanner(pluralStringResource(R.plurals.cvt_img2pdf_unreadable, leftOut, leftOut), warning = true)
                             // One page cannot be put in order: only what a tap does is said then.
                             if (order.size == 1) OrganizerBanner(stringResource(R.string.tools_img2pdf_one_hint), warning = false)
                             else ReorderHintBanner(stringResource(R.string.tools_img2pdf_drag_hint), DragHintLayout.Grid)
@@ -675,6 +689,7 @@ internal fun ImagesToPdfEditor(
         PdfPagesForImages(uri, name, dirFor = { locked -> if (locked) protectedDir() else stagingDir }, onDismiss = { addingPdf = null }) { drawn, locked ->
             addingPdf = null
             if (locked) holdsProtected = true
+            leftOut = 0
             order.addAll(drawn.map { (page, file) -> OrderedImage(file = file, name = "$name, ${page + 1}") })
             changed = true
         }

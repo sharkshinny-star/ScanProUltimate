@@ -78,4 +78,8 @@
         <item quantity="one">साझा की गई %2$d फ़ाइलों में से केवल पहली %1$d इंपोर्ट की जाएँगी</item>
         <item quantity="other">साझा की गई %2$d फ़ाइलों में से केवल पहली %1$d इंपोर्ट की जाएँगी</item>
     </plurals>
+    <plurals name="err_share_files_left_out">
+        <item quantity="one">%1$d फ़ाइल छोड़ दी गई। यहाँ PDF और फ़ोटो साझा की जा सकती हैं; Word, Excel और दूसरी फ़ाइलें टूल से खोलें</item>
+        <item quantity="other">%1$d फ़ाइलें छोड़ दी गईं। यहाँ PDF और फ़ोटो साझा की जा सकती हैं; Word, Excel और दूसरी फ़ाइलें टूल से खोलें</item>
+    </plurals>
 </resources>

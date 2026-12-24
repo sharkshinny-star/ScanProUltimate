@@ -46,6 +46,12 @@ data class UiMessage(
  */
 data class BackgroundTool(val status: String, val stop: () -> Unit)
 
+/** A scan that has just been saved as document [id]; [session] is the scanner session it came from, or null when not known. */
+data class SavedScanAnnouncement(val id: String, val session: String? = null) {
+    /** Whether this is the scan of [waitingFor], a screen's session. A session that is not known on either side counts as the same. */
+    fun isFor(waitingFor: String?): Boolean = session.isNullOrBlank() || waitingFor.isNullOrBlank() || session == waitingFor
+}
+
 /** A file produced by an export that the UI should hand to the share sheet. */
 data class ExportArtifact(
     val path: String,
@@ -86,12 +92,16 @@ class OperationRunner @Inject constructor(
     val exportArtifact: StateFlow<ExportArtifact?> = _exportArtifact.asStateFlow()
 
     private val _openDocumentRequest = MutableStateFlow<String?>(null)
-    /** Id of a newly created document the UI should open once it appears in the library. */
+    /** Id of a document the person asked to see (an Open button, a notification): the UI opens it over any screen, once it is in the library. */
     val openDocumentRequest: StateFlow<String?> = _openDocumentRequest.asStateFlow()
 
-    private val _openWhenIdleRequest = MutableStateFlow<String?>(null)
-    /** A just-saved scan. The UI opens it only from a top-level screen; anywhere else it announces the scan instead. */
-    val openWhenIdleRequest: StateFlow<String?> = _openWhenIdleRequest.asStateFlow()
+    private val _openWhenIdleRequest = MutableStateFlow<SavedScanAnnouncement?>(null)
+    /** A just-saved scan. The UI opens it only from a tab or its own saving screen; anywhere else it announces the scan instead. */
+    val openWhenIdleRequest: StateFlow<SavedScanAnnouncement?> = _openWhenIdleRequest.asStateFlow()
+
+    private val _openImportedRequest = MutableStateFlow<String?>(null)
+    /** A PDF that has just been imported. The UI opens it only from a tab; anywhere else it says so, with an Open button. */
+    val openImportedRequest: StateFlow<String?> = _openImportedRequest.asStateFlow()
 
     private val _scanSaved = MutableStateFlow<String?>(null)
     /** Id of a just-scanned document whose screen should offer the "Scan saved" share and save sheet. */
@@ -116,8 +126,11 @@ class OperationRunner @Inject constructor(
     fun clearExportArtifact() { _exportArtifact.value = null }
     fun requestOpenDocument(id: String) { _openDocumentRequest.value = id }
     fun clearOpenDocumentRequest() { _openDocumentRequest.value = null }
-    fun requestOpenWhenIdle(id: String) { _openWhenIdleRequest.value = id }
+    fun requestOpenWhenIdle(id: String, session: String? = null) { _openWhenIdleRequest.value = SavedScanAnnouncement(id, session) }
     fun clearOpenWhenIdleRequest() { _openWhenIdleRequest.value = null }
+    fun requestOpenImported(id: String) { _openImportedRequest.value = id }
+    /** Only while it is still [id]: another PDF may have finished meanwhile, and waits its turn. */
+    fun clearOpenImportedRequest(id: String) { _openImportedRequest.compareAndSet(id, null) }
     /**
      * [imagesFolder]: the scan was also written as pictures (the Save step's "Images (JPG)") into the device folder of
      * that name (blank when the folder has no name of its own); null for a scan saved as a PDF only.

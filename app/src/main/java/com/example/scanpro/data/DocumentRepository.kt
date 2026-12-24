@@ -1,5 +1,6 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.backup.ScheduledBackupFolders
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.model.OcrScript
@@ -71,6 +72,8 @@ class DocumentRepository @Inject constructor(
 
     // ---- DocumentCatalog
     suspend fun activeDocumentCount(): Int = catalog.activeDocumentCount()
+    /** Whether [backupAll] would write anything: a document, or a file the tools made (those are packed without documents too). */
+    suspend fun hasAnythingToBackUp(): Boolean = activeDocumentCount() > 0 || exporter.hasToolResults()
     fun pagedSummaries(
         folder: String,
         favoritesOnly: Boolean,
@@ -79,6 +82,8 @@ class DocumentRepository @Inject constructor(
         tag: String = ""
     ) =
         catalog.pagedSummaries(folder, favoritesOnly, sort, ascending, tag)
+    suspend fun listedSummaries(folder: String, favoritesOnly: Boolean, sort: LibrarySort, ascending: Boolean, tag: String): List<DocumentSummary> =
+        catalog.listedSummaries(folder, favoritesOnly, sort, ascending, tag)
     suspend fun loadOverview(recentLimit: Int): LibraryOverview = catalog.loadOverview(recentLimit)
     suspend fun loadOtherSummaries(excludeId: String, limit: Int): List<DocumentSummary> = catalog.loadOtherSummaries(excludeId, limit)
     /** Folder name of each active document in [ids] (ids with no active document are left out). */
@@ -183,25 +188,54 @@ class DocumentRepository @Inject constructor(
     /** Restore from Settings: a document, or (U32) the tool results of a backup. */
     suspend fun restoreBackup(source: Uri, password: String): RestoreOutcome = importer.restoreBackup(source, password)
 
-    /** H12: lists a picked backup folder's files (names and sizes only; nothing is read). */
+    /**
+     * H12: lists a picked backup folder's files (names and sizes only; nothing is read). Automatic backup writes each run
+     * into a dated folder inside the one chosen for it, so when that one is picked, the files of its newest run are listed
+     * instead, unless the picked folder holds backup files of its own from that day or later. The two are never mixed.
+     */
     suspend fun listBackupFolder(treeUri: Uri): List<BackupFile> = withContext(Dispatchers.IO) {
-        val resolver = store.context.contentResolver
-        val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+        val picked = listFolder(treeUri, DocumentsContract.getTreeDocumentId(treeUri))
+        val ownDay = picked.files.filter(::isPackage).maxOfOrNull { backupStamp(it.name).first }
+        val runs = picked.folders.filter { (name, _) ->
+            ScheduledBackupFolders.isOurs(name) && (ownDay == null || ScheduledBackupFolders.ageKey(name).substringBefore(" (") > ownDay)
+        }.sortedByDescending { (name, _) -> ScheduledBackupFolders.ageKey(name) }
+        // A run without its summary was stopped half-way: an older whole one is better, but it still beats no backup at all.
+        var unfinished: List<BackupFile>? = null
+        for ((_, id) in runs) {
+            // A folder that cannot be read is passed over.
+            val files = runCatching { listFolder(treeUri, id).files }.getOrNull()?.takeIf { it.any(::isPackage) } ?: continue
+            if (files.any(::isSummary)) return@withContext files
+            if (unfinished == null) unfinished = files
+        }
+        // Nor is a whole backup in the picked folder itself passed over for a run that was stopped half-way.
+        if (picked.files.any(::isSummary)) picked.files else unfinished ?: picked.files
+    }
+
+    private fun isSummary(file: BackupFile) = file.name.startsWith(BACKUP_INDEX_PREFIX)
+    private fun isPackage(file: BackupFile) = file.name.endsWith(".scanpro", ignoreCase = true)
+
+    /** What one folder holds: its files, and its folders as name to document id. */
+    private class FolderListing(val files: List<BackupFile>, val folders: List<Pair<String, String>>)
+
+    private fun listFolder(treeUri: Uri, folderId: String): FolderListing {
         val columns = arrayOf(
             DocumentsContract.Document.COLUMN_DOCUMENT_ID,
             DocumentsContract.Document.COLUMN_DISPLAY_NAME,
             DocumentsContract.Document.COLUMN_SIZE,
             DocumentsContract.Document.COLUMN_MIME_TYPE
         )
-        buildList {
-            resolver.query(children, columns, null, null, null)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    if (cursor.getString(3) == DocumentsContract.Document.MIME_TYPE_DIR) continue
-                    val name = cursor.getString(1) ?: continue
-                    add(BackupFile(DocumentsContract.buildDocumentUriUsingTree(treeUri, cursor.getString(0)), name, if (cursor.isNull(2)) 0L else cursor.getLong(2)))
-                }
+        val files = mutableListOf<BackupFile>()
+        val folders = mutableListOf<Pair<String, String>>()
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, folderId)
+        store.context.contentResolver.query(children, columns, null, null, null)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getString(0)
+                val name = cursor.getString(1) ?: continue
+                if (cursor.getString(3) == DocumentsContract.Document.MIME_TYPE_DIR) folders += name to id
+                else files += BackupFile(DocumentsContract.buildDocumentUriUsingTree(treeUri, id), name, if (cursor.isNull(2)) 0L else cursor.getLong(2))
             }
         }
+        return FolderListing(files, folders)
     }
 
     /** H12: see [DocumentImporter.previewBackupFolder]. */

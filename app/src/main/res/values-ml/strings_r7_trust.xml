@@ -22,7 +22,7 @@
     <string name="r7_restore_what_title">എന്താണ് പുനഃസ്ഥാപിക്കേണ്ടത്?</string>
     <string name="r7_restore_what_folder">മുഴുവൻ ബാക്കപ്പ് ഫോൾഡർ</string>
     <string name="r7_restore_what_file">ഒരു ബാക്കപ്പ് ഫയൽ</string>
-    <string name="r7_restore_summary_old_body">ഈ ബാക്കപ്പ് പഴയ പതിപ്പിൽ ഉണ്ടാക്കിയതാണ്, സംഗ്രഹമില്ല. പൂർത്തിയാകുമ്പോൾ എന്ത് പുനഃസ്ഥാപിച്ചു എന്ന് കാണിക്കും.</string>
+    <string name="r7_restore_summary_old_body">ഈ ബാക്കപ്പിന് സംഗ്രഹമില്ല. പൂർത്തിയാകുമ്പോൾ എന്ത് പുനഃസ്ഥാപിച്ചു എന്ന് കാണിക്കും.</string>
     <string name="r7_restore_summary_no_duplicates">ഇവയിൽ ഒന്നും ഇതുവരെ നിങ്ങളുടെ ലൈബ്രറിയിൽ ഇല്ല.</string>
     <string name="r7_restore_skip">ഇരട്ടകൾ ഒഴിവാക്കുക</string>
     <string name="r7_restore_skip_example">ഇതിനകം ഉള്ള രേഖകൾ അതുപോലെ തുടരും.</string>

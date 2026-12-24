@@ -66,6 +66,9 @@ internal class FolderHarness {
     val renamed = mutableListOf<Pair<String, String>>()
     var scans = 0
     val openedDocs = mutableListOf<String>()
+    /** The whole list, for Select all; the pages given to [Screen] are then only the first ones of it. */
+    var allListed: (suspend () -> List<DocumentSummary>)? = null
+    val starred = mutableListOf<Pair<Set<String>, Boolean>>()
     var loadForExport: suspend (String) -> com.example.scanpro.model.ScanDocument? = { null }
 
     val others = (1..3).map { i ->
@@ -90,7 +93,7 @@ internal class FolderHarness {
         documents: List<DocumentSummary> = others, locked: Set<String> = emptySet(), hidden: Set<String> = emptySet(),
         grid: Boolean = true, swipeHint: Boolean = false
     ) {
-        val done = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(true))
+        val done = LoadStates(LoadState.NotLoading(true), LoadState.NotLoading(true), LoadState.NotLoading(endOfPaginationReached = allListed == null))
         val items = remember(documents) { flowOf(PagingData.from(documents, sourceLoadStates = done)) }.collectAsLazyPagingItems()
         val base = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
@@ -104,7 +107,7 @@ internal class FolderHarness {
                     lockedFolders = locked, hiddenFolders = hidden, listedFolders = listed,
                     onCreateFolder = { created += it },
                     onMoveToFolder = { ids, target -> moved += ids to target },
-                    documentsToMove = { others },
+                    documentsToMove = { others }, allListed = allListed, onSetFavorite = { ids, star -> starred += ids to star },
                     savedGrid = grid, swipeHintDue = swipeHint, onRenameDocument = { id, title -> renamed += id to title }
                 )
             }

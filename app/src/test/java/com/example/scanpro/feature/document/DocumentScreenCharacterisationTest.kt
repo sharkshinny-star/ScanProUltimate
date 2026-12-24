@@ -2,8 +2,13 @@ package com.example.scanpro.feature.document
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.speech.tts.TextToSpeech
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -39,13 +44,18 @@ import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanPage
 import com.example.scanpro.model.ThemeMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowTextToSpeech
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 
 /**
@@ -64,7 +74,10 @@ class DocumentScreenCharacterisationTest {
     private val applied = mutableListOf<List<PageAnnotation>>()
     private val duplicated = mutableListOf<String>()
 
-    private fun show(pageCount: Int = 2, others: List<DocumentSummary> = emptyList()) {
+    private var onScreen by mutableStateOf(true)
+    private var readingText by mutableStateOf(false)
+
+    private fun show(pageCount: Int = 2, others: List<DocumentSummary> = emptyList(), text: String = "") {
         val image = folder.newFile("p.jpg").also { file ->
             Bitmap.createBitmap(425, 550, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }
                 .let { bitmap -> file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
@@ -73,17 +86,18 @@ class DocumentScreenCharacterisationTest {
             id = "doc0", title = "Letter", createdAt = 0L, updatedAt = 0L, pdfPath = File(folder.root, "doc0.pdf").path,
             sizeBytes = 1000L, isFavorite = false, folderName = "",
             pages = List(pageCount) { i ->
-                ScanPage(id = "p$i", documentId = "doc0", position = i, sourcePath = image.path, imagePath = image.path)
+                ScanPage(id = "p$i", documentId = "doc0", position = i, sourcePath = image.path, imagePath = image.path, ocrText = text)
             }
         )
         compose.setContent {
-            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+            if (onScreen) ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 DocumentDetailScreen(
                     document = doc,
                     otherDocuments = others,
                     busy = false,
                     busyLabel = null,
                     snackbarHostState = SnackbarHostState(),
+                    readingText = readingText,
                     actions = DocumentActions(
                         onBack = {},
                         onRename = {},
@@ -289,6 +303,79 @@ class DocumentScreenCharacterisationTest {
         compose.onNodeWithText(app.getString(R.string.common_close)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText(pagesLine).assertDoesNotExist()
+    }
+
+    /** Opens the Text tab of a long document and taps Read aloud; the engine has not answered yet.
+     *  Tests scroll before it answers: Robolectric's engine is done with a text as soon as it is given one. */
+    private fun startReadAloud(): ShadowTextToSpeech {
+        ShadowTextToSpeech.addLanguageAvailability(java.util.Locale.getDefault())
+        show(pageCount = 12, text = List(12) { "A line of the letter." }.joinToString("\n"))
+        tab(R.string.doc_tab_text).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_read_aloud)).performClick()
+        compose.waitForIdle()
+        return shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+    }
+
+    private fun tab(label: Int) = compose.onNode(hasText(app.getString(label)) and hasRole(Role.Tab))
+
+    @Test fun aBlankPageSaysItsTextIsStillBeingRead() {
+        readingText = true
+        show(pageCount = 1)
+        tab(R.string.doc_tab_text).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_reading_text)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.doc_no_text_recognized)).assertDoesNotExist()
+        compose.runOnIdle { readingText = false }
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_reading_text)).assertDoesNotExist()
+        compose.onNodeWithText(app.getString(R.string.doc_no_text_recognized)).assertExists()
+    }
+
+    private fun scrollText(index: Int) {
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex)).performScrollToIndex(index)
+        compose.waitForIdle()
+    }
+
+    @Test fun readAloudGoesOnWhileTheTextIsScrolled() {
+        val engine = startReadAloud()
+        scrollText(10)
+        compose.onNodeWithText(app.getString(R.string.doc_read_aloud_stop)).assertDoesNotExist()
+        assertFalse("stopped by scrolling", engine.isShutdown)
+        scrollText(0)
+        compose.onNodeWithText(app.getString(R.string.doc_read_aloud_stop)).assertExists()
+        scrollText(10)
+        compose.runOnIdle { engine.onInitListener.onInit(TextToSpeech.SUCCESS) }
+        assertTrue("reads on with the chip scrolled away", engine.spokenTextList.isNotEmpty())
+    }
+
+    @Test fun leavingTheDocumentStopsReadAloud() {
+        val engine = startReadAloud()
+        assertFalse(engine.isShutdown)
+        onScreen = false
+        compose.waitForIdle()
+        assertTrue(engine.isShutdown)
+    }
+
+    @Test fun readAloudStopsOnAnotherTab() {
+        val engine = startReadAloud()
+        assertFalse(engine.isShutdown)
+        tab(R.string.doc_tab_insights).performClick()
+        compose.waitForIdle()
+        assertTrue(engine.isShutdown)
+        tab(R.string.doc_tab_text).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(app.getString(R.string.doc_read_aloud)).assertExists()
+    }
+
+    @Test fun readAloudSaysItIsUnavailableWhileItsChipIsScrolledAway() {
+        val engine = startReadAloud()
+        scrollText(10)
+        compose.runOnIdle { engine.onInitListener.onInit(TextToSpeech.ERROR) }
+        compose.waitForIdle()
+        assertEquals(app.getString(R.string.doc_read_aloud_unavailable), ShadowToast.getTextOfLatestToast())
+        scrollText(0)
+        compose.onNodeWithText(app.getString(R.string.doc_read_aloud)).assertExists()
     }
 }
 

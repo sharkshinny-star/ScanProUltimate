@@ -5,6 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Looper
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -118,13 +124,14 @@ class GoogleScanReviewTest {
     private val discards = mutableListOf<Pair<String, Int>>()
     private var closed = false
 
-    private fun render(mode: ReviewMode, suggestedName: String? = null, askGoogle: Boolean = true, onSaved: (Saved) -> Unit = {}) {
+    private fun render(mode: ReviewMode, suggestedName: String? = null, askGoogle: Boolean = true, picker: ActivityResultRegistryOwner? = null, onSaved: (Saved) -> Unit = {}) {
         val pages = scannerPages()
         // Made outside the composition: the camera's QR history is not part of what is tested here.
         val qrScans = QrScanViewModel(ScanHistoryStore(File(temp.root, "history.bin")), SettingsStore(app))
         val folderSuggestions = com.example.scanpro.scanner.ui.FolderSuggestionViewModel { emptyList() }
         compose.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                CompositionLocalProvider(LocalActivityResultRegistryOwner provides (picker ?: checkNotNull(LocalActivityResultRegistryOwner.current))) {
                 CameraScannerScreen(
                     initialMode = "DOCUMENT",
                     incomingPhotos = pages,
@@ -144,6 +151,7 @@ class GoogleScanReviewTest {
                     folderSuggestions = folderSuggestions,
                     compatScannerAvailable = false
                 )
+                }
             }
         }
     }
@@ -250,6 +258,32 @@ class GoogleScanReviewTest {
         assertTrue(asked)
         assertEquals("nothing is saved until a folder is picked", null, saved)
     }
+
+    /** A folder picker that answers at once with [folder]; null is a picker closed without a choice. */
+    private fun folderPicker(folder: Uri?) = object : ActivityResultRegistryOwner {
+        override val activityResultRegistry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: androidx.core.app.ActivityOptionsCompat?) {
+                if (contract is ActivityResultContracts.OpenDocumentTree) dispatchResult(requestCode, folder)
+            }
+        }
+    }
+
+    /** Save as Images (JPG) stopped before anything was saved: the review, which stays open, says why. */
+    private fun assertTheReviewSays(message: Int, folder: Uri?) {
+        rememberImages()
+        var saved: Saved? = null
+        render(ReviewMode.ALWAYS, askGoogle = false, picker = folderPicker(folder)) { saved = it }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
+        compose.onNodeWithTag(REVIEW_SAVE_BUTTON_TAG).performClick()
+        waitFor("the message on the review") { compose.onAllNodesWithTextCount(app.getString(message)) > 0 }
+        assertTrue("the review stays", compose.reviewPages(2) > 0)
+        assertEquals(null, saved)
+    }
+
+    @Test fun closingTheFolderPickerIsSaidOnTheReview() = assertTheReviewSays(R.string.scan_save_images_no_folder, null)
+
+    @Test fun aFolderThatTakesNoPicturesIsSaidOnTheReview() =
+        assertTheReviewSays(R.string.scan_save_images_failed, Uri.parse("content://no.such.provider/tree/primary%3AScans"))
 
     /** How many nodes say "Page 1 of [pages]": the review is up with that many pages (the main review's button no longer counts them). */
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.reviewPages(pages: Int) =

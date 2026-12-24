@@ -10,6 +10,10 @@
         <item quantity="one">கருவிகளால் உருவான %d கோப்பும்.</item>
         <item quantity="other">கருவிகளால் உருவான %d கோப்புகளும்.</item>
     </plurals>
+    <plurals name="toolbackup_backed_up_only">
+        <item quantity="one">கருவிகளால் உருவான %d கோப்பு பேக்கப் எடுக்கப்பட்டது</item>
+        <item quantity="other">கருவிகளால் உருவான %d கோப்புகள் பேக்கப் எடுக்கப்பட்டன</item>
+    </plurals>
     <string name="err_ux3_backup_newer">இந்தக் காப்புப்பிரதி ScanAnyTime-இன் புதிய பதிப்பில் உருவானது. மீட்டெடுக்க ஆப்பைப் புதுப்பிக்கவும்.</string>
     <string name="err_ux3_backup_not_a_document">இந்தக் காப்புப்பிரதியில் கருவி முடிவுகள் உள்ளன, ஆவணம் இல்லை.</string>
 </resources>

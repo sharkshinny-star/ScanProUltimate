@@ -170,6 +170,9 @@ import com.example.scanpro.feature.phonepdfs.MadeWithToolsPane
 import com.example.scanpro.feature.phonepdfs.rememberCloudPicker
 import com.example.scanpro.feature.phonepdfs.PhoneFilesSearchField
 
+/** The largest selection kept in the screen's saved state (about 80 bytes an id; the system allows roughly 1 MB for the whole app). */
+private const val MAX_SAVED_SELECTION = 3_000
+
 /** Test tag of the page loader shown while the Files and Home list waits for its first page. */
 internal const val LIBRARY_FIRST_LOAD_TAG = "library_first_load"
 
@@ -306,6 +309,7 @@ fun LibraryRoute(
         onDeleteFolder = viewModel::deleteFolder,
         folderExists = viewModel::folderExists,
         existingIds = viewModel::existingIds,
+        allListed = if (mode == ScanProDestinations.FILES) viewModel::allListed else null,
         trashCount = trashCount,
         keptScanCount = keptScanCount,
         keptScanPreview = keptScanPreview,
@@ -430,6 +434,8 @@ internal fun LibraryScreen(
     folderExists: suspend (String) -> Boolean = { false },
     /** The ids among those given that are still in the library; the default keeps every one (previews). */
     existingIds: suspend (Set<String>) -> Set<String> = { it },
+    /** Files: every document the list holds, in its order, for Select all ([items] has only the pages loaded so far); null: what is loaded. */
+    allListed: (suspend () -> List<DocumentSummary>)? = null,
     onShareSelected: (Set<String>) -> Unit,
     /** The card sheet's Duplicate and Save to device; null hides the row. */
     onDuplicateDocument: ((String) -> Unit)? = null,
@@ -520,7 +526,9 @@ internal fun LibraryScreen(
     }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var moreMenuOpen by remember { mutableStateOf(false) }
-    val selected = rememberSaveable(saver = listSaver(save = { it.toList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
+    // A very large selection is not saved: at about 80 bytes an id it would be too much for the system's saved state, and
+    // the app would close when left. It is then lost on a rotation.
+    val selected = rememberSaveable(saver = listSaver(save = { if (it.size <= MAX_SAVED_SELECTION) it.toList() else emptyList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
     if (mode == ScanProDestinations.FILES) {
         // Home's See all, the Files menu and the tiles ask for a segment before they open Files, or while it is open.
         LaunchedEffect(Unit) {
@@ -557,10 +565,10 @@ internal fun LibraryScreen(
         ) onFolderChange("")
     }
 
-    // The documents on screen: Home's recents, or the pages of the list loaded so far. Select all and the
-    // favourite action work on these.
+    // The documents on screen: Home's recents, or the pages of the list loaded so far. On Files, Select all asks for the
+    // rest of the list (allListed) when not every page is loaded.
     val visible: List<DocumentSummary> = if (isHome) overview.recent else if (isSearch) oneSearch?.state?.results?.scans.orEmpty() else items?.itemSnapshotList?.items.orEmpty()
-    // What Select all picks: on Search only the scans listed, not the ones still behind Show all.
+    // What Select all picks at once: on Search only the scans listed, not the ones still behind Show all.
     val searchExpanded = rememberExpandedSections()
     val selectable = if (isSearch && oneSearch != null) oneSearch.state.results.listedScans(searchExpanded) else visible
 
@@ -665,6 +673,23 @@ internal fun LibraryScreen(
     }
 
     val selecting = selected.isNotEmpty()
+    // Select all on Files takes the whole list, read from the library when pages are still to load. A changed library or
+    // filter makes the list read before out of date; a changed filter or an ended selection also drops a read still running.
+    val allLoaded = allListed == null || items?.loadState?.run { prepend.endOfPaginationReached && append.endOfPaginationReached } == true
+    var wholeList by remember(filterKey, hiddenFolders, overview.revision) { mutableStateOf<List<DocumentSummary>?>(null) }
+    var readingWholeList by remember(filterKey, hiddenFolders, selecting) { mutableStateOf(false) }
+    LaunchedEffect(readingWholeList, overview.revision) {
+        if (readingWholeList && allListed != null) {
+            val all = allListed()
+            if (selected.isNotEmpty()) {
+                wholeList = all
+                // The ones already picked keep their place; the rest follow in the list's order.
+                val picked = selected.toHashSet()
+                selected.addAll(all.map { it.id }.filter { it !in picked })
+            }
+            readingWholeList = false
+        }
+    }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     LaunchedEffect(mode) {
         if (mode == ScanProDestinations.HOME) {
@@ -745,14 +770,26 @@ internal fun LibraryScreen(
                         if (selecting) {
                             // Only the count, the way out and Select all stay up here; what can be done with the
                             // selection is in the bar at the bottom, where a thumb reaches it (UX audit 2026-12-19, item 3).
-                            val allSelected = selectable.all { it.id in selected }
+                            val whole = if (allLoaded) selectable else wholeList
+                            val picked = selected.toHashSet()
+                            val allSelected = whole != null && whole.all { it.id in picked }
                             IconButton(
-                                onClick = { if (allSelected) selected.clear() else selectable.forEach { if (it.id !in selected) selected.add(it.id) } },
+                                onClick = {
+                                    when {
+                                        allSelected -> selected.clear()
+                                        whole == null -> readingWholeList = true
+                                        else -> selected.addAll(whole.map { it.id }.filter { it !in picked })
+                                    }
+                                },
                                 modifier = Modifier.testTag(SELECT_ALL_TAG)
                             ) {
                                 Icon(
                                     if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
-                                    contentDescription = if (allSelected) stringResource(R.string.lib_cd_clear_selection) else stringResource(R.string.lib_select_all_count, selectable.size)
+                                    contentDescription = when {
+                                        allSelected -> stringResource(R.string.lib_cd_clear_selection)
+                                        whole == null -> stringResource(R.string.ux3_org_select_all)
+                                        else -> stringResource(R.string.lib_select_all_count, whole.size)
+                                    }
                                 )
                             }
                         } else {
@@ -861,8 +898,8 @@ internal fun LibraryScreen(
                 count = selected.size,
                 busy = busy,
                 anyUnstarred = run {
-                    // Selected documents not in the loaded pages count as unstarred, so the action stars them.
-                    val loadedFavorites = visible.filter { it.isFavorite }.mapTo(HashSet()) { it.id }
+                    // Selected documents that have not been read count as unstarred, so the action stars them.
+                    val loadedFavorites = (visible + wholeList.orEmpty()).filter { it.isFavorite }.mapTo(HashSet()) { it.id }
                     selected.any { it !in loadedFavorites }
                 },
                 onShareSeparate = { onShareSelected(selected.toSet()) },

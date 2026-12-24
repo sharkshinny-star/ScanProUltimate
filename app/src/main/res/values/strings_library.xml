@@ -305,7 +305,7 @@
     <string name="settings_backup_intro_title">Back up your library</string>
     <string name="settings_backup_intro_body">Every document is saved as its own encrypted file in a folder you choose; a cloud-drive folder works too.\n\nYou set a password in the next step. It cannot be recovered, so keep it safe.</string>
     <string name="settings_backup_choose_folder">Choose folder</string>
-    <string name="settings_backup_nothing">There are no scans to back up yet. Files made with Tools are not part of the backup.</string>
+    <string name="settings_backup_nothing">There is nothing to back up yet.</string>
     <string name="lib_restore_aside_title">Restore your earlier library?</string>
     <string name="lib_restore_aside_body">Your library was set aside when an older version of the app was installed. This version can read it again. Restore its documents? Anything you have scanned since stays as it is.</string>
     <string name="lib_restore_aside_confirm">Restore</string>

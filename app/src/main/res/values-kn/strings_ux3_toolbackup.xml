@@ -10,6 +10,10 @@
         <item quantity="one">ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ %d ಫೈಲ್ ಕೂಡ.</item>
         <item quantity="other">ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ %d ಫೈಲ್‌ಗಳು ಕೂಡ.</item>
     </plurals>
+    <plurals name="toolbackup_backed_up_only">
+        <item quantity="one">ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ %d ಫೈಲ್ ಬ್ಯಾಕಪ್ ಆಗಿದೆ</item>
+        <item quantity="other">ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ %d ಫೈಲ್‌ಗಳ ಬ್ಯಾಕಪ್ ಆಗಿದೆ</item>
+    </plurals>
     <string name="err_ux3_backup_newer">ಈ ಬ್ಯಾಕಪ್ ScanAnyTime ನ ಹೊಸ ಆವೃತ್ತಿಯಿಂದ ಮಾಡಲಾಗಿದೆ. ಮರುಸ್ಥಾಪಿಸಲು ಆ್ಯಪ್ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ.</string>
     <string name="err_ux3_backup_not_a_document">ಈ ಬ್ಯಾಕಪ್‌ನಲ್ಲಿ ಟೂಲ್ ಫಲಿತಾಂಶಗಳಿವೆ, ದಾಖಲೆ ಅಲ್ಲ.</string>
 </resources>

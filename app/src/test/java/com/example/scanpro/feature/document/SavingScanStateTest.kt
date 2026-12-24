@@ -3,6 +3,7 @@ package com.example.scanpro.feature.document
 import android.app.Application
 import android.net.Uri
 import androidx.work.WorkInfo
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -47,6 +48,18 @@ class SavingScanStateTest {
         work.value = listOf(done)
         // The shell takes the announcement when it opens the document: the screen must not flip to failed meanwhile.
         saved.value = null
+        assertEquals(listOf(SavingScanState.SAVING, SavingScanState.SAVED), seen)
+        job.cancel()
+    }
+
+    /** Scan A, left to save in the background, finishes while the screen waits for scan B. */
+    @Test fun anotherScansAnnouncementKeepsSaving_andItsOwnIsSaved() = runTest(UnconfinedTestDispatcher()) {
+        val announced = MutableStateFlow<SavedScanAnnouncement?>(null)
+        val seen = mutableListOf<SavingScanState>()
+        val job = launch { savingScanState(MutableStateFlow(listOf(running)), announcedIdFor("B", announced)).collect { seen += it } }
+        announced.value = SavedScanAnnouncement("docA", "A")
+        assertEquals(listOf(SavingScanState.SAVING), seen)
+        announced.value = SavedScanAnnouncement("docB", "B")
         assertEquals(listOf(SavingScanState.SAVING, SavingScanState.SAVED), seen)
         job.cancel()
     }

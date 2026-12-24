@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -183,6 +184,35 @@ fun PageThumbnail(
     }
 }
 
+/** What is typed in a [TextInputDialog], and the text it [start]ed from. */
+internal class TextDraft(value: MutableState<TextFieldValue>, start: MutableState<String>) {
+    var value by value
+    var start by start
+    val changed get() = value.text != start
+}
+
+/**
+ * The draft of a [TextInputDialog]. Saveable: turning the phone while typing must not wipe it (the dialog itself comes
+ * back after a rotation). [initial] can also change while the dialog is open (a page's text read in the background):
+ * once something was typed the draft stays as it is; an untouched field shows the new text.
+ */
+@Composable
+internal fun rememberTextDraft(initial: String, selectAll: Boolean): TextDraft {
+    // Single-line values (names, tags) start selected so typing replaces them; longer text such as OCR
+    // starts with the cursor at the end so a stray keypress can't wipe it.
+    fun fresh() = TextFieldValue(initial, if (selectAll) TextRange(0, initial.length) else TextRange(initial.length))
+    val start = rememberSaveable { mutableStateOf(initial) }
+    val value = rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(fresh()) }
+    val draft = remember { TextDraft(value, start) }
+    LaunchedEffect(initial) {
+        if (initial != draft.start && !draft.changed) {
+            draft.start = initial
+            draft.value = fresh()
+        }
+    }
+    return draft
+}
+
 @Composable
 fun TextInputDialog(
     title: String,
@@ -200,15 +230,12 @@ fun TextInputDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    // Single-line values (names, tags) start selected so typing replaces them; longer text such as OCR
-    // starts with the cursor at the end so a stray keypress can't wipe it.
-    val initialSelection = if (maxLines == 1) TextRange(0, initial.length) else TextRange(initial.length)
-    // Saveable: turning the phone while typing must not wipe the draft (the dialog itself comes back after a rotation).
-    var value by rememberSaveable(initial, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(initial, initialSelection)) }
+    val draft = rememberTextDraft(initial, selectAll = maxLines == 1)
+    var value by draft::value
     val focusRequester = remember { FocusRequester() }
     val canConfirm = allowBlank || value.text.isNotBlank()
     val guard = rememberLeaveGuard(
-        { asksBeforeClosing && value.text != initial }, onDismiss, onSave = { onConfirm(value.text) }.takeIf { canConfirm }
+        { asksBeforeClosing && draft.changed }, onDismiss, onSave = { onConfirm(value.text) }.takeIf { canConfirm }
     )
     AlertDialog(
         onDismissRequest = guard::close,

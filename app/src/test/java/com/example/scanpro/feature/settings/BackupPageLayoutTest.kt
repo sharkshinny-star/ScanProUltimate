@@ -24,6 +24,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.util.formatBytes
+import com.example.scanpro.data.BackupOutcome
 import com.example.scanpro.data.UnfinishedImports
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,13 +46,14 @@ class BackupPageLayoutTest {
     @get:Rule val compose = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private var deletes = 0
+    private val snackbar = SnackbarHostState()
 
-    private fun show(leftovers: UnfinishedImports?) {
+    private fun show(leftovers: UnfinishedImports?, documents: Int = 3, toolResults: Int = 0) {
         compose.setContent {
             ScanProTheme {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                     BackupPage(
-                        busy = false, lastBackupAt = 0L, documentCount = 3, snackbarHostState = SnackbarHostState(),
+                        busy = false, lastBackupAt = 0L, documentCount = documents, toolResultCount = toolResults, snackbarHostState = snackbar,
                         onBackupAll = { _, _ -> }, onRestoreBackup = { _, _ -> }, onRecoverLibrary = {},
                         unfinishedImports = leftovers, onDeleteUnfinishedImports = { deletes++ },
                         notifications = NotificationSettings(canPost = true)
@@ -100,6 +102,28 @@ class BackupPageLayoutTest {
         buttons[buttons.fetchSemanticsNodes().size - 1].performClick()
         compose.waitForIdle()
         assertEquals(1, deletes)
+    }
+
+    @Test fun filesMadeWithToolsAloneCanBeBackedUp() {
+        show(null, documents = 0, toolResults = 2)
+        compose.onNodeWithText(context.getString(R.string.settings_backup_all)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(isDialog()).fetchSemanticsNode()
+        assertEquals(null, snackbar.currentSnackbarData)
+    }
+
+    @Test fun nothingAtAllIsRefusedWithoutBlamingTools() {
+        show(null, documents = 0)
+        compose.onNodeWithText(context.getString(R.string.settings_backup_all)).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(isDialog()).assertDoesNotExist()
+        assertEquals("There is nothing to back up yet.", snackbar.currentSnackbarData?.visuals?.message)
+    }
+
+    @Test fun theDoneMessageNamesToolResultsOnTheirOwn() {
+        val res = context.resources
+        assertEquals("Backed up 2 files made with the tools", backupDoneMessage(res, BackupOutcome(written = 0, skipped = 0, toolResults = 2)))
+        assertEquals("Backed up 1 document 2 files made with the tools too.", backupDoneMessage(res, BackupOutcome(written = 1, skipped = 0, toolResults = 2)))
     }
 
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExistCompat() = assertDoesNotExist()

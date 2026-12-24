@@ -22,7 +22,7 @@
     <string name="r7_restore_what_title">మీరు ఏమి పునరుద్ధరించాలనుకుంటున్నారు?</string>
     <string name="r7_restore_what_folder">మొత్తం బ్యాకప్ ఫోల్డర్</string>
     <string name="r7_restore_what_file">ఒక బ్యాకప్ ఫైల్</string>
-    <string name="r7_restore_summary_old_body">ఈ బ్యాకప్ పాత వెర్షన్‌తో చేసినది, దీనికి సారాంశం లేదు. పూర్తయ్యాక ఏమి పునరుద్ధరించబడిందో చూపిస్తాం.</string>
+    <string name="r7_restore_summary_old_body">ఈ బ్యాకప్‌కు సారాంశం లేదు. పూర్తయ్యాక ఏమి పునరుద్ధరించబడిందో చూపిస్తాం.</string>
     <string name="r7_restore_summary_no_duplicates">వీటిలో ఏదీ ఇంకా మీ లైబ్రరీలో లేదు.</string>
     <string name="r7_restore_skip">నకిలీలను వదిలేయండి</string>
     <string name="r7_restore_skip_example">ఇప్పటికే ఉన్న పత్రాలు అలాగే ఉంటాయి.</string>

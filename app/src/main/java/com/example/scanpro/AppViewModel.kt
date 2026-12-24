@@ -10,7 +10,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.core.operations.ExportArtifact
 import com.example.scanpro.core.operations.OperationRunner
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.core.operations.UiMessage
+import com.example.scanpro.core.operations.operationFailureText
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
@@ -34,6 +36,7 @@ import com.example.scanpro.scanner.DiscardUndoHold
 import com.example.scanpro.work.GoogleScanStaging
 import com.example.scanpro.work.ImportRequest
 import com.example.scanpro.scanner.scannerSessionRoot
+import com.example.scanpro.core.text.isAppMessage
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -182,7 +185,26 @@ class AppViewModel @Inject constructor(
     val message: StateFlow<UiMessage?> = operations.message
     val exportArtifact: StateFlow<ExportArtifact?> = operations.exportArtifact
     val openDocumentRequest: StateFlow<String?> = operations.openDocumentRequest
-    val openWhenIdleRequest: StateFlow<String?> = operations.openWhenIdleRequest
+    val openWhenIdleRequest: StateFlow<SavedScanAnnouncement?> = operations.openWhenIdleRequest
+    val openImportedRequest: StateFlow<String?> = operations.openImportedRequest
+    fun clearOpenImportedRequest(id: String) = operations.clearOpenImportedRequest(id)
+
+    /** The shell is opening the imported document [id] now: its screen offers the "Scan saved" sheet, as after a scan. */
+    fun onImportedPdfOpening(id: String) {
+        operations.showMessage(context.getString(R.string.msg_pdf_imported))
+        operations.offerScanSaved(id)
+    }
+
+    /** The import ended while the person was in the middle of something: it is only announced, and Open shows it. */
+    fun announceImportedPdf(id: String) {
+        operations.showMessage(
+            UiMessage(
+                context.getString(R.string.msg_pdf_imported),
+                actionLabel = context.getString(R.string.msg_open),
+                onAction = { operations.requestOpenDocument(id) }
+            )
+        )
+    }
     /** A PDF tool sent to the background: the tabs' task banners show it (see [com.example.scanpro.core.operations.BackgroundTool]). */
     val backgroundTool: StateFlow<com.example.scanpro.core.operations.BackgroundTool?> = operations.backgroundTool
     /** The "… ready · Open" message of a background tool asks for the Tools tab. */
@@ -199,11 +221,13 @@ class AppViewModel @Inject constructor(
     /**
      * A scan finished while the user was busy elsewhere: say so, with the one thing most people do next (Share as PDF),
      * instead of pulling them away. A message holds one action, so Open is not on it: the scan is the first card under
-     * Recent on Home and the "Scan saved" notification opens it.
+     * Recent on Home and the "Scan saved" notification opens it. [earlier]: the person is waiting for a later scan, so the
+     * message says that it is the earlier one that is saved (and that Share would send).
      */
-    fun announceScanSaved(id: String) {
+    fun announceScanSaved(id: String, earlier: Boolean = false) {
+        val text = if (earlier) R.string.doc_earlier_scan_saved else R.string.doc_scan_saved
         operations.showMessage(
-            UiMessage(context.getString(R.string.doc_scan_saved), context.getString(R.string.doc_share_as_pdf), onAction = { shareSavedScan(id) })
+            UiMessage(context.getString(text), context.getString(R.string.doc_share_as_pdf), onAction = { shareSavedScan(id) })
         )
     }
 
@@ -554,13 +578,54 @@ class AppViewModel @Inject constructor(
     fun importPdf(uri: Uri, password: String? = null) {
         pdfPasswordRequests.remove { it.uri == uri }
         operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
-            try {
-                val doc = repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password)
-                operations.showMessage(context.getString(R.string.msg_pdf_imported))
-                operations.offerScanSaved(doc.id)
-                operations.requestOpenDocument(doc.id)
-            } catch (needsPassword: PdfPasswordRequiredException) {
-                pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
+            // The shell says "PDF imported", and opens it only if that interrupts nothing (ImportedPdfHost).
+            importPdfOrAskPassword(uri, password)?.let(operations::requestOpenImported)
+        }
+    }
+
+    /** The new document's id, or null when the PDF is protected and now waits for its password. */
+    private suspend fun importPdfOrAskPassword(uri: Uri, password: String?): String? = try {
+        repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password).id
+    } catch (needsPassword: PdfPasswordRequiredException) {
+        pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
+        null
+    }
+
+    private fun sharedFilesLeftOut(count: Int): String =
+        context.resources.getQuantityString(R.plurals.err_share_files_left_out, count, count)
+
+    /** Another app shared [count] files that are neither PDFs nor photos; [before] is said first (too many were shared). */
+    fun showSharedFilesLeftOut(count: Int, before: String? = null) =
+        operations.showMessage(UiMessage(listOfNotNull(before, sharedFilesLeftOut(count)).joinToString("\n"), isError = true))
+
+    /**
+     * PDFs picked or shared together, one document each. Every file is its own operation, so an edit still gets its turn
+     * in between; a file that fails does not stop the rest, and the last one says which did not come in ([PdfBatchTally]).
+     * [leftOut]: files shared with them that are neither PDFs nor photos; the last message counts them. One PDF is then
+     * not opened by itself either: its document and "Scan saved" sheet would cover that message.
+     */
+    fun importPdfs(uris: List<Uri>, leftOut: Int = 0) {
+        if (uris.isEmpty() || (uris.size == 1 && leftOut == 0)) return uris.forEach { importPdf(it) }
+        pdfPasswordRequests.remove { it.uri in uris }
+        val tally = PdfBatchTally(if (leftOut > 0) sharedFilesLeftOut(leftOut) else null)
+        uris.forEachIndexed { index, uri ->
+            val last = index == uris.lastIndex
+            operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
+                try {
+                    if (importPdfOrAskPassword(uri, null) != null) tally.imported()
+                } catch (stopped: CancellationException) {
+                    // The runner now says "Stopped"; what else there is to say (failed or left-out files) follows it.
+                    if (last && tally.hasProblems) operations.enqueue(null, null) { tally.message(context)?.let(operations::showMessage) }
+                    throw stopped
+                } catch (error: Throwable) {
+                    val reason = operationFailureText(context, error)
+                    tally.failed(
+                        // A nameless file is told by its place among the picked ones.
+                        displayName(uri) ?: "PDF ${index + 1}",
+                        reason.takeIf { isAppMessage(error) || outOfSpaceMessageRes(error) != null }
+                    )
+                }
+                if (last) tally.message(context)?.let(operations::showMessage)
             }
         }
     }

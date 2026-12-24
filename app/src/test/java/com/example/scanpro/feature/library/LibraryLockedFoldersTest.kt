@@ -89,6 +89,23 @@ class LibraryLockedFoldersTest : RepositoryTestBase() {
         assertNotNull(viewModel.loadForExport(secret.id))
     }
 
+    /** Select all on Files: past the pages loaded so far, in the list's own order, and nothing of a closed locked folder. */
+    @Test fun selectAllListsTheWholeFolderButNoClosedLockedOne() = runBlocking {
+        val receipts = (1..150).map { newDocument(0, title = "Paper $it").id }.toSet()
+        val plain = (1..3).map { newDocument(0, title = "Plain $it").id }.toSet()
+        val secret = newDocument(0, title = "Secret").id
+        receipts.forEach { repository.setFolder(it, "Receipts") }
+        repository.setFolder(secret, "VaultFive")
+        lockAndClose("VaultFive")
+        waitUntil("receipts open") { !folderLock.isHidden("Receipts") }
+        val order = repository.loadOtherSummaries("", 1_000).sortedWith(compareByDescending<com.example.scanpro.data.DocumentSummary> { it.updatedAt }.thenBy { it.id }).map { it.id }
+        assertEquals(order.filter { it != secret }, viewModel.allListed().map { it.id })
+        assertEquals(153, viewModel.allListed().size)
+        viewModel.setFolder("receipts")
+        assertEquals(order.filter { it in receipts }, viewModel.allListed().map { it.id })
+        assertEquals(plain, order.toSet() - receipts - secret)
+    }
+
     @Test fun theStillReadingCountLeavesOutDocumentsOfAClosedLockedFolder() = runBlocking {
         val secret = newDocument(1, title = "Secret")
         val plain = newDocument(1, title = "Plain")
