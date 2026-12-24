@@ -137,6 +137,38 @@ class EncryptedDocumentPackageTest {
         }
     }
 
+    /** Pages about 6 KB, originals about 9 KB: the originals do not fit in 10 KB, and a restore of up to 15 KB refuses both. */
+    @Test
+    fun `a document too large with its originals is backed up without them and can be restored`() {
+        val original = document()
+        File(original.pages[1].imagePath).delete() // backed up from its original photo, which must stay its original
+        val backup = File(tmp.root, "large.scanpro")
+        EncryptedDocumentPackage.write(original, password.toCharArray(), backup, maxBytes = 10_000)
+
+        val restored = EncryptedDocumentPackage.read(backup, File(tmp.root, "large-out"), password.toCharArray(), maxBytes = 15_000)
+
+        assertEquals(3, restored.pages.size)
+        for (i in listOf(0, 2)) {
+            assertArrayEquals("page $i image", File(original.pages[i].imagePath).readBytes(), restored.pages[i].file.readBytes())
+            assertEquals("page $i has no original", null, restored.pages[i].sourceFile)
+        }
+        val photo = File(original.pages[1].sourcePath).readBytes()
+        assertArrayEquals(photo, restored.pages[1].file.readBytes())
+        assertArrayEquals(photo, restored.pages[1].sourceFile!!.readBytes())
+    }
+
+    @Test
+    fun `a document whose pages alone are too large is refused before anything is written`() {
+        val target = File(tmp.root, "too-large.scanpro")
+        try {
+            EncryptedDocumentPackage.write(document(), password.toCharArray(), target, maxBytes = 6_000)
+            fail("a package that can never be restored was written")
+        } catch (expected: UserFacingException) {
+            assertEquals(R.string.err_backup_too_large, expected.messageRes)
+        }
+        assertFalse(target.exists())
+    }
+
     @Test
     fun `annotations come back and a signature image travels with the backup`() {
         val original = document()

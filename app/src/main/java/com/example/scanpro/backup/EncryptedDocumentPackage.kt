@@ -235,6 +235,11 @@ class EncryptedDocumentPackage(private val context: Context) {
         internal const val ITERATIONS = 600_000
         private const val KEY_BITS = 256
         private const val MAX_RESTORE_BYTES = 2L * 1024 * 1024 * 1024
+        /**
+         * Most file bytes put in one document package: what a restore unpacks, less 64 MB for the manifest (the same rule
+         * as TOOL_RESULT_MAX_BYTES), so a backup that was written can always be restored.
+         */
+        private const val MAX_DOCUMENT_BYTES = MAX_RESTORE_BYTES - 64L * 1024 * 1024
         /** The encrypted file itself: the unpacked limit plus room for chunk tags and zip headers. */
         private const val MAX_PACKAGE_BYTES = MAX_RESTORE_BYTES + (MAX_RESTORE_BYTES / 16)
         /**
@@ -250,10 +255,13 @@ class EncryptedDocumentPackage(private val context: Context) {
         /** OCR text and edit settings of the largest documents fit in a few MB; the manifest is read into memory whole. */
         private const val MAX_MANIFEST_BYTES = 64L * 1024 * 1024
 
-        /** Writes [document] as an encrypted package at [destination]; wipes [password] afterwards. */
-        fun write(document: ScanDocument, password: CharArray, destination: File) {
+        /**
+         * Writes [document] as an encrypted package at [destination]; wipes [password] afterwards. [maxBytes] is only
+         * lowered by tests.
+         */
+        internal fun write(document: ScanDocument, password: CharArray, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES) {
             try {
-                writePackage(document, prepareKey(password), destination)
+                writePackage(document, prepareKey(password), destination, maxBytes)
             } finally {
                 password.fill('\u0000')
             }
@@ -393,10 +401,40 @@ class EncryptedDocumentPackage(private val context: Context) {
             }
         }
 
-        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File) {
+        /** The picture a page is backed up with: the finished page, or its original photo when that one is missing (F293). */
+        private fun pageFile(page: ScanPage): File {
+            val rendered = File(page.imagePath)
+            val source = File(page.sourcePath)
+            return if (rendered.isFile || !source.isFile) rendered else source
+        }
+
+        /**
+         * True when the original photos fit in the package next to the pages. A restore refuses a package of more than
+         * [MAX_RESTORE_BYTES], so a larger document is written without its originals (its pages come back as they look,
+         * without their edit settings); one whose pages alone are over [maxBytes] is refused before anything is written.
+         */
+        private fun originalsFit(pages: List<ScanPage>, maxBytes: Long): Boolean {
+            val signatures = pages.sumOf { page ->
+                page.annotations.filter { it.type == AnnotationType.SIGNATURE }.sumOf { File(it.assetPath).length() }
+            }
+            val needed = signatures + pages.sumOf { pageFile(it).length() }
+            if (needed > maxBytes) throw BackupTooLargeException()
+            return needed + pages.sumOf { File(it.sourcePath).length() } <= maxBytes
+        }
+
+        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES) {
             val sortedPages = document.pages.sortedBy(ScanPage::position)
+            val withOriginals = originalsFit(sortedPages, maxBytes)
             fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
             fun sourceEntry(index: Int) = "sources/${index.toString().padStart(4, '0')}"
+            // Without the originals, a photo that stands in for a missing page picture is still named as the original, so
+            // that page keeps its edit settings; it is stored once.
+            fun originalEntry(index: Int, page: ScanPage): String? = when {
+                !File(page.sourcePath).isFile -> null
+                withOriginals -> sourceEntry(index)
+                !File(page.imagePath).isFile -> pageEntry(index)
+                else -> null
+            }
             fun assetEntry(index: Int, annotation: Int) = "assets/${index.toString().padStart(4, '0')}_$annotation.png"
             // Signature images live in app storage, so annotations are rewritten to point at the package entries.
             fun portableAnnotations(index: Int, page: ScanPage): List<PageAnnotation> =
@@ -432,7 +470,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                                 // the PDF text layer and Excel export lose word positions.
                                 put("ocrEdited", page.ocrEdited)
                                 if (page.ocrWords.isNotEmpty()) put("words", JsonCodec.encodeWords(page.ocrWords))
-                                if (File(page.sourcePath).isFile) put("source", sourceEntry(index))
+                                originalEntry(index, page)?.let { put("source", it) }
                                 put("filter", page.filter.name)
                                 put("rotation", page.rotationDegrees)
                                 put("crop", JsonCodec.encodeCrop(page.crop))
@@ -455,10 +493,9 @@ class EncryptedDocumentPackage(private val context: Context) {
                 sortedPages.forEachIndexed { index, page ->
                     // A page whose finished picture is missing is backed up from its original photo instead,
                     // rather than failing the whole document (F293); with neither, the document is skipped.
-                    val rendered = File(page.imagePath)
+                    addFile(pageEntry(index), pageFile(page))
                     val source = File(page.sourcePath)
-                    addFile(pageEntry(index), if (rendered.isFile || !source.isFile) rendered else source)
-                    if (source.isFile) addFile(sourceEntry(index), source)
+                    if (withOriginals && source.isFile) addFile(sourceEntry(index), source)
                     page.annotations.forEachIndexed { k, annotation ->
                         if ((annotation.type == AnnotationType.SIGNATURE) && File(annotation.assetPath).isFile) {
                             addFile(assetEntry(index, k), File(annotation.assetPath))
@@ -472,17 +509,19 @@ class EncryptedDocumentPackage(private val context: Context) {
         /**
          * Decrypts and unpacks a package file into [outDir] and describes it. Needs no Android context, so the unit tests
          * run it directly. On any failure [outDir] is removed; [encrypted] is always deleted and [password] wiped.
+         * [maxBytes] is only lowered by tests.
          */
-        fun read(encrypted: File, outDir: File, password: CharArray): RestoredDocument = when (val restored = readAny(encrypted, outDir, password)) {
-            is RestoredDocument -> restored
-            is RestoredToolResults, is RestoredLibraryState, is RestoredBackupIndex -> {
-                restored.tempDir.deleteRecursively()
-                userError(R.string.err_ux3_backup_not_a_document)
+        internal fun read(encrypted: File, outDir: File, password: CharArray, maxBytes: Long = MAX_RESTORE_BYTES): RestoredDocument =
+            when (val restored = readAny(encrypted, outDir, password, maxBytes)) {
+                is RestoredDocument -> restored
+                is RestoredToolResults, is RestoredLibraryState, is RestoredBackupIndex -> {
+                    restored.tempDir.deleteRecursively()
+                    userError(R.string.err_ux3_backup_not_a_document)
+                }
             }
-        }
 
         /** Like [read], for any package: a document, or (U32) a backup's tool results. */
-        fun readAny(encrypted: File, outDir: File, password: CharArray): Restored {
+        internal fun readAny(encrypted: File, outDir: File, password: CharArray, maxBytes: Long = MAX_RESTORE_BYTES): Restored {
             userRequire(password.size >= MIN_RESTORE_PASSWORD_LENGTH, R.string.err_backup_password_too_short, MIN_RESTORE_PASSWORD_LENGTH)
             outDir.mkdirs()
             var rawInput: FileInputStream? = null
@@ -539,7 +578,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                                         val read = zip.read(buffer)
                                         if (read < 0) break
                                         extractedBytes += read
-                                        if (extractedBytes > MAX_RESTORE_BYTES) throw BackupTooLargeException()
+                                        if (extractedBytes > maxBytes) throw BackupTooLargeException()
                                         out.write(buffer, 0, read)
                                     }
                                 }
