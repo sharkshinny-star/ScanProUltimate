@@ -182,6 +182,62 @@ class PdfMakeRoomTest {
         assertEquals(PDRectangle.A4.height, mediaHeight(out), 0.01f)
     }
 
+    private fun number(config: PageNumbersConfig, input: File): File {
+        val out = File(dir, "pn-${System.nanoTime()}.pdf")
+        runBlocking { PdfToolsEngine.addPageNumbers(context, Uri.fromFile(input), config, out) }
+        return out
+    }
+
+    private fun plan(config: PageNumbersConfig, input: File): RoomPlan =
+        runBlocking { PdfToolsEngine.planPageNumberRoom(context, Uri.fromFile(input), config) }!!
+
+    /** R346: a form or drawing that must stay at 100 % can be numbered without the page being changed. */
+    @Test
+    fun pageNumbersWithOverlayLeaveThePageAsItWas() {
+        val input = pdfWithLine(40f)
+        val before = lines(input).first { it.isOriginal() }
+        val config = PageNumbersConfig(format = PageNumberFormat.SIMPLE, roomMode = RoomMode.OVERLAY)
+        val out = number(config, input)
+        val orig = lines(out).first { it.text.contains("ORIGFOOT") }
+        // The number is on the same line now, a little lower, so the line's start and top are the old text's.
+        assertEquals(before.x0, orig.x0, 0.05f)
+        assertEquals(before.top, orig.top, 0.05f)
+        PDDocument.load(out).use { assertEquals(PDRectangle.A4.height, it.getPage(0).cropBox.height, 0.01f) }
+        assertEquals(RoomPlan(), plan(config, input))
+    }
+
+    /** The set-up page's notice (R346) comes from the plan, so the plan must be what the run then does. */
+    @Test
+    fun thePageNumberPlanIsWhatTheRunDoes() {
+        val input = pdfWithLine(40f)
+        val before = lines(input).first { it.isOriginal() }
+        val config = PageNumbersConfig(format = PageNumberFormat.SIMPLE)
+        val shrink = plan(config, input)
+        assertTrue("shrinks: $shrink", shrink.shrinks)
+        val orig = lines(number(config, input)).first { it.isOriginal() }
+        assertEquals((before.x1 - before.x0) * shrink.scale, orig.x1 - orig.x0, 0.1f)
+
+        val margin = config.copy(roomMode = RoomMode.MARGIN)
+        val strip = plan(margin, input)
+        assertTrue("extends: $strip", strip.extends)
+        assertEquals(PDRectangle.A4.height + strip.extendBottomPt, mediaHeight(number(margin, input)), 0.05f)
+    }
+
+    @Test
+    fun thePlanDoesNotCountNumbersThatAreToBeReplaced() {
+        val numbered = number(PageNumbersConfig(format = PageNumberFormat.SIMPLE), pdfWithLine(300f))
+        assertTrue("the old number is in the way when kept", plan(PageNumbersConfig(), numbered).any)
+        val replace = PageNumbersConfig(replaceExisting = true)
+        assertEquals(RoomPlan(), plan(replace, numbered))
+        assertEquals(PDRectangle.A4.height, mediaHeight(number(replace, numbered)), 0.01f)
+    }
+
+    @Test
+    fun anUnreadableFileHasNoPlan() {
+        val broken = File(dir, "broken.pdf").apply { writeText("not a PDF") }
+        assertEquals(null, runBlocking { PdfToolsEngine.planPageNumberRoom(context, Uri.fromFile(broken), PageNumbersConfig()) })
+    }
+
     @Test
     fun theSameScaleApplyToEveryPageWhenOneNeedsIt() {
         val a = pdfWithLine(20f)
