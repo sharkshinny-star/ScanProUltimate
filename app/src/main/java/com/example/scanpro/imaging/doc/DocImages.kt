@@ -247,7 +247,12 @@ internal object DocImages {
 
     private fun xobjectsOf(resources: COSDictionary?): COSDictionary? = resources?.getDictionaryObject(COSName.XOBJECT) as? COSDictionary
 
-    private fun draws(tokens: List<Any>, name: COSName) = tokens.indices.any { i -> i > 0 && (tokens[i] as? Operator)?.name == "Do" && tokens[i - 1] == name }
+    /** The names [tokens] draw: what stands before each `Do`. */
+    internal fun drawnNames(tokens: List<Any>): Set<COSName> {
+        val names = HashSet<COSName>()
+        for (i in 1 until tokens.size) if ((tokens[i] as? Operator)?.name == "Do") (tokens[i - 1] as? COSName)?.let { names += it }
+        return names
+    }
 
     /**
      * Takes each of [names] out of [page]'s pictures when nothing draws it any more: no page and no drawing whose names
@@ -259,9 +264,10 @@ internal object DocImages {
     private fun forget(doc: PDDocument, page: PDPage, names: Collection<COSName>) {
         if (names.isEmpty()) return
         val own = xobjectsOf(page.resources?.cosObject) ?: return
-        // Everything that draws by name: its instructions (null when they cannot be read: it may draw anything) and the
-        // list its names are looked up in (null for a drawing without resources of its own).
-        class User(val tokens: List<Any>?, val names: COSDictionary?)
+        // Everything that draws by name: the names it draws (null when its instructions cannot be read: it may draw
+        // anything) and the list they are looked up in (null for a drawing without resources of its own). Only the names
+        // are kept, never the instructions: those of every page of a long document together could fill the memory.
+        class User(val drawn: Set<COSName>?, val names: COSDictionary?)
         val users = ArrayList<User>()
         val lists = Collections.newSetFromMap(IdentityHashMap<COSDictionary, Boolean>())
         val seen = Collections.newSetFromMap(IdentityHashMap<COSBase, Boolean>())
@@ -273,16 +279,16 @@ internal object DocImages {
                 if (form.getCOSName(COSName.SUBTYPE) != COSName.FORM || !seen.add(form)) continue
                 val resources = form.getDictionaryObject(COSName.RESOURCES) as? COSDictionary
                 val inner = xobjectsOf(resources)
-                users += User(runCatching { PDFStreamParser(PDFormXObject(form)).also { it.parse() }.tokens }.getOrNull(), if (resources == null) null else inner ?: empty)
+                users += User(runCatching { drawnNames(PDFStreamParser(PDFormXObject(form)).also { it.parse() }.tokens) }.getOrNull(), if (resources == null) null else inner ?: empty)
                 visit(inner)
             }
         }
         for (p in doc.pages) {
             val list = xobjectsOf(p.resources?.cosObject)
-            users += User(runCatching { PDFStreamParser(p).also { it.parse() }.tokens }.getOrNull(), list ?: empty)
+            users += User(runCatching { drawnNames(PDFStreamParser(p).also { it.parse() }.tokens) }.getOrNull(), list ?: empty)
             visit(list)
         }
-        fun drawn(list: COSDictionary, name: COSName) = users.any { u -> (u.names === list || u.names == null) && (u.tokens == null || draws(u.tokens, name)) }
+        fun drawn(list: COSDictionary, name: COSName) = users.any { u -> (u.names === list || u.names == null) && (u.drawn == null || name in u.drawn) }
         for (name in names) {
             val data = own.getDictionaryObject(name)
             if (drawn(own, name)) continue

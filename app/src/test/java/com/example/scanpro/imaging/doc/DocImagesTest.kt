@@ -507,6 +507,16 @@ class DocImagesTest {
         assertTrue("the drawing still needs the picture", holds(out, a))
     }
 
+    /**
+     * Only these names are kept of each page while a picture is taken out, not the page's instructions. The memory that
+     * saves in a long document cannot be asserted reliably here.
+     */
+    @Test fun theNamesAPageDrawsAreTheOnesBeforeEachDo() {
+        val tokens = PDFStreamParser("/Im1 Do q /F1 12 Tf /Im2 Do Q /Im3 gs".toByteArray()).also { it.parse() }.tokens
+        assertEquals(setOf(COSName.getPDFName("Im1"), COSName.getPDFName("Im2")), DocImages.drawnNames(tokens))
+        assertEquals(emptySet<COSName>(), DocImages.drawnNames(emptyList()))
+    }
+
     @Test fun aPictureAnotherPageOnlyListsDoesNotStayInTheFile() {
         // Page 2's own resources name the picture but nothing on page 2 draws it: that entry alone would keep its data.
         val doc = PDDocument()
