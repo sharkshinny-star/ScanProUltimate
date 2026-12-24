@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-235 open items: 1 P0, 68 P1, 111 P2, 55 P3.
+236 open items: 1 P0, 68 P1, 112 P2, 55 P3.
 
 ### P0
 
@@ -211,6 +211,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Run 10: the 18 P3 items with edit-pdf-2 and edit-pdf-3; each with a test that fails without the fix, then move it to Fixed. oem-security-4 waits for the owner's answer.
 - **R386** (Device check: the app's own scanner is the default, and the Plus sheet stays away (F819, F813); F819, F813). Built and tested without a phone.
   - Next: On a fresh install (or after clearing the app's data): Scan opens the app's own camera; Settings > Scanning offers Google's scanner, and once chosen it sticks and Scan opens it (the first time it is downloaded, with a notice); ID card and Book always open the app's camera. Open every tool once from Tools, from a file's menu and from the viewer: none shows a "ScanAnyTime Plus" sheet.
+- **R389** (Device check: scans in poor light (F822); F822). Built and measured on a desktop, mostly on pages with the light added by computer.
+  - Next: Phone: scan a printed page, a handwritten one and a receipt in a dim room, and with a warm lamp on one side; the paper is white and even, pens keep their colour, grain is acceptable, the preview matches the saved page. Coloured paper stays coloured. Known: very dark photos show some grain on the paper.
 - **R335** (UX build plan waves 3-5 and round 3 waves 6-10 (not yet built); `research_notes/app_debate_2026-12-17/ux3_build_plan.md`, …). Waves 1-3 built (F659, F663, F664, F666-F669, F671, F672, F674) and round 3 wave 6 (F673). Built in round 4: document page, folders, name suggestions, one search (F677-F681).
   - Next: Build wave by wave; push after each Opus review and full suite (owner, 2026-12-17).
 - **R332** (Remaining confirmed debate items; `research_notes/app_debate_2026-12-17/r2_final_report.md`). Built on 2026-12-17 (F656-F658, F661, F662): items 11-34 and 36. Still open (gallery staging done in F682): speed items (library check before Home, sequential full-size save, baseline profile, post-shot sharpness check, 120 Hz everywhere, detector frame cap, review prefetch, `documents` index) need… (more in the row)

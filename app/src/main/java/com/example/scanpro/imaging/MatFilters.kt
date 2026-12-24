@@ -70,6 +70,7 @@ internal object MatFilters {
     /** A tint on the brightest tones is taken for the light's colour between these saturations (0..255). */
     private const val CAST_MIN_SATURATION = 12.0
     private const val CAST_MAX_SATURATION = 80.0
+    private const val DARK_TABLE_SATURATION = 115.0
     /** [paperTintOf]: the paper's saturation (0..1) from which a pastel tint is its own, and over how much more that fades in. */
     private const val TINT_FROM = 0.20
     private const val TINT_RANGE = 0.05
@@ -154,8 +155,12 @@ internal object MatFilters {
     /** How much [rgb] is a page, 0 to 1: [PageRegions.weight]; after Enhance the plain paper share decides, as it did. */
     private fun pageWeight(rgb: Mat, paper: PaperStats, prep: Prep): Double = when {
         prep != Prep.PLAIN -> if (paper.fraction >= DOCUMENT_PAPER_FRACTION) 1.0 else 0.0
-        paper.tint == null -> 0.0
-        else -> PageRegions.weight(rgb, paper.fraction, strong = paper.tintSaturation > CAST_MAX_SATURATION)
+        else -> {
+            // Paper in the dark is grey; what is strongly coloured there is a table or a floor (129 to 190 against 66 at most, F822).
+            val rimCounts = if (paper.dark) ((DARK_TABLE_SATURATION - paper.tintSaturation) / (DARK_TABLE_SATURATION - CAST_MAX_SATURATION)).coerceIn(0.0, 1.0) else 1.0
+            val page = if (paper.tint == null) 0.0 else PageRegions.weight(rgb, paper.fraction, strong = paper.tintSaturation > CAST_MAX_SATURATION, rimCounts = rimCounts)
+            if (page >= 1.0) page else max(page, PageRegions.writing(rgb))
+        }
     }
 
     /**
@@ -184,7 +189,7 @@ internal object MatFilters {
     internal fun paperFraction(rgb: Mat): Double = paperStats(rgb).fraction
 
     /** [fraction] of the picture that is paper, and the channel [gains] that take the light's tint off it (null: none). */
-    private class PaperStats(val fraction: Double, val gains: DoubleArray?, val tint: DoubleArray? = null) {
+    private class PaperStats(val fraction: Double, val gains: DoubleArray?, val tint: DoubleArray? = null, val dark: Boolean = false) {
         /** 0..255. */
         val tintSaturation: Double get() = if (tint == null) 0.0 else (tint.max() - tint.min()) / tint.max() * 255.0
     }
@@ -207,7 +212,6 @@ internal object MatFilters {
             fun channel(i: Int, c: Int) = bytes[i * 3 + c].toInt() and 0xFF
             val values = IntArray(n) { max(channel(it, 0), max(channel(it, 1), channel(it, 2))) }
             val bright = percentile(values, 0.9)
-            if (dimIsNotPaper && bright < MIN_PAPER_BRIGHTNESS) return PaperStats(0.0, null)
             // The tint: the median colour of the brightest tones.
             val histograms = Array(3) { IntArray(256) }
             var top = 0
@@ -236,7 +240,9 @@ internal object MatFilters {
                 val saturation = if (hi <= 0.0) 0.0 else (hi - lo) / hi * 255.0
                 if (saturation < 45 && hi >= bright * 0.72) paper++
             }
-            return PaperStats(paper.toDouble() / n, gains, tint)
+            // In the dark the share says nothing (see [MIN_PAPER_BRIGHTNESS]): [PageRegions] decides by the sheet itself.
+            val dark = dimIsNotPaper && bright < MIN_PAPER_BRIGHTNESS
+            return PaperStats(if (dark) 0.0 else paper.toDouble() / n, gains, tint, dark)
         } finally {
             small.release()
         }
@@ -258,7 +264,8 @@ internal object MatFilters {
 
     /**
      * A picture whose brightest tones are this dark or darker is not a sheet of paper (a dim laptop screen, a dark room): paper
-     * is judged against the brightest tones, so a uniformly dim scene used to pass for a page and was lifted to white.
+     * is judged against the brightest tones, so a uniformly dim scene used to pass for a page and was lifted to white. A dim
+     * sheet is still found by its rim or its writing ([PageRegions.weight], [PageRegions.writing]).
      */
     private const val MIN_PAPER_BRIGHTNESS = 100.0
 
@@ -281,7 +288,9 @@ internal object MatFilters {
             val photo = if (page < 1.0) photoLevels(rgb) else null
             try {
                 flattenPage(rgb, page)?.let { read ->
-                    try { return cleanFlatPage(rgb, read, inkQuantile, inkCap, white, saturation, sharpen, tint, page, photo, photoSaturation) } finally { read.release() }
+                    try {
+                        return cleanFlatPage(rgb, read, inkQuantile, inkCap, white, saturation, sharpen, if (read.twoLights) null else tint, page, photo, photoSaturation)
+                    } finally { read.release() }
                 }
                 // Hardly a page, and no paper on it to tell the light by: the photo look alone.
                 if (photo != null) return applyPhotoLevels(rgb, photo, photoSaturation)
