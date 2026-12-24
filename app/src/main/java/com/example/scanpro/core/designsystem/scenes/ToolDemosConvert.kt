@@ -111,7 +111,7 @@ private fun DrawScope.drawPhoto(area: Rect, c: DemoColours, alpha: Float = 1f, t
 }
 
 /** A printed photo: a white border round [drawPhoto], with a shadow that grows as it [lift]s. */
-private fun DrawScope.drawPhotoCard(card: Rect, c: DemoColours, lift: Float = 0f, alpha: Float = 1f, tint: Color = c.accent) {
+internal fun DrawScope.drawPhotoCard(card: Rect, c: DemoColours, lift: Float = 0f, alpha: Float = 1f, tint: Color = c.accent) {
     if (alpha <= 0f) return
     val drop = card.height * (0.04f + 0.08f * lift)
     val corner = CornerRadius(card.width * 0.04f)

@@ -45,7 +45,7 @@ object PageCleanup {
     private const val FINGER_MAX_ROUGHNESS = 7.0
 
     /** Evens out the light, in place on [rgb]; returns it. */
-    internal fun evenLight(rgb: Mat, picture: Boolean = AutoEnhance.looksLikePicture(rgb)): Mat =
+    internal fun evenLight(rgb: Mat, picture: Boolean = !MatFilters.isSheet(rgb)): Mat =
         if (picture) liftPhotoShadows(rgb) else MatFilters.flattenPage(rgb)?.let { it.release(); rgb } ?: MatFilters.removeShadows(rgb, inPlace = true, extendPaper = true)
 
     /**

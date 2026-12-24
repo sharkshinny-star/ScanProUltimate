@@ -16,4 +16,5 @@
     <string name="doc_note_stop_scan">பக்கம் %1$d இல் உள்ள உரை ஸ்கேனின் பகுதி, அதனால் நகரவில்லை.</string>
     <string name="doc_note_new_pages">இடம் போதாத உரை புதிய பக்கத்தில் தொடர்கிறது.</string>
     <string name="doc_note_links">திருத்திய உரையில் இருந்த இணைப்புகள் அல்லது குறிப்புகள் நீக்கப்பட்டன.</string>
+    <string name="doc_edit_reading">சொற்கள் தயாராகின்றன. அதுவரை நீங்கள் உருட்டலாம்.</string>
 </resources>

@@ -1257,8 +1257,9 @@ fun CameraScannerScreen(
      * the review as always. Otherwise every page is checked (outline found? sharp, no glare, not dark?) and the scan is
      * saved straight away unless the setting says to review the pages that need a look, and some do.
      */
-    fun reviewOrSave() {
+    fun reviewOrSave(onDecided: () -> Unit = {}) {
         if (FastSave.reviewWithoutChecking(reviewMode, retaking = retakeOfPage != null, returnToReview = scanState.returnToReview)) {
+            onDecided()
             scanState.returnToReview = false
             scanState.openReviewAt(pages.lastIndex)
             return
@@ -1300,6 +1301,7 @@ fun CameraScannerScreen(
             val outlined = snapshot.indices.filter { snapshot[it].toString() in googlePageKeys }.toSet()
             val needing = FastSave.pagesNeedingReview(crops, issues, trusted, outlineGiven = outlined)
             scanState.processing = false
+            onDecided()
             if (snapshot != pages.toList()) {
                 // Pages changed while checking (a retake landed): just show the review.
                 scanState.openReviewAt(pages.lastIndex)
@@ -1316,8 +1318,9 @@ fun CameraScannerScreen(
 
     LaunchedEffect(googleCheckDue) {
         if (!googleCheckDue) return@LaunchedEffect
-        googleCheckDue = false
-        reviewOrSave()
+        // Due until the check has ended: a check cut short (the app locked while it ran, or was closed) runs again when the
+        // screen is back. It was crossed off before it began, which left "Checking pages…" up for ever.
+        reviewOrSave(onDecided = { googleCheckDue = false })
     }
 
     // A removed page's file goes after six seconds without Undo; Done settles it at once.
@@ -2449,9 +2452,12 @@ fun CameraScannerScreen(
             saveAnyway = openedForFlagged && pages.any { quality[it.toString()].orEmpty().isNotEmpty() },
             onRetakeIdSide = onRetakeIdSide,
             onCardLayout = onCardLayout,
-            onRetake = {
+            onRetake = retake@{
                 if (reviewViaGoogle) {
+                    // The review stays: Google's scanner opens over it, and cancelling there comes back to it as it was. It used to
+                    // be closed here, which showed the app's own camera instead.
                     onGoogleScanForReview?.invoke(GoogleReviewRequest.Retake(scanState.reviewIndex.coerceIn(0, pages.lastIndex)))
+                    return@retake
                 } else if (scanState.idComposite != null && pages.getOrNull(scanState.reviewIndex)?.toString() == scanState.idComposite) {
                     // The composed ID page can only be shot again as a whole: both sides, front first.
                     val composed = pages[scanState.reviewIndex]

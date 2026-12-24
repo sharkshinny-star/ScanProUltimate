@@ -16,4 +16,5 @@
     <string name="doc_note_stop_scan">പേജ് %1$d-ലെ ടെക്സ്റ്റ് സ്കാനിന്റെ ഭാഗമാണ്, അതിനാൽ നീങ്ങിയില്ല.</string>
     <string name="doc_note_new_pages">ഇനി ഒതുങ്ങാത്ത ടെക്സ്റ്റ് പുതിയ പേജിൽ തുടരുന്നു.</string>
     <string name="doc_note_links">എഡിറ്റ് ചെയ്ത ടെക്സ്റ്റിലെ ലിങ്കുകളോ കുറിപ്പുകളോ നീക്കം ചെയ്തു.</string>
+    <string name="doc_edit_reading">വാക്കുകൾ തയ്യാറാകുന്നു. അതുവരെ നിങ്ങൾക്ക് സ്ക്രോൾ ചെയ്യാം.</string>
 </resources>

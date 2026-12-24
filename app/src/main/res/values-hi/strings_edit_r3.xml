@@ -16,4 +16,5 @@
     <string name="doc_note_stop_scan">पृष्ठ %1$d का टेक्स्ट स्कैन का हिस्सा है, इसलिए नहीं खिसका।</string>
     <string name="doc_note_new_pages">जो टेक्स्ट अब नहीं समाता, वह नए पृष्ठ पर जारी रहता है।</string>
     <string name="doc_note_links">संपादित टेक्स्ट के लिंक या नोट हटा दिए गए।</string>
+    <string name="doc_edit_reading">शब्द तैयार हो रहे हैं। तब तक आप स्क्रॉल कर सकते हैं।</string>
 </resources>

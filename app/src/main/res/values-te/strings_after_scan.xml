@@ -27,4 +27,6 @@
     <string name="scan_a11y_issue_blank">ఖాళీగా ఉంది</string>
     <string name="scan_a11y_issue_not_checked">తనిఖీ కాలేదు</string>
     <string name="scan_a11y_issue_edges">అంచులను తనిఖీ చేయండి</string>
+    <string name="main_compat_scanner_ready">Google AI Scanner సిద్ధంగా ఉంది</string>
+    <string name="main_compat_scanner_play_services_off">ఈ ఫోన్‌లో Google Play services ఆఫ్‌లో ఉంది లేదా పాతది. Google AI Scanner వాడటానికి దాన్ని ఆన్ చేయండి లేదా అప్‌డేట్ చేయండి.</string>
 </resources>

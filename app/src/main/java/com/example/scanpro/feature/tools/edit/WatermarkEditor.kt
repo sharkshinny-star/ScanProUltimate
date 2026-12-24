@@ -6,11 +6,10 @@ import com.example.scanpro.core.designsystem.centredWidth
 import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.feature.tools.moreBelowFade
 import androidx.compose.foundation.layout.consumeWindowInsets
-import com.example.scanpro.feature.tools.LocalToolPageHeader
-import com.example.scanpro.feature.tools.ToolPageDescription
 import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.feature.tools.StampMode
-import com.example.scanpro.feature.tools.StampModeSwitch
+import com.example.scanpro.feature.tools.STAMP_MODE_SWITCH_TAG
+import com.example.scanpro.feature.tools.choicesStack
 import com.example.scanpro.feature.tools.pages.actions
 import com.example.scanpro.feature.tools.rememberPdfFacts
 import androidx.compose.runtime.LaunchedEffect
@@ -101,7 +100,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -123,6 +121,7 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.ui.launchOrExplain
@@ -325,14 +324,13 @@ internal fun WatermarkEditor(
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
+                    // No line about what the tool does here: the page below needs the room, and the play button shows it (F830).
                     Column {
                         TopAppBar(
-                            title = { Text(stringResource(R.string.tools_card_stamp_watermark), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() }) },
+                            title = { Text(stringResource(R.string.tools_tile_stamp_watermark), style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() }) },
                             navigationIcon = { IconButton(onClick = requestClose) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                             actions = { ToolDemoHelpButton("watermark") }
                         )
-                        // W4-B: what the tool does, under its name (replaces the first-use introduction).
-                        LocalToolPageHeader.current?.let { ToolPageDescription(it.description) }
                     }
                 },
                 bottomBar = {
@@ -392,20 +390,26 @@ internal fun WatermarkEditor(
                 BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
                     // A phone on its side, or large text on a small one, has no room for the page above its options:
                     // the two then scroll as one page instead of leaving the options a strip a finger high.
-                    val tight = maxHeight < 400.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+                    val modes = listOfNotNull(
+                        (WM_ON_PAGE to stringResource(R.string.stamp_mode_on_page)).takeIf { onSwitchMode != null },
+                        WM_ADD to stringResource(if (onSwitchMode != null) R.string.stamp_mode_every_page else R.string.wm_mode_add),
+                        WM_REMOVE to stringResource(R.string.wm_mode_remove)
+                    )
+                    // Long labels (Tamil) put the three under each other, which leaves no room either.
+                    val tight = maxHeight < 400.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) || choicesStack(modes.map { it.second }, maxWidth - 32.dp)
                     val whole = rememberScrollState()
                     Column(Modifier.fillMaxSize().then(if (tight) Modifier.moreBelowFade(whole, MaterialTheme.colorScheme.background).verticalScroll(whole) else Modifier)) {
-                        if (onSwitchMode != null) StampModeSwitch(StampMode.EVERY_PAGE, onSwitchMode, Modifier.padding(horizontal = 16.dp))
-                        // Add a watermark, or take out the one the PDF has (F295).
+                        // One row: a stamp on a page, a watermark on every page, or take out the one the PDF has (F295). Two rows
+                        // of two left the page itself a finger high (F830).
                         SegmentedChoice(
-                            options = listOf(false to stringResource(R.string.wm_mode_add), true to stringResource(R.string.wm_mode_remove)),
-                            selected = removing,
-                            onSelect = { removing = it },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).coachTarget("watermark-remove")
+                            options = modes,
+                            selected = if (removing) WM_REMOVE else WM_ADD,
+                            onSelect = { if (it == WM_ON_PAGE) onSwitchMode?.invoke(StampMode.ON_PAGE) else removing = it == WM_REMOVE },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).coachTarget("watermark-remove").testTag(STAMP_MODE_SWITCH_TAG)
                         )
                         ToolTour("stamp_watermark", ready = page != null && !removing)
                         // The page, as large as the space above the controls allows.
-                        Box((if (tight) Modifier.height(200.dp) else Modifier.weight(1f).heightIn(min = 180.dp)).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        Box((if (tight) Modifier.height(280.dp) else Modifier.weight(1f)).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("wm_page_area"), contentAlignment = Alignment.Center) {
                             val loaded = page
                             if (loaded == null) {
                                 PageOutlineArea()
@@ -464,7 +468,8 @@ internal fun WatermarkEditor(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 6.dp)
                         )
-                        val maxPanel = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * 0.36f).toDp() }
+                        // A share of what is left between the bars, not of the screen: the page keeps the larger part.
+                        val maxPanel = this@BoxWithConstraints.maxHeight * 0.38f
                         Surface(
                             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -753,3 +758,8 @@ internal fun <T> rememberWithStandardFonts(key: Any?, fallback: T, compute: () -
     val done = loaded
     return if (done != null && done.first == key) done.second else fallback
 }
+
+/** The choices of the row at the top. */
+private const val WM_ON_PAGE = "page"
+private const val WM_ADD = "add"
+private const val WM_REMOVE = "remove"

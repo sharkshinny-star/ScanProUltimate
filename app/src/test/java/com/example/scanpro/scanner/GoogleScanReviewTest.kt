@@ -347,6 +347,15 @@ class GoogleScanReviewTest {
         waitFor("the retake request") { googleRequests.isNotEmpty() }
         // Google pages open the review at the page that looks wrong (owner, 2026-12-17), so the retake is for that page.
         assertTrue(googleRequests.single() is GoogleReviewRequest.Retake)
+        // The review is still there, for whoever cancels in Google's scanner; it used to close and show the app's camera.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertTrue("the review stays", compose.reviewPages(2) > 0)
+        googleResult.value = GoogleReviewResult(googleRequests.single(), scannerPages())
+        waitFor("the result to be taken") { googleResult.value == null }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertTrue("and with the new page in it", compose.reviewPages(2) > 0)
     }
 
     @Test fun pagesGoogleReturnsForAddPageJoinTheReviewInOrder() {

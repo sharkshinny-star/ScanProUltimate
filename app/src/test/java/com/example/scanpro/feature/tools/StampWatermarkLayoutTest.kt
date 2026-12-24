@@ -114,6 +114,14 @@ open class StampWatermarkLayoutTest {
     /** Tamil runs the same tests under a Tamil configuration (see [StampWatermarkLayoutTamilTest]). */
     protected open val tamil = false
 
+    /** F830: the page was 75 dp high between two rows of switches and the options (owner's screenshot, 2026-12-25). */
+    @Test fun thePageHasMoreRoomThanItsOptions() {
+        run(tamil, 1f) { WatermarkEditor(Uri.fromFile(pdf()), onDismiss = {}, onConfirm = {}, onSwitchMode = {}) }
+        rule.waitUntil(15_000) { runCatching { rule.onNodeWithTag("wm_presets").assertExists() }.isSuccess }
+        val area = rule.onNodeWithTag("wm_page_area").fetchSemanticsNode().boundsInRoot.height / rule.density.density
+        assertTrue("the page has $area dp of a 640 dp screen", area >= 170f)
+    }
+
     @Test fun onPageFont1() = onPageHalf(tamil, 1f)
     @Test fun onPageFont2() = onPageHalf(tamil, 2f)
     @Test fun everyPageFont1() = everyPageHalf(tamil, 1f)

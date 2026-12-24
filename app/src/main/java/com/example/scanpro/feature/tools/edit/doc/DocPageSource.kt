@@ -28,6 +28,12 @@ internal interface DocPageSource : Closeable {
     /** Page [page] of the PDF as it is, [widthPx] wide; null when it cannot be drawn. */
     suspend fun original(page: Int, widthPx: Int): Bitmap?
 
+    /** How many pages the PDF has, known at once; 0 when it is not known before the words are read. */
+    suspend fun pageCount(): Int = 0
+
+    /** Page [page]'s width over its height as shown, or null when it cannot be read. */
+    suspend fun aspect(page: Int): Float? = null
+
     /** Page [page] with [model]'s changes cut and laid out again as the save does, or null (the screen then draws them itself). */
     suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap?
 
@@ -47,9 +53,15 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
     private val lock = Mutex()
     @Volatile private var closed = false
 
-    override suspend fun original(page: Int, widthPx: Int): Bitmap? = withContext(Dispatchers.IO) {
-        val s = lock.withLock { if (closed) null else session ?: runCatching { PdfPreviewSession.open(context, uri) }.getOrNull()?.let { made -> if (closed) { runCatching { made.close() }; null } else made.also { session = it } } }
-        s?.render(page, widthPx)
+    /** The open PDF its pages are drawn from, opened on first use. */
+    private suspend fun drawn(): PdfPreviewSession? = lock.withLock { if (closed) null else session ?: runCatching { PdfPreviewSession.open(context, uri) }.getOrNull()?.let { made -> if (closed) { runCatching { made.close() }; null } else made.also { session = it } } }
+
+    override suspend fun original(page: Int, widthPx: Int): Bitmap? = withContext(Dispatchers.IO) { drawn()?.render(page, widthPx) }
+
+    override suspend fun pageCount(): Int = withContext(Dispatchers.IO) { drawn()?.pageCount ?: 0 }
+
+    override suspend fun aspect(page: Int): Float? = withContext(Dispatchers.IO) {
+        drawn()?.pageSizePoints(page)?.let { (w, h) -> if (w > 0 && h > 0) w.toFloat() / h else null }
     }
 
     /** The copy of the PDF the edited pages and fonts come from, made once (under [lock]). */

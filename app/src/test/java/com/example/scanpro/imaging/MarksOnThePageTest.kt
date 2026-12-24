@@ -109,6 +109,44 @@ class MarksOnThePageTest {
         assertTrue("the wall stays smooth (${steps.max()})", steps.max() < 14.0)
     }
 
+    /** People in pale clothes against a pale wall: low colour and bright nearly everywhere, as paper is, but nothing is a sheet. */
+    private fun paleClothes(): Mat {
+        val m = Mat(h, w, CvType.CV_8UC3)
+        val r = java.util.Random(5)
+        // A busy, darker place behind them; folds and prints in the cloth.
+        for (y in 0 until h step 20) for (x in 0 until w step 20) {
+            val v = 40 + r.nextInt(120).toDouble()
+            Imgproc.rectangle(m, Rect(x, y, minOf(20, w - x), minOf(20, h - y)), Scalar(v * 0.75, v * 0.95, v), -1)
+        }
+        for (i in 0 until 3) {
+            val x = 110.0 + i * 190
+            // Khaki, white and pale blue.
+            val warm = (1 - i) * 32
+            Imgproc.ellipse(m, Point(x, 560.0), Size(92.0, 300.0), 0.0, 0.0, 360.0, Scalar(186.0 + warm / 2, 187.0, 190.0 - warm), -1)
+            for (k in 0 until 60) {
+                val at = Point(x - 80 + r.nextInt(160), 330.0 + r.nextInt(450)); val v = 120.0 + r.nextInt(100)
+                Imgproc.line(m, at, Point(at.x + r.nextInt(50) - 25, at.y + 45), Scalar(v + warm / 2, v + 1, v + 4 - warm), 7)
+            }
+            Imgproc.circle(m, Point(x, 215.0), 62, Scalar(168.0, 122.0, 96.0), -1)
+        }
+        Imgproc.GaussianBlur(m, m, Size(0.0, 0.0), 3.0)
+        return m
+    }
+
+    @Test
+    fun aPhotoOfPeopleInPaleClothesIsNotBleachedAsAPage() {
+        // F828 (owner, 2026-12-25): Remove shadows took such a photo for a page and whitened it in blotches.
+        val source = paleClothes()
+        assertTrue("the plain share of pale, bright pixels says page: what went wrong", !AutoEnhance.looksLikePicture(source))
+        val cloth = Rect(80, 420, 60, 120)
+        val before = lightness(source, cloth)
+        val out = PageCleanup.evenLight(source.clone())
+        val after = lightness(out, cloth); val spots = Core.mean(out)
+        listOf(source, out).forEach(Mat::release)
+        assertTrue("the shirt went from $before to $after", after - before < 25)
+        assertTrue("the picture is not white all over: $spots", spots.`val`[0] < 225)
+    }
+
     @Test
     fun aShadowAcrossAPageGoesAndThePaperIsWhite() {
         val source = page()

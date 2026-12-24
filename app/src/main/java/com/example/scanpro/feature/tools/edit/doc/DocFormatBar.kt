@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -105,13 +105,14 @@ internal fun DocFormatBar(
             val listApart = maxWidth >= TARGET * 8
             val pick: (FormatOp) -> Unit = { choices = null; onOp(it) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Outside the row that scrolls: the fonts are longer than a phone is wide, and the way back must not scroll off.
+                if (choices != null) Press(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.doc_fmt_other_buttons, true) { choices = null }
                 // Scrolls only on a screen narrower than any phone's (a split window): Done stays in place.
                 Row(
-                    Modifier.weight(1f).horizontalScroll(rememberScrollState()).widthIn(min = this@BoxWithConstraints.maxWidth - TARGET),
+                    Modifier.weight(1f).horizontalScroll(remember(choices) { ScrollState(0) }).widthIn(min = if (choices == null) this@BoxWithConstraints.maxWidth - TARGET else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = if (choices == null) Arrangement.SpaceBetween else Arrangement.Start
                 ) {
-                    if (choices != null) Press(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.doc_fmt_other_buttons, true) { choices = null }
                     when (choices) {
                         null -> {
                             Toggle(Icons.Default.FormatBold, R.string.doc_fmt_bold, state.bold) { onOp(FormatOp.Bold) }

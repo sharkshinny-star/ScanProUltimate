@@ -27,4 +27,6 @@
     <string name="scan_a11y_issue_blank">வெறுமையாக உள்ளது</string>
     <string name="scan_a11y_issue_not_checked">சரிபார்க்கப்படவில்லை</string>
     <string name="scan_a11y_issue_edges">விளிம்புகளைச் சரிபார்க்கவும்</string>
+    <string name="main_compat_scanner_ready">Google AI Scanner தயார்</string>
+    <string name="main_compat_scanner_play_services_off">இந்த ஃபோனில் Google Play services முடக்கப்பட்டுள்ளது அல்லது பழையது. Google AI Scanner ஐப் பயன்படுத்த அதை இயக்கவும் அல்லது புதுப்பிக்கவும்.</string>
 </resources>

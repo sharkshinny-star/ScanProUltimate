@@ -27,4 +27,6 @@
     <string name="scan_a11y_issue_blank">खाली</string>
     <string name="scan_a11y_issue_not_checked">जाँचा नहीं गया</string>
     <string name="scan_a11y_issue_edges">किनारे जाँचें</string>
+    <string name="main_compat_scanner_ready">Google AI Scanner तैयार है</string>
+    <string name="main_compat_scanner_play_services_off">इस फ़ोन पर Google Play services बंद है या पुराना है। Google AI Scanner इस्तेमाल करने के लिए उसे चालू या अपडेट करें।</string>
 </resources>

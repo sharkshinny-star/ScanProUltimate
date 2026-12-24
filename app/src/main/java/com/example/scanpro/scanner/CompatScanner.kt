@@ -31,6 +31,8 @@ internal enum class ModuleState {
 internal interface CompatScannerBackend {
     /** Google Play services is installed, enabled and recent enough. False on Huawei, many China ROMs and some old phones. */
     fun playServicesAvailable(): Boolean
+    /** Play services is on the phone but turned off or out of date: the user can mend that, so it is not called missing. */
+    fun playServicesFixable(): Boolean = false
     /** True when the scanner component is on the phone, false when it must be downloaded, null when that could not be found out. */
     fun checkModule(onResult: (Boolean?) -> Unit)
     /**
@@ -62,6 +64,8 @@ internal class CompatScannerSession {
     @Volatile var downloading = false
     @Volatile var attempt = 0
     @Volatile var receiver: CompatScannerFlow? = null
+    /** The screen the download was asked for on ([CompatScannerFlow.place]). */
+    @Volatile var askedAt: Any? = null
     /** The notice the download started, so whichever activity is current can end it. */
     @Volatile var notice: DownloadNotice? = null
 
@@ -95,7 +99,7 @@ internal class CompatScannerSession {
     fun timedOut(mine: Int) {
         if (attempt != mine) return
         attempt++; downloading = false; notice = null
-        receiver?.tell(R.string.main_compat_scanner_download_failed)
+        receiver?.tellWaiting(R.string.main_compat_scanner_download_failed)
     }
 
     fun finish() {
@@ -135,6 +139,15 @@ internal class CompatScannerFlow(
      * once instead. Never changes the engine setting.
      */
     private val openCameraInstead: ((Int) -> Unit)? = null,
+    /**
+     * Says that the scanner is still being downloaded, or could not be: with the way to ScanAnyTime Scanner, so the first use on a
+     * slow connection does not leave Scan without an answer for minutes; [say] by default.
+     */
+    private val waiting: (Int) -> Unit = say,
+    /** The screen the user is on. A download that ends somewhere else is announced ([ready]) and does not open over it. */
+    private val place: () -> Any? = { null },
+    /** The scanner has arrived while the user was elsewhere: says so, with a button that calls the function it is given. */
+    private val ready: (open: () -> Unit) -> Unit = { it() },
     /** A monotonic clock in milliseconds; a fake in tests. */
     private val clock: () -> Long = { System.nanoTime() / 1_000_000 }
 ) {
@@ -144,16 +157,20 @@ internal class CompatScannerFlow(
     /** The activity is going away: it no longer receives the download's news. */
     fun detach() { if (session.receiver === this) session.receiver = null }
 
-    internal fun tell(message: Int) = say(message)
+    internal fun tellWaiting(message: Int) = waiting(message)
 
     fun start() {
-        if (session.downloading) { say(R.string.main_compat_scanner_download_pending); return }
+        if (session.downloading) { waiting(R.string.main_compat_scanner_download_pending); return }
         if (session.rememberedUnavailable()) {
             (openCameraInstead ?: unavailable)(R.string.main_compat_scanner_unavailable)
             return
         }
         val ready = runCatching { backend.playServicesAvailable() }.getOrDefault(false)
-        if (!ready) { say(R.string.main_compat_scanner_no_play_services); return }
+        if (!ready) {
+            val fixable = runCatching { backend.playServicesFixable() }.getOrDefault(false)
+            say(if (fixable) R.string.main_compat_scanner_play_services_off else R.string.main_compat_scanner_no_play_services)
+            return
+        }
         val asked = runCatching {
             backend.checkModule { available ->
                 if (available == false) download() else open() // null: could not tell, so try to open it
@@ -169,22 +186,23 @@ internal class CompatScannerFlow(
     }
 
     private fun download() {
-        if (session.downloading) { say(R.string.main_compat_scanner_download_pending); return }
+        if (session.downloading) { waiting(R.string.main_compat_scanner_download_pending); return }
         val mine = ++session.attempt
         session.downloading = true
         session.notice = notice
-        say(R.string.main_compat_scanner_downloading)
+        session.askedAt = place()
+        waiting(R.string.main_compat_scanner_downloading)
         notice.begin(onStopped = { session.stopped(mine) }, onTimeout = { session.timedOut(mine) })
         val asked = runCatching { backend.installModule { state -> session.deliver(mine, state) } }
-        if (asked.isFailure && session.attempt == mine) { session.finish(); say(R.string.main_compat_scanner_download_failed) }
+        if (asked.isFailure && session.attempt == mine) { session.finish(); waiting(R.string.main_compat_scanner_download_failed) }
     }
 
     /** News of download [mine], delivered by the session to the newest activity's flow. */
     internal fun report(mine: Int, state: ModuleState) {
         if (session.attempt != mine) return
         when (state) {
-            ModuleState.ALREADY_INSTALLED, ModuleState.COMPLETED -> { session.finish(); open() }
-            ModuleState.FAILED, ModuleState.CANCELED -> { session.finish(); say(R.string.main_compat_scanner_download_failed) }
+            ModuleState.ALREADY_INSTALLED, ModuleState.COMPLETED -> { session.finish(); if (place() == session.askedAt) open() else ready(::open) }
+            ModuleState.FAILED, ModuleState.CANCELED -> { session.finish(); waiting(R.string.main_compat_scanner_download_failed) }
             ModuleState.DOWNLOADING -> Unit
         }
     }

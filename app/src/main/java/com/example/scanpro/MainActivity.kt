@@ -786,6 +786,9 @@ class MainActivity : FragmentActivity() {
             backend = object : CompatScannerBackend {
                 override fun playServicesAvailable() = googlePlayServicesAvailable(this@MainActivity)
 
+                override fun playServicesFixable() =
+                    com.example.scanpro.core.util.googlePlayServicesState(this@MainActivity) != com.example.scanpro.core.util.PlayServicesState.MISSING
+
                 override fun checkModule(onResult: (Boolean?) -> Unit) {
                     ModuleInstall.getClient(applicationContext)
                         .areModulesAvailable(compatibilityScanner)
@@ -833,6 +836,21 @@ class MainActivity : FragmentActivity() {
                         onAction = { viewModel.requestDestination(ScanProDestinations.cameraInFolder(folder)) }
                     )
                 )
+            },
+            // The same way out while it is still coming, or could not be fetched. The folder is kept for Google's own pages.
+            waiting = { message ->
+                viewModel.showMessage(
+                    if (googleReviewRequest != null) UiMessage(getString(message))
+                    else UiMessage(
+                        getString(message),
+                        actionLabel = getString(R.string.main_compat_scanner_open_native),
+                        onAction = { viewModel.requestDestination(ScanProDestinations.cameraInFolder(googleScanFolder.orEmpty())) }
+                    )
+                )
+            },
+            place = { viewModel.shownRoute },
+            ready = { open ->
+                viewModel.showMessage(UiMessage(getString(R.string.main_compat_scanner_ready), actionLabel = getString(R.string.msg_open), onAction = open))
             },
             // W6-C: Google's scanner already failed to open in this run of the app: a new scan goes straight to the
             // camera, with the same message and a Try Google again button. Add page or Retake on the review of
@@ -972,12 +990,19 @@ class MainActivity : FragmentActivity() {
                 .setIntent(Intent(context, MainActivity::class.java).setAction(action).putExtra(ShortcutToken.EXTRA, ShortcutToken.of(context)))
                 .build()
 
-        /** The "Scan now" shortcut, for Settings to offer pinning it to the home screen (same id as the dynamic one). */
-        fun scanNowShortcut(context: Context): ShortcutInfoCompat =
-            launcherShortcut(context, SHORTCUT_SCAN_NOW, R.string.shortcut_scan_short, R.string.shortcut_scan_long, ACTION_SCAN_NOW)
+        /**
+         * The icon Settings offers for the home screen: it carries the app's name (owner, 2026-12-25), so it reads as the app
+         * and not as a command. An id of its own, because Android keeps one label per id and the long-press menu says "Scan now".
+         */
+        fun homeScanShortcut(context: Context): ShortcutInfoCompat =
+            launcherShortcut(context, SHORTCUT_SCAN_HOME, R.string.app_name, R.string.app_name, ACTION_SCAN_NOW)
+
+        /** The ids an icon that starts a scan may have on the home screen: the one above, and "Scan now" from before it. */
+        val SCAN_SHORTCUT_IDS: Set<String> get() = setOf(SHORTCUT_SCAN_HOME, SHORTCUT_SCAN_NOW)
 
         // Shortcut ids are stored by launchers (pinned shortcuts); never rename them.
         private const val SHORTCUT_SCAN_NOW = "scan_now"
+        private const val SHORTCUT_SCAN_HOME = "scan_home"
         private const val SHORTCUT_REPORT_ISSUE = "bugs_or_issues"
         private const val SHORTCUT_GIVE_FEEDBACK = "dont_remove_app"
         private const val ACTION_REPORT_ISSUE = "com.example.scanpro.action.REPORT_ISSUE"

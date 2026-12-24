@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
@@ -77,6 +78,33 @@ class EditPdfDocumentR0Test {
         val paragraph = PageBox(lines[2].target, 72f, 132f, 400f, 188f, changed = false)
         show(lines[2].target, paragraph)
         assertEquals(1, rule.onAllNodesWithTag("edit_outline").fetchSemanticsNodes().size)
+    }
+
+    /** F826 (owner, 2026-12-25): a paragraph, or text just typed, could not be dragged; only a line picked with a long press could. */
+    @Test fun theSelectedParagraphIsDraggedByItsHandle() {
+        var moved: PdfTextEditor.Edit? = null
+        val edit = PdfTextEditor.Edit(0, 2, "word 2 word 3", bold = false, italic = false, size = 12f, joined = listOf(3, 4))
+        rule.setContent {
+            ScanProTheme {
+                EditPdfWorkspace(
+                    EditorState(
+                        fileName = "a.pdf", pageIndex = 0, pageCount = 1, page = Bitmap.createBitmap(60, 85, Bitmap.Config.ARGB_8888), pageSize = 595f to 842f,
+                        boxes = lines, selected = lines[2].target, outline = PageBox(lines[2].target, 72f, 132f, 400f, 188f, changed = false), current = edit
+                    ),
+                    EditorCalls(onChange = { change -> moved = change(edit) })
+                )
+            }
+        }
+        rule.waitForIdle()
+        val page = rule.onNodeWithTag("edit_page").fetchSemanticsNode().boundsInRoot
+        val handle = rule.onNodeWithTag("edit_move_handle").fetchSemanticsNode().boundsInRoot
+        assertTrue("the handle $handle is a finger wide", handle.width >= 143f && handle.height >= 143f)
+        assertTrue("and on the page $page", handle.left >= page.left - 1f && handle.right <= page.right + 1f)
+        rule.onNodeWithTag("edit_move_handle").performTouchInput { down(center); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(0f, 30f)) }; up() }
+        rule.waitForIdle()
+        val down = moved?.dy ?: 0f
+        assertTrue("moved down by $down points", down > 60f)
+        assertEquals("and not sideways", 0f, moved?.dx ?: 9f, 0.5f)
     }
 
     @Test fun noPillLiesInsideThePageAt360dp() {

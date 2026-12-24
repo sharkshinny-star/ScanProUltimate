@@ -27,4 +27,6 @@
     <string name="scan_a11y_issue_blank">ശൂന്യം</string>
     <string name="scan_a11y_issue_not_checked">പരിശോധിച്ചില്ല</string>
     <string name="scan_a11y_issue_edges">അരികുകൾ പരിശോധിക്കുക</string>
+    <string name="main_compat_scanner_ready">Google AI Scanner തയ്യാറാണ്</string>
+    <string name="main_compat_scanner_play_services_off">ഈ ഫോണിൽ Google Play services ഓഫാണ് അല്ലെങ്കിൽ പഴയതാണ്. Google AI Scanner ഉപയോഗിക്കാൻ അത് ഓണാക്കുക അല്ലെങ്കിൽ അപ്ഡേറ്റ് ചെയ്യുക.</string>
 </resources>

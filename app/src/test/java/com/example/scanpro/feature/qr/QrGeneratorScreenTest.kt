@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.qr
 
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
 import android.app.Application
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsEnabled
@@ -57,6 +61,29 @@ class QrGeneratorScreenTest {
         assertEquals(QrOutput.COPY, outputs[0].first)
         assertEquals("https://example.com/menu", outputs[0].second.content)
         assertEquals(QrKind.LINK, outputs[0].second.kind)
+    }
+
+    /** The owner's screenshot of 2026-12-25: a white box in the dark theme before anything was typed. */
+    @Test fun theEmptyPreviewIsDarkInTheDarkTheme() {
+        rule.setContent {
+            com.example.scanpro.core.designsystem.ScanProTheme(themeMode = com.example.scanpro.model.ThemeMode.DARK) {
+                QrGeneratorScreen(
+                    onBack = {}, render = { content, format, style -> QrEncoder.encode(content, format, style)?.toBitmap() },
+                    canSaveToGallery = true, onOutput = { _, _ -> }, initialKind = QrKind.LINK, initialValues = emptyMap()
+                )
+            }
+        }
+        fun level(): Int {
+            val picture = rule.onNodeWithTag(QR_PREVIEW_TAG).captureToImage().asAndroidBitmap()
+            return android.graphics.Color.green(picture.getPixel(picture.width / 2, 12))
+        }
+        rule.waitForIdle()
+        assertTrue("empty: ${level()}", level() < 80)
+        rule.onNode(hasSetTextAction()).performTextInput("example.com/menu")
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.waitUntil(10_000) { runCatching { rule.onNodeWithText("Share as image").assertIsEnabled() }.isSuccess }
+        rule.waitForIdle()
+        assertTrue("with a code: ${level()}", level() > 230)
     }
 
     @Test fun wrongEanCheckDigitDisablesEveryOutputAndAsksToFixTheField() {
