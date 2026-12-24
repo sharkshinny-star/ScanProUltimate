@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools
 
 import android.net.Uri
 import android.os.Looper
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.text.AppStrings
@@ -25,10 +26,12 @@ import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import java.io.File
+import java.util.concurrent.CountDownLatch
 import java.util.zip.ZipFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asExecutor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -169,6 +172,17 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
     }
 
     /**
+     * Runs [check] while no tool can start its work: every thread the tools pool can have is kept busy, and the pool
+     * takes its work in order, so a run started in [check] waits behind them until [check] is over.
+     */
+    private fun whileToolRunsAreHeld(check: () -> Unit) {
+        val release = CountDownLatch(1)
+        val mostThreads = BackgroundWork.toolThreads(cores = Int.MAX_VALUE, lowMemory = false)
+        repeat(mostThreads) { BackgroundWork.tools.asExecutor().execute { release.await() } }
+        try { check() } finally { release.countDown() }
+    }
+
+    /**
      * B5: the fill itself works but locking the result again fails. The failure must bring the form back with what the
      * user typed (it used to come back only when the fill itself failed, so the entries were lost here).
      */
@@ -181,8 +195,12 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         val output = PdfToolsEngine.outputLocation(context, "${PdfToolsEngine.sourceBaseName(context, uri)} filled.pdf")
         File(output.parentFile, output.name + ".protecting").apply { mkdirs() }.resolve("blocker").writeText("x")
 
-        vm.saveForm(flatten = false)
-        assertNull("the form window closes while the fill runs", vm.form.value)
+        // Held until the check below has run: a run that fails before saveForm has even returned brings the form back
+        // inside that call, which is right for the app but leaves nothing to see here (flaky in a full suite, R403).
+        whileToolRunsAreHeld {
+            vm.saveForm(flatten = false)
+            assertNull("the form window closes while the fill runs", vm.form.value)
+        }
         waitFor("the run to fail") { vm.failure.value != null && vm.progress.value == null }
 
         assertNull(vm.result.value)
