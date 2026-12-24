@@ -66,6 +66,13 @@ class ToolsAskPermissionTest : RepositoryTestBase() {
     private fun limited(limit: AccessPermission.() -> Unit): File =
         plain().let { source -> file("limited").also { PdfSecurity.restrict(source, it, AccessPermission().apply(limit).permissionBytes) } }
 
+    /** Needs [OPEN] to open and forbids nothing. */
+    private fun openOnly(): File = plain().let { source ->
+        file("statement").also { made ->
+            PDDocument.load(source).use { it.protect(StandardProtectionPolicy(OWNER, OPEN, AccessPermission()).apply { encryptionKeyLength = 128 }); it.save(made) }
+        }
+    }
+
     private fun waitFor(what: String, done: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 30_000
         while (!done() && System.currentTimeMillis() < deadline) {
@@ -171,6 +178,22 @@ class ToolsAskPermissionTest : RepositoryTestBase() {
         assertFalse(PdfSecurity.isPermissionsPassword(context, Uri.fromFile(made), OWNER))
     }
 
+    /** The other PDF's limits are unknown until its open password is typed: only known ones may drop this PDF's password. */
+    @Test fun aPdfThatNeedsAPasswordToOpenDoesNotLoseThePermissionsPassword() {
+        for ((other, lifts) in listOf(openOnly() to true, restricted(OPEN, owner = "someone-else-1") to false)) {
+            val source = Uri.fromFile(restricted())
+            prepare("organize", source)
+            answer(OWNER)
+            vm.insertPages(source, listOf(PageSpec(0, 0), PageSpec(1, 0)), PageInsertion(Uri.fromFile(other), null, 1))
+            waitFor("the other PDF's question") { vm.progress.value == null && vm.sourcePassword.value?.purpose == PasswordPurpose.INSERT }
+            vm.submitSourcePassword(OPEN)
+            val made = result()
+            assertNotNull("the limits are kept", PdfSecurity.restrictionFlags(made))
+            assertEquals(lifts, PdfSecurity.isPermissionsPassword(context, Uri.fromFile(made), OWNER))
+            vm.clearResult()
+        }
+    }
+
     // ---- Unlock --------------------------------------------------------------------------------------------------------
 
     @Test fun unlockNeedsThePermissionsPassword() {
@@ -197,9 +220,7 @@ class ToolsAskPermissionTest : RepositoryTestBase() {
 
     /** Many files only need a password to open and forbid nothing: that password still unlocks them. */
     @Test fun aPdfWithEveryRightIsUnlockedWithItsOpenPassword() {
-        val source = file("statement")
-        PDDocument.load(plain()).use { it.protect(StandardProtectionPolicy(OWNER, OPEN, AccessPermission()).apply { encryptionKeyLength = 128 }); it.save(source) }
-        vm.unlock(Uri.fromFile(source), OPEN)
+        vm.unlock(Uri.fromFile(openOnly()), OPEN)
         assertEquals(PdfProtection.NONE, PdfSecurity.protection(result()))
     }
 

@@ -1407,8 +1407,9 @@ class PdfToolsViewModel @Inject constructor(
             R.string.msg_tools_inserting_pages, R.string.msg_tools_insert_failed,
             limits = {
                 val inserted = PdfSecurity.limits(context, insertion.uri, password)
-                // The limits of the other PDF are not for this one's permissions password to lift.
-                if (inserted != PdfLimits.NONE) permissionsPassword = null
+                // The limits of the other PDF are not for this one's permissions password to lift. Not known yet (it needs a
+                // password to open) is not a limit: this runs again once that password is typed.
+                if (inserted.flags != null) permissionsPassword = null
                 PdfSecurity.limits(context, baseUri) + inserted
             },
             signedSources = mapOf(baseUri to null, insertion.uri to password)
