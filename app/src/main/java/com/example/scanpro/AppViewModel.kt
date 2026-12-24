@@ -171,7 +171,10 @@ class AppViewModel @Inject constructor(
     private val relockClock = RelockClock()
 
     // Imports that arrive from other apps while the library is locked wait here until it is unlocked.
-    private val pendingExternalImports = mutableListOf<() -> Unit>()
+    private val pendingExternalImports = mutableListOf<PendingImport>()
+
+    /** A waiting import, with the files another app shared for it (none for ScanPro's own pickers). */
+    private class PendingImport(val pdfs: List<Uri> = emptyList(), val photos: List<Uri> = emptyList(), val run: () -> Unit)
 
     private val _scanRequested = MutableStateFlow(false)
     /** Set by the "Scan" launcher shortcut; the shell opens the camera once the app is unlocked. */
@@ -365,7 +368,7 @@ class AppViewModel @Inject constructor(
     /**
      * Photos from another app (share, "Open with"). They open in the scan review first, as in other scanner apps, to be
      * cropped, filtered, put in order and named before they are saved; with "Review after scan" set to Never they are
-     * saved straight away, as scans are. Call through [submitExternalImport], so nothing shows before unlock.
+     * saved straight away, as scans are. Call through [submitSharedPhotos], so nothing shows before unlock.
      */
     fun reviewExternalPhotos(uris: List<Uri>) {
         if (uris.isEmpty()) return
@@ -411,15 +414,33 @@ class AppViewModel @Inject constructor(
     }
 
     /** Runs an import that came from another app now, or after unlock if the library is locked. */
-    fun submitExternalImport(import: () -> Unit) {
-        if (isLibraryOpen()) import() else synchronized(pendingExternalImports) { pendingExternalImports += import }
+    fun submitExternalImport(import: () -> Unit) = submit(PendingImport(run = import))
+
+    /** PDFs another app shared, one document each; [leftOut] other files of the same share could not be used. */
+    fun submitSharedPdfs(uris: List<Uri>, leftOut: Int = 0) =
+        submit(PendingImport(pdfs = uris) { importPdfs(uris, leftOut) })
+
+    /** Photos another app shared: they open in the scan review. */
+    fun submitSharedPhotos(uris: List<Uri>) = submit(PendingImport(photos = uris) { reviewExternalPhotos(uris) })
+
+    private fun submit(import: PendingImport) {
+        if (isLibraryOpen()) import.run() else synchronized(pendingExternalImports) { pendingExternalImports += import }
     }
+
+    /**
+     * Shared PDFs and photos nothing has taken yet: behind the lock, or (photos) before the review opened. MainActivity
+     * saves them with its state, as it does [pendingExternalPdfView], so they outlive the app being closed meanwhile.
+     */
+    val waitingSharedPdfs: List<Uri>
+        get() = synchronized(pendingExternalImports) { pendingExternalImports.flatMap { it.pdfs } }
+    val waitingSharedPhotos: List<Uri>
+        get() = _photosToReview.value.orEmpty() + synchronized(pendingExternalImports) { pendingExternalImports.flatMap { it.photos } }
 
     private fun flushExternalImports() {
         val ready = synchronized(pendingExternalImports) {
             pendingExternalImports.toList().also { pendingExternalImports.clear() }
         }
-        ready.forEach { it() }
+        ready.forEach { it.run() }
     }
 
     /**

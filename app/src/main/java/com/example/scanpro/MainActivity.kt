@@ -239,6 +239,7 @@ class MainActivity : FragmentActivity() {
             BundleCompat.getParcelable(savedInstanceState, STATE_PENDING_PDF_VIEW, Uri::class.java)
                 ?.takeIf(::isAllowedExternalUri)?.let { viewModel.queueExternalPdfView(it, closeAppOnBack = true) }
         }
+        savedInstanceState?.let(::restoreWaitingShares)
         enableEdgeToEdge()
         // The app draws behind both system bars; screens pad their own content with the insets. The
         // bars themselves stay available (hiding them took three-button navigation away from people).
@@ -506,9 +507,26 @@ class MainActivity : FragmentActivity() {
     private fun launchedFromHistory(intent: Intent?): Boolean =
         intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
 
+    /**
+     * Photos and several PDFs shared from another app that were still waiting (for the unlock, say) when Android closed
+     * the process are queued again. After a rotation the view model still holds them, so nothing is added twice.
+     */
+    private fun restoreWaitingShares(state: Bundle) {
+        if (viewModel.waitingSharedPdfs.isNotEmpty() || viewModel.waitingSharedPhotos.isNotEmpty()) return
+        fun saved(key: String): List<Uri> =
+            BundleCompat.getParcelableArrayList(state, key, Uri::class.java).orEmpty().filter(::isAllowedExternalUri)
+        saved(STATE_WAITING_PDFS).takeIf { it.isNotEmpty() }?.let { viewModel.submitSharedPdfs(it) }
+        saved(STATE_WAITING_PHOTOS).takeIf { it.isNotEmpty() }?.let { viewModel.submitSharedPhotos(it) }
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         viewModel.pendingExternalPdfView?.let { outState.putParcelable(STATE_PENDING_PDF_VIEW, it) }
+        // At most MAX_SHARED_IMPORTS of each: repeated shares behind the lock must not outgrow what a Bundle can carry.
+        viewModel.waitingSharedPdfs.take(MAX_SHARED_IMPORTS).takeIf { it.isNotEmpty() }
+            ?.let { outState.putParcelableArrayList(STATE_WAITING_PDFS, ArrayList(it)) }
+        viewModel.waitingSharedPhotos.take(MAX_SHARED_IMPORTS).takeIf { it.isNotEmpty() }
+            ?.let { outState.putParcelableArrayList(STATE_WAITING_PHOTOS, ArrayList(it)) }
         googleScanFolder?.let { outState.putString(STATE_GOOGLE_SCAN_FOLDER, it) }
         googleReviewRequest?.let { outState.putString(STATE_GOOGLE_REVIEW_REQUEST, it.encode()) }
     }
@@ -596,7 +614,7 @@ class MainActivity : FragmentActivity() {
                             isAllowed = { true },
                             typeOf = types,
                             onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                            onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } },
+                            onImportImages = appViewModel::submitSharedPhotos,
                             onUnsupported = { appViewModel.showSharedFilesLeftOut(1) }
                         )
                     }
@@ -620,11 +638,9 @@ class MainActivity : FragmentActivity() {
                     val leftOut = uris.size - pdfs.size - images.size
                     // With PDFs the import's last message says it too: said now, that message would replace it.
                     if (leftOut > 0 && pdfs.isEmpty()) appViewModel.showSharedFilesLeftOut(leftOut, tooMany)
-                    if (pdfs.isNotEmpty()) appViewModel.submitExternalImport { appViewModel.importPdfs(pdfs, leftOut) }
+                    if (pdfs.isNotEmpty()) appViewModel.submitSharedPdfs(pdfs, leftOut)
                     // The photos open in the scan review first (F482), as one document to crop, filter and order.
-                    if (images.isNotEmpty()) {
-                        appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }
-                    }
+                    if (images.isNotEmpty()) appViewModel.submitSharedPhotos(images)
                 }
                 if (type.startsWith(MimeTypes.IMAGE_PREFIX) || type == MimeTypes.PDF) dispatchShared { type }
                 else if (uris.isNotEmpty()) typesScope.resolveTypesThen(uris, ::typeOf, then = ::dispatchShared)
@@ -638,7 +654,7 @@ class MainActivity : FragmentActivity() {
                         typeOf = types,
                         // Queued like an import, so a locked library is opened only after unlock.
                         onOpenPdf = { pdf -> appViewModel.queueExternalPdfView(pdf, closeAppOnBack = freshStart) },
-                        onImportImages = { images -> appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) } },
+                        onImportImages = appViewModel::submitSharedPhotos,
                         onUnsupported = { appViewModel.showSharedFilesLeftOut(1) }
                     )
                     // "Open with" from a file manager names the type (or the address ends in .pdf): the viewer is then
@@ -923,6 +939,8 @@ class MainActivity : FragmentActivity() {
 
     companion object {
         private const val STATE_PENDING_PDF_VIEW = "pending_external_pdf_view"
+        private const val STATE_WAITING_PDFS = "waiting_shared_pdfs"
+        private const val STATE_WAITING_PHOTOS = "waiting_shared_photos"
         private const val STATE_GOOGLE_SCAN_FOLDER = "google_scan_folder"
         private const val STATE_GOOGLE_REVIEW_REQUEST = "google_review_request"
         private const val LAUNCH_SCREEN_MAX_HOLD_MS = 600L
