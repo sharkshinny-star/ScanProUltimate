@@ -1881,8 +1881,12 @@ fun PdfToolsScreen(
                     session = session,
                     onValueChange = viewModel::updateFormValue,
                     onSave = { flatten, request, original ->
-                        viewModel.saveForm(flatten, request.fileName, original)
-                        if (viewModel.form.value == null) savingForm = formKeeping?.id
+                        // As in saveFrom: the form's window covers the snackbar, so a refused Save is said in a toast.
+                        if (viewModel.progress.value != null) Toast.makeText(context, stillWorking, Toast.LENGTH_LONG).show()
+                        else {
+                            viewModel.saveForm(flatten, request.fileName, original)
+                            if (viewModel.form.value == null) savingForm = formKeeping?.id
+                        }
                     },
                     canReplaceFor = { source -> viewModel.formOriginalToOverwrite(source) },
                     suggestedName = { source -> OutputName.of(PdfToolsEngine.sourceBaseName(context, source), "filled").removeSuffix(".pdf") },

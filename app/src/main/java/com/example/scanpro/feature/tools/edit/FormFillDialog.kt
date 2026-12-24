@@ -70,7 +70,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -122,6 +125,8 @@ internal fun FormFillDialog(
     // Chosen in the Save sheet, not saved yet: waiting for the signature check, or for the answer to its warning.
     var saveRequest by remember(session.uri) { mutableStateOf<SaveRequest?>(null) }
     val changed = session.changes.size
+    // Save was asked for with every answer as it was: said here, as this window covers the screen's snackbar.
+    var nothingChanged by rememberSaveable(session.values) { mutableStateOf(false) }
     val missing = FormFieldRules.missingRequired(session.fields, session.values)
     val guard = rememberLeaveGuard({ changed > 0 }, onClose, onSave = { askSave = true }.takeIf { missing.isEmpty() })
     val close = guard::close
@@ -156,6 +161,13 @@ internal fun FormFillDialog(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.padding(top = 4.dp)
+                            )
+                        } else if (nothingChanged) {
+                            Text(
+                                stringResource(R.string.msg_tools_form_nothing_changed),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
                             )
                         }
                         MainButton(onClick = { askSave = true }, enabled = missing.isEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
@@ -203,7 +215,14 @@ internal fun FormFillDialog(
             suggestedName = offeredName,
             canReplace = original != null,
             formOptions = true,
-            onSave = { saveRequest = it },
+            onSave = { request ->
+                // Locking the answers changes the PDF even when no answer did; keeping it fillable would save nothing.
+                if (changed == 0 && request.formMode != FormSaveMode.LOCK_ANSWERS) {
+                    askSave = false
+                    nothingChanged = true
+                    unsavedWork?.saveCancelled()
+                } else saveRequest = request
+            },
             onDismiss = { askSave = false; unsavedWork?.saveCancelled() }
         )
     }
