@@ -10,6 +10,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -91,15 +92,74 @@ class AutomaticBackupFolderRestoreTest : RepositoryTestBase() {
         assertEquals(2, repository.restoreBackupFolder(preview.files, password, DuplicateChoice.SKIP).restored)
     }
 
-    @Test fun aNewerRunStoppedHalfWayIsNotChosen_unlessItIsAllThereIs() {
+    private fun emptyLibrary() = runBlocking(Dispatchers.IO) { db.loadSummaries().forEach { db.deleteDocument(it.id) } }
+    private fun titles() = runBlocking(Dispatchers.IO) { db.loadSummaries().map { it.title }.sorted() }
+    private fun restore() = runBlocking { repository.restoreBackupFolder(preview().files, password, DuplicateChoice.SKIP) }
+
+    @Test fun aNewerRunStoppedHalfWayIsRestoredTogetherWithTheWholeOneBeforeIt() {
+        newDocument(1, title = "Alpha")
+        backUp("ScanAnyTime backup 2026-12-10", "2026-12-10")
+        newDocument(1, title = "Beta")
+        backUp("ScanAnyTime backup 2026-12-17", "2026-12-17")
+        emptyLibrary()
+        newDocument(1, title = "Gamma")
+        backUp("ScanAnyTime backup 2026-12-24", "2026-12-24", summary = false)
+        val preview = preview()
+        assertFalse("the older summary does not count the newer files", preview.hasSummary)
+        assertTrue("no further back than the newest whole run", preview.files.none { "2026-12-10" in it.name })
+        emptyLibrary()
+        assertEquals(3, restore().restored)
+        assertEquals(listOf("Alpha", "Beta", "Gamma"), titles())
+    }
+
+    @Test fun aDocumentInBothTheNewerRunWithoutSummaryAndTheOlderOneComesBackOnce() {
+        newDocument(1, title = "Alpha")
+        backUp("ScanAnyTime backup 2026-12-17", "2026-12-17")
+        newDocument(1, title = "Beta")
+        backUp("ScanAnyTime backup 2026-12-24", "2026-12-24", summary = false)
+        emptyLibrary()
+        val outcome = restore()
+        assertEquals(2, outcome.restored)
+        assertEquals(0, outcome.failed)
+        assertEquals(listOf("Alpha", "Beta"), titles())
+    }
+
+    @Test fun aRunWithoutSummaryIsUsedWhenItIsAllThereIs() {
         newDocument(1, title = "Alpha")
         backUp("ScanAnyTime backup 2026-12-24", "2026-12-24", summary = false)
         assertEquals(1, preview().files.size)
-        newDocument(1, title = "Beta")
-        backUp("ScanAnyTime backup 2026-12-17", "2026-12-17")
-        val preview = preview()
-        assertTrue(preview.hasSummary)
-        assertEquals(2, preview.documents)
+    }
+
+    private val toolFiles get() = File(context.filesDir, "tool_results").apply { mkdirs() }
+
+    /** A run with a document and a tool file, then the library is emptied and [subfolder]'s run holds tool files alone. */
+    private fun documentsThenToolFilesAlone(subfolder: String?) {
+        newDocument(1, title = "Alpha")
+        File(toolFiles, "Old.pdf").writeText("old")
+        backUp("ScanAnyTime backup 2026-12-10", "2026-12-10")
+        emptyLibrary()
+        File(toolFiles, "New.pdf").writeText("new")
+        backUp(subfolder, "2026-12-17")
+        toolFiles.deleteRecursively()
+    }
+
+    private fun assertDocumentAndToolFilesComeBack() {
+        val outcome = restore()
+        assertEquals(1, outcome.restored)
+        assertEquals("a tool file in both runs is added once", 2, outcome.toolResults)
+        assertEquals(0, outcome.failed)
+        assertEquals(listOf("New.pdf", "Old.pdf"), toolFiles.list()!!.sorted())
+        assertEquals(listOf("Alpha"), titles())
+    }
+
+    @Test fun aNewerRunOfToolFilesAloneIsRestoredWithTheDocumentsOfTheOlderOne() {
+        documentsThenToolFilesAlone("ScanAnyTime backup 2026-12-17")
+        assertDocumentAndToolFilesComeBack()
+    }
+
+    @Test fun toolFilesAloneInThePickedFolderItselfDoNotHideTheOlderRunEither() {
+        documentsThenToolFilesAlone(null)
+        assertDocumentAndToolFilesComeBack()
     }
 
     @Test fun aNewerRunThatCannotBeReadIsPassedOver() {
@@ -122,9 +182,6 @@ class AutomaticBackupFolderRestoreTest : RepositoryTestBase() {
         val preview = preview()
         assertEquals(3, preview.documents)
         assertTrue(preview.files.all { "2026-12-17" in it.name })
-        // A still newer run without its summary changes nothing for a folder that has a whole backup.
-        backUp("ScanAnyTime backup 2026-12-24", "2026-12-24", summary = false)
-        assertTrue(preview().files.all { "2026-12-17" in it.name })
     }
 
     @Test fun aFolderTheAppDidNotMakeIsIgnored() = runBlocking {

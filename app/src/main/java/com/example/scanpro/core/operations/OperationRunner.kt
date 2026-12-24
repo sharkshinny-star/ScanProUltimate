@@ -211,15 +211,21 @@ class OperationRunner @Inject constructor(
      * when its turn comes, so running after the earlier edit is the same as the user tapping later.
      */
     fun run(label: String?, successMessage: String?, action: suspend () -> Unit) {
-        start(label, successMessage, action)
+        start(label, successMessage, ownNotice = false, action)
     }
 
     /**
      * Queues an operation that must not be lost, such as an import or an Undo; it runs as soon as the
-     * current one finishes. Operations still run one at a time.
+     * current one finishes. Operations still run one at a time. With [ownNotice] the [action] itself says with
+     * [notifyEnded] how it ended to someone who left the app; a failure or a Stop is still handled here.
      */
-    fun enqueue(label: String?, successMessage: String?, action: suspend () -> Unit) =
-        start(label, successMessage, action)
+    fun enqueue(label: String?, successMessage: String?, ownNotice: Boolean = false, action: suspend () -> Unit) =
+        start(label, successMessage, ownNotice, action)
+
+    /** The "Done" or "Couldn't finish" notice of an operation queued with `ownNotice`. [detail] must not name a document. */
+    suspend fun notifyEnded(detail: String?, failed: Boolean = false) {
+        runCatching { if (failed) notifications.taskFailed(detail) else notifications.taskFinished(detail) }
+    }
 
     /**
      * Background housekeeping that must not overlap an edit (it waits its turn like any operation) but shows no
@@ -290,7 +296,7 @@ class OperationRunner @Inject constructor(
         }
     }
 
-    private fun start(label: String?, successMessage: String?, action: suspend () -> Unit) {
+    private fun start(label: String?, successMessage: String?, ownNotice: Boolean, action: suspend () -> Unit) {
         synchronized(stateLock) {
             pending++
             _busy.value = true
@@ -317,7 +323,7 @@ class OperationRunner @Inject constructor(
                         action()
                         if (successMessage != null) _message.value = UiMessage(successMessage)
                         // Only jobs long enough to show progress are worth a notice if the user left meanwhile.
-                        if (label != null) notifications.taskFinished(_message.value.takeIf { it !== messageBefore }?.text)
+                        if (label != null && !ownNotice) notifications.taskFinished(_message.value.takeIf { it !== messageBefore }?.text)
                     } catch (skipped: OperationSkipped) {
                         skipped.message?.let { _message.value = UiMessage(it) }
                     } catch (cancelled: CancellationException) {

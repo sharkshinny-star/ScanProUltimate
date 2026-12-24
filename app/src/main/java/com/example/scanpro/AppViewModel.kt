@@ -577,9 +577,12 @@ class AppViewModel @Inject constructor(
 
     fun importPdf(uri: Uri, password: String? = null) {
         pdfPasswordRequests.remove { it.uri == uri }
-        operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
-            // The shell says "PDF imported", and opens it only if that interrupts nothing (ImportedPdfHost).
-            importPdfOrAskPassword(uri, password)?.let(operations::requestOpenImported)
+        operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null, ownNotice = true) {
+            // The shell says "PDF imported", and opens it only if that interrupts nothing (ImportedPdfHost). It does so
+            // only once the app is looked at, so the notice for someone who left is told here.
+            val id = importPdfOrAskPassword(uri, password)
+            id?.let(operations::requestOpenImported)
+            operations.notifyEnded(context.getString(if (id != null) R.string.msg_pdf_imported else R.string.notify_open_to_see))
         }
     }
 
@@ -601,6 +604,7 @@ class AppViewModel @Inject constructor(
     /**
      * PDFs picked or shared together, one document each. Every file is its own operation, so an edit still gets its turn
      * in between; a file that fails does not stop the rest, and the last one says which did not come in ([PdfBatchTally]).
+     * Someone who left the app gets one notice for the whole batch: "Couldn't finish" when a file failed.
      * [leftOut]: files shared with them that are neither PDFs nor photos; the last message counts them. One PDF is then
      * not opened by itself either: its document and "Scan saved" sheet would cover that message.
      */
@@ -608,14 +612,18 @@ class AppViewModel @Inject constructor(
         if (uris.isEmpty() || (uris.size == 1 && leftOut == 0)) return uris.forEach { importPdf(it) }
         pdfPasswordRequests.remove { it.uri in uris }
         val tally = PdfBatchTally(if (leftOut > 0) sharedFilesLeftOut(leftOut) else null)
+        suspend fun sayHowItEnded() {
+            tally.message(context)?.let(operations::showMessage)
+            tally.notice(context).let { operations.notifyEnded(it.detail, it.failed) }
+        }
         uris.forEachIndexed { index, uri ->
             val last = index == uris.lastIndex
-            operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
+            operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null, ownNotice = true) {
                 try {
                     if (importPdfOrAskPassword(uri, null) != null) tally.imported()
                 } catch (stopped: CancellationException) {
                     // The runner now says "Stopped"; what else there is to say (failed or left-out files) follows it.
-                    if (last && tally.hasProblems) operations.enqueue(null, null) { tally.message(context)?.let(operations::showMessage) }
+                    if (last && tally.hasProblems) operations.enqueue(null, null) { sayHowItEnded() }
                     throw stopped
                 } catch (error: Throwable) {
                     val reason = operationFailureText(context, error)
@@ -625,7 +633,7 @@ class AppViewModel @Inject constructor(
                         reason.takeIf { isAppMessage(error) || outOfSpaceMessageRes(error) != null }
                     )
                 }
-                if (last) tally.message(context)?.let(operations::showMessage)
+                if (last) sayHowItEnded()
             }
         }
     }

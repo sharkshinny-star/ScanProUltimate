@@ -1,6 +1,9 @@
 package com.example.scanpro
 
+import android.Manifest
 import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.MatrixCursor
@@ -52,6 +55,7 @@ class PdfBatchImportTest : RepositoryTestBase() {
     private lateinit var scope: CoroutineScope
     private lateinit var operations: OperationRunner
     private lateinit var viewModel: AppViewModel
+    private lateinit var notifications: AppNotifications
 
     @Before fun setUpQueue() {
         AppStrings.init(context)
@@ -64,7 +68,9 @@ class PdfBatchImportTest : RepositoryTestBase() {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val settings = SettingsStore(context)
         val library = DocumentLibrary(repository, scope)
-        operations = OperationRunner(context, library, scope, AppNotifications(context, settings))
+        // In view unless a test leaves the app: the notices are only for someone who is elsewhere.
+        notifications = AppNotifications(context, settings).apply { appVisible = true }
+        operations = OperationRunner(context, library, scope, notifications)
         viewModel = AppViewModel(FolderLock(settings, scope), context, repository, settings, operations, library)
     }
 
@@ -154,6 +160,52 @@ class PdfBatchImportTest : RepositoryTestBase() {
         assertNull("the shell says it", importAll(good("Rent agreement.pdf")))
         assertEquals(setOf("Rent agreement"), titles())
         assertEquals(runBlocking(Dispatchers.IO) { db.loadAll().single().id }, operations.openImportedRequest.value)
+    }
+
+    /** Title and text of the notices left after an import that ran while the app was out of sight. */
+    private fun noticesAfter(vararg uris: Uri, leftOut: Int = 0): List<Pair<String, String?>> {
+        shadowOf(context.applicationContext as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        notifications.appVisible = false
+        importAll(*uris, leftOut = leftOut)
+        return shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications
+            .filter { it.extras.getCharSequence(Notification.EXTRA_TITLE) != null && it.flags and Notification.FLAG_ONGOING_EVENT == 0 }
+            .map { "${it.extras.getCharSequence(Notification.EXTRA_TITLE)}" to it.extras.getCharSequence(Notification.EXTRA_TEXT)?.toString() }
+    }
+
+    private val done get() = context.getString(R.string.notify_finished_title)
+    private val couldNotFinish get() = context.getString(R.string.notify_failed_title)
+
+    @Test fun aBatchWithAFailedFileIsNoticedOnceAsNotFinishedWithoutNamingTheFile() {
+        assertEquals(
+            listOf(couldNotFinish to context.getString(R.string.err_file_empty)),
+            noticesAfter(good("good.pdf"), empty("bad.pdf"), good("good2.pdf"))
+        )
+    }
+
+    @Test fun aBatchThatWentWellIsNoticedOnceAsDone() {
+        assertEquals(listOf(done to "2 PDFs imported"), noticesAfter(good("a.pdf"), good("b.pdf")))
+    }
+
+    @Test fun aBatchStoppedAtItsLastFileStillNoticesTheFailure() {
+        ocr.gate = CompletableDeferred()
+        ocr.beforeRead = { operations.cancelCurrent() }
+        assertEquals(listOf(couldNotFinish to context.getString(R.string.err_file_empty)), noticesAfter(empty("bad.pdf"), good("stopped.pdf")))
+    }
+
+    @Test fun oneFileIsNoticedAsImported() {
+        assertEquals(listOf(done to context.getString(R.string.msg_pdf_imported)), noticesAfter(good("a.pdf")))
+    }
+
+    @Test fun oneFileThatFailsIsNoticedAsNotFinished() {
+        assertEquals(listOf(couldNotFinish to context.getString(R.string.err_file_empty)), noticesAfter(empty("bad.pdf")))
+    }
+
+    @Test fun failuresWithDifferentReasonsPointToTheApp() {
+        val tally = PdfBatchTally()
+        tally.failed("1.pdf", "Reason")
+        tally.failed("2.pdf", null)
+        assertTrue(tally.notice(context).failed)
+        assertEquals(context.getString(R.string.notify_open_to_see), tally.notice(context).detail)
     }
 
     @Test fun manyFailuresNameTheFirstFewAndCountTheRest() {
