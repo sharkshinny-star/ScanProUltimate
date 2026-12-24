@@ -54,6 +54,8 @@ import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanPage
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
@@ -171,19 +173,24 @@ private fun PageFilters(page: ScanPage, pages: List<ScanPage>, enabled: Boolean,
         FilterPreviewMemory.get(key)?.let { value = it; return@produceState }
         // Tile by tile, from none: the tiles of the page shown before are not left up beside this page's.
         val run = coroutineContext[Job]
-        var made = emptyMap<PageFilter, Bitmap>()
+        // Handed over to this (the main) thread: the state the strip reads is written here only, never from the preview thread.
+        val tiles = Channel<Pair<PageFilter, Bitmap>>(Channel.UNLIMITED)
+        val showing = launch {
+            var made = emptyMap<PageFilter, Bitmap>()
+            for (tile in tiles) { made = made + tile; value = made }
+        }
         value = withContext(BackgroundWork.previews) {
             runCatching {
                 val photo = ImageProcessor.decodeOrientedScaled(page.sourcePath, 900) ?: return@runCatching emptyMap()
                 try {
                     ImageProcessor.filterPreviews(photo, page.crop, page.rotationDegrees, page.adjustments) { filter, tile ->
-                        run?.ensureActive(); made = made + (filter to tile); value = made
+                        run?.ensureActive(); tiles.trySend(filter to tile)
                     }
                 } finally {
                     photo.recycle()
                 }
             }.getOrDefault(emptyMap())
-        }.also { if (it.isNotEmpty()) FilterPreviewMemory.put(key, it) }
+        }.also { showing.cancel(); tiles.close(); if (it.isNotEmpty()) FilterPreviewMemory.put(key, it) }
     }
     FilterStrip(
         previews = previews,

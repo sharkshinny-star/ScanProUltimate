@@ -163,6 +163,7 @@ import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -472,11 +473,18 @@ fun ScanReviewScreen(
         // Each tile shows as soon as it is made: all six used to shimmer until the last was done, a second or more. A run that
         // is no longer wanted (another page, another slider step) stops at its next tile and shows none of them.
         val run = currentCoroutineContext()[Job]
-        withContext(BackgroundWork.previews) {
-            runCatching {
-                ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) { filter, tile -> run?.ensureActive(); previews = previews + (filter to tile) }
-            }.getOrNull()
-        }?.let { previews = it; previewsFrom.rendered = inputs; FilterPreviewMemory.put(memoryKey, it) }
+        // Handed over to this (the main) thread: state the screen reads is written here only, never from the preview thread.
+        val tiles = Channel<Pair<PageFilter, Bitmap>>(Channel.UNLIMITED)
+        val showing = launch { for (tile in tiles) previews = previews + tile }
+        try {
+            withContext(BackgroundWork.previews) {
+                runCatching {
+                    ImageProcessor.filterPreviews(image, quad, adjustments = pageAdjustments) { filter, tile -> run?.ensureActive(); tiles.trySend(filter to tile) }
+                }.getOrNull()
+            }?.let { showing.cancel(); previews = it; previewsFrom.rendered = inputs; FilterPreviewMemory.put(memoryKey, it) }
+        } finally {
+            showing.cancel(); tiles.close()
+        }
     }
     // The large view shows the chosen filter and sliders too (on the whole photo, so the outline still lines up).
     // Until the first render is ready, and if it fails, the plain photo stays up; later renders replace the last one.
