@@ -17,6 +17,9 @@ import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.TextBlock
 import com.example.scanpro.imaging.doc.changedBlocks
+import com.example.scanpro.imaging.doc.changedImages
+import com.example.scanpro.imaging.doc.image
+import com.example.scanpro.imaging.doc.withImage
 import com.example.scanpro.imaging.doc.edited
 import com.example.scanpro.imaging.doc.textBlock
 import com.example.scanpro.imaging.doc.withBlock
@@ -55,6 +58,10 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     var focus: RichBlockState? by mutableStateOf(null)
         private set
 
+    /** The picture in hand (its page and id), or null: it has a frame to move and resize it by, and the picture bar. */
+    var picture: Pair<Int, Int>? by mutableStateOf(null)
+        private set
+
     /** The save step's switch: also remove bookmark titles, document details and notes that quote removed words (default on). */
     var scrubMentions: Boolean by mutableStateOf(true)
 
@@ -83,7 +90,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         stateFile = file
         restore = null
         restoreFile = file
-        original = null; stack = null; focus = null; failed = false
+        original = null; stack = null; focus = null; failed = false; picture = null
         typingBlock = -1 to -1
     }
 
@@ -152,7 +159,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     fun clear() {
         val file = stateFile
         source = null; stateFile = null; restore = null; restoreFile = null; latest = null
-        original = null; stack = null; focus = null; failed = false
+        original = null; stack = null; focus = null; failed = false; picture = null
         mentions = 0; stops = emptyList(); newPages = 0
         typingBlock = -1 to -1
         // Under the writers' lock, and only while nothing new is to be written: a write still on its way cannot bring the
@@ -179,8 +186,8 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         return DocSnapshot(models, index, original ?: return null)
     }
 
-    /** Whether there is anything to save: a block changed (an empty new block does not count). */
-    val hasChanges: Boolean get() { val m = model ?: return false; val o = original ?: return false; return m.changedBlocks(o).isNotEmpty() }
+    /** Whether there is anything to save: a block changed (an empty new block does not count) or a picture did. */
+    val hasChanges: Boolean get() { val m = model ?: return false; val o = original ?: return false; return m.changedBlocks(o).isNotEmpty() || m.changedImages(o).isNotEmpty() }
 
     /** What a write said, for the save step to show (called from the writer's thread). */
     fun reported(report: DocSaver.Report) {
@@ -194,6 +201,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** Puts the cursor in block [blockId] of [page] at character [offset] (the end when null); the one before is let go first. */
     fun focusBlock(page: Int, blockId: Int, offset: Int? = null, selection: TextRange? = null) {
         val block = model?.textBlock(page, blockId) ?: return
+        picture = null
         if (focus?.page == page && focus?.blockId == blockId) {
             val f = focus!!
             if (selection != null) f.field.edit { this.selection = selection.coerceIn(length) }
@@ -260,6 +268,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** A new, empty block at [x],[y] on [page] (display points), as wide as [width], and the cursor in it. Not an Undo step by itself. */
     fun newBlock(page: Int, x: Float, y: Float, width: Float, style: RunStyle): Int? {
         val s = stack ?: return null
+        picture = null
         val doc = s.current.pages.firstOrNull { it.index == page } ?: return null
         blur()
         val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
@@ -403,6 +412,40 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         return true
     }
 
+    // ---- pictures ----------------------------------------------------------------------------------------------
+
+    /** Takes picture [id] of [page] in hand (the block being typed in is let go first); one that is locked or deleted cannot be. */
+    fun selectImage(page: Int, id: Int): Boolean {
+        val image = model?.image(page, id)?.takeIf { it.lock == null && !it.deleted } ?: return false
+        blur()
+        picture = page to image.id
+        return true
+    }
+
+    /** Lets go of the picture in hand. */
+    fun dropImage() { picture = null }
+
+    /** The picture was moved or resized to [rect] (display points): one Undo step each time the finger lifts. */
+    fun placeImage(page: Int, id: Int, rect: DocRect) = changeImage(page, id) { if (it.rect == rect) null else it.copy(rect = rect) }
+
+    /** The picture is replaced by the one in [file], drawn in [rect] (its own proportions, inside the old picture's box). */
+    fun replaceImage(page: Int, id: Int, file: String, rect: DocRect) = changeImage(page, id) { it.copy(replacement = file, rect = rect) }
+
+    /** Takes the picture off the page (cut out of the file on save). */
+    fun deleteImage(page: Int, id: Int) {
+        changeImage(page, id) { it.copy(deleted = true) }
+        if (picture == page to id) picture = null
+    }
+
+    private fun changeImage(page: Int, id: Int, change: (com.example.scanpro.imaging.doc.DocImage) -> com.example.scanpro.imaging.doc.DocImage?) {
+        val s = stack ?: return
+        val image = s.current.image(page, id)?.takeIf { it.lock == null && !it.deleted } ?: return
+        val next = change(image) ?: return
+        stack = s.push(s.current.withImage(page, next))
+        typingBlock = -1 to -1
+        persist()
+    }
+
     // ---- Undo and Redo -----------------------------------------------------------------------------------------
 
     fun undo() { stack = stack?.undo(); afterStep() }
@@ -413,6 +456,8 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         typingBlock = -1 to -1
         val f = focus
         if (f != null && model?.textBlock(f.page, f.blockId) == null) focus = null
+        // A picture a step took off the page (or put back as it was before it was there) is no longer in hand.
+        picture?.let { (page, id) -> if (model?.image(page, id)?.let { it.lock == null && !it.deleted } != true) picture = null }
         persist()
     }
 

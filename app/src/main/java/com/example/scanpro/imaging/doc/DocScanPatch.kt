@@ -34,8 +34,9 @@ import kotlin.math.roundToInt
  *    covered: JPEG at about the original quality ([jpegQuality]), anything else losslessly in the same colour space and
  *    depth; the size in pixels is kept (never upscaled);
  * 2. cuts the block's hidden OCR words out of the content ([Edit.cutHidden]);
- * 3. writes the new words on the cleaned lines, visibly, in a carried font in the ink colour of the scan, so they are
- *    the page's text layer for search and copy.
+ * 3. writes the new words on the cleaned lines, visibly, in the carried font closest to the print they replace (sans or
+ *    serif, regular or bold, upright or italic: [DocScanStyle]) in the ink colour of the scan, so they are the page's
+ *    text layer for search and copy.
  *
  * Nothing reflows on a scan: the text wraps within the block's own lines, shrinks to [MIN_SCALE] of its size at most,
  * and takes more room only over blank paper ([fit]); text that still does not fit leaves the block as it was and the
@@ -299,6 +300,12 @@ internal object DocScanPatch {
             )
         }
 
+        /** True when the image stands as it is read: rows across the page, top row first, pixels square (within a tenth). */
+        val upright: Boolean get() {
+            val a = toDisplay
+            return a[0] > 0f && a[4] > 0f && abs(a[1]) < 0.02f * a[0] && abs(a[3]) < 0.02f * a[4] && a[0] / a[4] in 0.9f..1.1f
+        }
+
         /** The display rectangle the whole image covers. */
         val rect: DocRect get() {
             val w = image.width.toFloat(); val h = image.height.toFloat()
@@ -439,7 +446,8 @@ internal object DocScanPatch {
     /**
      * Saves [blocks] (the edited OCR blocks of page [pageIndex] in [doc]; [original] is the page as extracted, for where
      * each block was) as the class comment says. [rich] measures and draws the new words; [carried] is the family they
-     * are drawn in.
+     * are drawn in unless the print they replace is serif ([DocScanStyle]): then the serif the app carries (Gelasio), or
+     * the standard one when [carried] is a standard family. Bold and italic follow the print too.
      */
     fun patch(
         doc: PDDocument, pageIndex: Int, blocks: List<TextBlock>, original: DocPage?, rich: PdfTextEditor.RichFonts,
@@ -480,7 +488,21 @@ internal object DocScanPatch {
             val firstBox = scan.pixels(DocRect(slots[0].left, slots[0].top, slots[0].right, slots[0].bottom))
             val paper0 = paperColour(r, firstBox, ring(firstBox), read.palette)
             val ink = inkColour(r, firstBox, paper0)?.let { rgbOf(scan.image, r, it) } ?: 0x000000
-            val style = RunStyle("", carried, first.fontSize.coerceIn(4f, 72f), first.bold, first.italic, ink)
+            // The print being replaced, read from its pixels: serif or sans, bold, italic; where it can't tell, as before.
+            val look = if (read.palette || !scan.upright) null else runCatching {
+                DocScanStyle.judge(inBlock.mapNotNull { (_, runs) ->
+                    val letters = DocScanStyle.letters(runs.joinToString(" ") { it.text }) ?: return@mapNotNull null
+                    val top = runs.minOf { it.top }; val bottom = runs.maxOf { it.bottom }
+                    val pad = (bottom - top) * 0.2f
+                    val box = scan.pixels(DocRect(runs.minOf { it.left } - pad, top - pad, runs.maxOf { it.right } + pad, bottom + pad)).clamp(r)
+                    if (box.empty) return@mapNotNull null
+                    val paper = paperColour(r, box, ring(box))
+                    DocScanStyle.measure(r, box, paper, inkColour(r, box, paper) ?: return@mapNotNull null, letters)
+                })
+            }.getOrNull()
+            val family = if (look?.face != DocScanStyle.Face.SERIF) carried
+            else if (carried.carried) PdfTextEditor.Family.GELASIO else PdfTextEditor.Family.SERIF
+            val style = RunStyle("", family, first.fontSize.coerceIn(4f, 72f), look?.bold ?: first.bold, look?.italic ?: first.italic, ink)
             val paragraphs = changedNew.map { it.text }
             paragraphs.forEach { if (it.isNotBlank()) rich.prepare(pageIndex, style, it) }
             val measure = rich.measure(pageIndex)

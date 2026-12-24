@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode: pictures in the PDF (select, move, resize, replace, delete). -->
+<resources>
+    <string name="doc_image_desc">ചിത്രം</string>
+    <string name="doc_image_selected">തിരഞ്ഞെടുത്ത ചിത്രം. നീക്കാൻ വലിക്കുക.</string>
+    <string name="doc_image_resize">ചിത്രത്തിന്റെ വലുപ്പം മാറ്റാൻ വലിക്കുക</string>
+    <string name="doc_image_replace">ചിത്രം മാറ്റുക</string>
+    <string name="doc_image_delete">ചിത്രം ഇല്ലാതാക്കുക</string>
+    <string name="doc_image_locked">ഈ ചിത്രം ഇവിടെ മാറ്റാൻ കഴിയില്ല. ഇത് ഒരു വരയുടെ ഭാഗമാണ്, മുറിച്ചതാണ് അല്ലെങ്കിൽ തിരിച്ചതാണ്.</string>
+    <string name="doc_image_failed">പേജ് %1$d-ലെ ഒരു ചിത്രം മാറ്റാൻ കഴിഞ്ഞില്ല, അത് അതേപടി വിട്ടു.</string>
+    <string name="doc_image_pick_failed">ആ ചിത്രം തുറക്കാൻ കഴിഞ്ഞില്ല.</string>
+</resources>

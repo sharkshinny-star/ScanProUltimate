@@ -326,7 +326,8 @@ internal fun EditPdfShell(
             onMoveLine = { session.switchMode(EditMode.EDIT_TEXT, pending, lines = true) { clearEditor(EditorKind.DOC) } },
             pageJump = pageJump,
             // The words of a protected PDF are never written down.
-            stateFile = if (state.locked) null else java.io.File(context.cacheDir, DocEditViewModel.STATE_PATH)
+            stateFile = if (state.locked) null else java.io.File(context.cacheDir, DocEditViewModel.STATE_PATH),
+            pictureDir = session.pictureFolder()
         )
         EditorKind.TEXT -> EditPdfTextEditor(
             uri = base,

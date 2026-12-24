@@ -10,6 +10,9 @@ import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.TextBlock
 import com.example.scanpro.imaging.doc.changedBlocks
+import com.example.scanpro.imaging.doc.changedImages
+import com.example.scanpro.imaging.doc.image
+import com.example.scanpro.imaging.doc.withImage
 import com.example.scanpro.imaging.doc.textBlock
 import com.example.scanpro.imaging.doc.withBlock
 import com.example.scanpro.imaging.doc.withNewBlock
@@ -18,12 +21,13 @@ import org.json.JSONObject
 
 /**
  * Document mode's Undo steps as they are kept (R3): every snapshot of the model, oldest first, and which one is
- * current, each as only its changed blocks (the rest is the PDF as extracted, [original]). Encoded as JSON for the
- * session's working-copy list and for the file that lets the changes survive the app being ended.
+ * current, each as only its changed blocks and changed pictures (the rest is the PDF as extracted, [original]). Encoded
+ * as JSON for the session's working-copy list and for the file that lets the changes survive the app being ended. A
+ * replaced picture is kept as the path of its file, which lies in the session's own folder.
  */
 internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val original: DocModel) {
     val current: DocModel get() = models[index]
-    val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty()
+    val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty() && current.changedImages(original).isEmpty()
 
     fun encode(): String = JSONObject()
         .put("index", index).put("v", VERSION)
@@ -32,22 +36,53 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
 
     private fun blocksOf(model: DocModel) = JSONArray().also { arr ->
         for (p in model.pages) for (b in p.editBlocks) if (b.dirty) arr.put(encodeBlock(p.index, b))
+        for ((page, image) in model.changedImages(original)) arr.put(
+            JSONObject().put("page", page).put("image", image.id).put("rect", rect(image.rect)).put("deleted", image.deleted)
+                .apply { image.replacement?.let { put("file", it) } }
+                // Where the PDF has it: a picture is known by its number on the page alone, so this tells whether it is still the same one.
+                .apply { original.image(page, image.id)?.let { put("was", rect(it.rect)) } }
+        )
     }
 
     companion object {
-        /** 2: where a list item's words start and how far apart lines are come from the page (before, they were estimated). */
-        private const val VERSION = 2
+        /**
+         * 2: where a list item's words start and how far apart lines are come from the page (before, they were estimated).
+         * 3: a table without rules has a block for each cell, so the blocks after it on its page have other numbers than
+         * they had: steps kept by 1 or 2 find their blocks by the words they were made of ([blockNow]), not by number.
+         */
+        private const val VERSION = 3
+        private const val MEASURED = 2
 
         /** The snapshots of [json] over [original]; null when it cannot be read. */
         fun decode(json: String, original: DocModel): DocSnapshot? = runCatching {
             val o = JSONObject(json)
             val steps = o.getJSONArray("steps")
-            val old = o.optInt("v", 1) < VERSION
+            val old = o.optInt("v", 1) < MEASURED
+            val renumbered = o.optInt("v", 1) < VERSION
+            // Blocks the person added, in steps kept before the numbers changed: each gets a number nothing has now.
+            val added = HashMap<Pair<Int, Int>, Int>()
+            var free = (original.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
             val models = (0 until steps.length()).map { i ->
                 var m = original
                 val arr = steps.getJSONArray(i)
                 for (k in 0 until arr.length()) {
-                    val (page, kept) = decodeBlock(arr.getJSONObject(k))
+                    val entry = arr.getJSONObject(k)
+                    if (entry.has("image")) {
+                        // A picture as it was left: over the page's own, when the page still has it.
+                        val at = entry.getInt("page")
+                        val own = original.image(at, entry.getInt("image")) ?: continue
+                        // Kept with where the picture was. If the page's picture of that number is elsewhere now, the PDF
+                        // has changed since and this is another picture: the step is left out rather than done to it.
+                        val was = entry.optJSONArray("was")?.let { rect(it) } ?: continue
+                        if (!sameBox(own.rect, was)) continue
+                        m = m.withImage(at, own.copy(rect = rect(entry.getJSONArray("rect")), deleted = entry.optBoolean("deleted"), replacement = if (entry.has("file")) entry.getString("file") else null))
+                        continue
+                    }
+                    val (page, read) = decodeBlock(entry)
+                    val kept = if (!renumbered) read else {
+                        val id = blockNow(original, page, read) ?: if (read.sourceSpans.isEmpty() && read.kind != BlockKind.CELL) added.getOrPut(page to read.id) { free++ } else continue
+                        read.copy(id = id)
+                    }
                     val block = onPage(kept, original.textBlock(page, kept.id), old)
                     m = if (m.textBlock(page, block.id) != null) m.withBlock(page, block) else m.withNewBlock(page, block)
                 }
@@ -71,6 +106,25 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                 )
             }
         )
+
+        private fun sameBox(a: DocRect, b: DocRect) =
+            kotlin.math.abs(a.left - b.left) <= 1f && kotlin.math.abs(a.top - b.top) <= 1f && kotlin.math.abs(a.right - b.right) <= 1f && kotlin.math.abs(a.bottom - b.bottom) <= 1f
+
+        /**
+         * The number the block [kept] (from a step kept before the numbers changed) has on [page] of [original] now:
+         * that of the block made of the same words of the PDF (the nearest, should several be), or for an empty table
+         * cell the one with the same room. Null when the page has none: for a block the person added, and when the
+         * PDF's block is gone.
+         */
+        private fun blockNow(original: DocModel, page: Int, kept: TextBlock): Int? {
+            val blocks = original.pages.firstOrNull { it.index == page }?.editBlocks ?: return null
+            val same = when {
+                kept.sourceSpans.isNotEmpty() -> blocks.filter { it.sourceSpans == kept.sourceSpans }
+                kept.kind == BlockKind.CELL -> blocks.filter { it.kind == BlockKind.CELL && it.sourceSpans.isEmpty() && it.band == kept.band }
+                else -> emptyList()
+            }
+            return same.minByOrNull { kotlin.math.abs(it.region.left - kept.region.left) + kotlin.math.abs(it.region.top - kept.region.top) }?.id
+        }
 
         private fun JSONObject.putF(key: String, v: Float) = apply { if (v.isFinite()) put(key, v.toDouble()) }
         private fun JSONObject.getF(key: String, default: Float = Float.NaN) = if (has(key)) getDouble(key).toFloat() else default

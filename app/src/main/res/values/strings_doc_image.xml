@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Edit PDF document mode: pictures in the PDF (select, move, resize, replace, delete). -->
+<resources>
+    <string name="doc_image_desc">Picture</string>
+    <string name="doc_image_selected">Selected picture. Drag it to move it.</string>
+    <string name="doc_image_resize">Drag to resize the picture</string>
+    <string name="doc_image_replace">Replace picture</string>
+    <string name="doc_image_delete">Delete picture</string>
+    <string name="doc_image_locked">This picture can\'t be changed here. It is part of a drawing, cropped or turned.</string>
+    <string name="doc_image_failed">A picture on page %1$d could not be changed and was left as it was.</string>
+    <string name="doc_image_pick_failed">That picture could not be opened.</string>
+</resources>

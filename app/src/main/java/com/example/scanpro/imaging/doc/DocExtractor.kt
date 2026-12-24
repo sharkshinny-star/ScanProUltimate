@@ -22,7 +22,10 @@ internal object DocExtractor {
     )
 
     /** What one page gives before the cross-page passes. */
-    internal class Raw(val index: Int, val width: Float, val height: Float, val rotation: Int, val lines: List<TextLine>, val fixed: List<FixedItem>)
+    internal class Raw(
+        val index: Int, val width: Float, val height: Float, val rotation: Int, val lines: List<TextLine>, val fixed: List<FixedItem>,
+        val images: List<DocImage> = emptyList()
+    )
 
     fun extract(doc: PDDocument, options: Options = Options()): DocModel =
         build((0 until doc.numberOfPages).map { raw(doc, it, options) }, options)
@@ -37,7 +40,8 @@ internal object DocExtractor {
         val (w, h) = if (rotation == 90 || rotation == 270) box.height to box.width else box.width to box.height
         val lines = runCatching { PdfTextEditor.lines(doc, pageIndex) }.getOrDefault(emptyList()).filter { it.text.isNotBlank() }
         val fixed = FixedItemScanner.scan(doc, pageIndex, options.withImageData)
-        return Raw(pageIndex, w, h, rotation, lines.map { onWords(refine(it, fixed)) }, fixed)
+        val images = runCatching { DocImages.scan(doc, pageIndex) }.getOrDefault(emptyList())
+        return Raw(pageIndex, w, h, rotation, lines.map { onWords(refine(it, fixed)) }, fixed, images)
     }
 
     /**
@@ -284,7 +288,10 @@ internal object DocExtractor {
             else -> PageKind.VECTOR
         }
         val columns = leaves.map { ColumnBand(it.band.left, it.band.right, it.band.top, it.band.bottom) }
-        return DocPage(raw.index, raw.width, raw.height, raw.rotation, kind, ordered, raw.fixed, columns)
+        // A picture as large as the page is the page itself (a scan's photo, a background): not one to take hold of.
+        // (Whatever else locks it: taps on it must go on working as taps on the page.)
+        val pictures = raw.images.map { i -> if (i.rect.width * i.rect.height >= raw.width * raw.height * 0.85f) i.copy(lock = ImageLock.WHOLE_PAGE) else i }
+        return DocPage(raw.index, raw.width, raw.height, raw.rotation, kind, ordered, raw.fixed, columns, pictures)
     }
 
     /**
