@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.core.operations.ExportArtifact
 import com.example.scanpro.core.operations.OperationRunner
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentLibrary
@@ -182,7 +183,7 @@ class AppViewModel @Inject constructor(
     val message: StateFlow<UiMessage?> = operations.message
     val exportArtifact: StateFlow<ExportArtifact?> = operations.exportArtifact
     val openDocumentRequest: StateFlow<String?> = operations.openDocumentRequest
-    val openWhenIdleRequest: StateFlow<String?> = operations.openWhenIdleRequest
+    val openWhenIdleRequest: StateFlow<SavedScanAnnouncement?> = operations.openWhenIdleRequest
     val openImportedRequest: StateFlow<String?> = operations.openImportedRequest
     fun clearOpenImportedRequest(id: String) = operations.clearOpenImportedRequest(id)
 
@@ -218,11 +219,13 @@ class AppViewModel @Inject constructor(
     /**
      * A scan finished while the user was busy elsewhere: say so, with the one thing most people do next (Share as PDF),
      * instead of pulling them away. A message holds one action, so Open is not on it: the scan is the first card under
-     * Recent on Home and the "Scan saved" notification opens it.
+     * Recent on Home and the "Scan saved" notification opens it. [earlier]: the person is waiting for a later scan, so the
+     * message says that it is the earlier one that is saved (and that Share would send).
      */
-    fun announceScanSaved(id: String) {
+    fun announceScanSaved(id: String, earlier: Boolean = false) {
+        val text = if (earlier) R.string.doc_earlier_scan_saved else R.string.doc_scan_saved
         operations.showMessage(
-            UiMessage(context.getString(R.string.doc_scan_saved), context.getString(R.string.doc_share_as_pdf), onAction = { shareSavedScan(id) })
+            UiMessage(context.getString(text), context.getString(R.string.doc_share_as_pdf), onAction = { shareSavedScan(id) })
         )
     }
 

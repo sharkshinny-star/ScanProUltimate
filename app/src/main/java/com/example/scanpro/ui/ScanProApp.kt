@@ -50,6 +50,7 @@ import com.example.scanpro.OPEN_REQUEST_GRACE_MS
 import com.example.scanpro.OpenRequestAction
 import com.example.scanpro.openRequestAction
 import com.example.scanpro.AppViewModel
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.core.operations.UiMessage
 import com.example.scanpro.R
 import com.example.scanpro.model.ScannerEngine
@@ -394,14 +395,15 @@ fun ScanProApp(
                 // (editing a document, scanning again) it would pull them away from what they are doing, so it is announced with
                 // an Open button instead.
                 LaunchedEffect(openWhenIdleRequest, libraryRevision) {
-                    val id = openWhenIdleRequest ?: return@LaunchedEffect
-                    if (viewModel.documentExists(id)) {
+                    val saved = openWhenIdleRequest ?: return@LaunchedEffect
+                    if (viewModel.documentExists(saved.id)) {
                         viewModel.clearOpenWhenIdleRequest()
-                        val route = navController.currentBackStackEntry?.destination?.route
-                        if (opensSavedScanFrom(route)) {
-                            navController.openSavedScan(id)
+                        val entry = navController.currentBackStackEntry
+                        val route = entry?.destination?.route
+                        if (opensSavedScanFrom(route, entry?.arguments?.getString(ScanProDestinations.SAVING_SESSION_ARG), saved)) {
+                            navController.openSavedScan(saved.id)
                         } else {
-                            viewModel.announceScanSaved(id)
+                            viewModel.announceScanSaved(saved.id, earlier = route == ScanProDestinations.SAVING_SCAN_ROUTE)
                         }
                     }
                 }
@@ -717,11 +719,13 @@ internal fun savingScreenFor(route: String?): Boolean = route != null && route i
 
 /**
  * Whether a scan that has finished saving opens its document by itself from [route]: from a tab, and from "Saving your
- * scan", which is waiting for exactly that. Anywhere else it would pull the person away from what they are doing, so it
- * is announced with a Share as PDF button instead.
+ * scan" when that screen waits for this very scan ([savingSession] is the session it waits for, [saved] the scan that
+ * finished): an earlier scan must not open in place of the one just saved. Anywhere else it would pull the person away
+ * from what they are doing, so it is announced with a Share as PDF button instead.
  */
-internal fun opensSavedScanFrom(route: String?): Boolean =
-    route == null || route in ScanProDestinations.topLevel || route == ScanProDestinations.SAVING_SCAN_ROUTE
+internal fun opensSavedScanFrom(route: String?, savingSession: String? = null, saved: SavedScanAnnouncement? = null): Boolean =
+    route == null || route in ScanProDestinations.topLevel ||
+        (route == ScanProDestinations.SAVING_SCAN_ROUTE && saved?.isFor(savingSession) != false)
 
 /**
  * Whether an imported PDF opens by itself from [route]: only from a tab. Not over the photo review, the camera or an open

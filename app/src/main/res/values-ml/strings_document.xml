@@ -150,6 +150,7 @@
     <string name="doc_larger">വലുതാക്കുക</string>
     <string name="doc_reading_text">ടെക്സ്റ്റ് വായിക്കുന്നു…</string>
     <string name="doc_scan_saved">സ്കാൻ സേവ് ചെയ്തു</string>
+    <string name="doc_earlier_scan_saved">നിങ്ങളുടെ മുൻ സ്കാൻ സേവ് ചെയ്തു</string>
     <plurals name="doc_page_count">
         <item quantity="one">%1$d പേജ്</item>
         <item quantity="other">%1$d പേജുകൾ</item>

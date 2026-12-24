@@ -10,6 +10,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.navigation.navigateToTopLevel
 import com.example.scanpro.navigation.openSavedScan
@@ -118,6 +119,27 @@ class SavingScanFlowTest {
         assertFalse(savingScreenFor(route()))
         onUi { nav.popBackStack() }
         assertEquals(ScanProDestinations.TOOLS, route())
+    }
+
+    /** As the shell does it when a scan has finished: opens it, or leaves the screen alone (and says so). */
+    private fun finish(saved: SavedScanAnnouncement) {
+        if (opensSavedScanFrom(route(), nav.currentBackStackEntry?.arguments?.getString(ScanProDestinations.SAVING_SESSION_ARG), saved)) {
+            onUi { nav.openSavedScan(saved.id) }
+        }
+    }
+
+    @Test fun anEarlierScanThatFinishesDoesNotReplaceTheSavingScreenOfTheNextOne() {
+        setUpGraph(start = ScanProDestinations.TOOLS)
+        openCameraAndSave() // scan s1
+        onUi { nav.popBackStack() }
+        onUi { nav.navigate(ScanProDestinations.CAMERA) }
+        onUi { nav.showSavingScan(pages = 1, session = "s2", leaving = nav.currentBackStackEntry!!.destination.id) }
+
+        finish(SavedScanAnnouncement("doc1", "s1"))
+        assertEquals(ScanProDestinations.SAVING_SCAN_ROUTE, route())
+        finish(SavedScanAnnouncement("doc2", "s2"))
+        assertEquals(ScanProDestinations.DOCUMENT, route())
+        assertEquals("doc2", nav.currentBackStackEntry!!.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG))
     }
 
     @Test fun aFailedSaveGoesToUnsavedScansAndBackLeavesTheStackClean() {
