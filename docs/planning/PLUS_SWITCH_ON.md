@@ -41,8 +41,8 @@ never been built: check each call against the current library.
    nothing is asked at start-up; a file made before Plus existed is never marked.
 7. **Tests to add:** offline after purchase (still Plus), refund (Plus goes at the next clear answer from the store), a
    new phone (Restore purchase), the month turning over, an update from a version without plans, the sheet at 200 % text.
-8. **Promises to change in the same release:** `store/LISTING_KIT.md` says "No watermark, no page limit, no
-   subscription" and "Free PDF tools, no limits"; the privacy page (payments are handled by Google Play; the app stores
+8. **Promises to change in the same release:** `store/LISTING_KIT.md` says "No watermark, no
+   subscription" and "Free PDF tools"; the privacy page (payments are handled by Google Play; the app stores
    only "Plus owned: yes/no" on the phone); the Data safety form (purchase history is handled by Google, not collected by
    the app); `SECURITY.md`.
 9. **Try it** on a phone with the licence tester account: buy, close the app, open offline, use a paid tool; refund from

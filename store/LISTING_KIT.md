@@ -9,12 +9,12 @@ Limits (Play): title 30, short 80, full 4,000 characters. Re-checked by script o
 
 | Locale | Title | Short | Full |
 |---|---|---|---|
-| en-GB | 30 | 71 | 1677 |
-| hi-IN | 30 | 80 | 1309 |
-| kn-IN | 30 | 69 | 1416 |
-| ml-IN | 30 | 79 | 1487 |
-| ta-IN | 30 | 69 | 1542 |
-| te-IN | 30 | 77 | 1338 |
+| en-GB | 30 | 71 | 1717 |
+| hi-IN | 30 | 80 | 1284 |
+| kn-IN | 30 | 69 | 1399 |
+| ml-IN | 30 | 79 | 1470 |
+| ta-IN | 30 | 69 | 1523 |
+| te-IN | 30 | 77 | 1318 |
 
 The old titles said "Offline PDF Scanner"; the new title does not, so "offline" and "no account, no ads" now live in the full
 descriptions. Hindi's short description is exactly 80 characters (at the limit).
@@ -38,12 +38,12 @@ descriptions. Hindi's short description is exactly 80 characters (at the limit).
 | Filters tidy shadow and colour | `docs/planning/FEATURE_MATRIX.md:39` (AutoEnhance, F360) | True |
 | Searchable PDF, search inside scans | `docs/planning/FEATURE_MATRIX.md:49` | True |
 | OCR in Latin and Devanagari (Hindi) | `docs/planning/FEATURE_MATRIX.md:48`; no Kannada, Malayalam, Tamil or Telugu OCR exists, so no text claims it | True; **do not add** OCR for the four |
-| 45+ PDF tools | `docs/planning/FEATURE_MATRIX.md:55` (ROADMAP section 0) | True per matrix; recount before launch |
+| More than 40 PDF tools | `ToolCatalogue.kt` `TOOL_SECTIONS`: 42 without the image tools, the QR generator and the Convert to PDF tile, which only leads to other tools (counted 2026-12-24; `StoreListingClaimsTest` keeps it true) | True |
 | Folders, tags, favourites, search, recycle bin, locked folders | `docs/planning/FEATURE_MATRIX.md:62` | True |
 | Fingerprint or face to open locked folders | `USE_BIOMETRIC` in the manifest, `androidx.biometric` in `build.gradle.kts` | True in code; **confirm on a phone** |
 | Encrypted backup file in a place you choose | `docs/planning/FEATURE_MATRIX.md:63` ("encrypted portable backup file"); R152 is the scheduled variant and is not claimed | True for manual backup |
 | Widget and quick tile | `docs/planning/FEATURE_MATRIX.md:33`; `ScanTileService` in the manifest | True |
-| No watermark, no page limit, no subscription | `docs/planning/FEATURE_MATRIX.md:47,84` | True |
+| No watermark, no subscription | `docs/planning/FEATURE_MATRIX.md:84` | True; **do not add** "no page limit": the app stops at 300 pages (`MAX_PAGES`, `model/Limits.kt`) |
 | App in English, Hindi, Kannada, Malayalam, Tamil, Telugu | `res/values`, `values-hi`, `-kn`, `-ml`, `-ta`, `-te` | True |
 | Edit, merge, split, convert, compress and sign PDFs (short description, rebrand 2026-12-13) | `ToolCatalogue.kt` tool ids `edit_pdf`, `merge`, `split`, `convert_img`/`office`, `compress`, `sign`; sign is a visual signature (the long description says so) | True in code; **confirm on a phone** |
 | Image to PDF | `ToolCatalogue.kt` tool id `img2pdf` | True in code |
@@ -61,7 +61,7 @@ Run it once per language: en hi kn ml ta te (48 images). It asks you to show eac
 | 2 | 02-crop | Manual crop with loupe | Fix any edge by hand |
 | 3 | 03-filters | Filter applied | Clean pages, clear colour |
 | 4 | 04-search | Search result inside a scan | Search the words inside your scans |
-| 5 | 05-tools | PDF tools grid | Free PDF tools, no limits |
+| 5 | 05-tools | PDF tools grid | Free PDF tools |
 | 6 | 06-private | Privacy card | No account. No ads. Stays on your phone |
 | 7 | 07-folders | Folders, tags, locked folder | Keep it organised and locked |
 | 8 | 08-language | Language list or localised screen | In Hindi, Kannada, Malayalam, Tamil, Telugu |

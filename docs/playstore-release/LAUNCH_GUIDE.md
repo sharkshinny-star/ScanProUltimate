@@ -277,7 +277,7 @@ Short description (71 of 80 characters):
 Scan documents, edit, merge, convert, compress and sign PDFs with ease.
 ```
 
-Full description (1732 of 4,000 characters):
+Full description (1717 of 4,000 characters):
 
 ```text
 PDF scanner and PDF tools in one app. Scan documents, edit, merge, convert, compress and sign PDFs with ease. No account, no ads, and your documents stay on your phone.
@@ -291,13 +291,13 @@ WHAT YOU GET, ALL FREE
 • Filters that tidy shadows and colour before you save
 • OCR scanner: text recognition for searchable PDFs, so you can search inside your scans (Latin and Devanagari scripts, including Hindi)
 • Edit PDF: change the words, tables and pictures in a PDF
-• More than 45 PDF tools: merge PDF, split PDF, compress PDF, convert, password-protect, add your signature, annotate, fill forms, redact and more
+• More than 40 PDF tools: merge PDF, split PDF, compress PDF, convert, password-protect, add your signature, annotate, fill forms, redact and more
 • A PDF reader to view and search the PDFs you open
 • Folders, tags, favourites, full-text search and a recycle bin
 • Locked folders that open with your fingerprint or face
 • An encrypted backup file that you keep, in a place you choose
 • A home-screen widget and quick tile for fast scanning
-• No watermark, no page limit, no subscription
+• No watermark, no subscription
 
 IN YOUR LANGUAGE
 The app is available in English, Hindi, Kannada, Malayalam, Tamil and Telugu.
