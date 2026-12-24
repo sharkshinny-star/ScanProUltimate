@@ -66,6 +66,10 @@ object QrForm {
     fun security(values: Map<String, String>): WifiSecurity =
         WifiSecurity.entries.firstOrNull { it.name == values[SECURITY] } ?: WifiSecurity.WPA
 
+    /** What the person filled in: without empty fields, the prefilled WhatsApp country and a switch turned off again. */
+    fun filledIn(values: Map<String, String>): Map<String, String> =
+        values.filter { (key, value) -> value.isNotBlank() && key != WA_COUNTRY && !(key == HIDDEN && value == "false") }
+
     /** The text the code will hold, or null while required fields are empty or something is invalid. */
     fun payload(kind: QrKind, values: Map<String, String>): String? {
         fun v(key: String) = values[key].orEmpty()

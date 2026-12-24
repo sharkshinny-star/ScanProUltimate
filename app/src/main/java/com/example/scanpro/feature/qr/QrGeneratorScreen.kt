@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.os.PersistableBundle
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
@@ -110,6 +111,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.shareFile
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -226,6 +229,13 @@ internal fun QrGeneratorScreen(
         values = QrForm.typed(values, key, text)
     }
 
+    // Back asks before it drops a filled-in form, unless these same details were already shared, saved or copied.
+    var sent by rememberSaveable { mutableStateOf<Map<String, String>?>(null) }
+    val changed = QrForm.filledIn(values).let { now -> now != QrForm.filledIn(initialValues) && now != sent }
+    val guard = rememberLeaveGuard({ changed }, onBack, onSave = null)
+    BackHandler(enabled = changed) { guard.close() }
+    LeaveQuestion(guard)
+
     val payload = remember(kind, values) { QrForm.payload(kind, values) }
     val style = CodeStyle(foreground, background, correction, outputSize)
     val format = kind.format
@@ -253,7 +263,7 @@ internal fun QrGeneratorScreen(
                 // "Create barcode" on the EAN-13 tab: "Create QR code" was wrong there (design review 2026-12-16).
                 title = { Text(stringResource(if (format.isLinear) R.string.qr_generator_title_barcode else R.string.qr_generator_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = guard::close) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 }
@@ -347,9 +357,14 @@ internal fun QrGeneratorScreen(
             )
 
             val code = payload?.let { GeneratedCode(it, kind, style) }
+            fun send(output: QrOutput) {
+                if (code == null) return
+                sent = HashMap(QrForm.filledIn(values))
+                onOutput(output, code)
+            }
             MainButton(
                 enabled = ready,
-                onClick = { code?.let { onOutput(QrOutput.SHARE, it) } },
+                onClick = { send(QrOutput.SHARE) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Share, contentDescription = null)
@@ -358,11 +373,11 @@ internal fun QrGeneratorScreen(
             }
             // One per row: the labels are long in Tamil and Malayalam, and a cut-off label hides what the button does.
             if (canSaveToGallery) {
-                OutputButton(Icons.Default.Image, R.string.qrgen_save_gallery, ready) { code?.let { onOutput(QrOutput.GALLERY, it) } }
+                OutputButton(Icons.Default.Image, R.string.qrgen_save_gallery, ready) { send(QrOutput.GALLERY) }
             }
-            OutputButton(Icons.Default.PictureAsPdf, R.string.qr_save_document, ready) { code?.let { onOutput(QrOutput.DOCUMENT, it) } }
-            OutputButton(Icons.Default.Print, R.string.qrgen_share_svg, ready) { code?.let { onOutput(QrOutput.SVG, it) } }
-            OutputButton(Icons.Default.ContentCopy, R.string.qrgen_copy_text, payload != null) { code?.let { onOutput(QrOutput.COPY, it) } }
+            OutputButton(Icons.Default.PictureAsPdf, R.string.qr_save_document, ready) { send(QrOutput.DOCUMENT) }
+            OutputButton(Icons.Default.Print, R.string.qrgen_share_svg, ready) { send(QrOutput.SVG) }
+            OutputButton(Icons.Default.ContentCopy, R.string.qrgen_copy_text, payload != null) { send(QrOutput.COPY) }
             Spacer(Modifier.height(16.dp))
         }
     }
