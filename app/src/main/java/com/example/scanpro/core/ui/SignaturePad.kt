@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint as AndroidPaint
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +31,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -42,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -147,6 +150,10 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
     var inkArgb by rememberSaveable { mutableIntStateOf(InkColors.first().second.toArgb()) }
     var keep by rememberSaveable { mutableStateOf(false) }
     var padSize by remember { mutableStateOf(IntSize.Zero) }
+    // Back asks before a drawn signature is lost, and with nothing drawn goes where the arrow goes: the pad's own handler
+    // comes before the dialog's.
+    val guard = rememberLeaveGuard({ strokes.isNotEmpty() }, onLeave = onBack, onSave = null)
+    BackHandler(onBack = guard::close)
     val ink = Color(inkArgb)
     val density = LocalDensity.current
     val landscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
@@ -162,6 +169,8 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                 .semantics { contentDescription = padDescription }
                 .onSizeChanged { padSize = it }
+                // A stroke begun at the pad's side is ink, not Android's Back gesture (Android honours 200 dp per edge).
+                .systemGestureExclusion()
                 // A tap is a dot (the dot on an i, a full stop): shorter than the touch slop, it used to vanish.
                 .pointerInput(Unit) {
                     detectTapGestures { point ->
@@ -256,7 +265,7 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
 
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack, modifier = Modifier.requiredSize(48.dp)) {
+            IconButton(onClick = guard::close, modifier = Modifier.requiredSize(48.dp)) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
             }
             Text(
@@ -289,6 +298,8 @@ internal fun SignaturePadContent(onBack: () -> Unit, onConfirm: (Bitmap, Boolean
             done(Modifier.fillMaxWidth().padding(vertical = 8.dp))
         }
     }
+    // The signature is what would be lost, not the file under the pad: the question does not name it.
+    CompositionLocalProvider(LocalEditedFile provides null) { LeaveQuestion(guard) }
 }
 
 private const val BASELINE_SHARE = 0.7f

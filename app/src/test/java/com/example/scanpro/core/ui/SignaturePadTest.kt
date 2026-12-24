@@ -1,16 +1,20 @@
 package com.example.scanpro.core.ui
 
 import android.app.Application
+import androidx.activity.ComponentDialog
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
@@ -34,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -105,6 +110,69 @@ class SignaturePadTest {
         drawTwoStrokes()
         rule.onNodeWithText(ctx.getString(R.string.doc_clear)).performClick()
         rule.onNodeWithText(ctx.getString(R.string.common_done)).assertIsNotEnabled()
+    }
+
+    private fun systemBack() {
+        rule.runOnUiThread { (ShadowDialog.getShownDialogs().last { it.isShowing } as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    @Test fun backAsksBeforeADrawnSignatureIsLost() {
+        var dismissed = 0
+        rule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalEditedFile provides EditedFile("Report.pdf")) {
+                    SignaturePadDialog(onDismiss = { dismissed++ }, onConfirm = { _, _ -> })
+                }
+            }
+        }
+        drawTwoStrokes()
+        systemBack()
+        assertEquals("the pad stays open", 0, dismissed)
+        // The signature is at stake, not the file under the pad.
+        rule.onNodeWithText(ctx.getString(R.string.unsaved_body)).assertExists()
+        rule.onNodeWithTag("decision_keep").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(ctx.getString(R.string.sign_pad_undo)).assertIsEnabled()
+        // The arrow asks the same.
+        rule.onNodeWithContentDescription(ctx.getString(R.string.common_back)).performClick()
+        rule.waitForIdle()
+        assertEquals(0, dismissed)
+        rule.onNodeWithTag("decision_discard").performClick()
+        rule.waitForIdle()
+        assertEquals(1, dismissed)
+    }
+
+    @Test fun backWithNothingDrawnReturnsToTheSavedSignatures() {
+        val bmp = android.graphics.Bitmap.createBitmap(40, 20, android.graphics.Bitmap.Config.ARGB_8888)
+        val file = SignatureLibrary(ctx).save(bmp)
+        var dismissed = 0
+        rule.setContent { MaterialTheme { SignaturePadDialog(saved = listOf(file), onDismiss = { dismissed++ }, onConfirm = { _, _ -> }) } }
+        rule.onNodeWithText(ctx.getString(R.string.sign_lib_draw_new)).performClick()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.a11y_signature_pad)).assertExists()
+        systemBack()
+        assertEquals("the dialog stays open", 0, dismissed)
+        rule.onNodeWithContentDescription(ctx.getString(R.string.a11y_signature_pad)).assertDoesNotExist()
+        rule.onNodeWithText(ctx.getString(R.string.sign_lib_draw_new)).assertExists()
+        file.delete()
+    }
+
+    @Test fun backWithNothingDrawnOrSavedClosesAtOnce() {
+        var dismissed = 0
+        rule.setContent { MaterialTheme { SignaturePadDialog(onDismiss = { dismissed++ }, onConfirm = { _, _ -> }) } }
+        systemBack()
+        assertEquals(1, dismissed)
+    }
+
+    @Test fun thePadIsKeptOutOfTheBackGesture() {
+        lateinit var view: android.view.View
+        rule.setContent { view = LocalView.current; MaterialTheme { SignaturePadContent(onBack = {}, onConfirm = { _, _ -> }) } }
+        rule.waitForIdle()
+        val pad = rule.onNodeWithContentDescription(ctx.getString(R.string.a11y_signature_pad)).fetchSemanticsNode().boundsInRoot
+        val rect = view.systemGestureExclusionRects.single()
+        assertEquals(pad.left, rect.left.toFloat(), 1.5f)
+        assertEquals(pad.right, rect.right.toFloat(), 1.5f)
+        assertEquals(pad.height, rect.height().toFloat(), 1.5f)
     }
 
     @Test fun libraryAddDeleteAndDefault() {
