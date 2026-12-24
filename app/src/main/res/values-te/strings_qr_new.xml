@@ -8,6 +8,7 @@
     <string name="qrgen_field_message">సందేశం (ఐచ్ఛికం)</string>
     <string name="qrgen_field_latitude">అక్షాంశం</string>
     <string name="qrgen_field_longitude">రేఖాంశం</string>
+    <string name="qrgen_switch_sign">%1$s: ప్లస్ మరియు మైనస్ మధ్య మార్చండి</string>
     <string name="qrgen_field_place">స్థలం పేరు (ఐచ్ఛికం)</string>
     <string name="qrgen_field_event_title">ఈవెంట్ శీర్షిక</string>
     <string name="qrgen_field_start_date">ప్రారంభ తేదీ</string>

@@ -8,6 +8,7 @@
     <string name="qrgen_field_message">செய்தி (விருப்பத்தேர்வு)</string>
     <string name="qrgen_field_latitude">அட்சரேகை</string>
     <string name="qrgen_field_longitude">தீர்க்கரேகை</string>
+    <string name="qrgen_switch_sign">%1$s: பிளஸ் மற்றும் மைனஸ் இடையே மாற்றவும்</string>
     <string name="qrgen_field_place">இடத்தின் பெயர் (விருப்பத்தேர்வு)</string>
     <string name="qrgen_field_event_title">நிகழ்வின் தலைப்பு</string>
     <string name="qrgen_field_start_date">தொடக்கத் தேதி</string>

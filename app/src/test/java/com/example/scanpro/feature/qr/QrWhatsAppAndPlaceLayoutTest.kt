@@ -1,10 +1,20 @@
 package com.example.scanpro.feature.qr
 
 import android.app.Application
+import android.text.InputType
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -12,6 +22,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextInputSelection
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -32,7 +45,8 @@ import org.robolectric.annotation.GraphicsMode
 class QrWhatsAppAndPlaceLayoutTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun show(fontScale: Float, kind: QrKind, values: Map<String, String>) = rule.setContent {
+    private fun show(fontScale: Float, kind: QrKind, values: Map<String, String>, also: @Composable () -> Unit = {}) = rule.setContent {
+        also()
         val base = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
             ScanProTheme {
@@ -86,6 +100,48 @@ class QrWhatsAppAndPlaceLayoutTest {
         rule.onNodeWithTag("use_my_location").performScrollTo().assertHeightIsAtLeast(48.dp)
         fits("use_my_location")
         fits("my_location_message")
+    }
+
+    /** The longitude's sign button on a small phone: 48 dp, on screen, and the whole signed number shows beside it. */
+    private fun signButton(fontScale: Float, sideBySide: Boolean = false) {
+        lateinit var view: View
+        show(fontScale, QrKind.LOCATION, mapOf(QrForm.LATITUDE to "40.7128", QrForm.LONGITUDE to "122.419416")) { view = LocalView.current }
+        val field = rule.onNode(hasSetTextAction() and hasText("Longitude"))
+        field.performScrollTo().performClick()
+        rule.waitForIdle()
+        field.performTextInputSelection(TextRange(10))
+        val info = EditorInfo()
+        rule.runOnIdle { view.onCreateInputConnection(info) }
+        val signed = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        assertEquals("input type ${info.inputType}", signed, info.inputType and signed)
+
+        val button = rule.onNode(hasContentDescription("Longitude: switch between plus and minus"))
+        val b = button.performScrollTo().getUnclippedBoundsInRoot()
+        assertEquals(48f, (b.right - b.left).value, 0.5f)
+        assertEquals(48f, (b.bottom - b.top).value, 0.5f)
+        button.performClick()
+        rule.waitForIdle()
+        val node = field.fetchSemanticsNode()
+        assertEquals("-122.419416", node.config[SemanticsProperties.EditableText].text)
+        // The cursor is still at the end, so the next digit is added there.
+        assertEquals(TextRange(11), node.config[SemanticsProperties.TextSelectionRange])
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+        val f = field.getUnclippedBoundsInRoot()
+        val text = with(node.layoutInfo.density) { layouts.single().multiParagraph.maxIntrinsicWidth.toDp() }
+        assertTrue("the number needs $text beside the button in $f", f.right - f.left >= text + 16.dp + 48.dp)
+        assertTrue("$b is not inside $f", b.left >= f.left && b.right <= f.right && f.left >= 0.dp && f.right <= (if (sideBySide) 411.dp else 360.dp))
+        val latitude = rule.onNode(hasSetTextAction() and hasText("Latitude")).getUnclippedBoundsInRoot()
+        assertEquals(sideBySide, latitude.top == f.top)
+    }
+
+    @Test fun signButtonNormalText() = signButton(1f)
+    @Test fun signButtonLargeText() = signButton(2f)
+    @Test @Config(qualifiers = "w411dp-h800dp-xxhdpi") fun signButtonSideBySide() = signButton(1f, sideBySide = true)
+
+    @Test fun anEmptyCoordinateHasNoSignToSwitch() {
+        show(1f, QrKind.LOCATION, emptyMap())
+        rule.onNode(hasContentDescription("Latitude: switch between plus and minus")).assertIsNotEnabled()
     }
 
     private class FakePlace(val on: Boolean = true) : PlaceSource {

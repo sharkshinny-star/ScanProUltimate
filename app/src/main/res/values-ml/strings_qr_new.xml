@@ -8,6 +8,7 @@
     <string name="qrgen_field_message">സന്ദേശം (ഓപ്ഷണൽ)</string>
     <string name="qrgen_field_latitude">അക്ഷാംശം</string>
     <string name="qrgen_field_longitude">രേഖാംശം</string>
+    <string name="qrgen_switch_sign">%1$s: പ്ലസും മൈനസും തമ്മിൽ മാറ്റുക</string>
     <string name="qrgen_field_place">സ്ഥലപ്പേര് (ഓപ്ഷണൽ)</string>
     <string name="qrgen_field_event_title">ഇവന്റിന്റെ പേര്</string>
     <string name="qrgen_field_start_date">ആരംഭ തീയതി</string>
