@@ -85,6 +85,7 @@
     <string name="viewer_search_failed">इस PDF का टेक्स्ट पढ़ा नहीं जा सका, इसलिए इसमें खोज नहीं हो सकती।</string>
     <string name="viewer_close_search">खोज बंद करें</string>
     <string name="viewer_search_pdf">PDF में खोजें</string>
+    <string name="viewer_not_in_library">अभी आपकी लाइब्रेरी में नहीं है</string>
     <string name="viewer_add_to_library">लाइब्रेरी में जोड़ें</string>
     <string name="viewer_go_to_page">पेज पर जाएं</string>
     <string name="viewer_reset_zoom">ज़ूम रीसेट करें</string>

@@ -6,6 +6,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
@@ -28,7 +31,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * tools-edit-image-3: a PDF opened in the viewer (often a form or contract from another app) can be sent straight to
- * Sign, Fill form, Edit PDF text, Compress or Protect from the More menu, at phone width, with 48 dp rows.
+ * Sign or Edit from the bottom bar and to Fill form, Compress or Protect from its Tools sheet (F795), at phone width, with
+ * rows of 48 dp at least.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -57,32 +61,38 @@ class PdfViewerOpenToolMenuTest {
             }
         }
         rule.waitForIdle()
-        rule.onNodeWithContentDescription(ctx.getString(R.string.common_more)).performClick()
-        rule.waitForIdle()
     }
 
+    private fun row(key: String) = rule.onNodeWithTag(viewerBarTag(key))
+
     @Test
-    fun toolItemsShowAndSignOpensSign() {
+    fun signAndEditAreOnTheBarAndTheOthersUnderTools() {
         val opened = mutableListOf<String>()
         show { opened += it }
-        toolLabels.forEach { label ->
-            val node = rule.onNodeWithText(ctx.getString(label))
-            node.assertIsDisplayed()
-            val b = node.getUnclippedBoundsInRoot()
-            assertTrue("menu item $b outside 360 dp", b.left >= 0.dp && b.right <= 360.dp)
-            assertTrue("menu item height ${b.bottom - b.top}", b.bottom - b.top >= 48.dp - 0.5.dp)
-        }
-        rule.onNodeWithText(ctx.getString(R.string.tools_card_sign)).performClick()
+        row("sign").assertIsDisplayed().performClick()
+        row("edit_pdf").assertIsDisplayed().performClick()
+        assertEquals(listOf("sign", "edit_pdf"), opened)
+        row("fill").assertDoesNotExist()
+        row("tools").performClick()
         rule.waitForIdle()
-        assertEquals(listOf("sign"), opened)
-        // The menu closed with the tap.
-        rule.onNodeWithText(ctx.getString(R.string.tools_card_fill)).assertDoesNotExist()
+        rule.onNodeWithTag(VIEWER_TOOLS_SHEET_TAG).assertIsDisplayed()
+        for (key in listOf("fill", "compress", "protect", "print")) {
+            val b = row(key).assertIsDisplayed().getUnclippedBoundsInRoot()
+            assertTrue("row $key $b outside 360 dp", b.left >= 0.dp && b.right <= 360.5.dp)
+            assertTrue("row $key height ${b.bottom - b.top}", b.bottom - b.top >= 48.dp - 0.5.dp)
+        }
+        row("compress").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("sign", "edit_pdf", "compress"), opened)
+        // The sheet closes when a tool is chosen.
+        rule.onAllNodes(hasTestTag(VIEWER_TOOLS_SHEET_TAG)).assertCountEquals(0)
     }
 
     @Test
-    fun noToolItemsWithoutOnOpenTool() {
+    fun withoutToolsTheBarHasShareMarkUpAndPrint() {
         show(null)
-        rule.onNodeWithText(ctx.getString(R.string.viewer_print_save_as_pdf)).assertIsDisplayed()
+        for (key in listOf("share", "markup", "print")) row(key).assertIsDisplayed()
+        for (key in listOf("sign", "edit_pdf", "tools")) row(key).assertDoesNotExist()
         toolLabels.forEach { rule.onNodeWithText(ctx.getString(it)).assertDoesNotExist() }
     }
 }

@@ -294,7 +294,7 @@ fun PhoneFilesPane(
     BackHandler(enabled = state.hasAccess == true && state.query.isNotEmpty()) { viewModel.setQuery("") }
     BackHandler(enabled = state.hasAccess == true && state.folderPath != null, onBack = viewModel::folderUp)
     // Back first ends a selection, as in the library (registered after the one above, so it comes first).
-    BackHandler(enabled = state.hasAccess == true && state.selection.isNotEmpty(), onBack = viewModel::clearSelection)
+    BackHandler(enabled = state.hasAccess == true && state.selected.isNotEmpty(), onBack = viewModel::clearSelection)
     OnTabTappedAgain { state.hasAccess == true && viewModel.startAfresh() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         when (state.hasAccess) {
@@ -635,7 +635,7 @@ internal fun PhoneFilesList(
                         val isSelected = order > 0
                         val click = { if (selecting) onToggleSelection(file) else onOpen(file) }
                         if (state.grid) {
-                            PhoneFileCell(file = file, selected = isSelected, selectionOrder = order, onClick = click, onLongClick = { onToggleSelection(file) })
+                            PhoneFileCell(file = file, selected = isSelected, selectionOrder = order, selecting = selecting, onClick = click, onLongClick = { onToggleSelection(file) }, onAction = { onFileAction(file, it) })
                         } else {
                             PhoneFileRow(
                                 file = file,
@@ -901,8 +901,11 @@ private fun FolderRow(folder: PhoneFolder, onClick: () -> Unit) {
 /** A file in the grid view: its thumbnail and name; a long press selects, as in the list. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PhoneFileCell(file: PhoneFile, selected: Boolean, selectionOrder: Int, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun PhoneFileCell(
+    file: PhoneFile, selected: Boolean, selectionOrder: Int, selecting: Boolean, onClick: () -> Unit, onLongClick: () -> Unit, onAction: (FileAction) -> Unit
+) {
     val shape = RoundedCornerShape(16.dp)
+    var menuOpen by remember { mutableStateOf(false) }
     Surface(
         shape = shape,
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -919,24 +922,39 @@ private fun PhoneFileCell(file: PhoneFile, selected: Boolean, selectionOrder: In
             .semantics { this.selected = selected }
             .selectionOutline(selected, shape)
     ) {
-        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box {
-                KindTile(file, 84.dp)
-                if (selected) SelectionMark(selectionOrder, Modifier.align(Alignment.TopEnd).padding(2.dp))
+        Box {
+            Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box {
+                    KindTile(file, 84.dp)
+                    if (selected) SelectionMark(selectionOrder, Modifier.align(Alignment.TopEnd).padding(2.dp))
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    file.name,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 2,
+                    minLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
             }
-            Spacer(Modifier.height(6.dp))
-            Text(
-                file.name,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                minLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
+            // The same menu as a row of the list has (it was missing in the grid): a 48 dp target in the corner, on a small
+            // disc so it shows on any picture. Away while files are being ticked, when the corner holds the tick.
+            if (!selecting) {
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.align(Alignment.TopEnd).size(48.dp).testTag(PHONE_CELL_MORE_TAG)) {
+                    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.phone_pdfs_more, file.name), modifier = Modifier.padding(4.dp))
+                    }
+                }
+                if (menuOpen) PhoneFileSheet(file, onDismiss = { menuOpen = false }, onAction = onAction)
+            }
         }
     }
 }
+
+/** The ⋮ of a file in the grid. */
+internal const val PHONE_CELL_MORE_TAG = "phone_cell_more"
 
 /** While files are selected: how many, and the way out. What can be done with them is in [PhoneSelectionActions], at the bottom. */
 @Composable

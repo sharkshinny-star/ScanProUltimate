@@ -8,14 +8,12 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import com.example.scanpro.core.ui.PreviewedBackHandler
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Switch
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.foundation.layout.requiredHeight
 import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.data.MAX_IMPORT_BYTES
@@ -66,12 +64,13 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.Compress
+import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Handyman
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -133,6 +132,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
+import com.example.scanpro.core.ui.pageThumbCache
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.printPdfFile
@@ -277,6 +277,8 @@ fun PdfViewerScreen(
 
     var showJumpDialog by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
+    var showToolsSheet by rememberSaveable { mutableStateOf(false) }
+    val stripThumbs = remember(pdfRenderer) { pageThumbCache() }
 
     // Search state
     // Saved so a rotation keeps the open search bar, the query and the match being looked at.
@@ -660,6 +662,10 @@ fun PdfViewerScreen(
     // scroll to hide them with and have the "Show controls" action instead.
     val controlsShown = chrome.visible || markup.active || isSearchActive || touchExploration || !pdfReady || needsPassword
     val topInset = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+    // How high the top bar is under the status bar: 64 dp, more with a name on two lines in large text or the line for a PDF
+    // that is not in the library. The first page starts under it.
+    var barHeight by remember { mutableStateOf(if (showAddToLibrary) 112.dp else 64.dp) }
+    val titleBarDensity = LocalDensity.current
     val view = LocalView.current
     val hideBars = pdfReady && !controlsShown
     DisposableEffect(hideBars) {
@@ -750,12 +756,37 @@ fun PdfViewerScreen(
         ViewCompat.addOnUnhandledKeyEventListener(view, listener)
         onDispose { ViewCompat.removeOnUnhandledKeyEventListener(view, listener) }
     }
+    // Print needs a file. The one on screen: a picked (content://) PDF has no path of its own, and a protected one is shown
+    // from its unlocked copy. Before it is open, share instead.
+    val printPdf: () -> Unit = {
+                                            val shown = openedFile
+                                            if (shown != null) printPdfFile(context, shown, title)
+                                            else if (pdfRenderer == null) onShare()
+                                            else scope.launch {
+                                                // Read in place: printing needs a file, so it is copied only now, when asked for.
+                                                val copy = withContext(Dispatchers.IO) {
+                                                    runCatching {
+                                                        File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
+                                                            tempFiles += temp
+                                                            FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
+                                                        }
+                                                    }.getOrNull()
+                                                }
+                                                if (copy != null) printPdfFile(context, copy, title) else onShare()
+                                            }
+    }
     val normalTopBar: @Composable () -> Unit = {
-            Column(modifier = Modifier.fillMaxWidth().wrapContentHeight()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().wrapContentHeight().onSizeChanged { size ->
+                    val measured = with(titleBarDensity) { size.height.toDp() } - topInset
+                    // Not while searching: the pages would jump as the count line comes and goes.
+                    if (!isSearchActive && measured >= 64.dp && abs((measured - barHeight).value) > 1f) barHeight = measured
+                }
+            ) {
+                if (isSearchActive) {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
                     title = {
-                        if (isSearchActive) {
                             // Focused when it opens, so the keyboard comes up (2026-11-18): a second tap was needed before.
                             val searchFocus = remember { FocusRequester() }
                             LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
@@ -787,34 +818,14 @@ fun PdfViewerScreen(
                                 }
                             )
                             }
-                        } else {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (pageCount > 0) {
-                                    Text(
-                                        text = if (isImageMode) stringResource(R.string.viewer_image_preview) else stringResource(R.string.viewer_page_of, currentPage, pageCount),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
                     },
                     navigationIcon = {
                         // While searching the arrow ends the search, as Back does; the next one leaves the PDF.
-                        IconButton(onClick = { if (isSearchActive) closeSearch() else onBack() }) {
+                        IconButton(onClick = closeSearch) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     },
                     actions = {
-                        if (isSearchActive) {
                             if (matchingPageIndices.isNotEmpty()) {
                                 // The count ("3 of 17") is under the bar with Show all (E17), so the field keeps its width.
                                 IconButton(
@@ -850,24 +861,29 @@ fun PdfViewerScreen(
                             IconButton(onClick = { isSearchActive = false; searchQuery = "" }) {
                                 Icon(Icons.Default.Close, contentDescription = stringResource(R.string.viewer_close_search))
                             }
-                        } else {
-                            if (showAddToLibrary) {
-                                IconButton(
-                                    enabled = canAddToLibrary,
-                                    // 48 dp, the touch-target minimum (IconButton alone is 40).
-                                    modifier = Modifier.size(48.dp),
-                                    onClick = addToLibrary
-                                ) {
-                                    Icon(Icons.Default.LibraryAdd, contentDescription = stringResource(R.string.viewer_add_to_library))
-                                }
-                            }
+                    }
+                )
+                } else {
+                ViewerTitleBar(
+                    title = title,
+                    pageLine = when {
+                        pageCount <= 0 -> null
+                        isImageMode -> stringResource(R.string.viewer_image_preview)
+                        else -> stringResource(R.string.viewer_page_of, currentPage, pageCount)
+                    },
+                    onBack = onBack
+                ) {
+                    // Share is on the bottom bar once the pages are up. Before that (still opening, a picture, a file that did
+                    // not open) it is here, and sends the file as it is.
+                    if (!pdfReady) {
+                        IconButton(onClick = onShare) {
+                            Icon(Icons.Default.Share, contentDescription = stringResource(R.string.common_share))
+                        }
+                    }
                             if (!isImageMode) {
                                 IconButton(onClick = { isSearchActive = true }) {
                                     Icon(Icons.Default.Search, contentDescription = stringResource(R.string.viewer_search_pdf))
                                 }
-                            }
-                            IconButton(onClick = { if (pdfRenderer != null && pageCount > 0 && !isImageMode) shareSheetOpen = true else onShare() }) {
-                                Icon(Icons.Default.Share, contentDescription = stringResource(R.string.common_share))
                             }
                             if (!isImageMode) {
                                 IconButton(onClick = { showMenu = true }) {
@@ -877,17 +893,7 @@ fun PdfViewerScreen(
                                     expanded = showMenu,
                                     onDismissRequest = { showMenu = false }
                                 ) {
-                                    // Audit row 21: the same order as the document screen's menu: the file itself first,
-                                    // then moving around it, then what to make of it (compress, protect, print).
-                                    if (showAddToLibrary) {
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(R.string.viewer_add_to_library)) },
-                                            enabled = canAddToLibrary,
-                                            onClick = { showMenu = false; addToLibrary() },
-                                            leadingIcon = { Icon(Icons.Default.LibraryAdd, contentDescription = null) }
-                                        )
-                                    }
-                                    if (showAddToLibrary) HorizontalDivider()
+                                    // Moving around the PDF only: what can be made of it is on the bottom bar (F795).
                                     if (pageCount > 1) {
                                         DropdownMenuItem(
                                             text = { Text(stringResource(R.string.viewer_go_to_page)) },
@@ -915,53 +921,12 @@ fun PdfViewerScreen(
                                         leadingIcon = { Icon(Icons.Default.Visibility, contentDescription = null) },
                                         modifier = Modifier.testTag(KEEP_SCREEN_ON_TAG).semantics { role = Role.Switch; toggleableState = ToggleableState(keepScreenOn) }
                                     )
-                                    HorizontalDivider()
-                                    if (onOpenTool != null) {
-                                        // What can be made of this PDF, under one heading.
-                                        Text(
-                                            stringResource(R.string.lib_quick_pdf_tools),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp).semantics { heading() }
-                                        )
-                                        VIEWER_TOOLS.forEach { item ->
-                                            DropdownMenuItem(
-                                                text = { Text(stringResource(item.label)) },
-                                                onClick = { showMenu = false; onOpenTool(item.id) },
-                                                leadingIcon = { Icon(item.icon, contentDescription = null) }
-                                            )
-                                        }
-                                        HorizontalDivider()
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.viewer_print_save_as_pdf)) },
-                                        // The file on screen: a picked (content://) PDF has no path of its own, and a
-                                        // protected one is shown from its unlocked copy. Before it is open, share instead.
-                                        onClick = {
-                                            showMenu = false
-                                            val shown = openedFile
-                                            if (shown != null) printPdfFile(context, shown, title)
-                                            else if (pdfRenderer == null) onShare()
-                                            else scope.launch {
-                                                // Read in place: printing needs a file, so it is copied only now, when asked for.
-                                                val copy = withContext(Dispatchers.IO) {
-                                                    runCatching {
-                                                        File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
-                                                            tempFiles += temp
-                                                            FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
-                                                        }
-                                                    }.getOrNull()
-                                                }
-                                                if (copy != null) printPdfFile(context, copy, title) else onShare()
-                                            }
-                                        },
-                                        leadingIcon = { Icon(Icons.Default.Print, contentDescription = null) }
-                                    )
                                 }
                             }
-                        }
-                    }
-                )
+                }
+                // A PDF opened from another app is only shown: said under the bar, with the way to keep it.
+                if (showAddToLibrary) NotInLibraryRow(enabled = canAddToLibrary, onAdd = addToLibrary)
+                }
                 if (isSearchActive && searchHits.isNotEmpty() && !isSearchingText) {
                     SearchResultsRow(
                         position = currentMatchIdx + 1,
@@ -993,7 +958,8 @@ fun PdfViewerScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) }
+        // Over the bar of actions when that is up, not on it.
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding().padding(bottom = if (pdfReady && controlsShown && !markup.active && !isSearchActive) 72.dp else 0.dp)) }
     ) { padding ->
         Box(
             modifier = Modifier
@@ -1191,7 +1157,7 @@ fun PdfViewerScreen(
                             // In markup a finger draws: pages are moved with two fingers instead (see markupPointer).
                             userScrollEnabled = !markup.active,
                             // Room at the top for the bar that slides over the first page, and at the end for the strip.
-                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topInset + 64.dp + 8.dp, bottom = if (pageCount > 1) 190.dp else 96.dp),
+                            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = topInset + barHeight + 8.dp, bottom = if (pageCount > 1) 190.dp else 96.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             items(count = pageCount, key = { it }, contentType = { "pdf_page" }) { index ->
@@ -1234,7 +1200,7 @@ fun PdfViewerScreen(
                         visible = handleVisible,
                         onDragging = { dragging = it },
                         onJump = { index -> scope.launch { listState.scrollToItem(index) } },
-                        modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(top = topInset + 72.dp, bottom = 130.dp)
+                        modifier = Modifier.align(Alignment.TopEnd).fillMaxHeight().padding(top = topInset + 72.dp, bottom = 150.dp)
                     )
                 }
                 // "Page 3 of 18" for a moment after the page changes with the controls away, but never beside the
@@ -1261,43 +1227,43 @@ fun PdfViewerScreen(
                         )
                     }
                 }
-                // Bottom: the strip of every page and the Mark up button, or the markup toolbar.
+                // Bottom: the strip of every page over the bar of actions, or the markup toolbar.
                 AnimatedVisibility(
                     visible = controlsShown && !markup.active && !isSearchActive,
                     enter = slideInVertically { it } + fadeIn(),
                     exit = slideOutVertically { it } + fadeOut(),
                     modifier = Modifier.align(Alignment.BottomCenter)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Row(Modifier.fillMaxWidth().padding(end = 16.dp), horizontalArrangement = Arrangement.End) {
-                            // The way into markup says what it is (P2): the pencil with "Mark up" beside it, 56 dp tall.
-                            ExtendedFloatingActionButton(
-                                onClick = { markup.active = true },
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                                // Material hides the label from screen readers, so the icon names the button for them.
-                                icon = { Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.viewer_mk_edit)) },
-                                text = { Text(stringResource(R.string.viewer_mk_edit), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, softWrap = false) },
-                                modifier = Modifier.requiredHeight(56.dp).testTag(MARKUP_FAB_TAG)
-                            )
-                        }
+                    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         val renderer = pdfRenderer
                         if (pageCount > 1 && zoomedOut && renderer != null) {
-                            Spacer(Modifier.height(8.dp))
                             PageThumbStrip(
                                 pageCount = pageCount,
                                 currentPage = currentPage - 1,
                                 cacheKey = renderer,
-                                // The strip is laid out at once (the button above it must not jump); its pictures
+                                // Kept while the PDF is open: the strip goes away with the controls on every scroll, and
+                                // drew its pictures again each time they came back, ahead of the page being read.
+                                cache = stripThumbs,
+                                // The strip is laid out at once (the bar under it must not jump); its pictures
                                 // are asked for after the first page, see firstPage.
                                 thumbnail = { index -> firstPage.await(firstPageMaxWaitMs); renderPage(renderer, renderLock, index, 96) },
                                 marked = markup.strokes.mapTo(HashSet()) { it.page },
                                 onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
                             )
+                            Spacer(Modifier.height(8.dp))
                         }
+                        // What a PDF is opened for, each with its name: Share first, then marking it up, signing and editing
+                        // (why a form or contract from another app is opened), and the rest under Tools.
+                        ViewerBottomBar(
+                            listOfNotNull(
+                                ViewerBarAction("share", Icons.Default.Share, stringResource(R.string.common_share)) { shareSheetOpen = true },
+                                ViewerBarAction("markup", Icons.Default.BorderColor, stringResource(R.string.viewer_mk_short)) { markup.active = true },
+                                onOpenTool?.let { open -> ViewerBarAction("sign", Icons.Default.Draw, stringResource(R.string.edit_mode_short_sign)) { open("sign") } },
+                                onOpenTool?.let { open -> ViewerBarAction("edit_pdf", Icons.Default.EditNote, stringResource(R.string.doc_edit_action_edit)) { open("edit_pdf") } },
+                                if (onOpenTool != null) ViewerBarAction("tools", Icons.Default.Handyman, stringResource(R.string.nav_tab_tools)) { showToolsSheet = true }
+                                else ViewerBarAction("print", Icons.Default.Print, stringResource(R.string.doc_print), printPdf)
+                            )
+                        )
                     }
                 }
                 if (markup.active) {
@@ -1399,6 +1365,13 @@ fun PdfViewerScreen(
             }
         }
 
+        if (showToolsSheet && onOpenTool != null) {
+            ViewerToolsSheet(
+                rows = VIEWER_TOOLS.map { tool -> ViewerBarAction(tool.id, tool.icon, stringResource(tool.label)) { onOpenTool(tool.id) } } +
+                    ViewerBarAction("print", Icons.Default.Print, stringResource(R.string.viewer_print_save_as_pdf), printPdf),
+                onDismiss = { showToolsSheet = false }
+            )
+        }
         if (shareSheetOpen && !needsPassword) {
             ViewerShare(
                 source = openedFile?.let { Uri.fromFile(it) } ?: pdfUri,
@@ -1524,7 +1497,7 @@ private fun PdfPageItem(
             onDrawn(true)
             return@LaunchedEffect
         }
-        withContext(BackgroundWork.thumbnails) {
+        withContext(BackgroundWork.viewerPages) {
             var quick: Bitmap? = null
             try {
                 isPageLoading = bitmap == null
@@ -1571,7 +1544,7 @@ private fun PdfPageItem(
         }
         // Rendered within the zoom budget: renderPage used to cap it at the normal page budget, so a page already
         // drawn at that cap was rendered again at the same size, gaining nothing.
-        sharp = withContext(BackgroundWork.thumbnails) {
+        sharp = withContext(BackgroundWork.viewerPages) {
             runCatching { renderPage(renderer, renderLock, pageIndex, targetW, ZOOM_PIXEL_BUDGET) }.getOrNull()
         }
     }
@@ -1772,6 +1745,8 @@ private fun PdfRenderer.Page.drawOnWhite(width: Int, aspect: Float): Bitmap {
     val bmp = createBitmap(width, (width / aspect).toInt().coerceAtLeast(1), Bitmap.Config.ARGB_8888)
     bmp.eraseColor(android.graphics.Color.WHITE)
     render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+    // Handed to the graphics chip from this thread, not in the frame that first shows the page (some 15 MB on a phone).
+    bmp.prepareToDraw()
     return bmp
 }
 
@@ -1885,11 +1860,9 @@ internal fun PdfPasswordDialog(error: String?, onCancel: () -> Unit, onSubmit: (
 /** A tool the viewer's menu opens on the PDF on screen, labelled with the name its Tools card or the viewer already uses. */
 private class ViewerTool(val id: String, val label: Int, val icon: ImageVector)
 
-/** Signing and filling first: they are why a form or contract from another app is opened. */
+/** The tools under the bar's Tools; Sign and Edit are on the bar itself. */
 private val VIEWER_TOOLS = listOf(
-    ViewerTool("sign", R.string.tools_card_sign, Icons.Default.Draw),
     ViewerTool("fill", R.string.tools_card_fill, Icons.AutoMirrored.Filled.FactCheck),
-    ViewerTool("edit_pdf", R.string.tools_card_edit_pdf, Icons.Default.EditNote),
     ViewerTool("compress", R.string.viewer_compress_pdf, Icons.Default.Compress),
     ViewerTool("protect", R.string.viewer_protect_with_password, Icons.Default.Lock)
 )
