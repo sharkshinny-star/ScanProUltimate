@@ -13,6 +13,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.MainActivity
 import com.example.scanpro.R
 import com.example.scanpro.core.text.AppLocale
+import com.example.scanpro.data.SettingsStore
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -39,6 +41,9 @@ class FirstRunBackTest {
     @Before
     fun animationsOff() {
         android.provider.Settings.Global.putFloat(app.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        // The settings DataStore is one instance per JVM, so an earlier test in the same fork can leave the app lock on
+        // (AppLockAfterStoreTest does) or the welcome seen; either hides the first-run steps this test walks through.
+        runBlocking { SettingsStore(app).run { setAppLock(false); setWelcomeUnseen() } }
     }
 
     @Test fun theStartStepRule() {
