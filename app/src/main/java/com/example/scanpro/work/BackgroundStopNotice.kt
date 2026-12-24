@@ -50,6 +50,7 @@ object BackgroundStopNotice {
         ONEPLUS(R.string.bg_stop_steps_oneplus),
         SAMSUNG(R.string.bg_stop_steps_samsung),
         HUAWEI(R.string.bg_stop_steps_huawei),
+        TECNO(R.string.bg_stop_steps_tecno),
         GENERIC(R.string.bg_stop_steps_generic)
     }
 
@@ -91,6 +92,7 @@ object BackgroundStopNotice {
             any("vivo", "iqoo") -> Maker.VIVO
             any("samsung") -> Maker.SAMSUNG
             any("huawei", "honor") -> Maker.HUAWEI
+            any("tecno") -> Maker.TECNO
             else -> Maker.GENERIC
         }
     }

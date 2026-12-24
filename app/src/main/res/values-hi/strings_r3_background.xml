@@ -7,10 +7,11 @@
     <string name="bg_stop_cause_reminder">एक दस्तावेज़ का रिमाइंडर देर से आया, क्योंकि फ़ोन ने ScanAnyTime को रोके रखा।</string>
     <string name="bg_stop_steps_xiaomi">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ऐप्स मैनेज करें &gt; ScanAnyTime &gt; बैटरी सेवर &gt; कोई प्रतिबंध नहीं, और ऑटोस्टार्ट चालू करें।</string>
     <string name="bg_stop_steps_oppo">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ऐप मैनेजमेंट &gt; ScanAnyTime &gt; बैटरी उपयोग, फिर बैकग्राउंड गतिविधि और ऑटो लॉन्च की अनुमति दें।</string>
-    <string name="bg_stop_steps_vivo">इसे रोकने के लिए: सेटिंग्स &gt; बैटरी &gt; बैकग्राउंड बिजली खपत प्रबंधन &gt; ScanAnyTime &gt; बैकग्राउंड बिजली उपयोग को सीमित न करें।</string>
+    <string name="bg_stop_steps_vivo">इसे रोकने के लिए: सेटिंग्स &gt; बैटरी &gt; बैकग्राउंड बिजली खपत प्रबंधन &gt; ScanAnyTime &gt; बैकग्राउंड बिजली उपयोग को सीमित न करें, और ऑटोस्टार्ट चालू करें (सेटिंग्स में ऑटोस्टार्ट खोजें)।</string>
     <string name="bg_stop_steps_oneplus">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ScanAnyTime &gt; बैटरी उपयोग, फिर बैकग्राउंड गतिविधि की अनुमति दें (या बैटरी ऑप्टिमाइज़ेशन को ऑप्टिमाइज़ न करें पर रखें)।</string>
     <string name="bg_stop_steps_samsung">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ScanAnyTime &gt; बैटरी &gt; अप्रतिबंधित, और देखें कि यह स्लीपिंग ऐप्स या डीप स्लीपिंग ऐप्स में न हो।</string>
     <string name="bg_stop_steps_huawei">इसे रोकने के लिए: सेटिंग्स &gt; बैटरी &gt; ऐप लॉन्च &gt; ScanAnyTime, अपने-आप मैनेज करें बंद करें, फिर बैकग्राउंड में चलने की अनुमति दें।</string>
+    <string name="bg_stop_steps_tecno">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ScanAnyTime &gt; बैटरी, फिर अप्रतिबंधित (या ऑप्टिमाइज़ न करें) चुनें। अगर आपके फ़ोन में Phone Master ऐप है, तो उसमें टूलबॉक्स &gt; ऑटो-स्टार्ट मैनेजमेंट खोलें और ScanAnyTime को अनुमति दें।</string>
     <string name="bg_stop_steps_generic">इसे रोकने के लिए: सेटिंग्स &gt; ऐप्स &gt; ScanAnyTime &gt; बैटरी, फिर अप्रतिबंधित (या ऑप्टिमाइज़ न करें) चुनें।</string>
     <string name="bg_stop_nothing_lost">कुछ भी नहीं खोया: अधूरे स्कैन ऐप खोलने पर पूरे हो जाते हैं।</string>
     <string name="bg_stop_open_settings">बैटरी सेटिंग्स</string>

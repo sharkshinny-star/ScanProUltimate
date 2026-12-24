@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.provider.Settings
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.OutOfQuotaPolicy
@@ -18,6 +19,7 @@ import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.work.BackgroundStopNotice.Cause
 import com.example.scanpro.work.BackgroundStopNotice.Maker
+import java.util.Locale
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -66,10 +68,14 @@ class BackgroundStopNoticeTest {
         assertEquals(Maker.SAMSUNG, BackgroundStopNotice.makerOf("samsung", "samsung"))
         assertEquals(Maker.HUAWEI, BackgroundStopNotice.makerOf("HUAWEI", "HUAWEI"))
         assertEquals(Maker.HUAWEI, BackgroundStopNotice.makerOf("HONOR", "HONOR"))
+        assertEquals(Maker.TECNO, BackgroundStopNotice.makerOf("TECNO", "TECNO"))
+        assertEquals(Maker.TECNO, BackgroundStopNotice.makerOf("TECNO MOBILE LIMITED", "TECNO"))
+        assertEquals(Maker.TECNO, BackgroundStopNotice.makerOf("TECNO MOBILE LIMITED", null))
         assertEquals(Maker.GENERIC, BackgroundStopNotice.makerOf("Google", "google"))
         assertEquals(Maker.GENERIC, BackgroundStopNotice.makerOf(null, null))
         // Not fooled by a name that merely contains another maker's.
         assertEquals(Maker.GENERIC, BackgroundStopNotice.makerOf("Vivobook Labs", "generic"))
+        assertEquals(Maker.GENERIC, BackgroundStopNotice.makerOf("Tecnologia", "generic"))
         // Every cause and maker has text.
         Cause.entries.forEach { cause ->
             Maker.entries.forEach { maker ->
@@ -77,6 +83,23 @@ class BackgroundStopNoticeTest {
                 assertTrue(text.contains(context.getString(maker.stepsRes)))
                 assertTrue(text.startsWith(context.getString(cause.messageRes)))
             }
+        }
+    }
+
+    @Test fun tecnoAndVivoStepsNameAutoStartInEveryLanguage() {
+        val autoStart = mapOf(
+            "en" to ("Auto-start" to "Autostart"), "hi" to ("ऑटो-स्टार्ट" to "ऑटोस्टार्ट"),
+            "kn" to ("ಆಟೋ-ಸ್ಟಾರ್ಟ್" to "ಆಟೋಸ್ಟಾರ್ಟ್"), "ml" to ("ഓട്ടോ-സ്റ്റാർട്ട്" to "ഓട്ടോസ്റ്റാർട്ട്"),
+            "ta" to ("ஆட்டோ-ஸ்டார்ட்" to "ஆட்டோஸ்டார்ட்"), "te" to ("ఆటో-స్టార్ట్" to "ఆటోస్టార్ట్")
+        )
+        autoStart.forEach { (language, names) ->
+            val config = Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) }
+            val local = context.createConfigurationContext(config)
+            val tecno = local.getString(Maker.TECNO.stepsRes)
+            assertTrue("$language: $tecno", tecno.startsWith(local.getString(Maker.GENERIC.stepsRes)))
+            assertTrue("$language: $tecno", tecno.contains("Phone Master") && tecno.contains(names.first))
+            val vivo = local.getString(Maker.VIVO.stepsRes)
+            assertTrue("$language: $vivo", vivo.contains(names.second))
         }
     }
 
