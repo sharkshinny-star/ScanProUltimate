@@ -623,6 +623,9 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
 - Viewer bars (F795): `feature/viewer/ViewerBars.kt` holds the reading top bar (`ViewerTitleBar`), the line for a PDF that is not in
   the library, the bottom bar of named actions and its Tools sheet; `PdfViewerScreen` keeps the search bar and the menu. Pages are
   drawn on `BackgroundWork.viewerPages`, one thread of their own (F797).
+- Edit PDF, document mode (F814-F816): `imaging/doc/DocScanStyle.kt` reads a scanned line's family and weight for `DocScanPatch`;
+  `DocTables.Strict` decides which text-only tables get cells; `DocImages.kt` lists a page's pictures in drawing order and `DocSaver`
+  re-places, removes or swaps them, dropping a picture's resource when nothing draws it any more.
 - Plans (F813): `core/plan/Plan.kt` is the one place that says whether a tool may be opened; the app ships with `FreePlan` only. The gate
   is in `PdfToolsScreen` (`launchTool`, `openOrAskFor`), the sheet in `feature/tools/PlusSheet.kt`. The paid plan and Google Play Billing
   are outside the build: `docs/planning/PLUS_SWITCH_ON.md`.
