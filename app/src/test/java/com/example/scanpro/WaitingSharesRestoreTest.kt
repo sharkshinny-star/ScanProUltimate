@@ -44,7 +44,7 @@ class WaitingSharesRestoreTest {
         val reopened = reopen(closeAndSave(start(share("image/jpeg", photos))))
         assertNull("nothing shows before the unlock", viewModel(reopened).photosToReview.value)
         viewModel(reopened).markUnlocked()
-        settle()
+        settleUntil { viewModel(reopened).photosToReview.value != null }
         assertEquals(photos, viewModel(reopened).photosToReview.value)
         // Unlocked, but the review has not opened yet (the first-run pages): closed again, they are still kept.
         val again = reopen(closeAndSave(reopened))
@@ -56,7 +56,7 @@ class WaitingSharesRestoreTest {
         val reopened = reopen(closeAndSave(start(share("application/pdf", pdfs))))
         assertEquals(pdfs, viewModel(reopened).waitingSharedPdfs)
         viewModel(reopened).markUnlocked()
-        settle()
+        settleUntil { viewModel(reopened).waitingSharedPdfs.isEmpty() }
         assertTrue("imported once", viewModel(reopened).waitingSharedPdfs.isEmpty())
         reopened.destroy()
     }
@@ -64,7 +64,7 @@ class WaitingSharesRestoreTest {
     @Test fun `photos the review has taken are not queued again`() {
         val first = start(share("image/jpeg", photos))
         viewModel(first).markUnlocked()
-        settle()
+        settleUntil { viewModel(first).photosToReview.value != null }
         assertEquals(photos, viewModel(first).takePhotosToReview())
         val reopened = reopen(closeAndSave(first))
         viewModel(reopened).markUnlocked()
@@ -97,6 +97,9 @@ class WaitingSharesRestoreTest {
 
     private fun viewModel(controller: ActivityController<MainActivity>) =
         ViewModelProvider(controller.get())[AppViewModel::class.java]
+
+    /** [settle] until [done]: on a busy machine the settings can take longer than one round to load. */
+    private fun settleUntil(done: () -> Boolean) { var rounds = 0; do settle() while (!done() && ++rounds < 25) }
 
     /** Lets the settings load on their own thread and the main thread catch up. */
     private fun settle() = repeat(20) {
