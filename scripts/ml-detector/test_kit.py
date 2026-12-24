@@ -7,7 +7,7 @@ import numpy as np
 from labels import canonical_order, spine_order
 from score import corner_error, iou, score
 from import_labelstudio import convert
-from labels import assign_parts, time_groups
+from labels import assign_parts, checkpoint_score, photo_split, time_groups
 
 
 class LabelsTest(unittest.TestCase):
@@ -163,6 +163,60 @@ class ImportLabelStudioTest(unittest.TestCase):
         for g in time_groups(rows, 60):
             self.assertEqual(len({where[i] for i in g}), 1)
         self.assertGreaterEqual(len(parts["test"]), int(len(rows) * 0.3))
+
+
+class PhotoSplitTest(unittest.TestCase):
+    """R141 (a): fine-tuning must not pick its best epoch on copies of the photos it trains on."""
+
+    def check(self, times, parts):
+        self.assertEqual(sorted(parts["held"] + parts["val"] + parts["train"]), list(range(len(times))))
+        self.assertTrue(parts["train"])
+        where = {i: name for name, idx in parts.items() for i in idx}
+        for g in time_groups([{"time": t} for t in times], 60):
+            self.assertEqual(len({where[i] for i in g}), 1, parts)
+
+    def test_bursts_stay_whole_and_every_part_has_photos(self):
+        times = [base * 1000 + k * 25 for base in range(5) for k in range(4)]  # 20 photos in 5 bursts
+        for seed in range(30):
+            parts = photo_split(times, 0.2, 0.06, seed)
+            self.check(times, parts)
+            self.assertEqual((len(parts["held"]), len(parts["val"]), len(parts["train"])), (4, 4, 12))
+            self.assertEqual(parts, photo_split(times, 0.2, 0.06, seed))
+
+    def test_small_sets_never_leave_nothing_to_train_on(self):
+        for n, held, val in ((1, 0, 0), (2, 1, 0), (3, 1, 1)):
+            for times in ([None] * n, [k * 1000 for k in range(n)]):
+                for seed in range(10):
+                    parts = photo_split(times, 0.2, 0.06, seed)
+                    self.check(times, parts)
+                    self.assertEqual((len(parts["held"]), len(parts["val"])), (held, val))
+
+    def test_one_long_burst_all_trains(self):
+        parts = photo_split([k * 30 for k in range(40)], 0.2, 0.06, 0)
+        self.assertEqual(parts, {"held": [], "val": [], "train": list(range(40))})
+
+    def test_a_long_burst_is_not_held_out(self):
+        times = [k * 30 for k in range(18)] + [90000, 95000]
+        for seed in range(20):
+            parts = photo_split(times, 0.2, 0.06, seed)
+            self.check(times, parts)
+            self.assertGreaterEqual(len(parts["train"]), 18)
+            self.assertTrue(parts["held"])
+
+    def test_no_holdout_share_holds_nothing_out(self):
+        times = [k * 1000 for k in range(20)]
+        parts = photo_split(times, 0, 0.06, 0)
+        self.check(times, parts)
+        self.assertEqual(parts["held"], [])
+
+
+class CheckpointScoreTest(unittest.TestCase):
+    def test_a_part_that_cannot_be_measured_does_not_make_the_score_nan(self):
+        nan = float("nan")
+        self.assertAlmostEqual(checkpoint_score(0.8, 0.5), 1.05)
+        self.assertAlmostEqual(checkpoint_score(0.8, nan), 0.8)
+        self.assertAlmostEqual(checkpoint_score(nan, 0.5), 0.25)
+        self.assertGreater(checkpoint_score(nan, nan), -1)
 
 
 class ScoreNoEmptyScenesTest(unittest.TestCase):
