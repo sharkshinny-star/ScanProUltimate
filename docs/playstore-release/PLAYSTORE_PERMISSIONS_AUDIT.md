@@ -32,7 +32,7 @@ incoming URIs limited to `content://` from other authorities); `ScanTileService`
 
 | Permission | Likely source | Notes |
 |---|---|---|
-| `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` | WorkManager 2.12 | ScanPro does not start a dataSync FGS from boot (forbidden at target 35+) |
+| `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE` | WorkManager 2.12 | ScanPro does not start a dataSync FGS from boot (forbidden at target 35+). `WAKE_LOCK` is also used by ScanPro's own `OperationForegroundService`: one partial wake lock, only while a tool, export or OCR job runs, with a 55-minute limit, so the job does not pause when the screen goes off |
 | `ACCESS_NETWORK_STATE`, `INTERNET` | ML Kit / Play services transport | |
 | `USE_FINGERPRINT` | androidx.biometric 1.1.0 | Deprecated alias; harmless |
 | `com.scanpro.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (signature) | androidx.core | |

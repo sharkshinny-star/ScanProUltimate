@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -24,13 +25,16 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Runs while [OperationRunner] has work in flight. Without it, Android may kill the process a few
  * seconds after the user switches apps during a long OCR or export, and the work silently vanishes.
- * The service does nothing itself; its foreground notification is what keeps the process alive.
+ * The service does none of the work itself: its foreground notification keeps the process alive, and its wake lock keeps
+ * the processor running once the screen goes off (a foreground service alone does not stop the phone suspending).
  *
  * Every start goes through [onStartCommand], which always calls startForeground before anything else,
  * including for the stop request: stopping with stopService() right after startForegroundService()
  * would otherwise crash on Android 8+ ("did not then call startForeground").
  */
 class OperationForegroundService : Service() {
+
+    private var wakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -54,15 +58,19 @@ class OperationForegroundService : Service() {
         }.isSuccess
         if (!started) {
             inForeground = false
+            releaseWakeLock()
             stopSelf(startId)
             return START_NOT_STICKY
         }
         inForeground = true
+        // Only a plain "show" request means work is running: Cancel's button can start the service with none.
+        if (intent != null && intent.action == null) acquireWakeLock()
         // The notification's Cancel button (F215): stops the running work the way the in-app Stop does; the work's
         // own finish then takes the notification down.
         if (intent?.action == ACTION_CANCEL) cancelHandler?.invoke()
         if (intent?.action == ACTION_STOP) {
             inForeground = false
+            releaseWakeLock()
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             // With the start id, a newer "show" request that is already queued keeps the service alive.
             stopSelf(startId)
@@ -72,13 +80,33 @@ class OperationForegroundService : Service() {
 
     override fun onDestroy() {
         inForeground = false
+        releaseWakeLock()
         super.onDestroy()
     }
 
     override fun onTimeout(startId: Int, fgsType: Int) {
         // Android 15 limits data-sync services to a few hours a day; the work itself continues on its scope.
+        releaseWakeLock()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    /**
+     * One lock however many starts arrive, so one release lets it go; each start renews the time limit, which is there
+     * only in case the stop never comes. A phone that refuses the lock behaves as it would without one.
+     */
+    private fun acquireWakeLock() {
+        runCatching {
+            val lock = wakeLock ?: getSystemService(PowerManager::class.java)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_LOCK_TAG)
+                .apply { setReferenceCounted(false) }
+                .also { wakeLock = it }
+            lock.acquire(WAKE_LOCK_LIMIT_MS)
+        }
+    }
+
+    private fun releaseWakeLock() {
+        runCatching { wakeLock?.takeIf { it.isHeld }?.release() }
     }
 
     private fun buildNotification(label: String?): Notification = notification(this, label)
@@ -134,6 +162,8 @@ class OperationForegroundService : Service() {
         }
 
         private const val WORKER_NOTIFICATION_ID = 0x5CA8
+        private const val WAKE_LOCK_TAG = "ScanPro:operation"
+        private const val WAKE_LOCK_LIMIT_MS = 55 * 60 * 1000L
         private const val CHANNEL_ID = "operations"
         private const val NOTIFICATION_ID = 0x5CA7
         private const val EXTRA_LABEL = "label"
