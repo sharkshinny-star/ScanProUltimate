@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -230,6 +231,9 @@ internal fun FormFillDialog(
     }
 }
 
+/** The answer rows touch each other, so each is a full touch target itself: a tap goes to the row it lands on (firstuse-2). */
+private val ANSWER_ROW_MIN_HEIGHT = 48.dp
+
 @Composable
 private fun FieldInput(field: FormField, value: String, onChange: (String) -> Unit) {
     val enabled = !field.readOnly
@@ -256,6 +260,7 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
             Modifier
                 .fillMaxWidth()
                 .alpha(if (enabled) 1f else 0.5f)
+                .heightIn(min = ANSWER_ROW_MIN_HEIGHT)
                 .toggleable(
                     value = FormFieldRules.isChecked(value),
                     enabled = enabled,
@@ -275,8 +280,8 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .selectable(selected = value == option.value, enabled = enabled, role = Role.RadioButton) { onChange(option.value) }
-                        .padding(vertical = 2.dp),
+                        .heightIn(min = ANSWER_ROW_MIN_HEIGHT)
+                        .selectable(selected = value == option.value, enabled = enabled, role = Role.RadioButton) { onChange(option.value) },
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RadioButton(selected = value == option.value, onClick = null, enabled = enabled)
@@ -326,6 +331,7 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
                 Row(
                     Modifier
                         .fillMaxWidth()
+                        .heightIn(min = ANSWER_ROW_MIN_HEIGHT)
                         .toggleable(value = on, enabled = enabled, role = Role.Checkbox) { checked ->
                             // Kept in the form's own option order.
                             val next = field.options.map { it.value }.filter { if (it == option.value) checked else it in chosen }
