@@ -15,6 +15,8 @@
     <string name="settings_scan_shortcut_title">Add Scan shortcut to home screen</string>
     <string name="settings_scan_shortcut_subtitle">An icon that opens the camera straight away</string>
     <string name="settings_pin_not_accepted">Your home screen didn\'t accept it. Try adding it from the home screen instead.</string>
+    <string name="settings_pin_no_icon_hint">If no icon appeared, allow Home screen shortcuts for this app in your phone\'s app permissions.</string>
+    <string name="settings_open_app_info">Open app info</string>
 
     <string name="settings_group_camera">Camera</string>
     <string name="settings_group_saving">Saving</string>

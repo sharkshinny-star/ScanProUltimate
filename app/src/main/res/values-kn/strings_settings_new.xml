@@ -14,6 +14,8 @@
     <string name="settings_scan_shortcut_title">ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ಗೆ ಸ್ಕ್ಯಾನ್ ಶಾರ್ಟ್‌ಕಟ್ ಸೇರಿಸಿ</string>
     <string name="settings_scan_shortcut_subtitle">ನೇರವಾಗಿ ಕ್ಯಾಮರಾ ತೆರೆಯುವ ಐಕಾನ್</string>
     <string name="settings_pin_not_accepted">ನಿಮ್ಮ ಹೋಮ್ ಸ್ಕ್ರೀನ್ ಇದನ್ನು ಸ್ವೀಕರಿಸಲಿಲ್ಲ. ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಿಂದಲೇ ಸೇರಿಸಿ ನೋಡಿ.</string>
+    <string name="settings_pin_no_icon_hint">ಯಾವುದೇ ಐಕಾನ್ ಕಾಣಿಸದಿದ್ದರೆ, ನಿಮ್ಮ ಫೋನ್‌ನ ಆ್ಯಪ್ ಅನುಮತಿಗಳಲ್ಲಿ ಈ ಆ್ಯಪ್‌ಗೆ ಹೋಮ್ ಸ್ಕ್ರೀನ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳನ್ನು ಅನುಮತಿಸಿ.</string>
+    <string name="settings_open_app_info">ಆ್ಯಪ್ ಮಾಹಿತಿ ತೆರೆಯಿರಿ</string>
 
     <string name="settings_group_camera">ಕ್ಯಾಮರಾ</string>
     <string name="settings_group_saving">ಉಳಿಸುವಿಕೆ</string>
