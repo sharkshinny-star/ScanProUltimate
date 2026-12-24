@@ -37,6 +37,17 @@ class SettingsDefaultsTest {
         assertTrue(com.example.scanpro.core.ui.trashCountdown(now - 8 * day, now) is com.example.scanpro.core.ui.TrashCountdown.Days)
     }
 
+    /** F806: until the person chooses, a plain Scan opens Google's scanner (the app's camera where that cannot run). */
+    @Test fun aPlainScanOpensGooglesScannerUntilThePersonChooses() = runBlocking {
+        assertEquals(com.example.scanpro.model.ScannerEngine.GOOGLE_ML_KIT, store.scannerEngine.first())
+        // Without Google Play services the app's own camera opens all the same, and a mode always uses it.
+        assertEquals(com.example.scanpro.scanner.ScanDestination.NATIVE_CAMERA, com.example.scanpro.scanner.scanDestination(store.scannerEngine.first(), playServicesAvailable = false))
+        assertEquals(com.example.scanpro.scanner.ScanDestination.ML_KIT, com.example.scanpro.scanner.scanDestination(store.scannerEngine.first(), playServicesAvailable = true))
+        assertEquals(com.example.scanpro.scanner.ScanDestination.NATIVE_CAMERA, com.example.scanpro.scanner.scanRequestDestination("ID_CARD", store.scannerEngine.first(), playServicesAvailable = true))
+        store.setScannerEngine(com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE)
+        assertEquals(com.example.scanpro.model.ScannerEngine.SCANPRO_NATIVE, store.scannerEngine.first())
+    }
+
     @Test fun defaultThemeIsLight() = runBlocking {
         assertEquals(ThemeMode.LIGHT, store.themeMode.first())
     }

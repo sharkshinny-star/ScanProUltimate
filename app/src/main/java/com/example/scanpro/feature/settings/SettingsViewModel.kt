@@ -279,7 +279,7 @@ class SettingsViewModel @Inject constructor(
     fun setDefaultScanMode(value: String) { viewModelScope.launchPreferenceWrite { settings.setDefaultScanMode(value) } }
     val defaultFilter = settings.defaultFilter.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun setDefaultFilter(value: PageFilter?) { viewModelScope.launchPreferenceWrite { settings.setDefaultFilter(value) } }
-    val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ScannerEngine.SCANPRO_NATIVE)
+    val scannerEngine = settings.scannerEngine.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.example.scanpro.data.DEFAULT_SCANNER_ENGINE)
     fun setScannerEngine(value: ScannerEngine) { viewModelScope.launchPreferenceWrite { settings.setScannerEngine(value) } }
     val reviewMode = settings.reviewMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_REVIEW_MODE)
     fun setReviewMode(value: ReviewMode) { viewModelScope.launchPreferenceWrite { settings.setReviewMode(value) } }
