@@ -408,13 +408,15 @@ internal fun TrashScreen(
     }
 
     deleteSingleDocId?.let { id ->
+        // A document that left the list (its folder was re-locked while the dialog stayed open) closes the dialog, as
+        // the viewing dialog above does: a nameless confirm must never delete a document the user can no longer see.
         val doc = documents.firstOrNull { it.id == id }
-        androidx.compose.material3.AlertDialog(
+        if (doc == null) deleteSingleDocId = null else androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteSingleDocId = null },
             title = { Text(stringResource(R.string.trash_delete_dialog_title)) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (doc != null) TrashDocHeader(doc)
+                    TrashDocHeader(doc)
                     // The action cannot be undone and the list may hold several similar scans, so the name and cover show.
                     Text(stringResource(R.string.trash_delete_dialog_message), style = MaterialTheme.typography.bodyMedium)
                 }
