@@ -77,7 +77,8 @@ fun EditTextDialog(
     val bitmap by produceState<Bitmap?>(initialValue = null, imagePath) {
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(imagePath, 1600) }
     }
-    val lines = remember(words) { OcrLayout.lines(words) }
+    // A line of nothing but words the user added (R186) has no width: there is nothing on the picture to edit.
+    val lines = remember(words) { OcrLayout.lines(words).filter { it.right > it.left } }
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     var text by rememberSaveable { mutableStateOf("") }
     val replace = { lines.getOrNull(selected)?.let { onApply(TextEdit(it.left, it.top, it.right, it.bottom, text.trim())) } ?: Unit }

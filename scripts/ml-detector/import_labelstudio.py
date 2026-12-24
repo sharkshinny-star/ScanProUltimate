@@ -34,7 +34,8 @@ import urllib.parse
 
 import numpy as np
 
-from labels import CLASSES, assign_parts, canonical_order, read_jsonl, spine_order, time_groups, write_jsonl  # noqa: F401
+from labels import (CLASSES, assign_parts, canonical_order, exif_time, read_jsonl, spine_order, time_groups,  # noqa: F401
+                    write_jsonl)
 
 
 def convert(task, images):
@@ -75,21 +76,6 @@ def convert(task, images):
         sp = spine_order([[x * w / 100, y * h / 100] for x, y in spine])
     return {"file": os.path.basename(path), "cls": label, "corners": [[round(a, 2), round(b, 2)] for a, b in corners],
             "spine": sp, "w": w, "h": h, "src": path}, None
-
-
-def exif_time(path):
-    """Capture time of a photo as seconds since 1970 (EXIF DateTimeOriginal, else DateTime), or None."""
-    try:
-        import datetime
-        from PIL import Image
-        ex = Image.open(path).getexif()
-        raw = ex.get_ifd(0x8769).get(0x9003) or ex.get(0x0132)  # Exif IFD DateTimeOriginal, then DateTime
-        if not raw:
-            return None
-        return datetime.datetime.strptime(str(raw).strip(), "%Y:%m:%d %H:%M:%S").replace(
-            tzinfo=datetime.timezone.utc).timestamp()
-    except Exception:
-        return None
 
 
 def draw_preview(img, row, out_path):

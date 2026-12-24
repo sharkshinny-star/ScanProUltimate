@@ -14,7 +14,10 @@ import com.example.scanpro.feature.tools.SegmentedChoice
 import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
 import com.example.scanpro.feature.tools.ToolSection
+import com.example.scanpro.feature.tools.edit.HeaderFooterRoomRow
 import com.example.scanpro.feature.tools.edit.fontOf
+import com.example.scanpro.feature.tools.edit.labelRes
+import com.example.scanpro.feature.tools.image.ImageToolNotice
 import com.example.scanpro.feature.tools.rememberPdfFacts
 import com.example.scanpro.feature.tools.PREF_PN_POSITION
 import com.example.scanpro.feature.tools.PREF_PN_FORMAT
@@ -26,6 +29,7 @@ import com.example.scanpro.feature.tools.PREF_PN_ITALIC
 import com.example.scanpro.feature.tools.PREF_PN_UNDERLINE
 import com.example.scanpro.feature.tools.PREF_PN_SIZE
 import com.example.scanpro.feature.tools.PREF_PN_COLOUR
+import com.example.scanpro.feature.tools.PREF_PN_ROOM
 import com.example.scanpro.feature.tools.readToolChoice
 import com.example.scanpro.feature.tools.readToolBool
 import com.example.scanpro.feature.tools.readToolFloat
@@ -111,9 +115,12 @@ import com.example.scanpro.imaging.PageNumberGeometry
 import com.example.scanpro.imaging.PageNumberPosition
 import com.example.scanpro.imaging.PageNumbersConfig
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.imaging.RoomMode
+import com.example.scanpro.imaging.RoomPlan
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.BorderStroke
@@ -162,6 +169,8 @@ internal fun PageNumbersPdfDialog(
     var underline by rememberSaveable { mutableStateOf(readToolBool(context, PREF_PN_UNDERLINE, false)) }
     var sizePt by rememberSaveable { mutableFloatStateOf(readToolFloat(context, PREF_PN_SIZE, 11f)) }
     var colourArgb by rememberSaveable { mutableIntStateOf(ToolUiPrefs(context).getInt(PREF_PN_COLOUR, DEFAULT_PAGE_NUMBER_COLOUR)) }
+    // What happens to text already where the number goes (R346): moved out of the way, or printed over.
+    var room by rememberSaveable { mutableStateOf(readToolChoice(context, PREF_PN_ROOM, RoomMode.AUTO)) }
     // Bates numbering (N11): in place of a page-number format, a prefix and a running number on every numbered page.
     var batesOn by rememberSaveable { mutableStateOf(false) }
     var batesPrefix by rememberSaveable { mutableStateOf("") }
@@ -200,8 +209,16 @@ internal fun PageNumbersPdfDialog(
         position = position, format = format, skipFirstPage = skipCover, countCover = countCover, fontSizePt = sizePt,
         colourArgb = colourArgb, font = font, bold = bold, italic = italic, underline = underline,
         replaceExisting = existingFound != null && existingChoice == EXISTING_REPLACE,
-        bates = bates
+        bates = bates, roomMode = room
     )
+    // What making room will do to the pages, from the same plan the tool uses. It reads a copy of the PDF, so it is
+    // worked out again only for what can change it (not colour, font or format), once the choices have settled. The last
+    // answer stays until the next one is ready, so the size slider does not move while it is dragged.
+    val roomPlan by produceState(RoomPlan(), uri, position.atTop, sizePt, skipCover, config.replaceExisting, room, removeOnly) {
+        if (removeOnly || room == RoomMode.OVERLAY) { value = RoomPlan(); return@produceState }
+        delay(300)
+        value = PdfToolsEngine.planPageNumberRoom(context, uri, config) ?: RoomPlan()
+    }
 
     // With the cover skipped, the preview shows page 2: the first page that gets a number. It is drawn once, the first
     // time it is wanted, and kept while the page is open; each turn of the switch used to copy the whole PDF again.
@@ -258,7 +275,7 @@ internal fun PageNumbersPdfDialog(
         )
     }
     val changed = rememberChangedFromStart(
-        position, format, skipCover, countCover, sizePt, colourArgb, font, bold, italic, underline, existingChoice, batesOn, batesPrefix, batesStart, batesDigits,
+        position, format, skipCover, countCover, sizePt, colourArgb, font, bold, italic, underline, room, existingChoice, batesOn, batesPrefix, batesStart, batesDigits,
         key = preset
     )
     ToolPage(
@@ -340,6 +357,9 @@ internal fun PageNumbersPdfDialog(
                 drawText(layout, topLeft = Offset(x, top))
             }
         )
+        // Counted as the finished message counts them, so both say the same.
+        if (roomPlan.shrinks) ImageToolNotice(stringResource(R.string.tools_room_shrunk, ((1f - roomPlan.scale) * 100f).toInt().coerceAtLeast(1)))
+        else if (roomPlan.extends) ImageToolNotice(stringResource(R.string.tools_room_extended, kotlin.math.ceil(roomPlan.extendPt).toInt()))
         if (skipCover && pages != null && pages > 1) ToolHint(stringResource(R.string.pages_numbers_preview_page_two))
         // On a whole page the number is a few pixels high: here it is large enough to judge font, style and colour.
         NumberCloseUp(shownLabel, numberStyle)
@@ -402,7 +422,11 @@ internal fun PageNumbersPdfDialog(
 
         // Leaving the cover plain is a rarer wish: folded away, still applied while folded.
         ToolTour("page_numbers", ready = pages != null)
-        MoreOptions(Modifier.coachTarget("numbers-more"), summary = if (skipCover) stringResource(R.string.tools_page_numbers_skip_cover) else null) {
+        val chosenInside = listOfNotNull(
+            if (skipCover) stringResource(R.string.tools_page_numbers_skip_cover) else null,
+            if (room != RoomMode.AUTO) stringResource(room.labelRes) else null
+        ).joinToString(" · ")
+        MoreOptions(Modifier.coachTarget("numbers-more"), summary = chosenInside.ifEmpty { null }) {
             Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                 Row(
                     Modifier
@@ -439,6 +463,7 @@ internal fun PageNumbersPdfDialog(
                     }
                 }
             }
+            HeaderFooterRoomRow(room) { room = it }
         }
 
         if (loaded != null) {
@@ -635,4 +660,5 @@ internal fun rememberPageNumberStyle(context: android.content.Context, config: P
     saveToolBool(context, PREF_PN_UNDERLINE, config.underline)
     saveToolFloat(context, PREF_PN_SIZE, config.fontSizePt)
     saveToolInt(context, PREF_PN_COLOUR, config.colourArgb)
+    saveToolChoice(context, PREF_PN_ROOM, config.roomMode)
 }

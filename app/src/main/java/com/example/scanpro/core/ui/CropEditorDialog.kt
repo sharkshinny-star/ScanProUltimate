@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
@@ -89,6 +88,8 @@ import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.DarkToolAction
 import com.example.scanpro.core.designsystem.GlassIconButton
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.designsystem.bottomBarPadding
+import com.example.scanpro.core.designsystem.sideBarsPadding
 import androidx.compose.ui.text.font.FontWeight
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.DocumentMlRuntime
@@ -245,6 +246,7 @@ fun CropEditorDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
+                    .sideBarsPadding()
                     .padding(top = 8.dp, start = 12.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -265,7 +267,8 @@ fun CropEditorDialog(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    // No navigationBarsPadding here: the panel's measured height below already includes the navigation
+                    .sideBarsPadding()
+                    // No bottom inset here: the panel's measured height below already includes the navigation
                     // bar, so the bar was counted twice and the page drawn smaller and higher than it needed to be.
                     // The bottom panel's real height, not a guess: it grows at large font sizes and wraps in landscape.
                     .padding(top = 56.dp, bottom = if (panelHeightPx > 0) with(LocalDensity.current) { panelHeightPx.toDp() } + 8.dp else 180.dp, start = 16.dp, end = 16.dp),
@@ -481,7 +484,7 @@ fun CropEditorDialog(
                     .fillMaxWidth()
                     .onSizeChanged { panelHeightPx = it.height }
                     .background(DarkChrome.panel, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                    .navigationBarsPadding()
+                    .bottomBarPadding()
                     .padding(vertical = 12.dp)
             ) {
                 // Page navigation and Add page; nothing to show for a single page with no Add page.

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -62,6 +61,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.MainButton
+import com.example.scanpro.core.designsystem.bottomBarPadding
 
 /** How sharp a PDF page is drawn when it joins the pictures, and its longest side at most, in pixels. */
 internal const val PDF_PAGE_DPI = 220
@@ -191,7 +191,7 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean)
                         MainButton(
                             onClick = { add(picked.sorted()) },
                             enabled = pages > 1 && picked.isNotEmpty() && !drawing,
-                            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).testTag("pdf_pages_add")
+                            modifier = Modifier.fillMaxWidth().bottomBarPadding().padding(horizontal = 16.dp, vertical = 10.dp).testTag("pdf_pages_add")
                         ) { Text(pluralStringResource(R.plurals.tools_add_more_pages_action, picked.size, picked.size)) }
                     }
                 }

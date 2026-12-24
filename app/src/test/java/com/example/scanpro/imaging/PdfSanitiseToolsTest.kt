@@ -8,8 +8,10 @@ import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.imaging.PdfSanitiseTools.Category
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSStream
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDDocumentNameDictionary
 import com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode
@@ -254,5 +256,108 @@ class PdfSanitiseToolsTest {
             form.fields.add(field)
             assertEquals(1, PdfSanitiseTools.signatureCount(doc))
         }
+    }
+
+    // ---- R374: layers inside tiling patterns, Type 3 letters and soft masks --------------------------------------------
+
+    private val cell = "/OC /hid BDC BT /F1 12 Tf (SECRET) Tj ET EMC\n0 0 5 5 re f\n"
+
+    private fun stream(doc: PDDocument, content: String) = doc.document.createCOSStream().apply {
+        createOutputStream().use { it.write(content.toByteArray()) }
+    }
+
+    private fun dictionary(vararg entries: Pair<String, COSBase>) =
+        COSDictionary().apply { entries.forEach { (key, value) -> setItem(COSName.getPDFName(key), value) } }
+
+    private fun box() = PDRectangle(10f, 10f).cosArray
+
+    private fun pattern(doc: PDDocument, content: String, resources: COSDictionary?) = stream(doc, content).apply {
+        setInt(COSName.PATTERN_TYPE, 1); setInt(COSName.PAINT_TYPE, 1); setInt(COSName.TILING_TYPE, 1)
+        setItem(COSName.BBOX, box()); setInt(COSName.X_STEP, 10); setInt(COSName.Y_STEP, 10)
+        if (resources != null) setItem(COSName.RESOURCES, resources)
+    }
+
+    /**
+     * A page with the resources [build] returns (it is given the /Properties naming the hidden layer /hid and the visible
+     * one /vis), cleaned of hidden layers, saved and opened again; [check] gets the page's resources.
+     */
+    private fun cleaned(build: (PDDocument, COSDictionary) -> COSDictionary, check: (COSDictionary) -> Unit) {
+        val file = PDDocument().use { doc ->
+            val hidden = PDOptionalContentGroup("Draft notes")
+            val visible = PDOptionalContentGroup("Visible")
+            doc.documentCatalog.ocProperties = PDOptionalContentProperties().apply {
+                addGroup(hidden); addGroup(visible); setGroupEnabled(hidden, false)
+            }
+            val page = PDPage(PDRectangle.A4)
+            doc.addPage(page)
+            page.resources = PDResources(build(doc, dictionary("hid" to hidden.cosObject, "vis" to visible.cosObject)))
+            page.setContents(PDStream(stream(doc, "/Pattern cs /P1 scn 72 72 200 200 re f\n")))
+            assertEquals(1, PdfSanitiseTools.remove(doc, setOf(Category.HIDDEN_LAYERS))[Category.HIDDEN_LAYERS])
+            saved(doc)
+        }
+        PDDocument.load(file).use { check(it.getPage(0).resources.cosObject) }
+    }
+
+    private fun COSDictionary.at(vararg path: String): COSDictionary =
+        path.fold(this) { dict, key -> dict.getDictionaryObject(COSName.getPDFName(key)) as COSDictionary }
+
+    private fun content(stream: COSDictionary) = (stream as COSStream).createInputStream().use { it.readBytes().decodeToString() }
+
+    private fun assertStripped(stream: COSDictionary) {
+        val left = content(stream)
+        assertFalse(left, left.contains("SECRET"))
+        assertTrue(left, Regex("0 0 5 5 re\\s+f").containsMatchIn(left))
+    }
+
+    @Test fun hiddenLayersInsideATilingPatternAreRemoved() = cleaned(
+        { doc, layers -> dictionary("Pattern" to dictionary("P1" to pattern(doc, cell, dictionary("Properties" to layers)))) },
+        { assertStripped(it.at("Pattern", "P1")) },
+    )
+
+    @Test fun aPatternWithoutResourcesUsesThePagesLayers() = cleaned(
+        { doc, layers -> dictionary("Properties" to layers, "Pattern" to dictionary("P1" to pattern(doc, cell, null))) },
+        { assertStripped(it.at("Pattern", "P1")) },
+    )
+
+    @Test fun hiddenLayersInsideAType3LetterAreRemoved() = cleaned(
+        { doc, layers ->
+            val font = dictionary(
+                "Type" to COSName.FONT, "Subtype" to COSName.TYPE3, "FontBBox" to box(),
+                "Resources" to dictionary("Properties" to layers),
+                "CharProcs" to dictionary("a" to stream(doc, "10 0 d0\n$cell")),
+            )
+            dictionary("Font" to dictionary("T3" to font))
+        },
+        { assertStripped(it.at("Font", "T3", "CharProcs", "a")) },
+    )
+
+    @Test fun hiddenLayersInsideASoftMaskAreRemoved() = cleaned(
+        { doc, layers ->
+            val form = stream(doc, cell).apply {
+                setItem(COSName.SUBTYPE, COSName.FORM); setItem(COSName.BBOX, box())
+                setItem(COSName.RESOURCES, dictionary("Properties" to layers))
+            }
+            val mask = dictionary("S" to COSName.getPDFName("Luminosity"), "G" to form)
+            dictionary("ExtGState" to dictionary("G0" to dictionary("SMask" to COSName.NONE), "G1" to dictionary("SMask" to mask)))
+        },
+        { assertStripped(it.at("ExtGState", "G1", "SMask", "G")) },
+    )
+
+    @Test fun aPatternThatListsItselfEnds() = cleaned(
+        { doc, layers ->
+            val own = dictionary("Properties" to layers)
+            val patterns = dictionary("P1" to pattern(doc, cell, own))
+            own.setItem(COSName.PATTERN, patterns)
+            dictionary("Pattern" to patterns)
+        },
+        { assertStripped(it.at("Pattern", "P1")) },
+    )
+
+    @Test fun aPatternWithOnlyVisibleLayersIsLeftAsItWas() {
+        val drawn = "/OC /vis BDC   0 0 5 5 re f   EMC\n"
+        cleaned(
+            { doc, layers -> dictionary("Pattern" to dictionary("P1" to pattern(doc, drawn, dictionary("Properties" to layers)))) },
+            { assertEquals(drawn, content(it.at("Pattern", "P1"))) },
+        )
     }
 }

@@ -446,7 +446,7 @@ internal object DocExtractor {
     private val NUMBER = Regex("^((\\d{1,3}(\\.\\d{1,3})*|[a-z]|[ivxlcdm]{1,5}|[IVXLCDM]{1,5}|[A-H])[.)]|\\((\\d{1,3}|[a-z]|[ivxlcdm]{1,5})\\))\\s+")
 
     /** A marker with nothing after it: a line of its own only because its words are a wide gap away, or drawn separately. */
-    private val MARK_ALONE = Regex("^([•◦▪▫‣⁃∙·●○■□➢➤►▶✓✔✗\\-–—*\uF0B7\uF0A7\uF076\uF0D8\uF0FC]|(\\d{1,3}|[a-z])[.)]|\\((\\d{1,3}|[a-z])\\))$")
+    internal val MARK_ALONE = Regex("^([•◦▪▫‣⁃∙·●○■□➢➤►▶✓✔✗\\-–—*\uF0B7\uF0A7\uF076\uF0D8\uF0FC]|(\\d{1,3}|[a-z])[.)]|\\((\\d{1,3}|[a-z])\\))$")
 
     /** [lines] with each list marker drawn apart from its item ([MARK_ALONE]) taken into the item's first line, before columns are looked for. */
     private fun attachMarkers(lines: List<TextLine>): List<TextLine> {

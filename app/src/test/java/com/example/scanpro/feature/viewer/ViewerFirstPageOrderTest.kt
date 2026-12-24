@@ -96,6 +96,31 @@ class ViewerFirstPageOrderTest {
         assertTrue("at half the resolution or less, was $twice", twice.single().quickWidth <= twice.single().width / 2)
     }
 
+    /**
+     * The page's first effect, made before its width was known, could start with the width in place, draw, and be
+     * cancelled a frame later: with a quick picture that takes longer than a frame it was drawn for nothing, and the
+     * sharp one queued behind the next page. Opened several times, since which of the two comes first is timing.
+     */
+    @Test
+    fun aSlowPageIsDrawnQuicklyAndThenSharpInOneGo() {
+        val file = newPdf()
+        ViewerPrefs.setLastPage(ctx, Uri.fromFile(file), 5)
+        viewerOpen = false
+        show(file, maxWaitMs = 20_000, onShown = {})
+        repeat(6) { round ->
+            RecordingPdfRenderer.reset()
+            RecordingPdfRenderer.drawMs = 60
+            viewerOpen = true
+            rule.waitForIdle()
+            rule.waitUntil(timeoutMillis = 30_000) { restIsDone() }
+            val uses = RecordingPdfRenderer.uses.toList()
+            val opening = uses.first()
+            assertTrue("opened $round: the page is drawn once, quickly and then sharp: $uses", opening.page == 4 && opening.width >= 720 && opening.quickWidth > 0)
+            viewerOpen = false
+            rule.waitForIdle()
+        }
+    }
+
     @Test
     fun aRememberedPageIsDrawnBeforeThumbnailsAndPageSizes() {
         val file = newPdf()
@@ -161,6 +186,8 @@ class ViewerFirstPageOrderTest {
         // Turned: the page is drawn again at another width, which fails too, and must not leave it blank.
         val before = RecordingPdfRenderer.failures.get()
         rule.runOnIdle { viewerWidth = 300.dp }
+        // Composed with the new width first: the wait below does not look at the screen, so nothing else would do it.
+        rule.waitForIdle()
         rule.waitUntil(timeoutMillis = 30_000) { RecordingPdfRenderer.failures.get() > before }
         rule.waitForIdle()
         assertTrue("and after the phone is turned", shows(page))
@@ -304,6 +331,9 @@ data class PageUse(val page: Int, val width: Int, val quickWidth: Int = 0)
 @Suppress("unused")
 @Implements(PdfRenderer::class)
 class RecordingPdfRenderer {
+    /** The test this renderer was opened in. */
+    private val run = current
+
     @Implementation
     protected fun __constructor__(input: ParcelFileDescriptor) {
         if (refusals.getAndUpdate { maxOf(0, it - 1) } > 0) throw SecurityException("password required")
@@ -315,20 +345,34 @@ class RecordingPdfRenderer {
     @Implementation
     protected fun openPage(index: Int): PdfRenderer.Page {
         val page = Shadow.newInstanceOf(PdfRenderer.Page::class.java)
-        Shadow.extract<RecordingPdfPage>(page).pageIndex = index
+        Shadow.extract<RecordingPdfPage>(page).also { it.pageIndex = index; it.run = run }
         return page
     }
 
     @Implementation
     protected fun close() = Unit
 
+    /**
+     * What one test's renderers were used for. A viewer an earlier test closed may still be drawing a page; it writes to
+     * the record of its own test, not to the next one's.
+     */
+    class Run {
+        val uses = CopyOnWriteArrayList<PageUse>()
+        val drawn = CopyOnWriteArrayList<Int>()
+        val failures = AtomicInteger()
+    }
+
     companion object {
         const val PAGES = 12
-        val uses = CopyOnWriteArrayList<PageUse>()
+        @Volatile private var current = Run()
+        val uses get() = current.uses
 
         /** Every width drawn, noted as it is drawn: [uses] is only written once the page is closed, after the quick picture. */
-        val drawn = CopyOnWriteArrayList<Int>()
+        val drawn get() = current.drawn
         @Volatile var pages = PAGES
+
+        /** How long drawing one picture takes. */
+        @Volatile var drawMs = 0L
 
         /** A page that runs out of memory when it is drawn at full size, or -1. */
         @Volatile var failingPage = -1
@@ -337,15 +381,14 @@ class RecordingPdfRenderer {
         val refusals = AtomicInteger()
 
         /** How often [failingPage] ran out of memory. */
-        val failures = AtomicInteger()
+        val failures get() = current.failures
 
         fun reset() {
-            uses.clear()
-            drawn.clear()
+            current = Run()
             pages = PAGES
+            drawMs = 0
             failingPage = -1
             refusals.set(0)
-            failures.set(0)
         }
     }
 }
@@ -354,6 +397,7 @@ class RecordingPdfRenderer {
 @Implements(PdfRenderer.Page::class)
 class RecordingPdfPage {
     var pageIndex = 0
+    lateinit var run: RecordingPdfRenderer.Run
     private val drawnWidths = mutableListOf<Int>()
 
     @Implementation
@@ -368,16 +412,17 @@ class RecordingPdfPage {
     @Implementation
     protected fun render(destination: Bitmap, destClip: Rect?, transform: Matrix?, renderMode: Int) {
         if (pageIndex == RecordingPdfRenderer.failingPage && destination.width >= 720) {
-            RecordingPdfRenderer.failures.incrementAndGet()
+            run.failures.incrementAndGet()
             throw OutOfMemoryError("test")
         }
+        if (RecordingPdfRenderer.drawMs > 0) Thread.sleep(RecordingPdfRenderer.drawMs)
         drawnWidths += destination.width
-        RecordingPdfRenderer.drawn += destination.width
+        run.drawn += destination.width
     }
 
     /** Noted when the page is closed, which the viewer does inside its render lock: the order here is the lock's order. */
     @Implementation
     protected fun close() {
-        RecordingPdfRenderer.uses += PageUse(pageIndex, drawnWidths.lastOrNull() ?: 0, if (drawnWidths.size > 1) drawnWidths.first() else 0)
+        run.uses += PageUse(pageIndex, drawnWidths.lastOrNull() ?: 0, if (drawnWidths.size > 1) drawnWidths.first() else 0)
     }
 }

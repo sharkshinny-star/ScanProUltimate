@@ -72,7 +72,7 @@ class ViewerBarsLayoutTest(private val language: String, private val scale: Floa
                 PdfViewerScreen(title = name, pdfUri = Uri.fromFile(file), onBack = {}, onShare = {}, onOpenTool = tools, onAddToLibrary = if (outside) added else null)
             }
         }
-        rule.waitForIdle()
+        rule.awaitViewerBar()
     }
 
     private fun layoutOf(matcher: SemanticsMatcher): TextLayoutResult {

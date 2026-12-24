@@ -37,6 +37,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,6 +123,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -134,6 +139,8 @@ import com.example.scanpro.R
 import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.pageThumbCache
 import com.example.scanpro.core.designsystem.IconTile
+import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.designsystem.TileTone
 import com.example.scanpro.core.ui.printPdfFile
 import com.example.scanpro.imaging.ImageProcessor
@@ -162,6 +169,9 @@ import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -744,6 +754,23 @@ fun PdfViewerScreen(
         offsetY = (offsetY * next / scale).coerceIn(-maxY, maxY)
         scale = next
     }
+    /** Two fingers on the pages: zooms by [zoom] and moves by [pan], both as they are on the screen. */
+    fun transformPages(pan: Offset, zoom: Float) {
+        scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
+        // Inside the zoomed layer the list moves by the screen distance over the zoom.
+        val wanted = -pan.y / scale
+        val taken = listState.dispatchRawDelta(wanted)
+        if (scale > 1f) {
+            val maxX = viewportSize.width * (scale - 1f) / 2f
+            val maxY = viewportSize.height * (scale - 1f) / 2f
+            offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+            // What the list cannot scroll at the first or last page moves the view, so the page's edge can be reached.
+            offsetY = (offsetY - (wanted - taken) * scale).coerceIn(-maxY, maxY)
+        } else {
+            offsetX = 0f
+            offsetY = 0f
+        }
+    }
     // Ctrl with +, - or 0 on a keyboard. Listened for on the view, after everything on screen has let the key pass, so it
     // works wherever the focus is; a Compose key handler hears nothing until something inside it is focused.
     val onZoomKey by rememberUpdatedState { event: KeyEvent ->
@@ -1085,20 +1112,7 @@ fun PdfViewerScreen(
                                             }
                                         },
                                         pageSizePt = pageSizePt,
-                                        onTransform = { pan, zoom ->
-                                            scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
-                                            if (scale > 1f) {
-                                                val maxX = viewportSize.width * (scale - 1f) / 2f
-                                                val maxY = viewportSize.height * (scale - 1f) / 2f
-                                                offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
-                                                offsetY = offsetY.coerceIn(-maxY, maxY)
-                                            } else {
-                                                offsetX = 0f
-                                                offsetY = 0f
-                                            }
-                                            // Inside the zoomed layer the list moves by the screen distance over the zoom.
-                                            listState.dispatchRawDelta(-pan.y / scale)
-                                        },
+                                        onTransform = ::transformPages,
                                         stylusSeen = { stylusSeen },
                                         onStylus = { stylusSeen = true },
                                         // The colours open over the foot of the page: out of the way as soon as a line is drawn.
@@ -1106,6 +1120,7 @@ fun PdfViewerScreen(
                                     )
                                 } else {
                                     Modifier
+                                        .pinchBeforeScroll(::transformPages)
                                         .pointerInput(Unit) {
                                             detectTransformGestures { _, pan, zoom, _ ->
                                                 scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
@@ -1236,21 +1251,30 @@ fun PdfViewerScreen(
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                         val renderer = pdfRenderer
-                        if (pageCount > 1 && zoomedOut && renderer != null) {
-                            PageThumbStrip(
-                                pageCount = pageCount,
-                                currentPage = currentPage - 1,
-                                cacheKey = renderer,
-                                // Kept while the PDF is open: the strip goes away with the controls on every scroll, and
-                                // drew its pictures again each time they came back, ahead of the page being read.
-                                cache = stripThumbs,
-                                // The strip is laid out at once (the bar under it must not jump); its pictures
-                                // are asked for after the first page, see firstPage.
-                                thumbnail = { index -> firstPage.await(firstPageMaxWaitMs); renderPage(renderer, renderLock, index, 96) },
-                                marked = markup.strokes.mapTo(HashSet()) { it.page },
-                                onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
-                            )
-                            Spacer(Modifier.height(8.dp))
+                        if (pageCount > 1 && renderer != null) {
+                            // Fades when the zoom changes instead of going in one frame. Only a fade: nothing sits above the
+                            // strip and the bar under it stands on the bottom edge, so nothing has to move with it.
+                            val motion = rememberMotionEnabled()
+                            AnimatedVisibility(
+                                visible = zoomedOut,
+                                enter = if (motion) fadeIn(tween(MotionTokens.SMALL_MS)) else EnterTransition.None,
+                                exit = if (motion) fadeOut(tween(MotionTokens.SMALL_MS)) else ExitTransition.None
+                            ) {
+                                PageThumbStrip(
+                                    pageCount = pageCount,
+                                    currentPage = currentPage - 1,
+                                    cacheKey = renderer,
+                                    // Kept while the PDF is open: the strip goes away with the controls on every scroll, and
+                                    // drew its pictures again each time they came back, ahead of the page being read.
+                                    cache = stripThumbs,
+                                    // The strip is laid out at once (the bar under it must not jump); its pictures
+                                    // are asked for after the first page, see firstPage.
+                                    thumbnail = { index -> firstPage.await(firstPageMaxWaitMs); renderPage(renderer, renderLock, index, 96) },
+                                    marked = markup.strokes.mapTo(HashSet()) { it.page },
+                                    modifier = Modifier.padding(bottom = 8.dp),
+                                    onJump = { index -> scope.launch { listState.animateScrollToItem(index) } }
+                                )
+                            }
                         }
                         // What a PDF is opened for, each with its name: Share first, then marking it up, signing and editing
                         // (why a form or contract from another app is opened), and the rest under Tools.
@@ -1481,12 +1505,16 @@ private fun PdfPageItem(
     var aspectRatio by remember { mutableFloatStateOf(knownAspect ?: 0.707f) }
     LaunchedEffect(knownAspect) { if (knownAspect != null) aspectRatio = knownAspect }
     var widthPx by remember { mutableIntStateOf(0) }
+    // The effects below work with the width they are keyed on. Reading widthPx itself, the effect of the first composition
+    // (width 0) could start after the layout had set it, draw, and be cancelled a frame later by the one keyed on the real
+    // width: the opening page's quick picture was drawn for nothing and its sharp one queued behind the page below.
+    val drawWidth = widthPx
 
     // Keyed on the renderer too: after a password unlock the same page index belongs to a different file.
     // Drawn at 1.5x the page's width on screen (a fixed 1440 px left small print soft on high-density phones).
-    LaunchedEffect(renderer, pageIndex, widthPx) {
-        if (widthPx == 0) return@LaunchedEffect
-        val targetW = (widthPx * 1.5f).toInt().coerceIn(720, 2400)
+    LaunchedEffect(renderer, pageIndex, drawWidth) {
+        if (drawWidth == 0) return@LaunchedEffect
+        val targetW = (drawWidth * 1.5f).toInt().coerceIn(720, 2400)
         // A cached page counts as sharp enough when it is as wide as renderPage would make it now: that width is capped
         // by the pixel budget, so on a tablet or in landscape (and for receipts) comparing with targetW alone never
         // matched, and every page scrolled back into view was rendered again.
@@ -1503,7 +1531,7 @@ private fun PdfPageItem(
             try {
                 isPageLoading = bitmap == null
                 awaitTurn()
-                val quickWidth = if (bitmap == null && wantsQuickPass()) widthPx / 2 else 0
+                val quickWidth = if (bitmap == null && wantsQuickPass()) drawWidth / 2 else 0
                 // One page at a time: PdfRenderer throws if a second page is opened before the first is closed,
                 // which is what left most pages blank when several were on screen.
                 val bmp = renderPage(
@@ -1531,12 +1559,12 @@ private fun PdfPageItem(
 
     // Zoomed in: redraw this page at the zoomed resolution so text stays crisp, within a memory budget. Not cached;
     // dropped again when zoomed back out or the page scrolls away.
-    LaunchedEffect(renderer, pageIndex, widthPx, zoom) {
-        if (zoom < 1.2f || widthPx == 0) {
+    LaunchedEffect(renderer, pageIndex, drawWidth, zoom) {
+        if (zoom < 1.2f || drawWidth == 0) {
             sharp = null
             return@LaunchedEffect
         }
-        val wanted = (widthPx * zoom * 1.25f).toInt()
+        val wanted = (drawWidth * zoom * 1.25f).toInt()
         val maxW = cappedPageWidth(aspectRatio, ZOOM_PIXEL_BUDGET)
         val targetW = minOf(wanted, maxW)
         if (targetW <= (bitmap?.width ?: 0)) {
@@ -1692,6 +1720,27 @@ private const val PAGE_PIXEL_BUDGET = 6_000_000f
 
 /** The most a page is enlarged, and what a double tap or Zoom in goes to. */
 private const val MAX_ZOOM = 3.5f
+
+/**
+ * Gives a gesture to [onTransform] from its second finger on, before the list inside sees it: the list follows one finger
+ * and took an up-and-down pinch for a scroll (R61). A gesture of one finger passes through untouched.
+ */
+private fun Modifier.pinchBeforeScroll(onTransform: (pan: Offset, zoom: Float) -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var pinching = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.count { it.pressed } >= 2) pinching = true
+            if (pinching) {
+                val zoom = event.calculateZoom()
+                val pan = event.calculatePan()
+                if (zoom != 1f || pan != Offset.Zero) onTransform(pan, zoom)
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+    }
+}
 private const val STEP_IN_ZOOM = 2.2f
 
 /** The zoom a key press asks for, from [scale]: Ctrl with + (or the = on its key), - or 0; null for any other key. */

@@ -8,6 +8,7 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDAppearanceContentStream
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDVariableText
@@ -20,6 +21,7 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDRadioButton
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 import java.util.UUID
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
@@ -97,6 +99,8 @@ object FormFieldRules {
 
 /** Reads and fills the interactive (AcroForm) fields of a PDF. */
 object PdfFormEngine {
+    /** A widget smaller than this on either side (points) has no room for a drawn value. */
+    private const val MIN_DRAWN_PT = 4f
 
     /** Every fillable field, in the form's order. An empty list means the PDF has nothing to fill. */
     suspend fun readFields(context: Context, inputUri: Uri): List<FormField> = withContext(BackgroundWork.tools) {
@@ -136,6 +140,8 @@ object PdfFormEngine {
                 values.forEach { (name, value) ->
                     val field = form.getField(name) ?: return@forEach
                     if (field.isReadOnly) return@forEach
+                    // PDFBox adds to a look that is already there, so the picture of the old answer would stay under the new.
+                    dropDrawnLook(field)
                     if (!write(field, value)) {
                         if (drawValueAsPicture(document, field, value)) drawnAsPicture += name else needAppearances = true
                     }
@@ -148,6 +154,7 @@ object PdfFormEngine {
                     // Flattening draws each field's appearance into the page, so every appearance must be current, and
                     // a value already in the file that cannot be drawn stops it rather than being lost (B05).
                     PdfCleanupTools.prepareFormForFlatten(form) { it.fullyQualifiedName in drawnAsPicture }
+                    form.fieldTree.forEach(::untagDrawnLook)
                     try {
                         form.flatten()
                     } catch (error: Exception) {
@@ -277,7 +284,7 @@ object PdfFormEngine {
                 val rect = widget.rectangle ?: continue
                 val w = rect.width
                 val h = rect.height
-                if (w < 4f || h < 4f) continue
+                if (w < MIN_DRAWN_PT || h < MIN_DRAWN_PT) continue
                 val size = (if (declared > 0f) declared else if (multiline) 12f else minOf(12f, h - 4f)).coerceIn(5f, 48f)
                 val room = w - 4f
                 val lines = if (multiline) wrapLines(value, size, room) else listOf(value.replace('\n', ' '))
@@ -300,6 +307,7 @@ object PdfFormEngine {
                         top -= sh
                     }
                 }
+                appearance.cosObject.setString(DRAWN_VALUE, valueHash(value))
                 widget.appearance = PDAppearanceDictionary().also { it.setNormalAppearance(appearance) }
                 drawn = true
             }
@@ -307,6 +315,50 @@ object PdfFormEngine {
         } catch (_: Exception) {
             false
         }
+    }
+
+    /**
+     * Marks a look made by [drawValueAsPicture] with a hash of the value it shows, so that a later flatten can tell
+     * that the picture is still the current answer (R332). A hash, so the answer itself is not kept a second time.
+     */
+    private val DRAWN_VALUE = COSName.getPDFName("ScanProDrawnValue")
+
+    private fun valueHash(value: String): String =
+        MessageDigest.getInstance("SHA-256").digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    private fun drawnLook(widget: PDAnnotationWidget) =
+        runCatching { widget.normalAppearanceStream }.getOrNull()?.cosObject?.takeIf { it.containsKey(DRAWN_VALUE) }
+
+    /**
+     * True when every widget of [field] that shows on the page and is large enough to draw in holds a picture of the
+     * field's present value. False for a value changed since by another app, and for pictures made before the mark.
+     */
+    internal fun isDrawnLookCurrent(field: PDField): Boolean {
+        val value = when (field) {
+            is PDTextField -> field.value
+            is PDComboBox -> field.value.firstOrNull()
+            else -> null
+        }
+        if (value.isNullOrBlank()) return false
+        val shown = field.widgets.filter { widget ->
+            val rect = widget.rectangle
+            !widget.isHidden && !widget.isNoView && rect != null && rect.width >= MIN_DRAWN_PT && rect.height >= MIN_DRAWN_PT
+        }
+        val hash = valueHash(value)
+        return shown.isNotEmpty() && shown.all { drawnLook(it)?.getString(DRAWN_VALUE) == hash }
+    }
+
+    /** Removes the looks [drawValueAsPicture] made for [field], before its value changes or is cleared. */
+    internal fun dropDrawnLook(field: PDField) =
+        field.widgets.forEach { if (drawnLook(it) != null) it.cosObject.removeItem(COSName.AP) }
+
+    /** Removes only the mark, from a field about to become part of the page. */
+    internal fun untagDrawnLook(field: PDField) = untagDrawnLook(field.widgets, emptyList())
+
+    /** The same for only some widgets of a field; a look also used by one of [staying] keeps its mark for a later flatten. */
+    internal fun untagDrawnLook(widgets: List<PDAnnotationWidget>, staying: List<PDAnnotationWidget>) {
+        val kept = staying.mapNotNull(::drawnLook)
+        widgets.mapNotNull(::drawnLook).filter { look -> kept.none { it === look } }.forEach { it.removeItem(DRAWN_VALUE) }
     }
 
     /** [text] broken into lines no wider than [room] points at [size] (at spaces; a longer word stays whole). */

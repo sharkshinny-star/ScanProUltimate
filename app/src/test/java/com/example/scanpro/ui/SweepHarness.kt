@@ -200,12 +200,12 @@ internal object Sweep {
     fun applyBars(rule: SweepRule, setup: BarSetup) = applyInsets(rule, setup.statusDp, setup.navDp, cutoutTop = setup.cutoutTopDp)
 
     /** As [applyBars] with every edge named, in dp: a phone on its side has its buttons on the right and its cut-out on the left. */
-    fun applyInsets(rule: SweepRule, status: Int, navBottom: Int, navRight: Int = 0, cutoutTop: Int = 0, cutoutLeft: Int = 0) {
+    fun applyInsets(rule: SweepRule, status: Int, navBottom: Int, navRight: Int = 0, cutoutTop: Int = 0, cutoutLeft: Int = 0, navLeft: Int = 0) {
         val d = app.resources.displayMetrics.density
         fun px(dp: Int) = (dp * d).toInt()
         val builder = WindowInsetsCompat.Builder()
             .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(status), 0, 0))
-            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, px(navRight), px(navBottom)))
+            .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(px(navLeft), 0, px(navRight), px(navBottom)))
         if (cutoutTop > 0 || cutoutLeft > 0) builder.setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.of(px(cutoutLeft), px(cutoutTop), 0, 0))
         val insets = builder.build()
         rule.runOnUiThread { rootViews().forEach { ViewCompat.dispatchApplyWindowInsets(it, insets) } }

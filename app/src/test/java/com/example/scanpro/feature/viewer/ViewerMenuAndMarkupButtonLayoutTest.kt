@@ -72,7 +72,7 @@ class ViewerMenuAndMarkupButtonLayoutTest {
                 }
             }
         }
-        rule.waitForIdle()
+        rule.awaitViewerBar()
     }
 
     private fun check(fontScale: Float) {

@@ -65,8 +65,9 @@ tablets.
 python train_seg.py finetune --photos ~/ScanProRealPhotos --model runs/v2/best.keras --npz data/v2.npz --out runs/v2ft
 ```
 
-It holds out a fifth of the photos, mixes the rest 1:1 with synthetic scenes (so the hard synthetic cases are not
-forgotten), prints the held-out page IoU and empty-frame score before and after, and leaves `runs/v2ft/best.keras`.
+It holds out a fifth of the photos, keeps a few more to pick the best epoch on (photos taken within a minute of each
+other always stay on one side, by their EXIF capture time), mixes the rest 1:1 with synthetic scenes (so the hard
+synthetic cases are not forgotten), prints the held-out page IoU and empty-frame score before and after, and leaves `runs/v2ft/best.keras`.
 Ship it only through the same gate: export, retrain the scorer, then the bench with ML on must match `noml` on every
 set and on `real photos=`. Needs Pillow for the EXIF rotation (`pip install pillow`).
 

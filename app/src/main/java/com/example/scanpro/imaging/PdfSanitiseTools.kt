@@ -21,6 +21,7 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDDocumentInformation
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDResources
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
@@ -29,6 +30,7 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDNonTerminalField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import com.tom_roush.pdfbox.util.Matrix
 import java.io.File
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -589,6 +591,8 @@ object PdfSanitiseTools {
                     // The rich-text copy of the answer (/RV) holds the typed words too: cleared with the plain value.
                     field.cosObject.removeItem(RICH_VALUE)
                     field.widgets.forEach { it.cosObject.removeItem(RICH_VALUE) }
+                    // An answer drawn as a picture would stay in the look PDFBox rebuilds, so that look goes first.
+                    PdfFormEngine.dropDrawnLook(field)
                     val rebuilt = runCatching { field.value = "" }.isSuccess
                     if (!rebuilt) {
                         field.cosObject.removeItem(COSName.V)
@@ -613,7 +617,7 @@ object PdfSanitiseTools {
 
     /**
      * Takes out what hidden layers draw (marked content and pictures tagged with an off layer, on pages, inside their
-     * pictures and inside annotation appearances), the annotations that belong to them, and then the layers themselves.
+     * pictures, tiling patterns, Type 3 letters and soft masks, and inside annotation appearances), the annotations that belong to them, and then the layers themselves.
      */
     private fun removeHiddenLayers(doc: PDDocument) {
         val hidden = hiddenGroups(doc)
@@ -670,6 +674,14 @@ object PdfSanitiseTools {
                 other is Place && other.form === form && other.resources === resources && other.concealed == concealed
         }
 
+        /** The content of a tiling pattern or a Type 3 letter, read without building the pattern or the font. */
+        private class Cell(val stream: COSStream) : PDContentStream {
+            override fun getContents(): InputStream = stream.createInputStream()
+            override fun getResources(): PDResources? = null
+            override fun getBBox(): PDRectangle? = null
+            override fun getMatrix(): Matrix = Matrix()
+        }
+
         private val dropped = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
         private val used = IdentityHashMap<COSDictionary, MutableSet<COSName>>()
         private val visited = HashSet<Place>()
@@ -690,8 +702,48 @@ object PdfSanitiseTools {
         fun stripForm(form: PDFormXObject, inherited: PDResources?, concealed: Boolean) {
             val resources = form.resources ?: inherited
             if (!visited.add(Place(form.cosObject, resources?.cosObject, concealed))) return
-            strip(form, resources, concealed) { kept ->
-                form.cosObject.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
+            strip(form, resources, concealed) { kept -> rewrite(form.cosObject, kept) }
+        }
+
+        /** R374: the same for a tiling pattern's cell or a Type 3 letter, which draw like a form but are not one. */
+        private fun stripCell(stream: COSStream, inherited: PDResources?, concealed: Boolean) {
+            val resources = stream.getCOSDictionary(COSName.RESOURCES)?.let { PDResources(it) } ?: inherited
+            if (!visited.add(Place(stream, resources?.cosObject, concealed))) return
+            strip(Cell(stream), resources, concealed) { kept -> rewrite(stream, kept) }
+        }
+
+        private fun rewrite(stream: COSStream, kept: List<Any>) {
+            // The old settings (a predictor, say) belong to the old data; the new data is plain Flate.
+            stream.removeItem(COSName.DECODE_PARMS)
+            stream.createOutputStream(COSName.FLATE_DECODE).use { ContentStreamWriter(it).writeTokens(kept) }
+        }
+
+        /**
+         * R374: tiling patterns, Type 3 letters and soft masks draw content of their own but are not drawn with `Do`, so
+         * every one that [resources] lists is looked at, whether or not an operator names it.
+         */
+        private fun stripListed(resources: PDResources, concealed: Boolean) {
+            val lists = resources.cosObject
+            if (!visited.add(Place(lists, null, concealed))) return
+            fun listed(kind: COSName): List<COSDictionary> {
+                val entries = lists.getCOSDictionary(kind) ?: return emptyList()
+                return entries.keySet().toList().mapNotNull { entries.getDictionaryObject(it) as? COSDictionary }
+            }
+            for (pattern in listed(COSName.PATTERN)) {
+                if (pattern is COSStream && pattern.getInt(COSName.PATTERN_TYPE) == 1) stripCell(pattern, resources, concealed)
+            }
+            for (font in listed(COSName.FONT)) {
+                if (font.getCOSName(COSName.SUBTYPE) != COSName.TYPE3) continue
+                val letters = font.getCOSDictionary(COSName.CHAR_PROCS) ?: continue
+                val fontResources = font.getCOSDictionary(COSName.RESOURCES)?.let { PDResources(it) } ?: resources
+                for (name in letters.keySet().toList()) {
+                    (letters.getDictionaryObject(name) as? COSStream)?.let { stripCell(it, fontResources, concealed) }
+                }
+            }
+            for (state in listed(COSName.EXT_G_STATE)) {
+                // /SMask can also be the name None, which is no mask.
+                val mask = state.getCOSDictionary(COSName.SMASK)?.getDictionaryObject(COSName.G) as? COSStream ?: continue
+                stripForm(PDFormXObject(mask), resources, concealed)
             }
         }
 
@@ -749,6 +801,8 @@ object PdfSanitiseTools {
                     (if (concealed || drop[k]) dropped else used).getOrPut(resourceDictionary) { HashSet() }.add(name)
                 }
             }
+            // Before the early return below: another resource list can list other patterns, letters and masks.
+            if (resources != null) stripListed(resources, concealed)
             // The same form read with another resource list must lose the same parts, or neither answer can be trusted.
             val earlier = verdicts.put(content.cosStreamKey(), drop)
             if (earlier != null) {
@@ -761,6 +815,7 @@ object PdfSanitiseTools {
         private fun PDContentStream.cosStreamKey(): COSBase = when (this) {
             is PDFormXObject -> cosObject
             is PDPage -> cosObject
+            is Cell -> stream
             else -> error("Unexpected content")
         }
     }

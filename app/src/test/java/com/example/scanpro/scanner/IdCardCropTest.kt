@@ -44,6 +44,7 @@ class IdCardCropTest {
         val card = idCardFrame(1080f, 2000f, 1f, IdCardKind.BOTH_SIDES.heightRatio)
         assertEquals(default, card)
         assertEquals(listOf("ONE_SIDE", "BOTH_SIDES", "PASSPORT"), IdCardKind.entries.map { it.name })
+        assertEquals("Save now reads the kind the camera wrote", IdCardKind.BOTH_SIDES.name, SESSION_ID_KIND_BOTH_SIDES)
     }
 
     @Test

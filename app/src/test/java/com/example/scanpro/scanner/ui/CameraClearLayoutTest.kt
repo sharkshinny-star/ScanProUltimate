@@ -45,6 +45,7 @@ import androidx.core.view.WindowCompat
 import com.example.scanpro.R
 import com.example.scanpro.model.CAMERA_SCAN_MODES
 import com.example.scanpro.scanner.Guidance
+import com.example.scanpro.ui.Sweep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -126,6 +127,86 @@ class CameraClearLayoutTest {
         assertTrue("white on the fill", contrast(Color.White, CameraButtonOff) >= 7f)
         assertEquals("the edge is drawn only while off", null, cameraButtonBorder(on = true))
         assertTrue(cameraButtonBorder(on = false) != null)
+    }
+
+    // ---- R61: held sideways, the navigation buttons (48 dp) and a camera cut-out (40 dp) are at the sides ---------------
+
+    /** The bar and the panel with the screen's own modifiers; the panel holds one control as wide as it allows. */
+    private fun showSideways(landscape: Boolean = true) {
+        Sweep.edgeToEdge(rule)
+        rule.setContent {
+            MaterialTheme {
+                val panel = if (landscape) cameraSidePanelWidth() else 0.dp
+                Box(Modifier.fillMaxSize().background(CameraBackdrop)) {
+                    CameraTopBar(
+                        onClose = {}, modifier = Modifier.cameraTopBarPadding(if (landscape) panel + CAMERA_PANEL_GAP else 0.dp),
+                        detectSwitch = { DetectModeChip(true, "On", "Off", onClick = {}) }
+                    ) {
+                        CameraBarButton(onClick = {}, modifier = Modifier.semantics { contentDescription = "HD capture" }) { Text("HD") }
+                        CameraBarButton(onClick = {}) { Icon(Icons.Rounded.AutoAwesome, contentDescription = "Google") }
+                        FlashCycleButton(FlashMode.OFF, hasFlash = true, onClick = {})
+                        CameraBarButton(onClick = {}) { Icon(Icons.Default.MoreVert, contentDescription = "More") }
+                    }
+                    if (landscape) Box(Modifier.align(Alignment.CenterEnd).testTag("panel").cameraSidePanel(panel).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Box(Modifier.fillMaxSize().testTag("controls"))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun close() = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(text(R.string.common_close)))).getUnclippedBoundsInRoot()
+
+    /** Everything whole and clear of [left] and [right] dp at the sides, with [controls] dp left for the panel's controls. */
+    private fun checkSideways(width: Int, left: Int, right: Int, controls: Float) {
+        val row = listOf(null, "HD capture", "Google", text(R.string.scan_flash), "More")
+            .map { if (it == null) bounds(CAMERA_DETECT_MODE_TAG) else rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(it))).getUnclippedBoundsInRoot() }
+        val whole = listOf(close()) + row
+        assertTrue("Close ${whole.first()} is under what covers $left dp", whole.first().left >= left.dp)
+        whole.zipWithNext { a, b -> assertTrue("$a runs over $b", a.right <= b.left + 0.5.dp) }
+        whole.forEach { assertTrue("a full touch target: $it", it.h() >= 47.5.dp && it.w() >= 47.5.dp) }
+        val panel = bounds("panel"); val inside = bounds("controls")
+        assertTrue("the bar ${whole.last()} is clear of the panel $panel", whole.last().right <= panel.left - 12.dp)
+        assertEquals("the panel's colour reaches the edge", width.toFloat(), panel.right.value, 0.5f)
+        assertEquals("the controls are clear of what covers $right dp", width - right - 16f, inside.right.value, 0.5f)
+        assertEquals("the controls' width", controls, inside.w().value, 1f)
+    }
+
+    @Test @Config(qualifiers = "w804dp-h360dp-land-xhdpi") fun sidewaysNothingIsUnderTheButtonsOrTheCutOut() {
+        showSideways()
+        Sweep.applyInsets(rule, 24, 0)
+        assertEquals("nothing at the side: 12 dp", 12f, close().left.value, 0.5f)
+        checkSideways(804, 0, 0, controls = 200f)
+        Sweep.applyInsets(rule, 24, 0, navLeft = 48)
+        checkSideways(804, 48, 0, controls = 200f)
+        Sweep.applyInsets(rule, 24, 0, cutoutLeft = 40)
+        checkSideways(804, 40, 0, controls = 200f)
+        Sweep.applyInsets(rule, 24, 0, navRight = 48, cutoutLeft = 40)
+        checkSideways(804, 40, 48, controls = 200f)
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-land-xhdpi") fun sidewaysOnAShortPhone() {
+        showSideways()
+        Sweep.applyInsets(rule, 24, 0, navLeft = 48)
+        checkSideways(640, 48, 0, controls = 200f)
+        Sweep.applyInsets(rule, 24, 0, navRight = 48)
+        checkSideways(640, 0, 48, controls = 200f)
+        // Both at once: the panel's controls give way, not the buttons.
+        Sweep.applyInsets(rule, 24, 0, navRight = 48, cutoutLeft = 40)
+        checkSideways(640, 40, 48, controls = 166f)
+    }
+
+    @Test fun theSidePanelNeverLeavesLessThan152DpForItsControls() {
+        assertEquals(232f, cameraSidePanelWidth(804.dp, 0.dp, 0.dp).value, 0.01f)
+        assertEquals(280f, cameraSidePanelWidth(804.dp, 0.dp, 48.dp).value, 0.01f)
+        assertEquals(48f + 32f + 152f, cameraSidePanelWidth(480.dp, 0.dp, 48.dp).value, 0.01f)
+    }
+
+    @Test fun uprightTheTopBarStaysWhereItWas() {
+        showSideways(landscape = false)
+        Sweep.applyInsets(rule, 24, 48, cutoutTop = 24)
+        assertEquals(12f, close().left.value, 0.5f)
+        assertEquals(32f, close().top.value, 0.5f)
     }
 
     // ---- D: the mode strip and the hint ---------------------------------------------------------------------------

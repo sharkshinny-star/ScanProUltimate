@@ -33,6 +33,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -1132,6 +1133,55 @@ object PdfToolsEngine {
         }
     }
 
+    private fun pageNumberSize(config: PageNumbersConfig) = config.fontSizePt.coerceIn(MIN_PAGE_NUMBER_PT, MAX_PAGE_NUMBER_PT)
+    private fun pageNumberMargin(config: PageNumbersConfig) = config.marginPt.coerceIn(12f, 100f)
+
+    /** What [preparePageNumberRoom] works out: the plan for the document and, per numbered page, how much larger than on A4 its number is. */
+    private class PageNumberRoom(val plan: RoomPlan, val grows: Map<Int, Float>)
+
+    /**
+     * Takes out the numbers already on the pages when they are to be replaced (F295), so they do not count as text in
+     * the way, then finds out whether the text left collides with the new numbers and what [PdfMakeRoom] would do about it.
+     * Nothing is moved here.
+     */
+    private suspend fun preparePageNumberRoom(doc: PDDocument, config: PageNumbersConfig): PageNumberRoom {
+        val job = currentCoroutineContext()
+        if (config.replaceExisting) {
+            PdfStampTools.scanPageNumbers(doc, isActive = { job.isActive })?.let { PdfStampTools.removePageNumbers(doc, it) }
+        }
+        val atTop = config.position.name.startsWith("TOP")
+        val grows = HashMap<Int, Float>()
+        val inputs = ArrayList<PageRoomInput>()
+        for (i in 0 until doc.numberOfPages) {
+            if (!job.isActive) throw InterruptedException("Page numbers cancelled")
+            if (config.skipFirstPage && i == 0) continue
+            val page = doc.getPage(i)
+            val (w, h) = WatermarkGeometry.seenSize(page.cropBox.width, page.cropBox.height, page.rotation)
+            val grow = PageNumberGeometry.sizeScale(w, h)
+            grows[i] = grow
+            if (config.roomMode == RoomMode.OVERLAY) continue
+            val zone = PdfMakeRoom.zone(pageNumberMargin(config) * grow, pageNumberSize(config) * grow)
+            inputs.add(PageRoomInput(h, PdfMakeRoom.textBoxes(doc, i), if (atTop) zone else null, if (atTop) null else zone))
+        }
+        return PageNumberRoom(PdfMakeRoom.plan(config.roomMode, inputs), grows)
+    }
+
+    /** What [addPageNumbers] would do to the pages of the PDF at [inputUri] to make room (read only), for the screen's notice. Null if it cannot be read. */
+    suspend fun planPageNumberRoom(context: Context, inputUri: Uri, config: PageNumbersConfig, password: String = ""): RoomPlan? = withContext(BackgroundWork.tools) {
+        if (config.roomMode == RoomMode.OVERLAY) return@withContext RoomPlan()
+        var temp: File? = null
+        try {
+            temp = copyUriToTemp(context, inputUri, "num_plan_${UUID.randomUUID()}.pdf")
+            openPdf(temp, password).use { doc -> preparePageNumberRoom(doc, config).plan }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        } finally {
+            temp?.delete()
+        }
+    }
+
     /**
      * Adds page numbers to pages of a PDF document with position and formatting controls.
      */
@@ -1152,32 +1202,17 @@ object PdfToolsEngine {
                 val totalPages = doc.numberOfPages
                 userRequire(totalPages > 0, R.string.tools_err_no_pages)
 
-                // Numbers already on the pages go first when the user chose to replace them (F295).
-                if (config.replaceExisting) {
-                    PdfStampTools.scanPageNumbers(doc)?.let { PdfStampTools.removePageNumbers(doc, it) }
-                }
                 val font = pageNumberFont(context, doc, config)
-                val baseFontSize = config.fontSizePt.coerceIn(MIN_PAGE_NUMBER_PT, MAX_PAGE_NUMBER_PT)
+                val baseFontSize = pageNumberSize(config)
                 val red = ((config.colourArgb shr 16) and 0xFF) / 255f
                 val green = ((config.colourArgb shr 8) and 0xFF) / 255f
                 val blue = (config.colourArgb and 0xFF) / 255f
-                val baseMargin = config.marginPt.coerceIn(12f, 100f)
+                val baseMargin = pageNumberMargin(config)
 
                 // Text already where the numbers go is moved out of the way first ("make room"), the same for every page.
-                val atTop = config.position.name.startsWith("TOP")
-                val grows = HashMap<Int, Float>()
-                val roomInputs = ArrayList<PageRoomInput>()
-                for (i in 0 until totalPages) {
-                    if (config.skipFirstPage && i == 0) continue
-                    val box = doc.getPage(i).cropBox
-                    val (w, h) = WatermarkGeometry.seenSize(box.width, box.height, doc.getPage(i).rotation)
-                    val grow = PageNumberGeometry.sizeScale(w, h)
-                    grows[i] = grow
-                    if (config.roomMode == RoomMode.OVERLAY) continue
-                    val zone = PdfMakeRoom.zone(baseMargin * grow, baseFontSize * grow)
-                    roomInputs.add(PageRoomInput(h, PdfMakeRoom.textBoxes(doc, i), if (atTop) zone else null, if (atTop) null else zone))
-                }
-                val roomPlan = PdfMakeRoom.plan(config.roomMode, roomInputs)
+                val room = preparePageNumberRoom(doc, config)
+                val grows = room.grows
+                val roomPlan = room.plan
                 roomUsed = roomPlan
                 if (roomPlan.any) for (i in grows.keys) PdfMakeRoom.apply(doc, doc.getPage(i), roomPlan)
 

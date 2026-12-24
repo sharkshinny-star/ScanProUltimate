@@ -72,21 +72,24 @@ import kotlin.math.roundToInt
 /** The text sizes offered, in points; the tool's default is the middle one. */
 private val HF_SIZES = listOf(8f, 10f, 13f)
 
+/** The mode's name on its chip. */
+internal val RoomMode.labelRes: Int
+    get() = when (this) {
+        RoomMode.AUTO -> R.string.edit_hf_room_auto
+        RoomMode.SHRINK -> R.string.edit_hf_room_shrink
+        RoomMode.MARGIN -> R.string.edit_hf_room_margin
+        RoomMode.OVERLAY -> R.string.edit_hf_room_overlay
+    }
+
 /** "Space for header/footer": what to do when the page already has text where the line goes. Wraps on narrow screens. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun HeaderFooterRoomRow(selected: RoomMode, onSelect: (RoomMode) -> Unit) {
-    val labels = listOf(
-        RoomMode.AUTO to stringResource(R.string.edit_hf_room_auto),
-        RoomMode.SHRINK to stringResource(R.string.edit_hf_room_shrink),
-        RoomMode.MARGIN to stringResource(R.string.edit_hf_room_margin),
-        RoomMode.OVERLAY to stringResource(R.string.edit_hf_room_overlay)
-    )
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.edit_hf_room_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            labels.forEach { (mode, label) ->
-                FilterChip(selected = selected == mode, onClick = { onSelect(mode) }, label = { Text(label, maxLines = 1) })
+            RoomMode.entries.forEach { mode ->
+                FilterChip(selected = selected == mode, onClick = { onSelect(mode) }, label = { Text(stringResource(mode.labelRes), maxLines = 1) })
             }
         }
         ToolHint(stringResource(R.string.edit_hf_room_hint))

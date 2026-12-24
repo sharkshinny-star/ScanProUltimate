@@ -6,6 +6,8 @@ import com.example.scanpro.model.PageAdjustments
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.scanner.SessionPageReview
 import com.example.scanpro.scanner.SessionReviewState
+import com.example.scanpro.scanner.decodeIdSheet
+import com.example.scanpro.scanner.encodeIdSheet
 import java.io.File
 
 /**

@@ -3,6 +3,7 @@ package com.example.scanpro.feature.settings
 import android.Manifest
 import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
@@ -71,6 +72,7 @@ internal class NotificationAsker(val enabling: (((Boolean) -> Unit)) -> ((Boolea
  * The runtime notification permission (Android 13+) as the Notifications page and the Backup page's reminder use it:
  * turning a notice on asks when needed and never opens Android System Settings by itself; only a tap on the
  * "Notifications are off" row, refused with no dialog left to show (a permanent refusal), goes on to System Settings.
+ * A dialog closed with Back or a tap outside, without a choice, leaves the user on the page.
  */
 @Composable
 internal fun rememberNotificationAsker(state: NotificationSettings): NotificationAsker {
@@ -80,8 +82,10 @@ internal fun rememberNotificationAsker(state: NotificationSettings): Notificatio
     }
     var fromRow by remember { mutableStateOf(false) }
     // R259: read before the request too. A second "Don't allow" in a dialog that was shown also leaves no rationale,
-    // so only "no rationale before and after" means Android refused without showing a dialog.
+    // so only "no rationale before and after" can mean Android refused without showing a dialog. A first dialog closed
+    // without a choice gives the same values, so how long the answer took tells the two apart.
     var rationaleBefore by remember { mutableStateOf(false) }
+    var askedAtMillis by remember { mutableStateOf(0L) }
     val rationaleNow: () -> Boolean = {
         val activity = context.findActivity()
         Build.VERSION.SDK_INT < 33 || activity == null ||
@@ -89,12 +93,14 @@ internal fun rememberNotificationAsker(state: NotificationSettings): Notificatio
     }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         state.onPermissionResult()
-        if (fromRow && shouldOpenSettingsAfterDenial(rationaleBefore, rationaleNow(), granted)) openSystemSettings()
+        val tookMillis = SystemClock.elapsedRealtime() - askedAtMillis
+        if (fromRow && shouldOpenSettingsAfterDenial(rationaleBefore, rationaleNow(), granted, tookMillis)) openSystemSettings()
         fromRow = false
     }
     val requestRuntimePermission: () -> Unit = {
         if (Build.VERSION.SDK_INT >= 33) {
             rationaleBefore = rationaleNow()
+            askedAtMillis = SystemClock.elapsedRealtime()
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
     }
@@ -189,14 +195,25 @@ internal fun NotificationsOffBanner(asker: NotificationAsker) {
 }
 
 /**
+ * An answer that comes back faster than this came from Android itself, with no dialog shown: a person needs longer to
+ * see the dialog and close it. An estimate, not measured on a device.
+ */
+internal const val SILENT_REFUSAL_MILLIS = 1_000L
+
+/**
  * Whether a refused notification permission request should go on to Android System Settings (the caller also
  * requires a tap on the "Notifications are off" row; a switch never opens System Settings by itself). Only when
- * there was no rationale before the request and none after it: Android refused without showing a dialog (a permanent
- * refusal). Rationale true before and false after means the user has just said "Don't allow" a second time in a
- * dialog that was shown, so the app stays where it is (R259).
+ * there was no rationale before the request and none after it, and the answer came within [SILENT_REFUSAL_MILLIS]:
+ * Android refused without showing a dialog (a permanent refusal). A slower answer ([tookMillis]) means a first dialog
+ * was closed without a choice, so the app stays where it is. Rationale true before and false after means the user has
+ * just said "Don't allow" a second time in a dialog that was shown, so the app stays where it is (R259).
  */
-internal fun shouldOpenSettingsAfterDenial(rationaleBefore: Boolean, rationaleAfter: Boolean, granted: Boolean): Boolean =
-    !granted && !rationaleBefore && !rationaleAfter
+internal fun shouldOpenSettingsAfterDenial(
+    rationaleBefore: Boolean,
+    rationaleAfter: Boolean,
+    granted: Boolean,
+    tookMillis: Long
+): Boolean = !granted && !rationaleBefore && !rationaleAfter && tookMillis < SILENT_REFUSAL_MILLIS
 
 // Whole hours only: a reminder is a nudge, not an alarm, and WorkManager may run it a few minutes late anyway.
 private val FIRST_REMINDER_HOURS = (5..12).toList()

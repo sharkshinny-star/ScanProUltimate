@@ -21,6 +21,8 @@ import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.cameraMode
 import com.example.scanpro.model.MAX_SCAN_SESSION_PAGES
 import com.example.scanpro.navigation.ScanProDestinations
+import com.example.scanpro.scanner.decodeIdSheet
+import com.example.scanpro.scanner.encodeIdSheet
 
 /**
  * C3 (2026-12-12): the camera screen's UI state, moved out of [CameraScannerScreen] into a plain state holder
@@ -502,20 +504,6 @@ internal class CameraScannerState(
         )
     }
 }
-
-/** [sheet] as text for the saved state: layout, size, copies, then "side:left:top" for each side moved by hand. */
-internal fun encodeIdSheet(sheet: IdShare.Sheet): String =
-    (listOf(sheet.layout.name, sheet.size.name, sheet.copies.toString()) + sheet.moved.map { (side, at) -> "$side:${at.first}:${at.second}" }).joinToString("|")
-
-/** The two-sided scan's sheet written by [encodeIdSheet], or null when it cannot be read. */
-internal fun decodeIdSheet(raw: String): IdShare.Sheet? = runCatching {
-    val parts = raw.split('|')
-    IdShare.Sheet(
-        layout = IdShare.Layout.valueOf(parts[0]), size = IdShare.Size.valueOf(parts[1]), copies = parts[2].toInt(),
-        moved = parts.drop(3).associate { entry -> entry.split(':').let { it[0].toInt() to (it[1].toFloat() to it[2].toFloat()) } },
-        edges = false,
-    )
-}.getOrNull()
 
 /**
  * U2 (F395), U1 (UX3): the detect mode a new camera screen opens in. Anyone who has used the camera keeps their saved

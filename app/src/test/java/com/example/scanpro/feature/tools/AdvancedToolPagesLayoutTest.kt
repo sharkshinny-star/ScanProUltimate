@@ -1,6 +1,17 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.R
+import com.example.scanpro.feature.tools.edit.labelRes
 import com.example.scanpro.feature.tools.edit.target
+import com.example.scanpro.imaging.RoomMode
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.unit.Density
 import com.example.scanpro.feature.tools.pages.PageNumbersPdfDialog
 import com.example.scanpro.feature.tools.pages.SplitDialog
 import com.example.scanpro.feature.tools.redact.RedactDialog
@@ -57,7 +68,7 @@ class AdvancedToolPagesLayoutTest {
 
     @Before fun setUp() = PDFBoxResourceLoader.init(context)
 
-    private fun pdf(lines: List<String>, pages: Int = 3): Uri {
+    private fun pdf(lines: List<String>, pages: Int = 3, footer: String? = null): Uri {
         val file = File(context.cacheDir, "advanced_${System.nanoTime()}.pdf")
         PDDocument().use { doc ->
             repeat(pages) {
@@ -66,6 +77,9 @@ class AdvancedToolPagesLayoutTest {
                     cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(72f, 700f)
                     lines.forEach { line -> cs.showText(line); cs.newLineAtOffset(0f, -16f) }
                     cs.endText()
+                    if (footer != null) {
+                        cs.beginText(); cs.newLineAtOffset(72f, 40f); cs.showText(footer); cs.endText()
+                    }
                 }
             }
             doc.save(file)
@@ -213,6 +227,63 @@ class AdvancedToolPagesLayoutTest {
         button("Add page numbers").performClick()
         assertEquals(true, asked?.skipFirstPage)
         assertEquals(false, asked?.countCover)
+    }
+
+    /** R346: the set-up page says the pages will be made smaller, and "Overlay" refuses it, this time and the next. */
+    @Test @Config(shadows = [ThreePagePdfRenderer::class]) fun pageNumbersSayTheyMakeRoomAndCanBeToldNotTo() {
+        // The footer line sits 40 pt above the bottom edge, where the number goes.
+        val uri = pdf(listOf("Body text"), footer = "Form 12B, not to be reduced")
+        var asked: PageNumbersConfig? = null
+        var opening by mutableStateOf(1)
+        rule.setContent {
+            MaterialTheme { key(opening) { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = { asked = it }, reviewFirst = false) } }
+        }
+        waitForText("smaller to make room")
+        val notice = rule.onNodeWithText("smaller to make room", substring = true)
+        notice.performScrollTo()
+        assertOnScreen(notice)
+        assertTrue("notice ${heightDp(notice)} dp", heightDp(notice) in 12f..60f)
+        rule.onNodeWithText("More options").performScrollTo().performClick()
+        waitForText("Overlay")
+        rule.onNode(hasText("Auto") and hasClickAction()).assertIsSelected()
+        rule.onNode(hasText("Overlay") and hasClickAction()).performScrollTo().performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("smaller to make room", substring = true).fetchSemanticsNodes().isEmpty() }
+        waitUntilEnabled(button("Add page numbers"))
+        button("Add page numbers").performClick()
+        assertEquals(RoomMode.OVERLAY, asked?.roomMode)
+
+        opening = 2
+        rule.waitForIdle()
+        // Folded, the row still says what is chosen inside.
+        waitForText("Overlay")
+        rule.onNodeWithText("More options").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNode(hasText("Overlay") and hasClickAction()).performScrollTo().assertIsSelected()
+    }
+
+    /** The same row on a narrow phone in Tamil with the largest text: every choice inside the screen, one line each. */
+    @Test @Config(shadows = [ThreePagePdfRenderer::class], qualifiers = "ta-w360dp-h640dp-xxhdpi") fun makeRoomChoicesFitInTamilWithLargeText() {
+        val uri = pdf(listOf("Body text"))
+        rule.setContent {
+            val base = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(base.density, 2f)) {
+                MaterialTheme { PageNumbersPdfDialog(uri, onDismiss = {}, onConfirm = {}, reviewFirst = false) }
+            }
+        }
+        val more = context.getString(R.string.tools_more_options)
+        waitForText(more)
+        rule.onNodeWithText(more).performScrollTo().performClick()
+        rule.waitForIdle()
+        for (mode in RoomMode.entries) {
+            val chip = rule.onNode(hasText(context.getString(mode.labelRes)) and hasClickAction())
+            chip.performScrollTo()
+            assertOnScreen(chip)
+            val bounds = chip.fetchSemanticsNode().boundsInRoot
+            val left = bounds.left / rule.density.density
+            val right = bounds.right / rule.density.density
+            assertTrue("$mode chip from $left to $right dp", left >= 0f && right <= 360.5f)
+            assertTrue("$mode chip ${heightDp(chip)} dp high", heightDp(chip) in 32f..96f)
+        }
     }
 }
 

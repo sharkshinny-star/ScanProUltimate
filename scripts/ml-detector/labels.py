@@ -52,6 +52,21 @@ def write_jsonl(path, rows):
             f.write(json.dumps(row, separators=(",", ":")) + "\n")
 
 
+def exif_time(path):
+    """Capture time of a photo as seconds since 1970 (EXIF DateTimeOriginal, else DateTime), or None."""
+    try:
+        import datetime
+        from PIL import Image
+        ex = Image.open(path).getexif()
+        raw = ex.get_ifd(0x8769).get(0x9003) or ex.get(0x0132)  # Exif IFD DateTimeOriginal, then DateTime
+        if not raw:
+            return None
+        return datetime.datetime.strptime(str(raw).strip(), "%Y:%m:%d %H:%M:%S").replace(
+            tzinfo=datetime.timezone.utc).timestamp()
+    except Exception:
+        return None
+
+
 def time_groups(rows, gap):
     """Lists of row indexes: photos whose capture times chain with gaps of at most `gap` seconds share a group.
     A photo without a time is a group of one."""
@@ -81,3 +96,30 @@ def assign_parts(rows, test, val, seed, gap):
         else:
             parts["train"] += groups[g]
     return parts
+
+
+def photo_split(times, holdout, val, seed, gap=60.0):
+    """Splits photos (their capture times, or None) for fine-tuning: {"held": [idx], "val": [...], "train": [...]}.
+
+    Whole bursts go to one part. The largest burst always trains, so "train" is never empty and one long burst cannot
+    swallow another part. A share above 0 gets at least one burst while there are bursts left ("held" first); with
+    too few, "val" and then "held" come back empty and the caller has to say so.
+    """
+    rows = [{"time": t} for t in times]
+    keep = max(time_groups(rows, gap), key=len, default=[])
+    kept = set(keep)
+    rest = [i for i in range(len(rows)) if i not in kept]
+
+    def share(s):  # as a share of `rest`; the half keeps assign_parts' int() from cutting a whole photo off
+        return (max(1, round(len(rows) * s)) + 0.5) / len(rest) if s > 0 and rest else 0.0
+
+    parts = assign_parts([rows[i] for i in rest], share(holdout), share(val), seed, gap)
+    return {"held": sorted(rest[i] for i in parts["test"]), "val": sorted(rest[i] for i in parts["val"]),
+            "train": sorted(keep + [rest[i] for i in parts["train"]])}
+
+
+def checkpoint_score(iou, clear):
+    """Score that picks the best checkpoint: page IoU + half the share of empty frames left empty. A part the
+    validation set cannot measure (NaN: no page, or no empty frame) counts as 0 instead of making the score NaN,
+    which would never beat the best so far and leave no checkpoint saved."""
+    return (0.0 if math.isnan(iou) else iou) + 0.5 * (0.0 if math.isnan(clear) else clear)

@@ -27,6 +27,8 @@ import sys
 import cv2
 import numpy as np
 
+from labels import checkpoint_score, exif_time, photo_split
+
 W, H, C = 128, 96, 4
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -232,12 +234,17 @@ def evaluate(model, xs, ys, cls):
     return float(np.mean(ious)), float(np.mean(clear))
 
 
-def train_loop(model, xs, ys, cls, out, epochs, lr, bs=32, seed=0, val_share=0.06):
+def train_loop(model, xs, ys, cls, out, epochs, lr, bs=32, seed=0, val_share=0.06, val=None):
+    """`val` = (x, y, cls) to pick the best checkpoint on; without it, the first `val_share` of the samples."""
     import tensorflow as tf
     rng = np.random.default_rng(seed)
-    n_val = max(64, int(len(xs) * val_share))
-    vx, vy, vc = xs[:n_val], ys[:n_val], cls[:n_val]
-    tx, ty = xs[n_val:], ys[n_val:]
+    if val is None:
+        n_val = max(64, int(len(xs) * val_share))
+        vx, vy, vc = xs[:n_val], ys[:n_val], cls[:n_val]
+        tx, ty = xs[n_val:], ys[n_val:]
+    else:
+        vx, vy, vc = val
+        tx, ty = xs, ys
     steps = epochs * (len(tx) // bs)
     sched = tf.keras.optimizers.schedules.CosineDecay(lr, steps, alpha=0.02)
     opt = tf.keras.optimizers.Adam(sched)
@@ -255,7 +262,7 @@ def train_loop(model, xs, ys, cls, out, epochs, lr, bs=32, seed=0, val_share=0.0
     for ep in range(epochs):
         losses = [float(step(x, y)) for x, y in batches(tx, ty, bs, rng)]
         iou, clear = evaluate(model, vx, vy, vc)
-        score = iou + 0.5 * clear
+        score = checkpoint_score(iou, clear)
         flag = ""
         if score > best:
             best = score
@@ -381,26 +388,41 @@ def cmd_export(a):
 
 
 def load_photos(folder, labels=None):
-    """labels.json from scripts/scan-bench/labeller.html: corners are shares of the EXIF-rotated photo's size."""
+    """labels.json from scripts/scan-bench/labeller.html: corners are shares of the EXIF-rotated photo's size.
+    Returns (picture, corners or None, scene, capture time or None) per photo."""
     from PIL import Image, ImageOps  # Pillow (HPND licence) only for the EXIF rotation, as the bench does
     data = json.load(open(labels or os.path.join(folder, "labels.json")))
     out = []
     for p in data["photos"]:
-        img = ImageOps.exif_transpose(Image.open(os.path.join(folder, p["file"]))).convert("RGB")
+        path = os.path.join(folder, p["file"])
+        img = ImageOps.exif_transpose(Image.open(path)).convert("RGB")
         bgr = cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
         long = max(bgr.shape[:2])
         if long > 1280:
             s = 1280 / long
             bgr = cv2.resize(bgr, (round(bgr.shape[1] * s), round(bgr.shape[0] * s)), interpolation=cv2.INTER_AREA)
         corners = None if not p.get("corners") else [[x * bgr.shape[1], y * bgr.shape[0]] for x, y in p["corners"]]
-        out.append((bgr, corners, "none" if corners is None else p.get("scene", "document")))
+        out.append((bgr, corners, "none" if corners is None else p.get("scene", "document"), exif_time(path)))
     return out
+
+
+def photo_samples(photos, indexes, repeat, rng):
+    """`repeat` augmented samples of each photo in `indexes`: lists of inputs, targets and scenes."""
+    xs, ys, cls = [], [], []
+    for k in indexes:
+        bgr, corners, c, _ = photos[k]
+        for _ in range(repeat):
+            x, y = sample(bgr, corners, rng)
+            xs.append(x.astype(np.float16)); ys.append((y * 255).round().astype(np.uint8)); cls.append(c)
+    return xs, ys, cls
 
 
 def cmd_finetune(a):
     """Fine-tunes v2 on real photos mixed 1:1 with synthetic scenes (so the synthetic hard cases are not forgotten).
     Each photo gives several samples (colour planes on or off, live or full size). A fifth of the photos is held out
-    and reported; ship only after the bench gate (scripts/scan-bench `real photos=` and `extra hard`) passes."""
+    and reported, and the best epoch is picked on other photos kept out of training; photos taken within a minute of
+    each other stay on one side (labels.photo_split). Ship only after the bench gate (scripts/scan-bench
+    `real photos=` and `extra hard`) passes."""
     import tensorflow as tf
     # R169: refuse photos the dataset manifest keeps out of training (val/test images, DocScanner) before anything loads.
     import importlib.util
@@ -412,30 +434,40 @@ def cmd_finetune(a):
                         log_file=os.path.join(a.out, "experiment_override.log"))
     photos = load_photos(a.photos, a.labels)
     rng = np.random.default_rng(a.seed)
-    order = rng.permutation(len(photos))
-    held = set(order[: max(1, round(len(photos) * a.holdout_share))].tolist()) if a.holdout_share > 0 else set()
-    xs, ys, cls = [], [], []
-    for k, (bgr, corners, c) in enumerate(photos):
-        if k in held:
-            continue
-        for _ in range(a.repeat):
-            x, y = sample(bgr, corners, rng)
-            xs.append(x.astype(np.float16)); ys.append((y * 255).round().astype(np.uint8)); cls.append(c)
-    hx, hy, hc = [], [], []
-    for k in sorted(held):
-        bgr, corners, c = photos[k]
-        x, y = sample(bgr, corners, rng)
-        hx.append(x); hy.append((y * 255).round().astype(np.uint8)); hc.append(c)
+    rng.permutation(len(photos))  # unused draw: keeps the random sequence of earlier --holdout-share 0 runs
+    if a.holdout_share > 0:
+        times = [p[3] for p in photos]
+        split = photo_split(times, a.holdout_share, 0.06, a.seed)
+        if None in times:
+            print(f"{times.count(None)} photos have no capture time: near-identical shots of them may be split")
+        if not split["held"]:
+            print("WARNING: all photos are from one burst, so none is held out and no held-out score is reported")
+        if not split["val"]:
+            print("WARNING: too few separate bursts for validation photos; the best epoch is picked on samples of the "
+                  "training photos")
+    else:
+        split = {"held": [], "val": [], "train": range(len(photos))}
+    held = split["held"]
+    xs, ys, cls = photo_samples(photos, split["train"], a.repeat, rng)
+    hx, hy, hc = photo_samples(photos, held, 1, rng)
+    vx, vy, vc = photo_samples(photos, split["val"], a.repeat, rng)
     if a.npz:
         d = np.load(a.npz)
-        pick = rng.choice(len(d["x"]), min(len(d["x"]), len(xs)), replace=False)
-        xs += list(d["x"][pick]); ys += list(d["y"][pick]); cls += list(d["cls"][pick])
+        dx, dy, dc = d["x"], d["y"], d["cls"]
+        pick = rng.choice(len(dx), min(len(dx), len(xs)), replace=False)
+        xs += list(dx[pick]); ys += list(dy[pick]); cls += list(dc[pick])
+        if vx:  # as many synthetic scenes as photo samples here too, none of them trained on in this run
+            spare = np.setdiff1d(np.arange(len(dx)), pick)
+            pick = rng.choice(spare, min(len(spare), len(vx)), replace=False)
+            vx += list(dx[pick]); vy += list(dy[pick]); vc += list(dc[pick])
     perm = rng.permutation(len(xs))
     xs, ys, cls = np.stack(xs)[perm], np.stack(ys)[perm], np.array(cls)[perm]
     model = tf.keras.models.load_model(a.model, compile=False)
-    print(f"real photos: {len(photos)} ({len(held)} held out), training samples {len(xs)}")
+    print(f"real photos: {len(photos)} ({len(held)} held out, {len(split['val'])} for validation), "
+          f"training samples {len(xs)}")
     before = evaluate(model, np.stack(hx), np.stack(hy), np.array(hc)) if held else None
-    train_loop(model, xs, ys, cls, a.out, a.epochs, a.lr, a.batch, seed=a.seed, val_share=0.06)
+    train_loop(model, xs, ys, cls, a.out, a.epochs, a.lr, a.batch, seed=a.seed, val_share=0.06,
+               val=(np.stack(vx), np.stack(vy), np.array(vc)) if vx else None)
     if not held:
         return
     best = tf.keras.models.load_model(os.path.join(a.out, "best.keras"), compile=False)
