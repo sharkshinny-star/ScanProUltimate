@@ -293,12 +293,12 @@ class AnnotatePdfViewModel @Inject constructor(
         items to texts
     }.getOrNull()
 
-    /** Opens the editor on [uri] with nothing drawn yet. */
-    fun open(uri: Uri) {
+    /** Opens the editor on [uri] with nothing drawn yet, showing [page] (from 0; the last page when the PDF has fewer). */
+    fun open(uri: Uri, page: Int = 0) {
         // "Try again" after a save that failed reopens the same file: the work is still here, so keep it.
         val current = _state.value
         if (current.uri == uri && !current.failed) return
-        _state.value = styled(AnnotateUiState(uri = uri))
+        _state.value = styled(AnnotateUiState(uri = uri, page = page.coerceAtLeast(0)))
         load(uri)
     }
 
@@ -360,7 +360,8 @@ class AnnotatePdfViewModel @Inject constructor(
 
     /**
      * Copies [uri] to the cache and reads its page sizes, its own annotations and the words of page [first], the page
-     * shown first; the document stays open for the other pages' words. Null when it cannot be read or has no pages.
+     * shown first (the last page when there are fewer); the document stays open for the other pages' words. Null when it
+     * cannot be read or has no pages.
      */
     private fun openCopy(uri: Uri, first: Int): Opened? {
         val copy = runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "annot_work_${UUID.randomUUID()}.pdf") }
@@ -372,7 +373,10 @@ class AnnotatePdfViewModel @Inject constructor(
                 shape.displayWidth to shape.displayHeight
             }
             if (sizes.isEmpty()) null
-            else Opened(WordReader(copy, doc), sizes, PdfAnnotateTools.readAnnotations(doc), first to PdfAnnotateTools.pageWords(doc, first))
+            else {
+                val page = first.coerceIn(0, sizes.size - 1)
+                Opened(WordReader(copy, doc), sizes, PdfAnnotateTools.readAnnotations(doc), page to PdfAnnotateTools.pageWords(doc, page))
+            }
         }.getOrNull()
         if (opened == null) WordReader(copy, doc).close()
         return opened
@@ -418,7 +422,8 @@ class AnnotatePdfViewModel @Inject constructor(
 
     fun setPage(page: Int) {
         val st = _state.value
-        val target = page.coerceIn(0, (st.pageCount - 1).coerceAtLeast(0))
+        // While the PDF is still being read its length is not known: kept as asked, and brought within it once it is.
+        val target = if (st.pageCount > 0) page.coerceIn(0, st.pageCount - 1) else page.coerceAtLeast(0)
         _state.update { it.copy(page = target, selected = -1, selectedExisting = -1) }
         loadWords(target)
     }

@@ -185,11 +185,12 @@ internal fun EditPdfShell(
     var typedName by rememberSaveable { mutableStateOf("") }
     var editorBusy by remember { mutableStateOf(false) }
     // A tap on a page in Review and save goes back to it: (page, counter) so the same page can be asked twice.
-    var pageJump by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    // Only for the editor it was asked in: the next one opened starts on the page shown, not on an old jump.
+    var pageJump by remember(state.editor) { mutableStateOf<Pair<Int, Int>?>(null) }
     // The choice made in the Save sheet while a signed-PDF warning is asked.
     var signedRequest by remember { mutableStateOf<SaveRequest?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
-    // The page the open editor last showed: Image or stamp previews and places on it.
+    // The page the open editor last showed: the next mode opens on it.
     var shownPage by rememberSaveable { mutableIntStateOf(0) }
     val base = Uri.parse(state.base)
 
@@ -224,7 +225,7 @@ internal fun EditPdfShell(
     LaunchedEffect(state.mode, state.base) {
         val open = annotate.state.value
         if (state.mode == EditMode.MARK_UP) {
-            if (open.uri?.toString() != state.base) annotate.open(base)
+            if (open.uri?.toString() != state.base) annotate.open(base, shownPage)
         } else if (open.uri != null && open.annotations.isEmpty()) {
             annotate.close()
         }
@@ -325,6 +326,7 @@ internal fun EditPdfShell(
             // Retire after device check R355–R358 (the old line editor stays reachable until then).
             onMoveLine = { session.switchMode(EditMode.EDIT_TEXT, pending, lines = true) { clearEditor(EditorKind.DOC) } },
             pageJump = pageJump,
+            startPage = shownPage,
             // The words of a protected PDF are never written down.
             stateFile = if (state.locked) null else java.io.File(context.cacheDir, DocEditViewModel.STATE_PATH),
             pictureDir = session.pictureFolder()
@@ -338,7 +340,8 @@ internal fun EditPdfShell(
             host = host,
             addTextRequest = addTextRequest,
             startAdding = state.mode == EditMode.ADD_TEXT,
-            pageJump = pageJump
+            pageJump = pageJump,
+            startPage = shownPage
         )
         EditorKind.MARK_UP -> if (annotateState.uri?.toString() == state.base) AnnotatePdfEditor(
             viewModel = annotate,

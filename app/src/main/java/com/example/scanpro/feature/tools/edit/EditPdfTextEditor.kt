@@ -336,7 +336,9 @@ internal fun EditPdfTextEditor(
     /** Opened in Add text mode: starts waiting for the tap that places new text. */
     startAdding: Boolean = false,
     /** Review and save: a tap on a page there returns to it (the pair is the page and a counter, so the same page works twice). */
-    pageJump: Pair<Int, Int>? = null
+    pageJump: Pair<Int, Int>? = null,
+    /** The page shown first, from 0: the one the mode before showed. */
+    startPage: Int = 0
 ) {
     // A different PDF than the one the held changes belong to starts afresh; the same one (after the system ended the
     // app) keeps them.
@@ -349,7 +351,7 @@ internal fun EditPdfTextEditor(
     var openFailed by remember { mutableStateOf(false) }
     // Opening copies the PDF into the app: on a full phone that is the reason, and the notice should say so.
     var openNoSpace by remember { mutableStateOf(false) }
-    var pageIndex by rememberSaveable { mutableIntStateOf(0) }
+    var pageIndex by rememberSaveable { mutableIntStateOf(startPage) }
     val edits = changes.edits
     // The sets of changes before each step, and those stepped back from, newest last: kept with the changes, across
     // a rotation and the system ending the app.
@@ -414,6 +416,7 @@ internal fun EditPdfTextEditor(
         }
         val made = built
         if (!isActive) { closeLater(made); return@produceState }
+        if (made != null) pageIndex = pageIndex.coerceIn(0, (made.pageCount - 1).coerceAtLeast(0))
         value = made
         session = made
         openFailed = made == null
