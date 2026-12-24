@@ -545,14 +545,7 @@ internal object DocScanPatch {
         val stream = write(doc, scan.image, read, options.scanCodec) ?: return Result(emptyList(), tooLong, failed + works.map { it.block.id }, emptyList())
 
         // 2. The hidden words out of the content; those of other blocks that share a show-text instruction are written back.
-        val spans = works.flatMap { w -> w.runs.map { it.span.index } }.distinct().sorted()
-        val keep = lines.flatMap { it.runs.map { r -> r to it.baseline } }.filter { (run, _) -> run.span.index in spans && run !in cutRuns }
-        val cut = PdfTextEditor.apply(
-            doc, listOf(Edit(pageIndex, spans.first(), "", bold = false, italic = false, size = 10f, pushBelow = false, joined = spans, cutHidden = true)),
-            options.unicodeFont, null, null, null
-        )
-        if (cut.coveredEdits.isNotEmpty() || cut.applied == 0) return Result(emptyList(), tooLong, failed + works.map { it.block.id }, emptyList())
-        if (keep.isNotEmpty()) runCatching { writeHidden(doc, page, keep, options.unicodeFont) }
+        if (!cutHidden(doc, HiddenCut(pageIndex, lines, cutRuns), options.unicodeFont)) return Result(emptyList(), tooLong, failed + works.map { it.block.id }, emptyList())
         page.resources.cosObject.getCOSDictionary(COSName.XOBJECT).setItem(scan.name, stream)
 
         // 3. The new words, visible, where the old lines were.
@@ -569,6 +562,24 @@ internal object DocScanPatch {
         }
         if (edits.isNotEmpty()) PdfTextEditor.apply(doc, edits, options.unicodeFont, options.shaper, options.fonts, null, emptyList(), rich)
         return Result(works.map { it.block.id }, tooLong, failed, works.flatMap { w -> w.runs.map { it.text } })
+    }
+
+    /**
+     * Hidden words to be cut out of a page: [runs] of its [lines]. [edit] cuts them; [keep], the other words that share
+     * a show-text instruction with them (each with its baseline), are then to be written back ([writeHidden]).
+     */
+    class HiddenCut(page: Int, lines: List<PdfTextEditor.TextLine>, val runs: Set<PdfTextEditor.LineRun>) {
+        private val spans = runs.map { it.span.index }.distinct().sorted()
+        val keep = lines.flatMap { it.runs.map { r -> r to it.baseline } }.filter { (run, _) -> run.span.index in spans && run !in runs }
+        val edit = Edit(page, spans.first(), "", bold = false, italic = false, size = 10f, pushBelow = false, joined = spans, cutHidden = true)
+    }
+
+    /** Cuts [cut] out of [doc] and writes back the words it keeps; false when the words could not be cut. */
+    fun cutHidden(doc: PDDocument, cut: HiddenCut, unicodeFont: (PDDocument) -> PDFont?): Boolean {
+        val outcome = PdfTextEditor.apply(doc, listOf(cut.edit), unicodeFont, null, null, null)
+        if (outcome.coveredEdits.isNotEmpty() || outcome.applied == 0) return false
+        if (cut.keep.isNotEmpty()) runCatching { writeHidden(doc, doc.getPage(cut.edit.page), cut.keep, unicodeFont) }
+        return true
     }
 
     /** The paragraphs of [old] that changed into those of [new]: what is between their common start and common end. */
@@ -595,7 +606,7 @@ internal object DocScanPatch {
     }
 
     /** Words of other blocks cut with a shared show-text instruction: written back hidden, stretched to where they were. */
-    private fun writeHidden(doc: PDDocument, page: PDPage, runs: List<Pair<PdfTextEditor.LineRun, Float>>, unicodeFont: (PDDocument) -> PDFont?) {
+    fun writeHidden(doc: PDDocument, page: PDPage, runs: List<Pair<PdfTextEditor.LineRun, Float>>, unicodeFont: (PDDocument) -> PDFont?) {
         var unicode: PDFont? = null
         PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
             cs.beginText()

@@ -24,6 +24,7 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
+import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.util.Matrix
 import java.awt.image.BufferedImage
@@ -563,6 +564,69 @@ class DocImagesTest {
         for (words in gone) assertFalse("'$words' is still in the saved file", PdfByteScan.contains(out, words))
         assertTrue(PdfByteScan.contains(out, "Kept alt wording")); assertTrue(PdfByteScan.contains(out, "Kept tool name"))
         assertEquals(2, model(out).pages[0].images.size)
+    }
+
+    /** A searchable scan that does not fill its page: a till receipt on A4 with its hidden words, a hidden word beside it, and a line of print. */
+    private fun receipt(): File {
+        val doc = PDDocument()
+        val page = PDPage(PDRectangle(595f, h)); doc.addPage(page)
+        fun words(cs: PDPageContentStream, x: Float, y: Float, text: String, hidden: Boolean) {
+            cs.beginText(); cs.setRenderingMode(if (hidden) RenderingMode.NEITHER else RenderingMode.FILL)
+            cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(x, y); cs.showText(text); cs.endText()
+        }
+        PDPageContentStream(doc, page).use { cs ->
+            cs.drawImage(jpegImage(doc, a), 160f, 40f, 280f, 740f)
+            words(cs, 200f, 500f, "TOTAL 1234", hidden = true)
+            words(cs, 200f, 470f, "Thank you", hidden = true)
+            words(cs, 470f, 300f, "Beside", hidden = true)
+            // One instruction that reaches from the picture to the margin.
+            cs.beginText(); cs.setRenderingMode(RenderingMode.NEITHER); cs.setFont(PDType1Font.HELVETICA, 12f); cs.newLineAtOffset(300f, 200f)
+            cs.showTextWithPositioning(arrayOf<Any>("Across", -12000f, "Margin")); cs.endText()
+            words(cs, 40f, 805f, "Hello printed line", hidden = false)
+        }
+        doc.documentInformation.title = "TOTAL 1234"
+        return File(dir, "receipt.pdf").also { doc.save(it); doc.close() }
+    }
+
+    private fun textOf(file: File) = PDDocument.load(file).use { PDFTextStripper().getText(it) }
+
+    @Test fun theHiddenWordsOfAScanGoWithItsPicture() {
+        val input = receipt()
+        val m = model(input)
+        assertEquals(PageKind.MIXED, m.pages[0].kind)
+        val was = m.image(0, 0)!!
+        assertNull(was.lock)
+        val file = File(dir, "receiptnew.jpg").also { it.writeBytes(c) }
+        val print = m.pages[0].textBlocks.first { "Hello" in it.text }
+        // Reworded: no longer than before, or ([long]) so long that what stands under it moves down or on to a new page.
+        fun reworded(d: DocModel, long: Int = 0) =
+            d.withBlock(0, print.edited(listOf(print.paragraphs.first().withText("Hi printed line" + (" " + SENTENCE).repeat(long))) + print.paragraphs.drop(1)))
+        val off = m.withImage(0, was.copy(deleted = true))
+        val other = m.withImage(0, was.copy(replacement = file.path))
+        for ((name, changed) in listOf("off" to off, "other" to other, "offwords" to reworded(off), "otherwords" to reworded(other), "offlong" to reworded(off, 6), "offlonger" to reworded(off, 40))) {
+            val (out, report) = save(input, changed, m, "receipt_$name.pdf")
+            assertEquals(name, 1, report.imagesChanged); assertTrue(name, report.imagesFailed.isEmpty())
+            val text = textOf(out)
+            for (gone in listOf("TOTAL", "1234", "Thank", "Across")) assertFalse("$name: '$gone' is still in $text", gone in text)
+            for (kept in listOf("Beside", "Margin", if (name == "off" || name == "other") "Hello printed line" else "Hi printed line")) assertTrue("$name: '$kept' is not in $text", kept in text)
+            if (name == "offlonger") continue
+            // What is left hidden is still hidden, beside where the picture was.
+            val hidden = PDDocument.load(out).use { com.example.scanpro.imaging.PdfTextEditor.spans(it, 0) }.filter { it.invisible }
+            assertEquals(name, setOf("Beside", "Margin"), hidden.map { it.text.trim() }.toSet())
+            assertTrue(name, hidden.all { it.left > 440f })
+            assertNull(name, PDDocument.load(out).use { it.documentInformation.title })
+        }
+    }
+
+    @Test fun aScansPictureOnlyMovedKeepsItsHiddenWords() {
+        val input = receipt()
+        val m = model(input)
+        val was = m.image(0, 0)!!
+        val (out, report) = save(input, m.withImage(0, was.copy(rect = DocRect(20f, was.rect.top, 300f, was.rect.bottom))), m, "receipt_moved.pdf")
+        assertEquals(1, report.imagesChanged); assertTrue(report.imagesFailed.isEmpty())
+        val text = textOf(out)
+        for (kept in listOf("TOTAL 1234", "Thank you", "Beside", "Across", "Margin")) assertTrue("'$kept' is not in $text", kept in text)
+        assertEquals("TOTAL 1234", PDDocument.load(out).use { it.documentInformation.title })
     }
 
     @Test fun aLockedPictureAsLargeAsThePageIsStillThePageItself() {
