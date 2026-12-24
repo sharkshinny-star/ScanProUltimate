@@ -2,7 +2,10 @@ package com.example.scanpro.data
 
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.example.scanpro.backup.ChunkedAead
 import com.example.scanpro.core.text.UserFacingException
+import com.example.scanpro.core.text.userError
+import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.R
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -139,6 +142,95 @@ class FolderRestoreTest : RepositoryTestBase() {
         }
         assertEquals(listOf("Alpha", "Beta"), activeTitles())
         assertTrue(repository.loadTrashSummaries().isEmpty())
+    }
+
+    /** Three documents backed up and then gone from the library, as on a new phone. */
+    private fun backedUpAndEmptied() {
+        backedUpLibrary()
+        emptyLibrary()
+    }
+
+    private fun emptyLibrary() = runBlocking(Dispatchers.IO) { db.loadSummaries().forEach { db.deleteDocument(it.id) } }
+
+    @Test fun aPhoneThatFillsUpStopsTheRunWithTheNoSpaceMessage_andASecondRunGoesOn() = runBlocking {
+        backedUpAndEmptied()
+        val roomy = StorageSpace.availableBytes
+        val write = repository.pdfWriter
+        // Full once the first document's PDF is written; RepositoryTestBase puts the real check back.
+        repository.pdfWriter = { pages, destination, document -> write(pages, destination, document); StorageSpace.availableBytes = { 1L } }
+        try {
+            val outcome = repository.restoreBackupFolder(listed(), password, DuplicateChoice.SKIP)
+            fail("A full phone was reported as $outcome")
+        } catch (expected: UserFacingException) {
+            assertEquals(R.string.err_backup_no_space, expected.messageRes)
+        }
+        assertEquals(1, active().size)
+
+        repository.pdfWriter = write
+        StorageSpace.availableBytes = roomy
+        val again = repository.restoreBackupFolder(listed(), password, DuplicateChoice.SKIP)
+        assertEquals(2, again.restored)
+        assertEquals(1, again.skippedDuplicates)
+        assertEquals(listOf("Alpha", "Beta", "Gamma"), activeTitles())
+    }
+
+    @Test fun aDocumentThatCannotBeRebuiltIsCounted_andTheOthersComeBack() = runBlocking {
+        backedUpAndEmptied()
+        val library = File(context.filesDir, "documents")
+        val foldersBefore = library.list().orEmpty().toSet()
+        val write = repository.pdfWriter
+        repository.pdfWriter = { pages, destination, document ->
+            if (document.title == "Alpha") userError(R.string.err_could_not_read_pdf_page, 1)
+            write(pages, destination, document)
+        }
+
+        // Both orders, so that the failing document is not only the last one read.
+        for (files in listOf(listed(), listed().reversed())) {
+            val outcome = repository.restoreBackupFolder(files, password, DuplicateChoice.SKIP)
+            assertEquals(2, outcome.restored)
+            assertEquals(1, outcome.failed)
+            val documents = active()
+            assertEquals(listOf("Beta", "Gamma"), documents.map { it.title }.sorted())
+            // Nothing half-restored is left behind for Alpha.
+            assertEquals(documents.map { it.id }.toSet(), library.list().orEmpty().toSet() - foldersBefore)
+            documents.forEach { File(library, it.id).deleteRecursively() }
+            emptyLibrary()
+        }
+    }
+
+    @Test fun packagesWithAnotherPasswordAreCounted_andTheMatchingOnesComeBack() = runBlocking {
+        backedUpLibrary()
+        val matching = folder.files.keys.toSet()
+        withContext(Dispatchers.IO) {
+            newDocument(2, title = "Delta")
+            assertEquals(3, repository.backupAll(tree, "another password").written)
+        }
+        emptyLibrary()
+        // The files of the other password first in the list, and dated later, so they are read first.
+        folder.files.keys.filterNot { it in matching }.forEach { folder.files[it] = dated("2099-01-01")(folder.files.getValue(it)) }
+
+        val outcome = repository.restoreBackupFolder(listed().reversed(), password, DuplicateChoice.SKIP)
+
+        assertEquals(3, outcome.restored)
+        assertEquals(3, outcome.failed)
+        assertEquals(listOf("Alpha", "Beta", "Gamma"), activeTitles())
+    }
+
+    @Test fun aPackageDamagedInItsFirstChunkIsCounted_andTheOthersComeBack() = runBlocking {
+        backedUpAndEmptied()
+        val id = folder.files.entries.single { it.value.startsWith("Alpha") }.key
+        val file = File(folder.dir, id)
+        // Magic, rounds, salt and nonce prefix, then the chunk's flag and length: this is inside the first sealed chunk.
+        val offset = 4 + 4 + 16 + ChunkedAead.PREFIX_BYTES + 1 + 4 + 2
+        file.writeBytes(file.readBytes().also { it[offset] = (it[offset].toInt() xor 1).toByte() })
+
+        for (files in listOf(listed(), listed().reversed())) {
+            val outcome = repository.restoreBackupFolder(files, password, DuplicateChoice.SKIP)
+            assertEquals(2, outcome.restored)
+            assertEquals(1, outcome.failed)
+            assertEquals(listOf("Beta", "Gamma"), activeTitles())
+            emptyLibrary()
+        }
     }
 
     @Test fun theSummaryFileAloneIsRefusedWithAPlainReason() = runBlocking {

@@ -335,8 +335,10 @@ internal class DocumentImporter(private val store: DocumentStore) {
      * moment) is skipped with [DuplicateChoice.SKIP]; with [DuplicateChoice.REPLACE] the backup's copy is restored first
      * and only then the one in the library goes to the Recycle bin through [moveToTrash], so it can still be brought
      * back and nothing is lost if the restore fails half-way. A folder can hold several backups of one document: the
-     * packages are read newest first and only the newest version comes back, counted once. A wrong
-     * password or a full phone stops the run; any other damaged package is counted and the rest go on.
+     * packages are read newest first and only the newest version comes back, counted once. A full
+     * phone stops the run with the no-space message (what came back stays, and a second run skips it). A package that is
+     * damaged, has another password or cannot be rebuilt is counted as failed and the rest go on; only when no package
+     * opened at all is the password reported as wrong.
      */
     suspend fun restoreBackupFolder(
         files: List<BackupFile>,
@@ -359,49 +361,59 @@ internal class DocumentImporter(private val store: DocumentStore) {
         var toolResults = 0
         val folders = LinkedHashSet<String>()
         val handled = mutableListOf<HandledDocument>()
+        var opened = false
+        var wrongPassword: Exception? = null
         packages.forEachIndexed { i, file ->
-            val restored = try {
-                encryptedPackages.importAny(file.uri, password.toCharArray())
+            // The library's copy that this package replaced, for the Recycle bin once the new one is saved.
+            var replacedId: String? = null
+            try {
+                val restored = encryptedPackages.importAny(file.uri, password.toCharArray())
+                opened = true
+                when (restored) {
+                    is EncryptedDocumentPackage.RestoredDocument -> {
+                        val earlier = handled.firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
+                        if (earlier != null) {
+                            // Another backup of a document this run has dealt with: already counted, and used only when it is
+                            // newer after all (the names cannot tell when the phone's clock was changed between the backups).
+                            val ownCopy = earlier.restoredId
+                            if (ownCopy == null || restored.updatedAt <= earlier.updatedAt) restored.tempDir.deleteRecursively()
+                            else {
+                                earlier.restoredId = restoreDocument(restored).id
+                                earlier.updatedAt = restored.updatedAt
+                                replacedId = ownCopy
+                            }
+                        } else {
+                            val existing = db.loadSummaries().firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
+                            val restoredId = when {
+                                existing == null -> restoreDocument(restored).id.also { restoredCount++ }
+                                choice == DuplicateChoice.SKIP -> { restored.tempDir.deleteRecursively(); skipped++; null }
+                                else -> restoreDocument(restored).id.also { replacedId = existing.id; replaced++ }
+                            }
+                            handled += HandledDocument(restored.title, restored.createdAt, restored.updatedAt, restoredId)
+                        }
+                    }
+                    is EncryptedDocumentPackage.RestoredToolResults -> toolResults += restoreToolResults(restored).added
+                    is EncryptedDocumentPackage.RestoredLibraryState -> { restored.tempDir.deleteRecursively(); folders += restored.listedFolders }
+                    is EncryptedDocumentPackage.RestoredBackupIndex -> restored.tempDir.deleteRecursively()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                val wrongPassword = (error as? UserFacingException)?.messageRes == R.string.err_backup_wrong_password
-                if (wrongPassword || EncryptedDocumentPackage.isOutOfSpace(error) || error.cause?.let(EncryptedDocumentPackage::isOutOfSpace) == true) throw error
+                if (noRoom(error)) throw error
+                if (wrongPassword == null && (error as? UserFacingException)?.messageRes == R.string.err_backup_wrong_password) wrongPassword = error
                 failed++
-                onProgress(i + 1, packages.size)
-                return@forEachIndexed
             }
-            when (restored) {
-                is EncryptedDocumentPackage.RestoredDocument -> {
-                    val earlier = handled.firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
-                    if (earlier != null) {
-                        // Another backup of a document this run has dealt with: already counted, and used only when it is
-                        // newer after all (the names cannot tell when the phone's clock was changed between the backups).
-                        val ownCopy = earlier.restoredId
-                        if (ownCopy == null || restored.updatedAt <= earlier.updatedAt) restored.tempDir.deleteRecursively()
-                        else {
-                            earlier.restoredId = restoreDocument(restored).id
-                            earlier.updatedAt = restored.updatedAt
-                            moveToTrash(ownCopy)
-                        }
-                    } else {
-                        val existing = db.loadSummaries().firstOrNull { sameDocument(it.title, it.createdAt, restored.title, restored.createdAt) }
-                        val restoredId = when {
-                            existing == null -> restoreDocument(restored).id.also { restoredCount++ }
-                            choice == DuplicateChoice.SKIP -> { restored.tempDir.deleteRecursively(); skipped++; null }
-                            else -> restoreDocument(restored).id.also { moveToTrash(existing.id); replaced++ }
-                        }
-                        handled += HandledDocument(restored.title, restored.createdAt, restored.updatedAt, restoredId)
-                    }
-                }
-                is EncryptedDocumentPackage.RestoredToolResults -> toolResults += restoreToolResults(restored).added
-                is EncryptedDocumentPackage.RestoredLibraryState -> { restored.tempDir.deleteRecursively(); folders += restored.listedFolders }
-                is EncryptedDocumentPackage.RestoredBackupIndex -> restored.tempDir.deleteRecursively()
-            }
+            // Outside the catch: a failure here is not a file that could not be read.
+            replacedId?.let { moveToTrash(it) }
             onProgress(i + 1, packages.size)
         }
+        if (!opened) wrongPassword?.let { throw it }
         FolderRestoreOutcome(restoredCount, skipped, replaced, failed, toolResults, folders.toList())
     }
+
+    /** The phone is full, as the system's own error or as the app's message (which [isOutOfSpace] leaves out on purpose). */
+    private fun noRoom(error: Exception): Boolean =
+        (error as? UserFacingException)?.messageRes.let { it == R.string.err_backup_no_space || it == R.string.err_no_space } || isOutOfSpace(error)
 
     /**
      * Puts restored tool results into filesDir/tool_results. A file already there with the same bytes under the same name
