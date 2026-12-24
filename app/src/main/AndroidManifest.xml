@@ -50,6 +50,10 @@
             <action android:name="android.intent.action.SEND" />
             <data android:mimeType="application/pdf" />
         </intent>
+        <!-- Read aloud: without this, Android 11 and newer hide the installed speech engines from the app. -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
     </queries>
 
     <application

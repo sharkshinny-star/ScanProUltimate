@@ -1,7 +1,9 @@
 package com.example.scanpro.core.security
 
 import android.app.Application
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.speech.tts.TextToSpeech
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.scanner.ui.upiPayee
 import org.junit.Assert.assertEquals
@@ -11,6 +13,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.w3c.dom.Element
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 
 /**
  * Part of the per-release penetration checklist (THREAT_MODEL.md): what other apps can reach is exactly what is meant,
@@ -49,6 +54,20 @@ class ManifestSecurityTest {
         val tile = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_SERVICES).services.orEmpty()
             .first { it.name.endsWith("ScanTileService") }
         assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", tile.permission)
+    }
+
+    @Test fun theAppAsksToSeeSpeechEnginesAndPdfAppsOnly() {
+        // Without the TTS_SERVICE query, Android 11 and newer hide every speech engine and Read aloud always fails.
+        val manifest = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val queries = manifest.getElementsByTagName("queries").item(0) as Element
+        val intents = queries.getElementsByTagName("intent")
+        val asked = (0 until intents.length).map { index ->
+            val intent = intents.item(index) as Element
+            val action = intent.getElementsByTagName("action").item(0) as Element
+            val data = intent.getElementsByTagName("data").item(0) as Element?
+            action.getAttribute("android:name") to data?.getAttribute("android:mimeType")
+        }.toSet()
+        assertEquals(setOf(Intent.ACTION_SEND to "application/pdf", TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE to null), asked)
     }
 
     @Test fun aUpiCodeAlwaysShowsItsAddress() {
