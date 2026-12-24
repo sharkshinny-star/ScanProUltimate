@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Folder
@@ -87,7 +88,11 @@ internal fun SwipeHint(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
         Text(stringResource(R.string.lib_swipe_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer, modifier = m)
     }
     val gotIt: @Composable (Modifier) -> Unit = { m ->
-        TextButton(onClick = onDismiss, modifier = m.heightIn(min = 48.dp).testTag(FILES_SWIPE_HINT_DISMISS_TAG)) { Text(stringResource(R.string.hint_got_it)) }
+        TextButton(
+            onClick = onDismiss, modifier = m.heightIn(min = 48.dp).testTag(FILES_SWIPE_HINT_DISMISS_TAG),
+            // The card's own on-colour: the accent is as low as 1.9:1 on this tint in some themes (F800).
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer)
+        ) { Text(stringResource(R.string.hint_got_it)) }
     }
     Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer, modifier = modifier.fillMaxWidth().testTag(FILES_SWIPE_HINT_TAG)) {
         if (stacked) {

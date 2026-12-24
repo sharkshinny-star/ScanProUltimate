@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.designsystem.isDarkTheme
+import com.example.scanpro.core.designsystem.ScanProTheme
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.foundation.layout.Row
 import com.example.scanpro.core.designsystem.isLargeText
@@ -459,8 +461,10 @@ internal fun OutcomeColumn(label: String, size: String, detail: String, modifier
 @Composable
 internal fun ChangeBadge(changePercent: Int) {
     val smaller = changePercent < 0
-    val background = if (smaller) Color(0xFF1B7F4B).copy(alpha = 0.14f) else MaterialTheme.colorScheme.errorContainer
-    val foreground = if (smaller) Color(0xFF1B7F4B) else MaterialTheme.colorScheme.onErrorContainer
+    // The dark green is 3:1 on a dark card: there the theme's bright green is used (F800).
+    val green = if (isDarkTheme()) ScanProTheme.colors.scanLine else Color(0xFF1B7F4B)
+    val background = if (smaller) green.copy(alpha = 0.14f) else MaterialTheme.colorScheme.errorContainer
+    val foreground = if (smaller) green else MaterialTheme.colorScheme.onErrorContainer
     Box(Modifier.clip(RoundedCornerShape(8.dp)).background(background).padding(horizontal = 8.dp, vertical = 3.dp)) {
         Text(
             if (smaller) stringResource(R.string.img_tool_smaller, -changePercent) else stringResource(R.string.img_tool_larger, changePercent),

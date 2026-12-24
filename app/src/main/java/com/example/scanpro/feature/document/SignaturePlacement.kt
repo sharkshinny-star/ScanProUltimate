@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.model.SignaturePlacement
@@ -107,6 +108,7 @@ fun SignaturePlacementDialog(
     val close = guard::close
 
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        DarkDialogBars()
         LeaveQuestion(guard)
         Column(
             Modifier

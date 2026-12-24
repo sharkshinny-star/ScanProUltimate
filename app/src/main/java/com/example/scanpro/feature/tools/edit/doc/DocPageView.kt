@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -514,7 +515,7 @@ private fun DocField(
             bringer.bringIntoView(Rect(line.left, line.top - room, line.right, line.bottom + room))
         }
     }
-    val outline = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+    val outline = onPaperAccent().copy(alpha = 0.4f)
     BasicTextField(
         state = f.field,
         textStyle = style,

@@ -177,6 +177,8 @@ internal fun OrganizerPageCard(
     val optionsLabel = stringResource(R.string.ux3_org_page_options)
     val movedLabel = movedFrom?.let { stringResource(R.string.orgp_moved_desc, it) }
     val selectLabel = stringResource(R.string.orgp_select_page, position)
+    // On a chosen card the tint is under the icons: its on-colour (the usual grey is under 3:1 there in some themes; F800).
+    val cardIcon = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     // The chosen look (P3, no ticks): a 3 dp border in the primary colour and a numbered pill on the card's top corner.
     // The card starts 8 dp lower and the page 12 dp under that, so the 20 dp pill ends where the page begins.
     Box(modifier.fillMaxWidth()) {
@@ -290,7 +292,7 @@ internal fun OrganizerPageCard(
                     // Extract: the border and the pill say the page is chosen; nothing more is drawn here.
                     "extract" -> Unit
                     "organize" -> IconButton(onClick = onMore, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.common_more), tint = cardIcon)
                     }
                     else -> {
                         val rotateLeft = onRotateLeft.takeIf { mode == "rotate" }
@@ -300,10 +302,10 @@ internal fun OrganizerPageCard(
                             val roomForBoth = maxWidth >= 96.dp
                             Row {
                                 if (rotateLeft != null) IconButton(onClick = rotateLeft, modifier = Modifier.requiredSize(48.dp).testTag(ORGANIZER_CARD_LEFT_TAG)) {
-                                    Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = stringResource(R.string.prp_rotate_page_left, position), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(Icons.AutoMirrored.Filled.RotateLeft, contentDescription = stringResource(R.string.prp_rotate_page_left, position), tint = cardIcon)
                                 }
                                 if (rotateLeft == null || roomForBoth) IconButton(onClick = onPreview, modifier = Modifier.requiredSize(48.dp).testTag(ORGANIZER_CARD_PREVIEW_TAG)) {
-                                    Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Icon(Icons.Default.Fullscreen, contentDescription = previewLabel, tint = cardIcon)
                                 }
                             }
                         }

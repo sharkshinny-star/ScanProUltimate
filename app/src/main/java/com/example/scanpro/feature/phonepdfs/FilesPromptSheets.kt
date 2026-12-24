@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.phonepdfs
 
+import com.example.scanpro.core.designsystem.isDarkTheme
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -239,6 +240,8 @@ private fun PickerIllustration(modifier: Modifier = Modifier) {
     val outline = MaterialTheme.colorScheme.outlineVariant
     val selected = TileTone.Indigo.container()
     val accent = TileTone.Indigo.content()
+    // What is drawn on the accent: white in light; in dark the accent is pale and white on it was 1.6:1 (F800).
+    val onAccent = if (isDarkTheme()) Color(0xFF11131A) else Color.White
     val text = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     Canvas(modifier.clearAndSetSemantics { }) {
         val w = size.width
@@ -248,7 +251,7 @@ private fun PickerIllustration(modifier: Modifier = Modifier) {
         // Top bar with the "Select" pill at the top right.
         drawLine(text, Offset(w * 0.07f, h * 0.14f), Offset(w * 0.38f, h * 0.14f), strokeWidth = 7f)
         drawRoundRect(accent, Offset(w * 0.66f, h * 0.06f), Size(w * 0.27f, h * 0.16f), CornerRadius(h * 0.08f, h * 0.08f))
-        drawLine(Color.White, Offset(w * 0.71f, h * 0.14f), Offset(w * 0.88f, h * 0.14f), strokeWidth = 6f)
+        drawLine(onAccent, Offset(w * 0.71f, h * 0.14f), Offset(w * 0.88f, h * 0.14f), strokeWidth = 6f)
         // Three file rows; the first two are selected.
         for (i in 0 until 3) {
             val top = h * (0.30f + i * 0.23f)
@@ -268,7 +271,7 @@ private fun PickerIllustration(modifier: Modifier = Modifier) {
                     lineTo(c.x - rowH * 0.03f, c.y + rowH * 0.08f)
                     lineTo(c.x + rowH * 0.12f, c.y - rowH * 0.09f)
                 }
-                drawPath(tick, Color.White, style = Stroke(width = 4f))
+                drawPath(tick, onAccent, style = Stroke(width = 4f))
             } else {
                 drawCircle(outline, radius = rowH * 0.24f, center = c, style = Stroke(width = 3f))
             }

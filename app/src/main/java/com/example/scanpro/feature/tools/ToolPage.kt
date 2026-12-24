@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.ui.ThemedDialogBars
+import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.Box
@@ -146,7 +148,7 @@ internal fun ToolPage(
             Dialog(
                 onDismissRequest = close,
                 properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-                content = body
+                content = { ThemedDialogBars(); body() }
             )
         } else body()
     }
@@ -176,7 +178,7 @@ internal fun ToolPage(
                     }
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                         Column(Modifier.fillMaxWidth().bottomBarPadding().imePadding().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth()) {
                             LocalToolOutputName.current?.let { ToolOutputNameLine(it) }
                             if (!actionSupport.isNullOrBlank()) {

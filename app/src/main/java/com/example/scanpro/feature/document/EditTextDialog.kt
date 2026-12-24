@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -81,7 +82,7 @@ fun EditTextDialog(
     var text by rememberSaveable { mutableStateOf("") }
     val replace = { lines.getOrNull(selected)?.let { onApply(TextEdit(it.left, it.top, it.right, it.bottom, text.trim())) } ?: Unit }
     val guard = rememberLeaveGuard({ lines.getOrNull(selected).let { it != null && text.trim() != it.text } }, onDismiss, onSave = replace)
-    val blue = MaterialTheme.colorScheme.primary
+    val blue = onPaperAccent()
     val pagePreview = stringResource(R.string.a11y_page_preview)
 
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.

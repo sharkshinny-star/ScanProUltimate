@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.LocalUnsavedWork
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -317,7 +318,7 @@ internal fun RedactBoxesEditor(
                     )
                 },
                 bottomBar = {
-                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+                    Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                         Column(Modifier.bottomBarPadding()) {
                             // Edit row: undo, redo, peek; with a box picked, copy it to every page and remove it.
                             Row(
@@ -465,7 +466,7 @@ internal fun RedactPreviewStep(
             )
         },
         bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp) {
+            Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 6.dp, tonalElevation = barTonalElevation()) {
                 Row(
                     Modifier.bottomBarPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).centredWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.feature.tools.MoreOptions
 import com.example.scanpro.feature.tools.PageSizeCards
 import com.example.scanpro.feature.tools.PageSizeOption
@@ -266,7 +267,7 @@ private fun PagePlacementPreview(first: PickedImage, thumbnail: Bitmap?, pageSiz
     val orientation = stringResource(if (layout.pageWidth > layout.pageHeight) R.string.cvt_landscape else R.string.cvt_portrait)
     val caption = listOfNotNull(paper, mm, orientation).joinToString(" · ")
     val outline = MaterialTheme.colorScheme.outlineVariant
-    val marginColour = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val marginColour = onPaperAccent().copy(alpha = 0.35f)
     val placeholder = MaterialTheme.colorScheme.surfaceContainerHighest
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(Modifier.fillMaxWidth().height(220.dp).semantics { contentDescription = caption }) {

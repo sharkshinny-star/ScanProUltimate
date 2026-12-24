@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import com.example.scanpro.core.designsystem.onPaperSecondAccent
+import com.example.scanpro.core.designsystem.onPaperAccent
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -172,8 +174,8 @@ internal const val OCR_PREVIEW_TAG = "ocr_preview"
 internal fun OcrWordsPreview(bitmap: Bitmap, words: List<OcrWord>, onCopied: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var lit by remember(words) { mutableStateOf<List<OcrWord>>(emptyList()) }
-    val boxColour = MaterialTheme.colorScheme.primary
-    val litColour = MaterialTheme.colorScheme.tertiary
+    val boxColour = onPaperAccent()
+    val litColour = onPaperSecondAccent()
     val description = stringResource(R.string.r7_ocr_preview_cd, words.size)
     Box(
         modifier

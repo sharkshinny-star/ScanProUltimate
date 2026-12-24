@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.net.Uri
@@ -158,7 +159,7 @@ private fun RedactPreviewPage(
     }
     val keptLabel = stringResource(R.string.tools_redact_box_kept)
     val goneLabel = stringResource(R.string.tools_redact_box_hidden)
-    val outline = MaterialTheme.colorScheme.primary
+    val outline = onPaperAccent()
     BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp), contentAlignment = Alignment.Center) {
         // The whole page fits the space, by width or by height, whichever runs out first.
         val pageW = minOf(maxWidth, maxHeight * (widthPt / heightPt))

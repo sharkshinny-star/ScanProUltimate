@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.feature.tools.CardRows
 import android.graphics.Bitmap
 import android.net.Uri
@@ -115,6 +116,8 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (grid: PdfNup
     val placeholder = MaterialTheme.colorScheme.surfaceContainerHighest
     val placeholderInk = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
+    // On the page, which is white in the dark theme too.
+    val onPaper = onPaperAccent()
     val emptyOutline = MaterialTheme.colorScheme.outline
 
     // The geometry the engine uses, from the first page as seen.
@@ -197,7 +200,7 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (grid: PdfNup
                         val label = measurer.measure("${slot + 1}", TextStyle(color = placeholderInk, fontSize = (pageRect.height * 0.22f).toSp(), fontWeight = FontWeight.SemiBold))
                         drawText(label, topLeft = Offset(pageRect.center.x - label.size.width / 2f, pageRect.center.y - label.size.height / 2f))
                     }
-                    drawRect(accent.copy(alpha = 0.55f), pageRect.topLeft, pageRect.size, style = Stroke(1.2f))
+                    drawRect(onPaper.copy(alpha = 0.55f), pageRect.topLeft, pageRect.size, style = Stroke(1.2f))
                 }
             }
         )
