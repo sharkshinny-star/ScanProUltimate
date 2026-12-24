@@ -101,6 +101,7 @@ object FormFieldRules {
 object PdfFormEngine {
     /** A widget smaller than this on either side (points) has no room for a drawn value. */
     private const val MIN_DRAWN_PT = 4f
+    private val NEEDS_RENDERING = COSName.getPDFName("NeedsRendering")
 
     /** Every fillable field, in the form's order. An empty list means the PDF has nothing to fill. */
     suspend fun readFields(context: Context, inputUri: Uri): List<FormField> = withContext(BackgroundWork.tools) {
@@ -163,6 +164,12 @@ object PdfFormEngine {
                 } else if (needAppearances) {
                     // A value whose look couldn't be drawn here is drawn by the viewer that opens the file.
                     form.needAppearances = true
+                }
+                // A hybrid form also keeps its answers as XFA data, which this does not write: a reader that prefers XFA
+                // would show the old, empty ones, so it goes (flattening removes it already). A dynamic XFA form
+                // (/NeedsRendering) has only a "Please wait" page besides its XFA, so there it stays.
+                if (written > 0 && !document.documentCatalog.cosObject.getBoolean(NEEDS_RENDERING, false)) {
+                    form.cosObject.removeItem(COSName.XFA)
                 }
                 outputFile.parentFile?.mkdirs()
                 outputFile.deleteIfFails { document.save(outputFile) }

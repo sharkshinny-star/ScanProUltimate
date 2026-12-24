@@ -9,8 +9,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.model.PdfPageSize
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSArray
 import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSString
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
@@ -520,6 +522,47 @@ class ConvertToolChecksTest {
         PDDocument.load(out).use { doc ->
             assertTrue(PDFTextStripper().getText(doc).contains("Ada Lovelace"))
             assertFalse(PageTextRules.pageHasImage(doc.getPage(0)))
+        }
+    }
+
+    // pdfout-2: the XFA copy of the answers still holds the old ones, and Adobe Reader prefers it.
+    @Test
+    fun fillingAHybridFormDropsItsOldXfaData() = runBlocking {
+        val source = File(dir, "form-xfa.pdf")
+        hybridForm(source)
+        val out = File(dir, "filled-xfa.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(source), mapOf("name" to "Ada"), flatten = false, outputFile = out)
+        PDDocument.load(out).use { doc ->
+            assertEquals("Ada", doc.documentCatalog.acroForm.getField("name").valueAsString)
+            assertFalse("the old XFA answers are still there", doc.documentCatalog.acroForm.hasXFA())
+        }
+    }
+
+    @Test
+    fun xfaDataStaysWhenNothingIsWrittenOrTheFormIsDynamic() = runBlocking {
+        val source = File(dir, "form-xfa-kept.pdf")
+        hybridForm(source)
+        val unchanged = File(dir, "unchanged-xfa.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(source), emptyMap(), flatten = false, outputFile = unchanged)
+        PDDocument.load(unchanged).use { assertTrue(it.documentCatalog.acroForm.hasXFA()) }
+
+        val dynamic = File(dir, "form-xfa-dynamic.pdf")
+        hybridForm(dynamic, needsRendering = true)
+        val filled = File(dir, "filled-xfa-dynamic.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(dynamic), mapOf("name" to "Ada"), flatten = false, outputFile = filled)
+        PDDocument.load(filled).use { assertTrue(it.documentCatalog.acroForm.hasXFA()) }
+    }
+
+    /** [oneFieldForm] with a second, empty copy of its answer as XFA data. */
+    private fun hybridForm(file: File, needsRendering: Boolean = false) {
+        oneFieldForm(file)
+        PDDocument.load(file.readBytes()).use { doc ->
+            val datasets = doc.document.createCOSStream()
+            datasets.createOutputStream().use { it.write("<xfa:datasets><xfa:data><name/></xfa:data></xfa:datasets>".toByteArray()) }
+            val xfa = COSArray().apply { add(COSString("datasets")); add(datasets) }
+            doc.documentCatalog.acroForm.cosObject.setItem(COSName.XFA, xfa)
+            if (needsRendering) doc.documentCatalog.cosObject.setBoolean(COSName.getPDFName("NeedsRendering"), true)
+            doc.save(file)
         }
     }
 
