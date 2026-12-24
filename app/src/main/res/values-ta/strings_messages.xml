@@ -32,6 +32,14 @@
     <string name="msg_document_saved">ஆவணம் சேமிக்கப்பட்டது</string>
     <string name="msg_import_pdf_progress">PDF பக்கங்கள் இறக்குமதி செய்யப்பட்டு OCR இன்டெக்ஸ் உருவாக்கப்படுகிறது…</string>
     <string name="msg_pdf_imported">PDF இறக்குமதி செய்யப்பட்டது</string>
+    <plurals name="msg_pdfs_imported">
+        <item quantity="one">%1$d PDF இறக்குமதி செய்யப்பட்டது</item>
+        <item quantity="other">%1$d PDFகள் இறக்குமதி செய்யப்பட்டன</item>
+    </plurals>
+    <plurals name="msg_pdfs_imported_some_failed">
+        <item quantity="one">%2$d-இல் %1$d PDF இறக்குமதி செய்யப்பட்டது. இறக்குமதி செய்ய முடியவில்லை: %3$s</item>
+        <item quantity="other">%2$d-இல் %1$d PDFகள் இறக்குமதி செய்யப்பட்டன. இறக்குமதி செய்ய முடியவில்லை: %3$s</item>
+    </plurals>
     <string name="msg_finishing_scan_progress">%1$s ஸ்கேன் முடிக்கப்பட்டு, பக்கங்கள் மேம்படுத்தப்பட்டு, OCR இயக்கப்படுகிறது…</string>
     <string name="msg_could_not_save_scan">ஸ்கேனைச் சேமிக்க முடியவில்லை: %1$s</string>
     <string name="msg_saving_scan_page">ஸ்கேன் சேமிக்கப்படுகிறது: %2$d-இல் %1$d பக்கம்…</string>

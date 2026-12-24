@@ -32,6 +32,14 @@
     <string name="msg_document_saved">ಡಾಕ್ಯುಮೆಂಟ್ ಉಳಿಸಲಾಗಿದೆ</string>
     <string name="msg_import_pdf_progress">PDF ಪುಟಗಳನ್ನು ಇಂಪೋರ್ಟ್ ಮಾಡಿ OCR ಇಂಡೆಕ್ಸ್ ರಚಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_pdf_imported">PDF ಇಂಪೋರ್ಟ್ ಆಗಿದೆ</string>
+    <plurals name="msg_pdfs_imported">
+        <item quantity="one">%1$d PDF ಇಂಪೋರ್ಟ್ ಆಗಿದೆ</item>
+        <item quantity="other">%1$d PDF ಗಳು ಇಂಪೋರ್ಟ್ ಆಗಿವೆ</item>
+    </plurals>
+    <plurals name="msg_pdfs_imported_some_failed">
+        <item quantity="one">%2$d ರಲ್ಲಿ %1$d PDF ಇಂಪೋರ್ಟ್ ಆಗಿದೆ. ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: %3$s</item>
+        <item quantity="other">%2$d ರಲ್ಲಿ %1$d PDF ಇಂಪೋರ್ಟ್ ಆಗಿವೆ. ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ: %3$s</item>
+    </plurals>
     <string name="msg_finishing_scan_progress">%1$s ಸ್ಕ್ಯಾನ್ ಮುಗಿಸಿ, ಪುಟಗಳನ್ನು ಸುಧಾರಿಸಿ, OCR ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="msg_could_not_save_scan">ಸ್ಕ್ಯಾನ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ: %1$s</string>
     <string name="msg_saving_scan_page">ಸ್ಕ್ಯಾನ್ ಉಳಿಸಲಾಗುತ್ತಿದೆ: %2$d ರಲ್ಲಿ %1$d ನೇ ಪುಟ…</string>

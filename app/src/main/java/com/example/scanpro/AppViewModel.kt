@@ -12,6 +12,7 @@ import com.example.scanpro.core.operations.ExportArtifact
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.core.operations.UiMessage
+import com.example.scanpro.core.operations.operationFailureText
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.DocumentRepository
@@ -35,6 +36,7 @@ import com.example.scanpro.scanner.DiscardUndoHold
 import com.example.scanpro.work.GoogleScanStaging
 import com.example.scanpro.work.ImportRequest
 import com.example.scanpro.scanner.scannerSessionRoot
+import com.example.scanpro.core.text.isAppMessage
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import kotlinx.coroutines.CancellationException
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -576,12 +578,45 @@ class AppViewModel @Inject constructor(
     fun importPdf(uri: Uri, password: String? = null) {
         pdfPasswordRequests.remove { it.uri == uri }
         operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
-            try {
-                val doc = repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password)
-                // The shell says "PDF imported", and opens it only if that interrupts nothing (ImportedPdfHost).
-                operations.requestOpenImported(doc.id)
-            } catch (needsPassword: PdfPasswordRequiredException) {
-                pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
+            // The shell says "PDF imported", and opens it only if that interrupts nothing (ImportedPdfHost).
+            importPdfOrAskPassword(uri, password)?.let(operations::requestOpenImported)
+        }
+    }
+
+    /** The new document's id, or null when the PDF is protected and now waits for its password. */
+    private suspend fun importPdfOrAskPassword(uri: Uri, password: String?): String? = try {
+        repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password).id
+    } catch (needsPassword: PdfPasswordRequiredException) {
+        pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
+        null
+    }
+
+    /**
+     * PDFs picked or shared together, one document each. Every file is its own operation, so an edit still gets its turn
+     * in between; a file that fails does not stop the rest, and the last one says which did not come in ([PdfBatchTally]).
+     */
+    fun importPdfs(uris: List<Uri>) {
+        if (uris.size <= 1) return uris.forEach { importPdf(it) }
+        pdfPasswordRequests.remove { it.uri in uris }
+        val tally = PdfBatchTally()
+        uris.forEachIndexed { index, uri ->
+            val last = index == uris.lastIndex
+            operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null) {
+                try {
+                    if (importPdfOrAskPassword(uri, null) != null) tally.imported()
+                } catch (stopped: CancellationException) {
+                    // The runner now says "Stopped"; the files that failed before are still named, right after it.
+                    if (last && tally.hasFailures) operations.enqueue(null, null) { tally.message(context)?.let(operations::showMessage) }
+                    throw stopped
+                } catch (error: Throwable) {
+                    val reason = operationFailureText(context, error)
+                    tally.failed(
+                        // A nameless file is told by its place among the picked ones.
+                        displayName(uri) ?: "PDF ${index + 1}",
+                        reason.takeIf { isAppMessage(error) || outOfSpaceMessageRes(error) != null }
+                    )
+                }
+                if (last) tally.message(context)?.let(operations::showMessage)
             }
         }
     }

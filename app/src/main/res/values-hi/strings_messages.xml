@@ -32,6 +32,14 @@
     <string name="msg_document_saved">डॉक्यूमेंट सेव हो गया</string>
     <string name="msg_import_pdf_progress">PDF के पेज इंपोर्ट हो रहे हैं और OCR इंडेक्स बन रहा है…</string>
     <string name="msg_pdf_imported">PDF इंपोर्ट हो गई</string>
+    <plurals name="msg_pdfs_imported">
+        <item quantity="one">%1$d PDF इंपोर्ट हो गई</item>
+        <item quantity="other">%1$d PDF इंपोर्ट हो गईं</item>
+    </plurals>
+    <plurals name="msg_pdfs_imported_some_failed">
+        <item quantity="one">%2$d में से %1$d PDF इंपोर्ट हुई। इंपोर्ट नहीं हो सकी: %3$s</item>
+        <item quantity="other">%2$d में से %1$d PDF इंपोर्ट हुईं। इंपोर्ट नहीं हो सकीं: %3$s</item>
+    </plurals>
     <string name="msg_finishing_scan_progress">%1$s स्कैन पूरा हो रहा है, पेज बेहतर किए जा रहे हैं और OCR हो रहा है…</string>
     <string name="msg_could_not_save_scan">स्कैन सेव नहीं हो सका: %1$s</string>
     <string name="msg_saving_scan_page">स्कैन सेव हो रहा है: %2$d में से पेज %1$d…</string>

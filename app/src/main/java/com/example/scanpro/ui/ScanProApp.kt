@@ -149,7 +149,7 @@ fun ScanProApp(
     )
     // Several PDFs may be picked at once (long-press in the picker); each becomes its own document, as when shared.
     val pdfImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        uris.forEach(viewModel::importPdf)
+        viewModel.importPdfs(uris)
     }
     // The first PDF import explains the system picker once (tap, long-press for several, Select), then goes on to it.
     var importTipOpen by rememberSaveable { mutableStateOf(false) }

@@ -2,6 +2,7 @@ package com.example.scanpro.data
 
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
 import com.example.scanpro.core.util.StorageSpace
+import com.example.scanpro.core.util.queryDisplayName
 import com.example.scanpro.model.MAX_PAGES
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.CropQuad
@@ -20,6 +21,7 @@ import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
 import com.example.scanpro.R
 import com.example.scanpro.backup.EncryptedDocumentPackage
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.text.UserFacingException
@@ -253,7 +255,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
                     }
                 }
             }
-            val fallbackTitle = context.getString(R.string.doc_title_imported, SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(Date(created)))
+            // Without usable text the file keeps its own name; the date only when the sender gives none.
+            val fallbackTitle = queryDisplayName(context, pdfUri)?.let(::importedPdfTitle)
+                ?: context.getString(R.string.doc_title_imported, SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(Date(created)))
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)
             val smart = if (autoTitle) SmartTitle.fromOcr(allText, "").takeIf { it.isNotBlank() } else null
             val title = ScanTitle.build(settings.namePattern.first(), smart, context.getString(ScanMode.DOCUMENT.labelRes), created, fallbackTitle)
@@ -983,3 +987,8 @@ internal fun restoredCopies(byUnnumbered: Map<String, Collection<String>>, prese
 internal fun moveOrCopy(from: File, to: File, rename: (File, File) -> Boolean = { a, b -> a.renameTo(b) }) {
     if (!rename(from, to)) from.copyTo(to)
 }
+
+/** A document title from the PDF's file name: without ".pdf", on one line, as long as a title may be; null when nothing is left. */
+internal fun importedPdfTitle(fileName: String): String? =
+    fileName.replace(Regex("\\s+"), " ").trim().replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "").trim()
+        .takeWhole(MAX_TITLE_LENGTH).takeIf { it.isNotBlank() }

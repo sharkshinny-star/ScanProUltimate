@@ -603,7 +603,7 @@ class MainActivity : FragmentActivity() {
                 fun dispatchShared(types: (Uri) -> String) {
                     val pdfs = uris.filter { types(it) == MimeTypes.PDF || it.toString().endsWith(".pdf", ignoreCase = true) }
                     val images = uris.filter { it !in pdfs && types(it).startsWith(MimeTypes.IMAGE_PREFIX) }
-                    pdfs.forEach { pdf -> appViewModel.submitExternalImport { appViewModel.importPdf(pdf) } }
+                    if (pdfs.isNotEmpty()) appViewModel.submitExternalImport { appViewModel.importPdfs(pdfs) }
                     // The photos open in the scan review first (F482), as one document to crop, filter and order.
                     if (images.isNotEmpty()) {
                         appViewModel.submitExternalImport { appViewModel.reviewExternalPhotos(images) }

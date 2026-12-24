@@ -41,6 +41,14 @@
     <string name="msg_document_saved">Document saved</string>
     <string name="msg_import_pdf_progress">Importing PDF pages and building OCR index…</string>
     <string name="msg_pdf_imported">PDF imported</string>
+    <plurals name="msg_pdfs_imported">
+        <item quantity="one">%1$d PDF imported</item>
+        <item quantity="other">%1$d PDFs imported</item>
+    </plurals>
+    <plurals name="msg_pdfs_imported_some_failed">
+        <item quantity="one">%1$d of %2$d PDF imported. Could not import: %3$s</item>
+        <item quantity="other">%1$d of %2$d PDFs imported. Could not import: %3$s</item>
+    </plurals>
     <string name="msg_finishing_scan_progress">Finishing %1$s scan, enhancing pages, and running OCR…</string>
     <string name="msg_could_not_save_scan">Could not save the scan: %1$s</string>
     <string name="msg_saving_scan_page" tools:ignore="PluralsCandidate">Saving scan: page %1$d of %2$d…</string>

@@ -32,6 +32,14 @@
     <string name="msg_document_saved">డాక్యుమెంట్ సేవ్ అయింది</string>
     <string name="msg_import_pdf_progress">PDF పేజీలను ఇంపోర్ట్ చేసి OCR ఇండెక్స్ తయారు చేస్తోంది…</string>
     <string name="msg_pdf_imported">PDF ఇంపోర్ట్ అయింది</string>
+    <plurals name="msg_pdfs_imported">
+        <item quantity="one">%1$d PDF ఇంపోర్ట్ అయింది</item>
+        <item quantity="other">%1$d PDFలు ఇంపోర్ట్ అయ్యాయి</item>
+    </plurals>
+    <plurals name="msg_pdfs_imported_some_failed">
+        <item quantity="one">%2$dలో %1$d PDF ఇంపోర్ట్ అయింది. ఇంపోర్ట్ చేయలేకపోయాము: %3$s</item>
+        <item quantity="other">%2$dలో %1$d PDFలు ఇంపోర్ట్ అయ్యాయి. ఇంపోర్ట్ చేయలేకపోయాము: %3$s</item>
+    </plurals>
     <string name="msg_finishing_scan_progress">%1$s స్కాన్ పూర్తి చేస్తోంది, పేజీలను మెరుగుపరుస్తోంది, OCR చేస్తోంది…</string>
     <string name="msg_could_not_save_scan">స్కాన్‌ను సేవ్ చేయలేకపోయాం: %1$s</string>
     <string name="msg_saving_scan_page">స్కాన్ సేవ్ అవుతోంది: %2$dలో %1$dవ పేజీ…</string>
