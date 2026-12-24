@@ -8,7 +8,7 @@ The project configuration, R8 rules, Play manifest stripping (`MANAGE_EXTERNAL_S
 
 Done in the project (branch `claude/awesome-clarke-ussjo3`):
 
-- Privacy policy in `docs/privacy-policy/index.html` (version 2.3; three gaps marked `[OWNER TO CONFIRM]` are left for you) and `scanpro.privacyPolicyUrl` set in `gradle.properties`.
+- Privacy policy in `docs/privacy-policy/index.html` (version 2.4; three gaps marked `[OWNER TO CONFIRM]` are left for you) and `scanpro.privacyPolicyUrl` set in `gradle.properties`.
 - Script that creates the upload key (`scripts/setup-upload-key.sh`).
 - `gradle.properties` defaults `scanpro.allFilesAccess=false` (F294) so every Play bundle omits `MANAGE_EXTERNAL_STORAGE` automatically.
 - LiteRT 2.3.0 JNI/wrapper keep rules added to `app/proguard-rules.pro` and third-party notices updated in `THIRD_PARTY_NOTICES.md` (F294).
@@ -228,7 +228,7 @@ A form was submitted on 8 November. Open it and change it to this (last checked 
 | App info and performance > Other app performance data | Same answers |
 | Device or other IDs | Same answers |
 | Photos, videos, files and docs | Not collected (processed on the phone only) |
-| Location | Not collected. The app asks for it only when "Use my current location" is tapped in Create QR code, uses it on the phone and never sends or stores it; Play counts only data that leaves the phone |
+| Location | Not collected. The app asks for it only when "Use my current location" is tapped in Create QR code, uses it on the phone and never sends it; it is kept only in the encrypted QR history on the phone if the user shares, saves or copies the code (history can be turned off or cleared); Play counts only data that leaves the phone |
 | Personal info, financial info, contacts, messages, audio, health | Not collected |
 | Crash logs | Not collected (your call; the cautious alternative is "collected, optional") |
 

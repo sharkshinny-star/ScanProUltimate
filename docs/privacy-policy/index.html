@@ -34,7 +34,7 @@
 <main>
 
 <h1>ScanAnyTime Privacy Policy</h1>
-<p class="meta"><strong>Version:</strong> 2.3 (see the change log in section 17)<br>
+<p class="meta"><strong>Version:</strong> 2.4 (see the change log in section 17)<br>
 <strong>Effective:</strong> 24 December 2026<br>
 <strong>Developer and data controller:</strong> SharkShinny <mark class="fill">[OWNER TO CONFIRM: legal name of the individual or business that publishes ScanAnyTime, and a postal address if one is to be shown]</mark><br>
 <strong>Contact:</strong> <a href="mailto:sharkshinny@gmail.com">sharkshinny@gmail.com</a><br>
@@ -84,6 +84,9 @@
   <li>documents, page images and PDFs you scan or import, and their names, tags, notes and folders;</li>
   <li>text recognised in your scans, kept so you can search, correct, copy and export it;</li>
   <li>the history of QR codes and barcodes you scan or create (encrypted, section 7; you can turn it off or clear it);</li>
+  <li>signatures you save to use again, until you delete them;</li>
+  <li>your recent searches in the app (you can turn this off or clear them);</li>
+  <li>unfinished work in the tools, such as a PDF you are editing, so that it is not lost; it goes when you save it, leave without saving or remove it;</li>
   <li>your settings, including the app lock choice, language and theme;</li>
   <li>backups you create, and scheduled backups if you switch them on, in the folder you choose;</li>
   <li>recent crash and event records used for an issue report; these stay on the phone unless you choose to email them (section 12);</li>
@@ -98,14 +101,14 @@
 <table>
   <tr><th>Permission</th><th>Why ScanAnyTime uses it</th><th>If you say no</th></tr>
   <tr><td>Camera</td><td>To scan pages and read QR codes and barcodes. Frames are processed on the device.</td><td>You cannot scan with the camera. You can still import pictures and files, and use every other tool.</td></tr>
-  <tr><td>Location (approximate or precise)</td><td>Only for "Use my current location" when you make a location QR code. Android asks when you tap that button; the app takes one reading, puts it in the form, and does not store it or send it anywhere. It never reads your location in the background.</td><td>You can type or paste the coordinates instead. Everything else works.</td></tr>
+  <tr><td>Location (approximate or precise)</td><td>Only for "Use my current location" when you make a location QR code. Android asks when you tap that button; the app takes one reading and puts it in the form; it is not sent anywhere. If you then share, save or copy the code, the code with its coordinates is kept in the encrypted QR history on your phone, like any other code; you can turn that history off or clear it. The app never reads your location in the background.</td><td>You can type or paste the coordinates instead. Everything else works.</td></tr>
   <tr><td>Internet</td><td>So Google's components can download recognition models, translation language packs and the document-scanner component, and for Google Play's rating card (section 6). The app never uploads your documents with it.</td><td>This permission is not a prompt you can decline in the app; you can block the app's network access in Android settings or use airplane mode. Features already downloaded keep working; ones that still need a download wait until you are online.</td></tr>
   <tr><td>Biometric (USE_BIOMETRIC)</td><td>To let you lock the app and locked folders with your fingerprint, face or screen lock. ScanAnyTime does not receive or store your biometric data; Android checks it and tells the app only "yes" or "no".</td><td>The app lock and locked folders cannot be used. Nothing else changes.</td></tr>
-  <tr><td>Notifications (Android 13 and later)</td><td>To show progress and results of long tasks, expiring Recycle bin items, and the optional drink-water reminder.</td><td>You see no notices; tasks still run.</td></tr>
-  <tr><td>Foreground service, data sync</td><td>Keeps a long import, export, compression, merge or backup running while you use another app, with an ongoing notification and a Cancel button.</td><td>This is not a prompt. It is used only for tasks you start.</td></tr>
+  <tr><td>Notifications (Android 13 and later)</td><td>To show progress and results of long tasks, expiring Recycle bin items, reminders you set for a date in a document, and the optional backup and drink-water reminders.</td><td>You see no notices; tasks still run.</td></tr>
+  <tr><td>Foreground service, data sync</td><td>Keeps saving a scan, or a long import, export, compression, merge or backup, running while you use another app, with an ongoing notification; tools and exports also have a Cancel button.</td><td>This is not a prompt. It is used for tasks you start, and for the automatic backup if you switch it on.</td></tr>
   <tr><td>Read storage (Android 10 and older only)</td><td>Lets the Files tab list the PDFs, Office files and pictures already on the phone and open them, read only, on the phone.</td><td>The Files tab shows only what you pick with the system file picker. Everything else works.</td></tr>
 </table>
-<p>Photos and files are otherwise imported through Android's Photo Picker and file picker, so the app sees only what you choose. For PDFs you open from other apps, Android keeps a read permission so you can reopen them from Recent; if a provider does not allow that, ScanAnyTime keeps a copy (up to 30 MB) in its private storage and deletes it when you remove the file from Recent. ScanAnyTime does not ask for your location, contacts, microphone, call history or text messages. Scanning a business card offers to open your Contacts app with the details filled in; ScanAnyTime does not read your contacts. You can withdraw any permission at any time in Android Settings, Apps, ScanAnyTime, Permissions.</p>
+<p>Photos and files are otherwise imported through Android's Photo Picker and file picker, so the app sees only what you choose. For PDFs you open from other apps, Android keeps a read permission so you can reopen them from Recent; if a provider does not allow that, ScanAnyTime keeps a copy (up to 30 MB) in its private storage and deletes it when you remove the file from Recent. ScanAnyTime does not ask for your contacts, microphone, call history or text messages. Scanning a business card offers to open your Contacts app with the details filled in; ScanAnyTime does not read your contacts. You can withdraw any permission at any time in Android Settings, Apps, ScanAnyTime, Permissions.</p>
 
 <h2 id="local">4. Features that run on your device</h2>
 <p>Text recognition, barcode and QR scanning, language detection, page-edge detection (including a small neural network bundled in the app), image clean-up, PDF tools, and document-insight features such as spotting a receipt total, run on your device. Scanning a Wi-Fi code can open Android's own "save this network" prompt; the password is never included when you share the code. Translation text is translated on the device (section 6).</p>
@@ -129,7 +132,7 @@
 <ul>
   <li>Google Play services, downloading ML Kit's text-recognition and barcode models (Google Play services may fetch them when the app is installed) and the document-scanner component;</li>
   <li>ML Kit, downloading translation language packs when you choose a language, and sending the diagnostics in section 5;</li>
-  <li>Google Play, delivering ScanAnyTime's translation module and, if you choose, showing its in-app rating card (Google's own privacy policy applies);</li>
+  <li>Google Play, delivering ScanAnyTime's translation module and, after you have saved some scans or used some tools, showing its in-app rating card (Google's own privacy policy applies);</li>
   <li>other apps you hand something to. A QR code or link you open, or a web address you choose to visit, opens in your browser or another app, which then has its own practices.</li>
 </ul>
 
@@ -141,7 +144,7 @@
   <li>The history of QR codes and barcodes is encrypted with a key held in Android's Keystore, and cannot move to another phone.</li>
   <li>Backups are encrypted with a password you choose (section 8). The password for the optional automatic backup is kept on the phone, sealed with a key in Android's secure key store.</li>
   <li>Files are shared only through temporary, per-file permissions, and temporary share files are cleared when they are a day old.</li>
-  <li>ScanAnyTime's data is excluded from Google's cloud backup, so it is not copied to a server that way. When you set up a new phone with Android's phone-to-phone transfer from a phone on Android 12 or later, your library and settings can move across (from an older phone, use an exported backup), protected in transit by Android. The QR history, unfinished scanner sessions and queued edits do not transfer.</li>
+  <li>ScanAnyTime's data is excluded from Google's cloud backup, so it is not copied to a server that way. When you set up a new phone with Android's phone-to-phone transfer from a phone on Android 12 or later, your library, saved signatures and settings can move across (from an older phone, use an exported backup), protected in transit by Android. The QR history, unfinished scanner sessions, unfinished work in the tools and queued edits do not transfer.</li>
 </ul>
 <p>No software is perfectly secure. Keep Android up to date and protect your phone with a strong screen lock.</p>
 
@@ -161,7 +164,7 @@
 </ul>
 
 <h2 id="notifications">11. Notifications and background work</h2>
-<p>Saving a large scan or import, and long PDF tools, can continue in the background; Android shows a notification while they do, and a notification when a task has finished or failed, when a scan could not be saved, or when a Recycle bin item is about to expire. ScanAnyTime can also remind you to drink water if that reminder is on. You can turn ScanAnyTime's reminders off in its Settings, and all notifications off in Android settings.</p>
+<p>Saving a large scan or import, and long PDF tools, can continue in the background; Android shows a notification while they do, and a notification when a task has finished or failed, when a scan could not be saved, or when a Recycle bin item is about to expire. ScanAnyTime can also remind you of a date in a document if you set a reminder for it, to make a backup if you switched that reminder on, and to drink water if that reminder is on. You can turn ScanAnyTime's reminders off in its Settings, and all notifications off in Android settings.</p>
 
 <h2 id="messages">12. Messages you send us</h2>
 <p>"Send feedback" and "Report an issue" open your email app with a message already filled in. An issue report includes your app version, phone model, Android version, screen and memory details, recent app events, and the last crash if there was one. The app takes folder paths, links to other apps' files and exported file names out of it first, and says what it contains. Nothing is sent until you press Send in your email app, and you can read and edit it before then. We use what you send only to answer you and to fix the problem. Your email provider handles the message under its own terms.</p>
@@ -184,6 +187,7 @@
 <p>We may update this policy when the app or the law changes. The current version and its effective date are always on this page, and we will describe significant changes in the app's release notes. If a change would let the app collect your data in a way it does not today, we will say so in the app before it takes effect, and ask for your consent where the law requires it.</p>
 <p><strong>Change log</strong></p>
 <ul>
+  <li><strong>2.4, 24 December 2026:</strong> corrected and completed the description of what the app already does: a location code you share, save or copy is kept in the QR history (section 3); saved signatures, recent searches and unfinished work are listed (sections 2 and 7); the date and backup reminders, the background service and the rating card are described more exactly (sections 3, 6 and 11). No change to what the app does.</li>
   <li><strong>2.3, 24 December 2026:</strong> said more exactly that Android's phone-to-phone transfer moves the library only from a phone on Android 12 or later (section 7). No change to what the app does.</li>
   <li><strong>2.2, 24 December 2026:</strong> the app now keeps small preview pictures of listed PDFs in its private cache on the phone (section 2). Nothing new leaves the phone.</li>
   <li><strong>2.1, 22 December 2026:</strong> added the location permission, used only when you tap "Use my current location" in Create QR code.</li>

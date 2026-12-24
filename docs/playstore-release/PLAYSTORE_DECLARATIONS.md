@@ -27,7 +27,7 @@ collection ([Data safety](https://support.google.com/googleplay/android-develope
 | Device or other IDs | Collected (per-installation identifier; device identifier for Play-services features); same answers | |
 | App activity → Other actions | Optional: ML Kit "event type". Add only if the owner reads it as app activity | **OWNER** |
 | Photos and videos, Files and docs | **Not collected**: processed on the device only ("On-device access/processing … does not need to be disclosed") | Applies to camera, imports and All files access |
-| Personal info, Financial info (UPI IDs in QR codes), Contacts, Location, Messages, Audio, Health, Web browsing | **Not collected** | Location is read only when "Use my current location" is tapped (Create QR code), used on the phone and never sent or stored: on-device use is not "collected" |
+| Personal info, Financial info (UPI IDs in QR codes), Contacts, Location, Messages, Audio, Health, Web browsing | **Not collected** | Location is read only when "Use my current location" is tapped (Create QR code), used on the phone and never sent; kept only in the encrypted QR history on the phone if the user shares, saves or copies the code: on-device use is not "collected" |
 | Crash logs | **Not collected** by the app automatically. A crash report leaves the phone only when the user e-mails it | **OWNER**: some developers declare user-sent support e-mail data as "Crash logs / Diagnostics, optional". Conservative choice: declare it as optional |
 | Translate (`:translate` module): Firebase installations and remote config, chosen languages | Covered by Device or other IDs and Other app performance data | NOT VERIFIED |
 | Independent security review | No | |
