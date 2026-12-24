@@ -1,5 +1,7 @@
 # ScanAnyTime — Google Play Submission Checklist
 
+**The answers to enter in Play Console are in `docs/playstore-release/LAUNCH_GUIDE.md` section 5.** Where this file differs, that guide is right.
+
 This is the top-level **Play Console submission & product checklist** (identity, privacy, declarations, functional QA, store listing). For the gated release-readiness tracker (Gates A–O and per-commit audit evidence), see [`docs/playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md`](../playstore-release/PLAYSTORE_RELEASE_CHECKLIST.md).
 
 Complete both against Play Console and a real signed release build before publishing.
@@ -27,8 +29,8 @@ Complete both against Play Console and a real signed release build before publis
 Current intended permissions are deliberately narrow. Re-check the merged release manifest.
 
 - [ ] Camera permission is asked for on the first-run permission page, which asks for nothing else (`firstRunPermissions()` in `ui/PermissionsIntroScreen.kt`); after "Not now" the camera screen explains and asks itself the first time it opens. Notifications are asked for once, after the first "Scan saved" sheet closes, on Android 13 and later (`ui/NotificationsAsk.kt`); location only when "Use my current location" is tapped in Create QR code. Nothing asks for access to all files in the Play build (`-Pscanpro.allFilesAccess=false`). Still to confirm on a phone (fresh install, then S21).
-- [x] `MANAGE_EXTERNAL_STORAGE` stripped for Play (F225, F294): `gradle.properties` now defaults `scanpro.allFilesAccess=false`, merging `src/noAllFilesAccess/AndroidManifest.xml` so the Play bundle declares only `READ_EXTERNAL_STORAGE` (maxSdkVersion 29), `CAMERA`, `INTERNET`, `USE_BIOMETRIC`, `FOREGROUND_SERVICE`/`FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS` (verified in merged release manifest 2026-11-27).
-- [x] `docs/privacy-policy/index.html` completed (F264): developer identity set to `SharkShinny`, contact `sharkshinny@gmail.com`, effective date 22 November 2026, 0 placeholders remaining, matching `scanpro.allFilesAccess=false` (`The Google Play version does not ask for access to all your files`).
+- [x] `MANAGE_EXTERNAL_STORAGE` stripped for Play (F225, F294): `gradle.properties` now defaults `scanpro.allFilesAccess=false`, merging `src/noAllFilesAccess/AndroidManifest.xml` so the Play bundle does not declare it. Full list in the merged release manifest built on 2026-12-24: from the app, `CAMERA`, `INTERNET`, `USE_BIOMETRIC`, `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS` and `READ_EXTERNAL_STORAGE` (maxSdkVersion 29); added by libraries, `USE_FINGERPRINT`, `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` and the app's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`.
+- [ ] `docs/privacy-policy/index.html` completed: version 2.4, effective 24 December 2026, developer `SharkShinny`, contact `sharkshinny@gmail.com`. Three `[OWNER TO CONFIRM]` gaps are left for the owner: the publisher's legal name (and postal address, if shown) at the top, the legal name and postal address in the introduction, and the Grievance Officer or data protection contact near the end. It matches `scanpro.allFilesAccess=false` (`The Google Play version does not ask for access to all your files`).
 - [ ] Gallery import uses Android Photo Picker/SAF instead of broad storage access.
 - [ ] File sharing uses `FileProvider`/content URIs with temporary grants.
 - [ ] App-private documents are not silently uploaded.
@@ -56,9 +58,9 @@ source and destination languages. Play treats an SDK's collection as the app's.
 | Does the app collect or share any required data types? | Yes | ML Kit's collection above. |
 | Is all collected data encrypted in transit? | Yes | Google states HTTPS. |
 | Do you provide a way for users to request deletion? | No | ML Kit offers none; the app keeps no account or server data. |
-| **App info and performance › Diagnostics** | Collected, not shared; required (cannot be turned off); purpose: Analytics | Performance metrics, event types, error codes, API configuration. |
-| **App info and performance › Other app performance data** | Collected; same | Input/output sizes, feature version. |
-| **Device or other IDs** | Collected, not shared; required; purpose: Analytics | Per-installation identifiers ML Kit lists. |
+| **App info and performance › Diagnostics** | Collected and shared (with Google, through ML Kit); required (cannot be turned off); purpose: Analytics | Performance metrics, event types, error codes, API configuration. |
+| **App info and performance › Other app performance data** | Collected and shared (with Google, through ML Kit); same | Input/output sizes, feature version. |
+| **Device or other IDs** | Collected and shared (with Google, through ML Kit); required; purpose: Analytics | Per-installation identifiers ML Kit lists. |
 | **App activity › Other user-generated content** or **Personal info** | Not collected | Scans, text and photos are processed on the device and never sent. The translation request carries only the chosen language pair, not the text. |
 | Photos and videos | Not collected | Processed on the device only. |
 | Files and docs | Not collected | Same. |

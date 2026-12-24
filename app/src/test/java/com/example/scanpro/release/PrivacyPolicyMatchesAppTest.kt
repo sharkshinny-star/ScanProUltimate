@@ -71,6 +71,26 @@ class PrivacyPolicyMatchesAppTest {
     }
 
     @Test
+    fun `the older checklist and declarations do not contradict the launch guide`() {
+        // play-7: LAUNCH_GUIDE.md section 5 holds the answers to enter; these two files kept superseded ones.
+        val checklist = File("../docs/release/PLAY_STORE_CHECKLIST.md").readText()
+        val declarations = File("../docs/playstore-release/PLAYSTORE_DECLARATIONS.md").readText()
+        listOf(checklist, declarations).forEach {
+            assertTrue("no pointer to the answers", it.substringBefore("\n## ").contains("LAUNCH_GUIDE.md` section 5"))
+        }
+        listOf("Diagnostics**", "Other app performance data**", "**Device or other IDs**").forEach { name ->
+            val row = checklist.lines().single { it.startsWith("|") && it.contains(name) }
+            assertTrue(row, row.contains("Collected and shared"))
+        }
+        val permissions = checklist.lines().single { it.contains("`MANAGE_EXTERNAL_STORAGE` stripped for Play") }
+        Regex("<uses-permission\\s+android:name=\"android\\.permission\\.(\\w+)\"").findAll(manifest)
+            .forEach { assertTrue("${it.groupValues[1]} is missing", permissions.contains("`${it.groupValues[1]}`")) }
+        val policyLine = checklist.lines().single { it.contains("`docs/privacy-policy/index.html` completed") }
+        assertEquals("ticked only without gaps", !policy.contains("[OWNER TO CONFIRM"), policyLine.startsWith("- [x]"))
+        assertFalse(declarations.contains("Not hosted yet"))
+    }
+
+    @Test
     fun `the version at the top is the newest in the change log`() {
         val top = Regex("<strong>Version:</strong> ([0-9.]+)").find(policy)!!.groupValues[1]
         val newest = Regex("<li><strong>([0-9.]+),").find(section("changes"))!!.groupValues[1]
