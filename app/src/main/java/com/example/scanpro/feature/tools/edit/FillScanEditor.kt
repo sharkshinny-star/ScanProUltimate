@@ -195,11 +195,13 @@ internal fun FillScanEditor(
     val selected = state.selected
     var askInitials by rememberSaveable { mutableStateOf(false) }
     val initials by viewModel.initials.collectAsState()
-    // Puts what is being typed on the page: Done under the page, and Save (which never leaves half-typed words behind).
+    // Puts what is being typed on the page: Done under the page, a tap elsewhere on the page, and Save (which never leaves
+    // half-typed words behind). Words left as they were add no Undo step.
     val finish: () -> Unit = {
         val area = draftArea
-        if (editing >= 0) viewModel.setText(editing, text.trim())
-        else if (area != null && text.isNotBlank()) viewModel.add(FillEntry(page, area[0], area[1], area[2], area[3], text.trim()))
+        if (editing >= 0) {
+            if (viewModel.state.value.entries.getOrNull(editing)?.text != text.trim()) viewModel.setText(editing, text.trim())
+        } else if (area != null && text.isNotBlank()) viewModel.add(FillEntry(page, area[0], area[1], area[2], area[3], text.trim()))
         draftArea = null; editing = -1
     }
     val save = { finish(); onConfirm(uri, viewModel.state.value.entries) }
@@ -235,6 +237,8 @@ internal fun FillScanEditor(
 
     // Reads the view model's current state, not this composition's: the page's gesture handler outlives it.
     fun tap(x: Float, y: Float) {
+        // Words still being typed stay on the page, as with Done and Back; first, as this can change the entries' indices.
+        if (draftArea != null || editing >= 0) finish()
         val current = viewModel.state.value
         val shown = current.page
         val size = current.pageSizes.getOrNull(shown) ?: return
