@@ -3,6 +3,7 @@ package com.example.scanpro.backup
 import android.app.Application
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.ExistingPeriodicWorkPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -123,5 +124,27 @@ class ScheduledBackupTest {
         val names = listOf("ScanAnyTime backup 2026-12-10", "ScanAnyTime backup 2026-12-11", "ScanAnyTime backup 2026-12-12", "ScanAnyTime backup 2020-01-01")
         assertEquals(listOf("ScanAnyTime backup 2020-01-01"), ScheduledBackupFolders.toPrune(names))
         assertTrue(ScheduledBackupFolders.toPrune(names, current = "ScanAnyTime backup 2020-01-01").isEmpty())
+    }
+
+    @Test fun appStartPutsBackTheJobOfABackupThatIsOn() {
+        // After a phone-to-phone transfer the settings are there and WorkManager's queue is not.
+        val ctx = ApplicationProvider.getApplicationContext<Application>()
+        val calls = mutableListOf<Pair<Int, ExistingPeriodicWorkPolicy>>()
+        fun ensure() = ScheduledBackupScheduler.ensure(ctx) { days, policy -> calls += days to policy }
+        ensure()
+        assertTrue("never turned on", calls.isEmpty())
+        val store = ScheduledBackupStore(ctx, FakeBox())
+        store.enable(Uri.parse("content://tree/x"), "correct horse", everyDays = 30)
+        ensure()
+        assertEquals(listOf(30 to ExistingPeriodicWorkPolicy.KEEP), calls)
+        store.disable()
+        ensure()
+        assertEquals("turned off again", 1, calls.size)
+    }
+
+    @Test fun theAppChecksTheBackupJobWhenItStarts() {
+        val source = listOf("src/main/java", "app/src/main/java").map { java.io.File(it, "com/example/scanpro/ScanProApplication.kt") }
+            .first { it.isFile }.readText()
+        assertTrue(source.contains("ScheduledBackupScheduler.ensure(this)"))
     }
 }

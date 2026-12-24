@@ -9,6 +9,7 @@ import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.scanpro.backup.ScheduledBackupScheduler
 import com.example.scanpro.core.crash.CrashReporter
 import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.feature.tools.edit.PdfStandardFonts
@@ -93,6 +94,8 @@ class ScanProApplication : Application(), Configuration.Provider {
                 runCatching { getSharedPreferences(name, MODE_PRIVATE) }
             }
             runCatching { scheduleMaintenance() }
+            // The automatic backup's job does not move to a new phone with its settings; put it back when it is missing.
+            runCatching { ScheduledBackupScheduler.ensure(this) }
             runCatching { CacheCleaner.purge(this) }
             // Scans saved just before the app was closed whose text was never queued for reading are queued now.
             runCatching { com.example.scanpro.work.ScanTextWorker.resumePending(this) }
