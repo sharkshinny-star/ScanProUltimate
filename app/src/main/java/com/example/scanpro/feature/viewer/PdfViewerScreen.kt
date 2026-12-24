@@ -37,6 +37,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -119,6 +123,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -744,6 +749,23 @@ fun PdfViewerScreen(
         offsetY = (offsetY * next / scale).coerceIn(-maxY, maxY)
         scale = next
     }
+    /** Two fingers on the pages: zooms by [zoom] and moves by [pan], both as they are on the screen. */
+    fun transformPages(pan: Offset, zoom: Float) {
+        scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
+        // Inside the zoomed layer the list moves by the screen distance over the zoom.
+        val wanted = -pan.y / scale
+        val taken = listState.dispatchRawDelta(wanted)
+        if (scale > 1f) {
+            val maxX = viewportSize.width * (scale - 1f) / 2f
+            val maxY = viewportSize.height * (scale - 1f) / 2f
+            offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
+            // What the list cannot scroll at the first or last page moves the view, so the page's edge can be reached.
+            offsetY = (offsetY - (wanted - taken) * scale).coerceIn(-maxY, maxY)
+        } else {
+            offsetX = 0f
+            offsetY = 0f
+        }
+    }
     // Ctrl with +, - or 0 on a keyboard. Listened for on the view, after everything on screen has let the key pass, so it
     // works wherever the focus is; a Compose key handler hears nothing until something inside it is focused.
     val onZoomKey by rememberUpdatedState { event: KeyEvent ->
@@ -1085,20 +1107,7 @@ fun PdfViewerScreen(
                                             }
                                         },
                                         pageSizePt = pageSizePt,
-                                        onTransform = { pan, zoom ->
-                                            scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
-                                            if (scale > 1f) {
-                                                val maxX = viewportSize.width * (scale - 1f) / 2f
-                                                val maxY = viewportSize.height * (scale - 1f) / 2f
-                                                offsetX = (offsetX + pan.x).coerceIn(-maxX, maxX)
-                                                offsetY = offsetY.coerceIn(-maxY, maxY)
-                                            } else {
-                                                offsetX = 0f
-                                                offsetY = 0f
-                                            }
-                                            // Inside the zoomed layer the list moves by the screen distance over the zoom.
-                                            listState.dispatchRawDelta(-pan.y / scale)
-                                        },
+                                        onTransform = ::transformPages,
                                         stylusSeen = { stylusSeen },
                                         onStylus = { stylusSeen = true },
                                         // The colours open over the foot of the page: out of the way as soon as a line is drawn.
@@ -1106,6 +1115,7 @@ fun PdfViewerScreen(
                                     )
                                 } else {
                                     Modifier
+                                        .pinchBeforeScroll(::transformPages)
                                         .pointerInput(Unit) {
                                             detectTransformGestures { _, pan, zoom, _ ->
                                                 scale = (scale * zoom).coerceIn(1f, MAX_ZOOM)
@@ -1692,6 +1702,27 @@ private const val PAGE_PIXEL_BUDGET = 6_000_000f
 
 /** The most a page is enlarged, and what a double tap or Zoom in goes to. */
 private const val MAX_ZOOM = 3.5f
+
+/**
+ * Gives a gesture to [onTransform] from its second finger on, before the list inside sees it: the list follows one finger
+ * and took an up-and-down pinch for a scroll (R61). A gesture of one finger passes through untouched.
+ */
+private fun Modifier.pinchBeforeScroll(onTransform: (pan: Offset, zoom: Float) -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var pinching = false
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.changes.count { it.pressed } >= 2) pinching = true
+            if (pinching) {
+                val zoom = event.calculateZoom()
+                val pan = event.calculatePan()
+                if (zoom != 1f || pan != Offset.Zero) onTransform(pan, zoom)
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+    }
+}
 private const val STEP_IN_ZOOM = 2.2f
 
 /** The zoom a key press asks for, from [scale]: Ctrl with + (or the = on its key), - or 0; null for any other key. */
