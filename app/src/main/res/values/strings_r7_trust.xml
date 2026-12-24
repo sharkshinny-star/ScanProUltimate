@@ -4,12 +4,12 @@
     <string name="r7_protect_err_same_passwords">Use a different password for permissions than for opening.</string>
     <string name="r7_protect_option_open">Needs a password to open</string>
     <string name="r7_protect_option_open_example">Nobody can see the pages without it.</string>
-    <string name="r7_protect_option_restrict">Opens, but can\'t be printed, copied or edited</string>
-    <string name="r7_protect_option_restrict_example">Anyone can read it; a permissions password lifts the limits.</string>
+    <string name="r7_protect_option_restrict">Opens, but limits printing, copying and editing</string>
+    <string name="r7_protect_option_restrict_example">Anyone can read it. PDF apps are asked to block these, but some ignore it. A permissions password lifts the limits.</string>
     <string name="r7_protect_permissions_label">Permissions password</string>
     <string name="r7_protect_permissions_confirm">Confirm permissions password</string>
     <string name="r7_protect_choose_one">Choose at least one.</string>
-    <string name="r7_protect_restrict_note">Most PDF apps respect these limits, but some ignore them. For real privacy, also choose a password to open.</string>
+    <string name="r7_protect_restrict_note">Most PDF apps respect these limits, but some ignore them. To keep everybody else out, choose a password to open.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
     <string name="r7_meta_privacy_hint">Tap to mark what goes; tap again to keep it. Nothing changes until you save a copy, and the original stays as it is.</string>
     <string name="r7_meta_before_after">Before: %1$d details. After: %2$d.</string>

@@ -70,8 +70,8 @@
     <string name="tour_blank_strict_body">കൂടുതലോ കുറവോ ഒഴിഞ്ഞ പേജുകൾക്കായി ഇത് നീക്കുക.</string>
     <string name="tour_blank_page_title">പേജ് നിലനിർത്തുക</string>
     <string name="tour_blank_page_body">നിലനിർത്താൻ ടാപ്പ് ചെയ്യുക. വലുതായി കാണാൻ അമർത്തിപ്പിടിക്കുക.</string>
-    <string name="tour_protect_restrict_title">വായിക്കാൻ മാത്രം</string>
-    <string name="tour_protect_restrict_body">തുറക്കാം, പക്ഷേ പ്രിന്റ്, പകർപ്പ്, മാറ്റം പറ്റില്ല.</string>
+    <string name="tour_protect_restrict_title">വായിക്കാൻ മാത്രം എന്ന അഭ്യർത്ഥന</string>
+    <string name="tour_protect_restrict_body">തുറക്കാം. പ്രിന്റ്, പകർപ്പ്, മാറ്റം അനുവദിക്കരുതെന്ന് PDF ആപ്പുകളോട് ആവശ്യപ്പെടും, പക്ഷേ ചിലത് അവഗണിക്കും.</string>
     <string name="tour_enhance_compare_title">വ്യത്യാസം കാണുക</string>
     <string name="tour_enhance_compare_body">ഫോട്ടോ മുമ്പ് എങ്ങനെയായിരുന്നെന്ന് കാണാൻ ഇത് അമർത്തിപ്പിടിക്കുക.</string>
     <string name="tour_info_personal_title">ഉണ്ടാക്കിയ ആളെ മറയ്ക്കുക</string>

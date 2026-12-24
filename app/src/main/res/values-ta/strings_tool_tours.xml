@@ -70,8 +70,8 @@
     <string name="tour_blank_strict_body">அதிக அல்லது குறைந்த வெற்றுப் பக்கங்களுக்கு இதை நகர்த்துங்கள்.</string>
     <string name="tour_blank_page_title">பக்கத்தை வையுங்கள்</string>
     <string name="tour_blank_page_body">வைத்திருக்க தட்டவும். பெரிதாகப் பார்க்க அழுத்திப் பிடிக்கவும்.</string>
-    <string name="tour_protect_restrict_title">படிக்க மட்டும்</string>
-    <string name="tour_protect_restrict_body">திறக்கலாம், ஆனால் அச்சிட, நகலெடுக்க, மாற்ற முடியாது.</string>
+    <string name="tour_protect_restrict_title">படிக்க மட்டும் என்ற கோரிக்கை</string>
+    <string name="tour_protect_restrict_body">திறக்கலாம். அச்சிட, நகலெடுக்க, மாற்ற அனுமதிக்க வேண்டாம் என PDF செயலிகளிடம் கேட்கப்படும், ஆனால் சில புறக்கணிக்கின்றன.</string>
     <string name="tour_enhance_compare_title">வித்தியாசத்தைப் பாருங்கள்</string>
     <string name="tour_enhance_compare_body">படம் முன்பு எப்படி இருந்தது எனப் பார்க்க இதை அழுத்திப் பிடிக்கவும்.</string>
     <string name="tour_info_personal_title">உருவாக்கியவரை மறையுங்கள்</string>

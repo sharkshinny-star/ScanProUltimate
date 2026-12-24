@@ -4,12 +4,12 @@
     <string name="r7_protect_err_same_passwords">ಅನುಮತಿಗಳಿಗೆ ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್‌ಗಿಂತ ಬೇರೆ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ.</string>
     <string name="r7_protect_option_open">ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಬೇಕು</string>
     <string name="r7_protect_option_open_example">ಅದಿಲ್ಲದೆ ಯಾರೂ ಪುಟಗಳನ್ನು ನೋಡಲಾಗದು.</string>
-    <string name="r7_protect_option_restrict">ತೆರೆಯುತ್ತದೆ, ಆದರೆ ಮುದ್ರಿಸಲು, ನಕಲಿಸಲು ಅಥವಾ ಸಂಪಾದಿಸಲು ಆಗದು</string>
-    <string name="r7_protect_option_restrict_example">ಯಾರಾದರೂ ಓದಬಹುದು; ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ಮಿತಿಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ.</string>
+    <string name="r7_protect_option_restrict">ತೆರೆಯುತ್ತದೆ, ಆದರೆ ಮುದ್ರಣ, ನಕಲು ಮತ್ತು ಸಂಪಾದನೆಗೆ ಮಿತಿ ಇರುತ್ತದೆ</string>
+    <string name="r7_protect_option_restrict_example">ಯಾರಾದರೂ ಓದಬಹುದು. ಇವನ್ನು ತಡೆಯಲು PDF ಆ್ಯಪ್‌ಗಳಿಗೆ ಹೇಳಲಾಗುತ್ತದೆ, ಆದರೆ ಕೆಲವು ಕಡೆಗಣಿಸುತ್ತವೆ. ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ಮಿತಿಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ.</string>
     <string name="r7_protect_permissions_label">ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್</string>
     <string name="r7_protect_permissions_confirm">ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ದೃಢೀಕರಿಸಿ</string>
     <string name="r7_protect_choose_one">ಕನಿಷ್ಠ ಒಂದನ್ನು ಆರಿಸಿ.</string>
-    <string name="r7_protect_restrict_note">ಹೆಚ್ಚಿನ PDF ಆ್ಯಪ್‌ಗಳು ಈ ಮಿತಿಗಳನ್ನು ಪಾಲಿಸುತ್ತವೆ, ಕೆಲವು ಕಡೆಗಣಿಸುತ್ತವೆ. ನಿಜವಾದ ಗೌಪ್ಯತೆಗೆ ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್ ಸಹ ಆರಿಸಿ.</string>
+    <string name="r7_protect_restrict_note">ಹೆಚ್ಚಿನ PDF ಆ್ಯಪ್‌ಗಳು ಈ ಮಿತಿಗಳನ್ನು ಪಾಲಿಸುತ್ತವೆ, ಕೆಲವು ಕಡೆಗಣಿಸುತ್ತವೆ. ಬೇರೆ ಯಾರೂ ತೆರೆಯದಂತೆ ತಡೆಯಲು ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್ ಆರಿಸಿ.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
     <string name="r7_meta_privacy_hint">ತೆಗೆಯಬೇಕಾದುದನ್ನು ಗುರುತಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ; ಇಡಲು ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ನಕಲು ಉಳಿಸುವವರೆಗೆ ಏನೂ ಬದಲಾಗದು, ಮೂಲ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
     <string name="r7_meta_before_after">ಮೊದಲು: %1$d ವಿವರಗಳು. ನಂತರ: %2$d.</string>

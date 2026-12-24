@@ -4,12 +4,12 @@
     <string name="r7_protect_err_same_passwords">അനുമതികൾക്ക് തുറക്കാനുള്ള പാസ്‌വേഡിൽ നിന്ന് വ്യത്യസ്തമായ പാസ്‌വേഡ് ഉപയോഗിക്കുക.</string>
     <string name="r7_protect_option_open">തുറക്കാൻ പാസ്‌വേഡ് വേണം</string>
     <string name="r7_protect_option_open_example">അതില്ലാതെ ആർക്കും പേജുകൾ കാണാനാവില്ല.</string>
-    <string name="r7_protect_option_restrict">തുറക്കും, പക്ഷേ പ്രിന്റ് ചെയ്യാനോ പകർത്താനോ തിരുത്താനോ കഴിയില്ല</string>
-    <string name="r7_protect_option_restrict_example">ആർക്കും വായിക്കാം; അനുമതി പാസ്‌വേഡ് നിയന്ത്രണങ്ങൾ നീക്കും.</string>
+    <string name="r7_protect_option_restrict">തുറക്കും, പക്ഷേ പ്രിന്റ്, പകർത്തൽ, തിരുത്തൽ എന്നിവയ്ക്ക് നിയന്ത്രണമുണ്ട്</string>
+    <string name="r7_protect_option_restrict_example">ആർക്കും വായിക്കാം. ഇവ തടയാൻ PDF ആപ്പുകളോട് ആവശ്യപ്പെടും, പക്ഷേ ചിലത് അവഗണിക്കും. അനുമതി പാസ്‌വേഡ് നിയന്ത്രണങ്ങൾ നീക്കും.</string>
     <string name="r7_protect_permissions_label">അനുമതി പാസ്‌വേഡ്</string>
     <string name="r7_protect_permissions_confirm">അനുമതി പാസ്‌വേഡ് സ്ഥിരീകരിക്കുക</string>
     <string name="r7_protect_choose_one">കുറഞ്ഞത് ഒന്ന് തിരഞ്ഞെടുക്കുക.</string>
-    <string name="r7_protect_restrict_note">മിക്ക PDF ആപ്പുകളും ഈ നിയന്ത്രണങ്ങൾ പാലിക്കും, ചിലത് അവഗണിക്കും. യഥാർത്ഥ സ്വകാര്യതയ്ക്ക് തുറക്കാനുള്ള പാസ്‌വേഡും തിരഞ്ഞെടുക്കുക.</string>
+    <string name="r7_protect_restrict_note">മിക്ക PDF ആപ്പുകളും ഈ നിയന്ത്രണങ്ങൾ പാലിക്കും, ചിലത് അവഗണിക്കും. മറ്റാരും തുറക്കാതിരിക്കാൻ, തുറക്കാനുള്ള പാസ്‌വേഡ് തിരഞ്ഞെടുക്കുക.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
     <string name="r7_meta_privacy_hint">നീക്കേണ്ടവ അടയാളപ്പെടുത്താൻ ടാപ്പ് ചെയ്യുക; സൂക്ഷിക്കാൻ വീണ്ടും ടാപ്പ് ചെയ്യുക. പകർപ്പ് സേവ് ചെയ്യുന്നത് വരെ ഒന്നും മാറില്ല, ഒറിജിനൽ അതുപോലെ തുടരും.</string>
     <string name="r7_meta_before_after">മുമ്പ്: %1$d വിവരങ്ങൾ. ശേഷം: %2$d.</string>

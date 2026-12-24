@@ -70,8 +70,8 @@
     <string name="tour_blank_strict_body">ఎక్కువ లేదా తక్కువ ఖాళీ పేజీల కోసం దీన్ని జరపండి.</string>
     <string name="tour_blank_page_title">పేజీని ఉంచండి</string>
     <string name="tour_blank_page_body">ఉంచడానికి తట్టండి. పెద్దగా చూడటానికి నొక్కి పట్టండి.</string>
-    <string name="tour_protect_restrict_title">చదవడానికి మాత్రమే</string>
-    <string name="tour_protect_restrict_body">తెరవవచ్చు, కానీ ప్రింట్, కాపీ లేదా మార్పు చేయలేరు.</string>
+    <string name="tour_protect_restrict_title">చదవడానికి మాత్రమే అనే అభ్యర్థన</string>
+    <string name="tour_protect_restrict_body">తెరవవచ్చు. ప్రింట్, కాపీ లేదా మార్పు అనుమతించవద్దని PDF యాప్‌లను కోరుతుంది, కానీ కొన్ని పట్టించుకోవు.</string>
     <string name="tour_enhance_compare_title">తేడా చూడండి</string>
     <string name="tour_enhance_compare_body">ఫోటో ముందు ఎలా ఉందో చూడటానికి దీన్ని నొక్కి పట్టండి.</string>
     <string name="tour_info_personal_title">ఎవరు చేశారో దాచండి</string>

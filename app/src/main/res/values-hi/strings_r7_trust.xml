@@ -4,12 +4,12 @@
     <string name="r7_protect_err_same_passwords">अनुमतियों के लिए खोलने वाले पासवर्ड से अलग पासवर्ड रखें।</string>
     <string name="r7_protect_option_open">खोलने के लिए पासवर्ड चाहिए</string>
     <string name="r7_protect_option_open_example">इसके बिना कोई पेज नहीं देख सकता।</string>
-    <string name="r7_protect_option_restrict">खुलेगा, पर प्रिंट, कॉपी या संपादन नहीं हो सकेगा</string>
-    <string name="r7_protect_option_restrict_example">कोई भी पढ़ सकता है; अनुमति पासवर्ड से रोक हटती है।</string>
+    <string name="r7_protect_option_restrict">खुलेगा, पर प्रिंट, कॉपी और संपादन सीमित रहेंगे</string>
+    <string name="r7_protect_option_restrict_example">कोई भी पढ़ सकता है। PDF ऐप से इन्हें रोकने को कहा जाता है, पर कुछ नहीं मानते। अनुमति पासवर्ड से रोक हटती है।</string>
     <string name="r7_protect_permissions_label">अनुमति पासवर्ड</string>
     <string name="r7_protect_permissions_confirm">अनुमति पासवर्ड की पुष्टि करें</string>
     <string name="r7_protect_choose_one">कम से कम एक चुनें।</string>
-    <string name="r7_protect_restrict_note">ज़्यादातर PDF ऐप ये रोक मानते हैं, पर कुछ नहीं मानते। असली गोपनीयता के लिए खोलने का पासवर्ड भी चुनें।</string>
+    <string name="r7_protect_restrict_note">ज़्यादातर PDF ऐप ये रोक मानते हैं, पर कुछ नहीं मानते। बाकी सबको दूर रखने के लिए खोलने का पासवर्ड चुनें।</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
     <string name="r7_meta_privacy_hint">हटाने के लिए टैप करें; रखने के लिए फिर टैप करें। कॉपी सहेजने तक कुछ नहीं बदलता, और मूल फ़ाइल वैसी ही रहती है।</string>
     <string name="r7_meta_before_after">पहले: %1$d विवरण। बाद में: %2$d।</string>

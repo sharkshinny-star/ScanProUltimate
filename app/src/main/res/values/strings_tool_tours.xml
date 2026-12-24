@@ -71,8 +71,8 @@
     <string name="tour_blank_strict_body">Slide this to find more or fewer empty pages.</string>
     <string name="tour_blank_page_title">Keep a page</string>
     <string name="tour_blank_page_body">Tap it to keep it. Hold it to see it big.</string>
-    <string name="tour_protect_restrict_title">Read only</string>
-    <string name="tour_protect_restrict_body">People can open it, but not print, copy or change it.</string>
+    <string name="tour_protect_restrict_title">Ask for read only</string>
+    <string name="tour_protect_restrict_body">People can open it. PDF apps are asked not to print, copy or change it, but some ignore that.</string>
     <string name="tour_enhance_compare_title">See the difference</string>
     <string name="tour_enhance_compare_body">Hold this to see your photo as it was.</string>
     <string name="tour_info_personal_title">Hide who made it</string>

@@ -4,12 +4,12 @@
     <string name="r7_protect_err_same_passwords">అనుమతుల కోసం తెరిచే పాస్‌వర్డ్ కాకుండా వేరే పాస్‌వర్డ్ వాడండి.</string>
     <string name="r7_protect_option_open">తెరవడానికి పాస్‌వర్డ్ అవసరం</string>
     <string name="r7_protect_option_open_example">అది లేకుండా ఎవరూ పేజీలను చూడలేరు.</string>
-    <string name="r7_protect_option_restrict">తెరుచుకుంటుంది, కానీ ప్రింట్, కాపీ లేదా సవరణ చేయలేరు</string>
-    <string name="r7_protect_option_restrict_example">ఎవరైనా చదవగలరు; అనుమతుల పాస్‌వర్డ్ పరిమితులను తొలగిస్తుంది.</string>
+    <string name="r7_protect_option_restrict">తెరుచుకుంటుంది, కానీ ప్రింట్, కాపీ, సవరణపై పరిమితులు ఉంటాయి</string>
+    <string name="r7_protect_option_restrict_example">ఎవరైనా చదవగలరు. వీటిని ఆపమని PDF యాప్‌లను కోరుతుంది, కానీ కొన్ని పట్టించుకోవు. అనుమతుల పాస్‌వర్డ్ పరిమితులను తొలగిస్తుంది.</string>
     <string name="r7_protect_permissions_label">అనుమతుల పాస్‌వర్డ్</string>
     <string name="r7_protect_permissions_confirm">అనుమతుల పాస్‌వర్డ్‌ను నిర్ధారించండి</string>
     <string name="r7_protect_choose_one">కనీసం ఒకటి ఎంచుకోండి.</string>
-    <string name="r7_protect_restrict_note">చాలా PDF యాప్‌లు ఈ పరిమితులను పాటిస్తాయి, కొన్ని పట్టించుకోవు. నిజమైన గోప్యత కోసం తెరిచే పాస్‌వర్డ్ కూడా ఎంచుకోండి.</string>
+    <string name="r7_protect_restrict_note">చాలా PDF యాప్‌లు ఈ పరిమితులను పాటిస్తాయి, కొన్ని పట్టించుకోవు. ఇతరులెవరూ తెరవకుండా ఉండాలంటే తెరిచే పాస్‌వర్డ్ ఎంచుకోండి.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
     <string name="r7_meta_privacy_hint">తీసివేయాల్సిన వాటిని గుర్తించడానికి నొక్కండి; ఉంచడానికి మళ్లీ నొక్కండి. కాపీ సేవ్ చేసే వరకు ఏదీ మారదు, అసలు ఫైల్ అలాగే ఉంటుంది.</string>
     <string name="r7_meta_before_after">ముందు: %1$d వివరాలు. తర్వాత: %2$d.</string>

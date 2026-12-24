@@ -70,8 +70,8 @@
     <string name="tour_blank_strict_body">ಹೆಚ್ಚು ಅಥವಾ ಕಡಿಮೆ ಖಾಲಿ ಪುಟಗಳಿಗಾಗಿ ಇದನ್ನು ಸರಿಸಿ.</string>
     <string name="tour_blank_page_title">ಪುಟ ಉಳಿಸಿಕೊಳ್ಳಿ</string>
     <string name="tour_blank_page_body">ಉಳಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ. ದೊಡ್ಡದಾಗಿ ನೋಡಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.</string>
-    <string name="tour_protect_restrict_title">ಓದಲು ಮಾತ್ರ</string>
-    <string name="tour_protect_restrict_body">ತೆರೆಯಬಹುದು, ಆದರೆ ಮುದ್ರಿಸಲು, ನಕಲಿಸಲು, ಬದಲಿಸಲು ಆಗದು.</string>
+    <string name="tour_protect_restrict_title">ಓದಲು ಮಾತ್ರ ಎಂಬ ವಿನಂತಿ</string>
+    <string name="tour_protect_restrict_body">ತೆರೆಯಬಹುದು. ಮುದ್ರಿಸದಂತೆ, ನಕಲಿಸದಂತೆ, ಬದಲಿಸದಂತೆ PDF ಆ್ಯಪ್‌ಗಳಿಗೆ ಹೇಳಲಾಗುತ್ತದೆ, ಆದರೆ ಕೆಲವು ಕಡೆಗಣಿಸುತ್ತವೆ.</string>
     <string name="tour_enhance_compare_title">ವ್ಯತ್ಯಾಸ ನೋಡಿ</string>
     <string name="tour_enhance_compare_body">ಫೋಟೋ ಮೊದಲು ಹೇಗಿತ್ತು ಎಂದು ನೋಡಲು ಇದನ್ನು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.</string>
     <string name="tour_info_personal_title">ಮಾಡಿದವರನ್ನು ಮರೆಮಾಡಿ</string>

@@ -70,8 +70,8 @@
     <string name="tour_blank_strict_body">ज़्यादा या कम ख़ाली पेज ढूँढने के लिए इसे खिसकाएँ।</string>
     <string name="tour_blank_page_title">पेज रखें</string>
     <string name="tour_blank_page_body">रखने के लिए टैप करें। बड़ा देखने के लिए दबाकर रखें।</string>
-    <string name="tour_protect_restrict_title">सिर्फ़ पढ़ने के लिए</string>
-    <string name="tour_protect_restrict_body">लोग खोल सकते हैं, पर प्रिंट, कॉपी या बदलाव नहीं कर सकते।</string>
+    <string name="tour_protect_restrict_title">सिर्फ़ पढ़ने का अनुरोध</string>
+    <string name="tour_protect_restrict_body">लोग इसे खोल सकते हैं। PDF ऐप से प्रिंट, कॉपी या बदलाव न करने को कहा जाता है, पर कुछ नहीं मानते।</string>
     <string name="tour_enhance_compare_title">फ़र्क़ देखें</string>
     <string name="tour_enhance_compare_body">फ़ोटो पहले कैसी थी, देखने के लिए इसे दबाकर रखें।</string>
     <string name="tour_info_personal_title">किसने बनाया, छिपाएँ</string>

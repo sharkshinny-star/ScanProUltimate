@@ -5,10 +5,12 @@ import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -16,7 +18,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -47,6 +51,7 @@ import com.example.scanpro.imaging.metadata.MetadataEdit
 import com.example.scanpro.imaging.metadata.Sensitivity
 import com.example.scanpro.model.ThemeMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -58,6 +63,8 @@ import org.robolectric.annotation.GraphicsMode
 
 /** UI-3 for R7-a: Protect (T8), Sanitise (T24), File info (T4) and the folder restore summary (H12) at 360 x 640. */
 internal abstract class R7TrustLayoutChecks {
+    /** The word that says some apps ignore the limits, in this test's language. */
+    protected open val ignoreWord = "ignore"
     @get:Rule val rule = createComposeRule()
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val uri = Uri.parse("file:///nowhere/report.pdf")
@@ -83,6 +90,17 @@ internal abstract class R7TrustLayoutChecks {
         assertTrue("button ${b.height}", b.height >= 48.dp)
     }
 
+    private fun checkWholeText(text: String) {
+        val node = rule.onNodeWithText(text, useUnmergedTree = true).performScrollTo().assertIsDisplayed().assertInside()
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertFalse("cut: $text", layout.hasVisualOverflow || layout.isLineEllipsized(layout.lineCount - 1))
+        val card = rule.onNodeWithTag(PROTECT_RESTRICT_CARD_TAG).getUnclippedBoundsInRoot()
+        val b = node.getUnclippedBoundsInRoot()
+        assertTrue("$b outside card $card", b.top >= card.top && b.bottom <= card.bottom && b.right <= card.right)
+    }
+
     protected fun protect(fontScale: Float) {
         var request: ProtectRequest? = null
         rule.setContent {
@@ -94,6 +112,14 @@ internal abstract class R7TrustLayoutChecks {
         rule.onNodeWithTag(PROTECT_RESTRICT_CARD_TAG).performScrollTo().assertIsDisplayed().assertInside()
         assertTrue(rule.onNodeWithTag(PROTECT_RESTRICT_CARD_TAG).getUnclippedBoundsInRoot().height >= 48.dp)
         checkButton()
+        // The limits are only a request to other apps: the card says so before it is ticked, with no line cut.
+        val limits = context.getString(R.string.r7_protect_option_restrict_example)
+        assertTrue(limits, ignoreWord in limits)
+        val tour = context.getString(R.string.tour_protect_restrict_body)
+        assertTrue(tour, ignoreWord in tour)
+        rule.onNodeWithTag(PROTECT_RESTRICT_CARD_TAG).assertIsOff()
+        rule.onNodeWithText(context.getString(R.string.r7_protect_restrict_note)).assertDoesNotExist()
+        listOf(context.getString(R.string.r7_protect_option_restrict), limits).forEach { checkWholeText(it) }
         // Restrictions only: one password, used as the owner password; the file opens without one.
         rule.onNodeWithTag(PROTECT_OPEN_CARD_TAG).performScrollTo().performClick()
         action().assertIsNotEnabled()
@@ -206,6 +232,7 @@ internal class R7TrustLayoutTest : R7TrustLayoutChecks() {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class, qualifiers = "ta-w360dp-h640dp-xxhdpi")
 internal class R7TrustTamilLayoutTest : R7TrustLayoutChecks() {
+    override val ignoreWord = "புறக்கணி"
     @Test fun protectAtNormalText() = protect(1f)
     @Test fun protectAtDoubleText() = protect(2f)
     @Test fun sanitiseAtNormalText() = sanitise(1f)
