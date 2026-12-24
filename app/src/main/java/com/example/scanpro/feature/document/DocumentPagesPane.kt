@@ -290,6 +290,10 @@ internal fun PageStrip(
     val step = with(LocalDensity.current) { (56.dp + 8.dp).toPx() }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val latestMove by rememberUpdatedState(onMove)
+    // The drag gesture outlives recomposition (a move keeps the ids and the size), so it reads the latest order here.
+    val latestPages by rememberUpdatedState(pages)
+    val latestStep by rememberUpdatedState(step)
+    val latestRtl by rememberUpdatedState(rtl)
     var draggingId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -309,14 +313,15 @@ internal fun PageStrip(
                     .testTag(DOC_PAGE_CELL_TAG)
                     .then(if (dragging) Modifier.zIndex(1f) else Modifier)
                     // Outside the lift below, so the finger's movement is not scaled by it.
-                    .pointerInput(enabled, page.id, pages.size) {
+                    .pointerInput(enabled, page.id) {
                         if (!enabled) return@pointerInput
                         detectDragGesturesAfterLongPress(
                             onDragStart = { draggingId = page.id; dragOffset = 0f },
                             onDrag = { change, amount -> change.consume(); dragOffset += amount.x },
                             onDragEnd = {
-                                val from = pages.indexOfFirst { it.id == page.id }
-                                val to = dragTarget(from, if (rtl) -dragOffset else dragOffset, step, pages.size)
+                                val now = latestPages
+                                val from = now.indexOfFirst { it.id == page.id }
+                                val to = dragTarget(from, if (latestRtl) -dragOffset else dragOffset, latestStep, now.size)
                                 val moved = kotlin.math.abs(dragOffset) > 8f
                                 draggingId = null; dragOffset = 0f
                                 if (from >= 0 && to != from && latestMove != null) latestMove?.invoke(page, to - from) else if (!moved) onOptions(page)
