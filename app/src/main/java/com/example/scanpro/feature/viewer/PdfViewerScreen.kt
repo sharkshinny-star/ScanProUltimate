@@ -1363,6 +1363,7 @@ fun PdfViewerScreen(
             markup = markup,
             pdfUri = pdfUri,
             openedFile = openedFile,
+            password = acceptedPassword?.takeIf { openedFile != null },
             title = title,
             pageSizePt = pageSizePt,
             sheetRequested = showSaveSheet,

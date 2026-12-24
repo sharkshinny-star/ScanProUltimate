@@ -29,7 +29,7 @@
     <string name="viewer_mk_clear_confirm">ತೆರವುಗೊಳಿಸಿ</string>
     <string name="viewer_mk_flatten">ಮಾರ್ಕ್ ಅಪ್ ಅನ್ನು ಫ್ಲಾಟನ್ ಮಾಡಿ</string>
     <string name="viewer_mk_flatten_body">ಗುರುತುಗಳು ಪುಟದಲ್ಲೇ ಸೇರಿಹೋಗುತ್ತವೆ. ನಂತರ ಅವುಗಳನ್ನು ಸಂಪಾದಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
-    <string name="viewer_mk_note_protected">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಪ್ರತಿಯು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="viewer_mk_note_protected">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಪ್ರತಿಯು ಅದೇ ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತು ನಿರ್ಬಂಧಗಳನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ.</string>
     <string name="viewer_mk_note_signed">ಈ PDF ಡಿಜಿಟಲ್ ಸಹಿ ಹೊಂದಿದೆ. ಪ್ರತಿಯಲ್ಲಿ ಸಹಿ ಮಾನ್ಯವಾಗಿರುವುದಿಲ್ಲ; ಮೂಲ ಫೈಲ್ ಸಹಿಯೊಂದಿಗೇ ಇರುತ್ತದೆ.</string>
     <string name="viewer_mk_saving">ನಿಮ್ಮ ಮಾರ್ಕ್ ಅಪ್ ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" ಆಗಿ ಉಳಿಸಲಾಗಿದೆ</string>

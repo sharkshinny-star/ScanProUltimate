@@ -29,7 +29,7 @@
     <string name="viewer_mk_clear_confirm">క్లియర్</string>
     <string name="viewer_mk_flatten">మార్కప్‌ను ఫ్లాటెన్ చేయి</string>
     <string name="viewer_mk_flatten_body">గుర్తులు పేజీలో కలిసిపోతాయి. తర్వాత వాటిని సవరించలేరు.</string>
-    <string name="viewer_mk_note_protected">ఈ PDF రక్షించబడింది. కాపీ పాస్‌వర్డ్ లేకుండా సేవ్ అవుతుంది.</string>
+    <string name="viewer_mk_note_protected">ఈ PDF రక్షించబడింది. కాపీకి అదే పాస్‌వర్డ్ మరియు పరిమితులు ఉంటాయి.</string>
     <string name="viewer_mk_note_signed">ఈ PDFకి డిజిటల్ సంతకం ఉంది. కాపీలో సంతకం చెల్లదు; అసలు ఫైల్ సంతకంతోనే ఉంటుంది.</string>
     <string name="viewer_mk_saving">మీ మార్కప్ సేవ్ అవుతోంది…</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" గా సేవ్ అయింది</string>

@@ -281,18 +281,23 @@ internal class ViewerMarkupSaver(
     private val recycleBin: FileRecycleBin? = null
 ) {
 
-    /** "[fileName].pdf" in the results ("report marked up.pdf" by default). [source] is read, never written. */
+    /**
+     * "[fileName].pdf" in the results ("report marked up.pdf" by default). [source] is read, never written. [lock] runs on
+     * the written copy before it is kept (the password or limits of a protected source, see [lockMarkedUpCopy]); if it
+     * fails, the copy is deleted and nothing is kept.
+     */
     suspend fun saveAsCopy(
         source: Uri,
         fileName: String,
         annotations: List<PageAnnotation>,
         flatten: Boolean,
-        author: String
+        author: String,
+        lock: suspend (File) -> File = { it }
     ): File = withContext(Dispatchers.IO) {
         val out = PdfToolsEngine.outputLocation(context, fileSafeName(fileName) + ".pdf")
         try {
             writeMarkup(source, annotations, flatten, author, out)
-            keep(out)
+            keep(lock(out))
         } catch (error: Throwable) {
             out.delete()
             throw error

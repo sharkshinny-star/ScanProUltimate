@@ -29,7 +29,7 @@
     <string name="viewer_mk_clear_confirm">அழி</string>
     <string name="viewer_mk_flatten">மார்க்அப்பைத் தட்டையாக்கு</string>
     <string name="viewer_mk_flatten_body">குறிகள் பக்கத்தில் பதிந்துவிடும். பின்னர் அவற்றைத் திருத்த முடியாது.</string>
-    <string name="viewer_mk_note_protected">இந்த PDF பாதுகாக்கப்பட்டது. நகல் கடவுச்சொல் இல்லாமல் சேமிக்கப்படும்.</string>
+    <string name="viewer_mk_note_protected">இந்த PDF பாதுகாக்கப்பட்டது. நகலிலும் அதே கடவுச்சொல்லும் கட்டுப்பாடுகளும் இருக்கும்.</string>
     <string name="viewer_mk_note_signed">இந்த PDF இல் டிஜிட்டல் கையொப்பம் உள்ளது. நகலில் கையொப்பம் செல்லாது; அசல் கோப்பு கையொப்பத்துடனே இருக்கும்.</string>
     <string name="viewer_mk_saving">உங்கள் மார்க்அப் சேமிக்கப்படுகிறது…</string>
     <string name="viewer_mk_saved_copy">\"%1$s\" ஆகச் சேமிக்கப்பட்டது</string>

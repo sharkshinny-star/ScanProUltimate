@@ -65,6 +65,23 @@ internal fun appMarkupSaver(context: Context): ViewerMarkupSaver {
 internal fun markupFailureText(error: Throwable, generic: String, damaged: (keptName: String) -> String): String =
     if (error is MarkupOriginalDamaged) damaged(error.keptName) else generic
 
+/**
+ * A marked-up copy of a protected PDF keeps its protection, as Share (M6, F765) and Sign (F760) do: locked again with
+ * [password] (the one the user typed to open [original]), or, for a PDF that opens freely but has limits, given the same
+ * permission flags. Any failure deletes [file] and is thrown, so an unprotected copy is never kept. Not [protectedPdf]:
+ * [file] as it is.
+ */
+internal suspend fun lockMarkedUpCopy(context: Context, file: File, original: Uri, protectedPdf: Boolean, password: String?): File {
+    if (!protectedPdf) return file
+    try {
+        val limits = if (password == null) sourceRestrictions(context, original) else null
+        return lockSharedCopy(file, password, limits)
+    } catch (error: Throwable) {
+        file.delete()
+        throw error
+    }
+}
+
 /** What decides which Save choices are offered for a PDF. */
 internal data class SaveFacts(val writable: Boolean, val protectedPdf: Boolean, val signed: SignatureState, val baseName: String)
 
@@ -100,6 +117,8 @@ internal fun MarkupSaveFlow(
     markup: ViewerMarkup,
     pdfUri: Uri,
     openedFile: File?,
+    /** The password [openedFile] was unlocked with; a copy saved from it is locked with it again. */
+    password: String?,
     title: String,
     pageSizePt: (Int) -> Pair<Float, Float>,
     sheetRequested: Boolean,
@@ -158,7 +177,9 @@ internal fun MarkupSaveFlow(
                     onFinished(true)
                     snackbar.showSnackbar(savedOver)
                 } else {
-                    val file = saver.saveAsCopy(source, request.fileName.ifBlank { markedUpName(known.baseName) }, annotations, flatten, author)
+                    val file = saver.saveAsCopy(source, request.fileName.ifBlank { markedUpName(known.baseName) }, annotations, flatten, author) { written ->
+                        lockMarkedUpCopy(context, written, pdfUri, known.protectedPdf, password)
+                    }
                     saving = false
                     savedCopy = file
                     onFinished(false)
