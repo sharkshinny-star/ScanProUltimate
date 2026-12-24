@@ -1,6 +1,7 @@
 package com.example.scanpro.ui
 
 import android.app.Application
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -32,6 +33,7 @@ import org.robolectric.annotation.GraphicsMode
 /**
  * A document opened while another one is on screen (Scan another, Duplicate > Open, a notification) must show. The stub
  * document screen reads its id once in a view model, as DocumentViewModel does, so the text is what the person would see.
+ * The stub saving screen reads its scan the same way, as SavingScanViewModel does.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,6 +45,11 @@ class OpenDocumentOverDocumentTest {
 
     private class DocumentStub(handle: SavedStateHandle) : ViewModel() {
         val id: String = checkNotNull(handle[ScanProDestinations.DOCUMENT_ID_ARG])
+    }
+
+    private class SavingStub(handle: SavedStateHandle) : ViewModel() {
+        val session: String = checkNotNull(handle[ScanProDestinations.SAVING_SESSION_ARG])
+        val pages: Int = checkNotNull(handle[ScanProDestinations.SAVING_PAGES_ARG])
     }
 
     private fun setUpGraph() {
@@ -57,7 +64,15 @@ class OpenDocumentOverDocumentTest {
                         navArgument(ScanProDestinations.SAVING_PAGES_ARG) { type = NavType.IntType; defaultValue = 0 },
                         navArgument(ScanProDestinations.SAVING_SESSION_ARG) { type = NavType.StringType; defaultValue = "" }
                     )
-                ) { Text("saving screen") }
+                ) {
+                    val saving = viewModel<SavingStub>(
+                        factory = viewModelFactory { initializer { SavingStub(createSavedStateHandle()) } }
+                    )
+                    Column {
+                        Text("saving screen")
+                        Text("session ${saving.session}, ${saving.pages} pages")
+                    }
+                }
                 composable(ScanProDestinations.DOCUMENT) {
                     val document = viewModel<DocumentStub>(
                         factory = viewModelFactory { initializer { DocumentStub(createSavedStateHandle()) } }
@@ -115,5 +130,20 @@ class OpenDocumentOverDocumentTest {
         shows("document a")
         assertEquals(1, routes().count { it == ScanProDestinations.DOCUMENT })
         assertEquals(0, routes().count { it == ScanProDestinations.SAVING_SCAN_ROUTE })
+    }
+
+    @Test fun aScanSavedOverTheSavingScreenOfAnEarlierOneShowsItsOwnSave() {
+        setUpGraph()
+        onUi { nav.navigate(ScanProDestinations.CAMERA) }
+        onUi { nav.showSavingScan(pages = 3, session = "s1", leaving = nav.currentBackStackEntry!!.destination.id) }
+        shows("session s1, 3 pages")
+        // A tile, widget or shortcut scan opens the camera over the saving screen.
+        onUi { nav.navigate(ScanProDestinations.CAMERA) }
+        onUi { nav.showSavingScan(pages = 5, session = "s2", leaving = nav.currentBackStackEntry!!.destination.id) }
+        shows("session s2, 5 pages")
+        assertEquals(1, routes().count { it == ScanProDestinations.SAVING_SCAN_ROUTE })
+        assertEquals(0, routes().count { it == ScanProDestinations.CAMERA_ROUTE })
+        onUi { nav.popBackStack() }
+        shows("home screen")
     }
 }
