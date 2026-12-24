@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -82,6 +83,8 @@ import com.example.scanpro.scanner.compatScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.migration.OptionalInject
+import dagger.hilt.android.migration.OptionalInjectCheck
 import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.launch
@@ -116,6 +119,8 @@ import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withTimeoutOrNull
 
+// OptionalInject: without it, opening the app while Android backs it up or transfers it crashes (see onCreate).
+@OptionalInject
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
 
@@ -185,6 +190,14 @@ class MainActivity : FragmentActivity() {
         // the activity uses the app theme, so there the first frame is held back instead (same effect).
         val splash = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) installSplashScreen() else null
         super.onCreate(savedInstanceState)
+        // While Android backs up the app or moves it to another phone, the process runs with a plain Application instead
+        // of ScanProApplication, so nothing is injected. Say so and close before the view model or an injected field is
+        // touched. The process is left alone: ending it would stop the transfer, and Android ends it itself afterwards.
+        if (!OptionalInjectCheck.wasInjectedByHilt(this)) {
+            Toast.makeText(this, R.string.main_backup_in_progress, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
         androidx.core.app.ActivityCompat.setPermissionCompatDelegate(OwnLaunchPermissionDelegate)
         // Screen off is a protected broadcast only the system sends. Below Android 13 ContextCompat guards a not-exported
         // receiver with a signature permission, which Robolectric's older SDKs refuse at registration; plain
