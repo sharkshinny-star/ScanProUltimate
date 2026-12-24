@@ -26,7 +26,10 @@ class SignatureLibrary @Inject constructor(@ApplicationContext context: Context)
     /** The file marked as the default signature (a star in "My signatures"), or null. */
     val defaultFile: StateFlow<File?> = _default.asStateFlow()
 
-    /** [typed] marks a signature made from a typed name (kept in the file name, so no database is needed). */
+    /**
+     * [typed] marks a signature made from a typed name (kept in the file name, so no database is needed). There is no
+     * limit on how many are kept: only the person deletes one, never a later save.
+     */
     @Synchronized
     fun save(signature: Bitmap, typed: Boolean = false): File {
         dir.mkdirs()
@@ -34,8 +37,6 @@ class SignatureLibrary @Inject constructor(@ApplicationContext context: Context)
         var file = File(dir, "${if (typed) "typed" else "sig"}_$stamp.png")
         while (file.exists()) file = File(dir, "${if (typed) "typed" else "sig"}_${++stamp}.png")
         ImageProcessor.saveSignature(signature, file)
-        // The oldest beyond the limit go, never the default one.
-        scan().filter { it.name != _default.value?.name }.drop(MAX_SAVED).forEach { it.delete() }
         _items.value = ordered()
         return file
     }
@@ -80,7 +81,6 @@ class SignatureLibrary @Inject constructor(@ApplicationContext context: Context)
     }
 
     companion object {
-        const val MAX_SAVED = 12
         private const val DEFAULT_MARKER = "default.txt"
     }
 }
