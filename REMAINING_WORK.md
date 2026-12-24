@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-225 open items: 1 P0, 63 P1, 107 P2, 54 P3.
+226 open items: 1 P0, 63 P1, 107 P2, 55 P3.
 
 ### P0
 
@@ -398,6 +398,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 - **R345** (LeakCanary (debug, OnePlus, 2026-12-18): a closed Compose `PopupLayout` (about 34 kB) stays reachable after using the camera's QR mode ⋮ menu and then Create barcode; Compose UI internals: `AndroidComposeView.layoutNodes` → `NodeChain.cachedDiffer` → `NodeChain$Diffe, …). The anchor node's cached modifier differ still lists the popup's old `onGloballyPositioned` element after the popup is removed, so the detached popup is kept until that node's modifiers change again.
   - Next: Re-check after the next Compose BOM update (its own task, with the checksum rules); if it persists, reproduce in a minimal screen and report upstream. Do not suppress it in LeakCanary.
+- **R379** (Scan-bench filter floors differ from their baselines (`check-floors.sh` exits 1 on `37acb5a9`); `scripts/scan-bench/check-floors.sh`, `results/floors-enhance.txt`, `floors-stage2.txt`, …). Run on 2026-12-24 with the DocScanner and SmartDoc photos present. Every page-finder floor is kept (extra noml hard 6 gates; DocScanner val 112 found, 101 within 2 %; SmartDoc dev 584 and 565) and `marks` is unchanged.
+  - Next: Run `natural` at the commit before F783, after it and after F794 to see which moved it and whether that was meant; then `--update` with the reason here. Make the script leave out the lines that depend on the photos being present.
 - **R319** (Device check (F623: auto-capture); `scanner/AutoCaptureGate.kt`, `scanner/PageTurnDetector.kt`). Unit tests only.
   - Next: On the phone with auto-capture on: take a sheet with the shutter and lift it off the stack straight away: the next sheet is auto-captured (no "same page" hint). In Book mode, hold still on a captured spread while the light changes slowly: no second capture of the same spread.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
