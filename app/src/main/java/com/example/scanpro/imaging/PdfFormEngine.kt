@@ -353,7 +353,13 @@ object PdfFormEngine {
         field.widgets.forEach { if (drawnLook(it) != null) it.cosObject.removeItem(COSName.AP) }
 
     /** Removes only the mark, from a field about to become part of the page. */
-    internal fun untagDrawnLook(field: PDField) = field.widgets.forEach { drawnLook(it)?.removeItem(DRAWN_VALUE) }
+    internal fun untagDrawnLook(field: PDField) = untagDrawnLook(field.widgets, emptyList())
+
+    /** The same for only some widgets of a field; a look also used by one of [staying] keeps its mark for a later flatten. */
+    internal fun untagDrawnLook(widgets: List<PDAnnotationWidget>, staying: List<PDAnnotationWidget>) {
+        val kept = staying.mapNotNull(::drawnLook)
+        widgets.mapNotNull(::drawnLook).filter { look -> kept.none { it === look } }.forEach { it.removeItem(DRAWN_VALUE) }
+    }
 
     /** [text] broken into lines no wider than [room] points at [size] (at spaces; a longer word stays whole). */
     private fun wrapLines(text: String, size: Float, room: Float): List<String> {

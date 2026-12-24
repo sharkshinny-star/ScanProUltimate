@@ -20,6 +20,7 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDComboBox
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
@@ -408,6 +409,49 @@ class ConvertToolChecksTest {
                 doc.save(flat)
             }
             assertFlattenedWithPicture(flat)
+        }
+    }
+
+    // A field shown on two pages, flattened on the first only: the mark goes from the page, and stays on the field.
+    @Test
+    fun flatteningOnePageOfAFieldOnTwoTakesTheMarkOffThatPageOnly() = runBlocking {
+        val twoPages = File(dir, "two-pages-form.pdf")
+        PDDocument().use { doc ->
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
+            form.defaultAppearance = "/Helv 0 Tf 0 g"
+            val field = PDTextField(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g" }
+            field.widgets = List(2) {
+                val page = page(doc)
+                PDAnnotationWidget().apply { rectangle = PDRectangle(50f, 700f, 200f, 20f); this.page = page }
+                    .also { page.annotations = listOf<PDAnnotation>(it) }
+            }
+            form.fields.add(field)
+            doc.save(twoPages)
+        }
+        for (sameLook in listOf(false, true)) {
+            val filled = File(dir, "two-pages-filled.pdf")
+            PdfFormEngine.fill(context, Uri.fromFile(twoPages), mapOf("name" to hindiAnswer), flatten = false, outputFile = filled)
+            val flat = File(dir, "two-pages-flat.pdf")
+            PDDocument.load(filled).use { doc ->
+                val widgets = doc.documentCatalog.acroForm.getField("name").widgets
+                assertEquals(2, widgets.size)
+                // Another app may store one look for both widgets.
+                if (sameLook) widgets[1].appearance = widgets[0].appearance
+                val first = widgets[0].normalAppearanceStream.cosObject
+                assertEquals(1, PdfCleanupTools.flattenDocument(doc, setOf(0)).fields)
+                assertEquals(sameLook, first.containsKey(COSName.getPDFName("ScanProDrawnValue")))
+                assertTrue("the answer is not on the page", PageTextRules.pageHasImage(doc.getPage(0)))
+                doc.save(flat)
+            }
+            // The other page's answer is still known to be drawn, so the rest can be flattened later.
+            val rest = File(dir, "two-pages-rest.pdf")
+            PDDocument.load(flat).use { doc ->
+                assertEquals(1, PdfCleanupTools.flattenDocument(doc).fields)
+                assertTrue("the answer is not on the second page", PageTextRules.pageHasImage(doc.getPage(1)))
+                doc.save(rest)
+            }
+            assertFlattenedWithPicture(rest)
         }
     }
 

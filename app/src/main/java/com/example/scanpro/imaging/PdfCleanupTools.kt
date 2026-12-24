@@ -844,6 +844,7 @@ object PdfCleanupTools {
                 for (field in shared) {
                     val (here, elsewhere) = field.widgets.partition { it.cosObject in onChosen }
                     here.forEach { sharedWidgets += it.cosObject }
+                    PdfFormEngine.untagDrawnLook(here, staying = elsewhere)
                     field.widgets = elsewhere
                 }
             }
