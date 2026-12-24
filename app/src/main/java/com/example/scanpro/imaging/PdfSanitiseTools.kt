@@ -591,6 +591,8 @@ object PdfSanitiseTools {
                     // The rich-text copy of the answer (/RV) holds the typed words too: cleared with the plain value.
                     field.cosObject.removeItem(RICH_VALUE)
                     field.widgets.forEach { it.cosObject.removeItem(RICH_VALUE) }
+                    // An answer drawn as a picture would stay in the look PDFBox rebuilds, so that look goes first.
+                    PdfFormEngine.dropDrawnLook(field)
                     val rebuilt = runCatching { field.value = "" }.isSuccess
                     if (!rebuilt) {
                         field.cosObject.removeItem(COSName.V)

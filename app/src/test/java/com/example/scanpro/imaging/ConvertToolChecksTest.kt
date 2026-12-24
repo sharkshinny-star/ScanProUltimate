@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.model.PdfPageSize
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -20,6 +21,7 @@ import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDComboBox
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.ByteArrayInputStream
@@ -353,6 +355,105 @@ class ConvertToolChecksTest {
         }
     }
 
+    /** A form whose field "name" was filled with [hindiAnswer] and saved without flattening, as an earlier run leaves it. */
+    private suspend fun filledEarlier(combo: Boolean = false): File {
+        val source = File(dir, "earlier-source.pdf")
+        if (combo) comboForm(source) else oneFieldForm(source)
+        val out = File(dir, "earlier.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(source), mapOf("name" to hindiAnswer), flatten = false, outputFile = out)
+        return out
+    }
+
+    private fun comboForm(file: File) {
+        PDDocument().use { doc ->
+            val page = page(doc)
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
+            form.defaultAppearance = "/Helv 0 Tf 0 g"
+            val field = PDComboBox(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g"; isEdit = true; setOptions(listOf("One", "Two")) }
+            val widget = field.widgets.first().apply { rectangle = PDRectangle(50f, 700f, 200f, 20f); this.page = page }
+            form.fields.add(field)
+            page.annotations = listOf<PDAnnotation>(widget)
+            doc.save(file)
+        }
+    }
+
+    private fun assertFlattenedWithPicture(file: File) = PDDocument.load(file).use { doc ->
+        assertTrue("fields are left", doc.documentCatalog.acroForm?.fields.isNullOrEmpty())
+        assertTrue("the answer is not on the page", PageTextRules.pageHasImage(doc.getPage(0)))
+        assertFalse("the mark is left behind", hasMark(doc))
+    }
+
+    private fun hasMark(doc: PDDocument) = doc.document.objects.any {
+        (it.`object` as? COSDictionary)?.containsKey(COSName.getPDFName("ScanProDrawnValue")) == true
+    }
+
+    // R332: the answer is already drawn, so a later flatten with nothing changed keeps the picture.
+    @Test
+    fun anUnchangedHindiAnswerFilledEarlierCanBeFlattened() = runBlocking {
+        for (combo in listOf(false, true)) {
+            val earlier = filledEarlier(combo)
+            val flat = File(dir, "earlier-flat.pdf")
+            PdfFormEngine.fill(context, Uri.fromFile(earlier), emptyMap(), flatten = true, outputFile = flat)
+            assertFlattenedWithPicture(flat)
+        }
+    }
+
+    @Test
+    fun flattenPdfAcceptsAHindiAnswerFilledEarlier() = runBlocking {
+        for (pages in listOf(null, setOf(0))) {
+            val flat = File(dir, "earlier-tool.pdf")
+            PDDocument.load(filledEarlier()).use { doc ->
+                assertEquals(1, PdfCleanupTools.flattenDocument(doc, pages).fields)
+                doc.save(flat)
+            }
+            assertFlattenedWithPicture(flat)
+        }
+    }
+
+    @Test
+    fun aHindiAnswerChangedByAnotherAppIsStillRefused() = runBlocking {
+        PDDocument.load(filledEarlier()).use { doc ->
+            doc.documentCatalog.acroForm.getField("name").cosObject.setString(COSName.V, "धन्यवाद")
+            try {
+                PdfCleanupTools.flattenDocument(doc)
+                fail("the old picture was accepted for a new answer")
+            } catch (_: UserFacingException) {
+            }
+        }
+    }
+
+    @Test
+    fun aLatinAnswerSetByAnotherAppReplacesTheOldPictureWhenFlattened() = runBlocking {
+        PDDocument.load(filledEarlier()).use { doc ->
+            doc.documentCatalog.acroForm.getField("name").cosObject.setString(COSName.V, "Ada")
+            PdfCleanupTools.flattenDocument(doc)
+            assertTrue(PDFTextStripper().getText(doc).contains("Ada"))
+            assertFalse("the old answer is still drawn", PageTextRules.pageHasImage(doc.getPage(0)))
+        }
+    }
+
+    @Test
+    fun refillingOrClearingAHindiAnswerLeavesNoOldPicture() = runBlocking {
+        val earlier = filledEarlier()
+        val refilled = File(dir, "earlier-refilled.pdf")
+        PdfFormEngine.fill(context, Uri.fromFile(earlier), mapOf("name" to "Ada"), flatten = false, outputFile = refilled)
+        val cleared = File(dir, "earlier-cleared.pdf")
+        PDDocument.load(earlier).use { doc ->
+            assertTrue("the drawn look is not marked", hasMark(doc))
+            PdfSanitiseTools.remove(doc, setOf(PdfSanitiseTools.Category.FORM_DATA))
+            doc.save(cleared)
+        }
+        for ((file, value) in listOf(refilled to "Ada", cleared to "")) PDDocument.load(file).use { doc ->
+            val field = doc.documentCatalog.acroForm.getField("name")
+            assertEquals(value, field.valueAsString)
+            assertFalse(hasMark(doc))
+            val look = field.widgets.first().normalAppearanceStream
+            assertTrue("the field has no look", look != null)
+            assertFalse("the old picture is still in the look", look!!.resources.xObjectNames.any())
+        }
+    }
+
     @Test
     fun aLongValueInAMultilineFieldWrapsInsideTheBox() = runBlocking {
         val source = File(dir, "form-multi.pdf")
@@ -379,6 +480,8 @@ class ConvertToolChecksTest {
     }
 
     // ---- helpers ----
+
+    private val hindiAnswer = "नमस्ते दुनिया"
 
     private fun page(doc: PDDocument) = PDPage(PDRectangle.A4).also { doc.addPage(it) }
 

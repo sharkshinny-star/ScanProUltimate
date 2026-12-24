@@ -832,12 +832,14 @@ object PdfCleanupTools {
             // cannot be drawn stops the flatten before anything is removed (B05).
             prepareFormForFlatten(form, alreadyDrawn = { !chosenField(it) })
             if (onChosen == null) {
+                picked.forEach(PdfFormEngine::untagDrawnLook)
                 form.flatten()
             } else {
                 // PDFBox flattens every widget of a field it is given, on every page, and then drops the field. A field
                 // that also shows on pages not chosen (a name repeated on each page) keeps those widgets and its value:
                 // only its widgets on the chosen pages are drawn in, by the comment loop below, and taken off it here.
                 val (whole, shared) = picked.partition { field -> field.widgets.all { it.cosObject in onChosen } }
+                whole.forEach(PdfFormEngine::untagDrawnLook)
                 form.flatten(whole, false)
                 for (field in shared) {
                     val (here, elsewhere) = field.widgets.partition { it.cosObject in onChosen }
@@ -897,7 +899,9 @@ object PdfCleanupTools {
         for (field in form.fieldTree) {
             if (field !is PDTerminalField || field.widgets.isEmpty()) continue
             // A value Fill forms drew as a picture (Indian script) already has its look; rebuilding it would lose it.
-            if (alreadyDrawn(field)) continue
+            if (alreadyDrawn(field) || PdfFormEngine.isDrawnLookCurrent(field)) continue
+            // A picture of an older answer: PDFBox would draw the present value on top of it.
+            PdfFormEngine.dropDrawnLook(field)
             val rebuilt = try {
                 form.refreshAppearances(listOf<PDField>(field))
                 true
