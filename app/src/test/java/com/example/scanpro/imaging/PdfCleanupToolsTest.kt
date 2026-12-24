@@ -183,6 +183,41 @@ class PdfCleanupToolsTest {
     }
 
     @Test
+    fun flattenOfChosenPagesKeepsAFieldsWidgetsOnOtherPages() {
+        PDDocument().use { doc ->
+            val first = page(doc)
+            val second = page(doc)
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            form.defaultResources = PDResources().apply { put(COSName.getPDFName("Helv"), PDType1Font.HELVETICA) }
+            form.defaultAppearance = "/Helv 0 Tf 0 g"
+            val field = PDTextField(form).apply { partialName = "name"; defaultAppearance = "/Helv 12 Tf 0 g" }
+            val widgets = listOf(first, second).map { p ->
+                com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget().apply {
+                    rectangle = PDRectangle(50f, 700f, 200f, 20f); page = p
+                }
+            }
+            field.widgets = widgets
+            form.fields.add(field)
+            first.annotations = listOf<PDAnnotation>(widgets[0])
+            second.annotations = listOf<PDAnnotation>(widgets[1])
+            field.value = "Asha"
+
+            val count = PdfCleanupTools.flattenDocument(doc, setOf(0))
+
+            assertEquals(1, count.fields)
+            assertEquals(0, count.annotations)
+            assertTrue(doc.getPage(0).annotations.isEmpty())
+            assertEquals(1, doc.getPage(1).annotations.size)
+            val kept = doc.documentCatalog.acroForm?.getField("name")
+            assertEquals("Asha", kept?.valueAsString)
+            assertEquals(1, kept?.widgets?.size)
+            assertTrue(kept!!.widgets.single().cosObject === doc.getPage(1).annotations.single().cosObject)
+            val saved = File(dir, "flat-shared.pdf").also { doc.save(it) }
+            PDDocument.load(saved).use { assertTrue(textOf(it, 1).contains("Asha")) }
+        }
+    }
+
+    @Test
     fun aPdfWithNothingToFlattenSaysSo() = runBlocking {
         val source = pdf("plain.pdf") { doc -> write(doc, page(doc), "Text") }
         try {
