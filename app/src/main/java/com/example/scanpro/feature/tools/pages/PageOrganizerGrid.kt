@@ -177,7 +177,7 @@ internal fun OrganizerPageCard(
     val optionsLabel = stringResource(R.string.ux3_org_page_options)
     val movedLabel = movedFrom?.let { stringResource(R.string.orgp_moved_desc, it) }
     val selectLabel = stringResource(R.string.orgp_select_page, position)
-    // On a chosen card the tint is under the icons: its on-colour (the usual grey is under 3:1 there in some themes; F800).
+    // On a chosen card the tint is under the icons: its on-colour (the usual grey is under 3:1 there in some themes; F805).
     val cardIcon = if (chosen) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
     // The chosen look (P3, no ticks): a 3 dp border in the primary colour and a numbered pill on the card's top corner.
     // The card starts 8 dp lower and the page 12 dp under that, so the 20 dp pill ends where the page begins.

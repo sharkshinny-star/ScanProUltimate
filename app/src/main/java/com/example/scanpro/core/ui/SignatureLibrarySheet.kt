@@ -183,7 +183,7 @@ private fun SignatureCard(
                 .fillMaxWidth()
                 .requiredHeight(96.dp)
                 // White under the signature only (it is ink on paper): the star and Delete under it sit on the sheet, where
-                // their colours read in the dark theme too (they all but vanished on a white card; F800).
+                // their colours read in the dark theme too (they all but vanished on a white card; F805).
                 .background(Color.White)
                 .clickable(onClickLabel = useLabel, onClick = onUse)
                 .padding(10.dp),

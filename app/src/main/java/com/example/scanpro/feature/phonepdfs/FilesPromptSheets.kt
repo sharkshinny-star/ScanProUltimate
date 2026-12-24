@@ -240,7 +240,7 @@ private fun PickerIllustration(modifier: Modifier = Modifier) {
     val outline = MaterialTheme.colorScheme.outlineVariant
     val selected = TileTone.Indigo.container()
     val accent = TileTone.Indigo.content()
-    // What is drawn on the accent: white in light; in dark the accent is pale and white on it was 1.6:1 (F800).
+    // What is drawn on the accent: white in light; in dark the accent is pale and white on it was 1.6:1 (F805).
     val onAccent = if (isDarkTheme()) Color(0xFF11131A) else Color.White
     val text = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
     Canvas(modifier.clearAndSetSemantics { }) {

@@ -26,7 +26,7 @@ fun DarkDialogBars() {
 /**
  * Clock, battery and navigation icons that suit the app's theme, for a full-screen dialog drawn in the theme's own colours.
  * The dialog's window takes them from the phone's light or dark setting on Android 11 and older, not from the app's: with
- * the app dark on a light phone the icons were dark on dark, and light on light the other way round (F800). Call it first
+ * the app dark on a light phone the icons were dark on dark, and light on light the other way round (F805). Call it first
  * inside the Dialog.
  */
 @Composable

@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * The accent for marks drawn on the white of a page (an outline round a line of text, a crop frame, a handle). A page stays
- * white in the dark theme, where `primary` is a pastel that all but vanishes on white (1.7:1; F800): there the scheme's
+ * white in the dark theme, where `primary` is a pastel that all but vanishes on white (1.7:1; F805): there the scheme's
  * `inversePrimary` is used, which is at least 6:1 on white in every palette.
  */
 @Composable
@@ -20,7 +20,7 @@ fun onPaperSecondAccent(): Color = MaterialTheme.colorScheme.let { if (isDarkThe
 
 /**
  * For a bar that has the page's own colour and is set off from it by a shadow only: a shadow does not show on a dark
- * screen, so there the bar is lifted a tone (F800). Nothing changes in the light theme.
+ * screen, so there the bar is lifted a tone (F805). Nothing changes in the light theme.
  */
 @Composable
 fun barTonalElevation(): Dp = if (isDarkTheme()) 3.dp else 0.dp

@@ -461,7 +461,7 @@ internal fun OutcomeColumn(label: String, size: String, detail: String, modifier
 @Composable
 internal fun ChangeBadge(changePercent: Int) {
     val smaller = changePercent < 0
-    // The dark green is 3:1 on a dark card: there the theme's bright green is used (F800).
+    // The dark green is 3:1 on a dark card: there the theme's bright green is used (F805).
     val green = if (isDarkTheme()) ScanProTheme.colors.scanLine else Color(0xFF1B7F4B)
     val background = if (smaller) green.copy(alpha = 0.14f) else MaterialTheme.colorScheme.errorContainer
     val foreground = if (smaller) green else MaterialTheme.colorScheme.onErrorContainer

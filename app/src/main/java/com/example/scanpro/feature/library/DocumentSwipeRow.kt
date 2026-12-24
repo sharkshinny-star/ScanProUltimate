@@ -90,7 +90,7 @@ internal fun SwipeHint(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val gotIt: @Composable (Modifier) -> Unit = { m ->
         TextButton(
             onClick = onDismiss, modifier = m.heightIn(min = 48.dp).testTag(FILES_SWIPE_HINT_DISMISS_TAG),
-            // The card's own on-colour: the accent is as low as 1.9:1 on this tint in some themes (F800).
+            // The card's own on-colour: the accent is as low as 1.9:1 on this tint in some themes (F805).
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onTertiaryContainer)
         ) { Text(stringResource(R.string.hint_got_it)) }
     }

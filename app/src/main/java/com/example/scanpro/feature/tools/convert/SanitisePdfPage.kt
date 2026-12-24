@@ -174,7 +174,7 @@ private fun CategoryRow(title: String, hint: String, count: Int, examples: List<
             countText,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (found) FontWeight.SemiBold else FontWeight.Normal,
-            // On a ticked card the tint is under it: its on-colour, not the accent (F800).
+            // On a ticked card the tint is under it: its on-colour, not the accent (F805).
             color = if (!found) choiceHintColour(checked) else if (checked) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
             maxLines = if (under) 2 else 1
         )

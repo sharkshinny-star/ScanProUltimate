@@ -80,7 +80,7 @@ private fun choiceFill(selected: Boolean) = if (selected) MaterialTheme.colorSch
 /**
  * The colour of the smaller line in a card that is tinted when chosen. On the tint (`primaryContainer`, a strong mid-tone
  * in the Ocean, Emerald, Sunset and Berry themes) the usual grey is as low as 1.9:1; only the container's on-colour reads
- * in every palette, light and dark (F800).
+ * in every palette, light and dark (F805).
  */
 @Composable
 internal fun choiceHintColour(chosen: Boolean): Color =
@@ -192,7 +192,7 @@ internal fun <T> ChoiceOptionCard(option: ChoiceOption<T>, selected: Boolean, on
             Text(
                 option.label, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                // The card's own content colour: on a chosen card only its on-colour reads in every palette (F800).
+                // The card's own content colour: on a chosen card only its on-colour reads in every palette (F805).
                 color = LocalContentColor.current.copy(alpha = alpha)
             )
             val line = if (!option.enabled && option.disabledReason != null) option.disabledReason else option.example
