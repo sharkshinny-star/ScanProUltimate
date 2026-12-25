@@ -19,6 +19,7 @@ import com.example.scanpro.R
 import com.example.scanpro.feature.feedback.FeedbackFormKind
 import com.example.scanpro.feature.feedback.FeedbackFormSheet
 import com.example.scanpro.feature.feedback.RateExperienceSheet
+import com.example.scanpro.feature.feedback.rememberFeedbackDraft
 import com.example.scanpro.data.FirstRunHints
 import com.example.scanpro.scanner.ui.resetScanIntros
 import com.example.scanpro.ui.WhatsNewSheet
@@ -37,10 +38,14 @@ internal fun SupportPage(snackbarHostState: SnackbarHostState) = SettingsPageCol
     // the user's email app with the message filled in.
     var rateOpen by rememberSaveable { mutableStateOf(false) }
     var form by rememberSaveable { mutableStateOf<FeedbackFormKind?>(null) }
+    // Held here, not in the sheet, so closing a form by accident does not lose what was typed.
+    val issueDraft = rememberFeedbackDraft()
+    val featureDraft = rememberFeedbackDraft()
     if (rateOpen) RateExperienceSheet(onClose = { rateOpen = false })
     form?.let { kind ->
         FeedbackFormSheet(
             kind = kind,
+            draft = if (kind == FeedbackFormKind.ISSUE) issueDraft else featureDraft,
             onSent = { delivery -> scope.launch { snackbarHostState.showSnackbar(delivery.confirmation(context)) } },
             onClose = { form = null }
         )

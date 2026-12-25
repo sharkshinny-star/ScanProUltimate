@@ -48,6 +48,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,6 +82,34 @@ import com.example.scanpro.core.designsystem.MainButton
 /** A screenshot copied into the app's share cache, so the email app can be granted it: its shareable URI and a thumbnail. */
 class FeedbackAttachment(val uri: Uri, val thumbnail: ImageBitmap?)
 
+/**
+ * What has been filled in on one form. The caller of [FeedbackFormSheet] holds it, so a swipe down, a tap outside or
+ * Back does not lose the report: opening the form again shows it. The text and the categories are saved with the
+ * screen; the screenshots are kept in memory only.
+ */
+internal class FeedbackDraft(categories: List<IssueCategory> = emptyList(), text: String = "") {
+    var categories by mutableStateOf(categories)
+    var text by mutableStateOf(text)
+    var attachments by mutableStateOf(emptyList<FeedbackAttachment>())
+
+    /** Empties the form once the report has been handed over. */
+    fun clear() {
+        categories = emptyList()
+        text = ""
+        attachments = emptyList()
+    }
+
+    companion object {
+        val Saver: Saver<FeedbackDraft, Any> = listSaver(
+            save = { draft -> listOf(draft.text) + draft.categories.map { it.name } },
+            restore = { saved -> FeedbackDraft(IssueCategory.entries.filter { it.name in saved.drop(1) }, saved.first()) }
+        )
+    }
+}
+
+@Composable
+internal fun rememberFeedbackDraft(): FeedbackDraft = rememberSaveable(saver = FeedbackDraft.Saver) { FeedbackDraft() }
+
 /** Where picked screenshots are copied; under the FileProvider's "exports" cache path. */
 private fun attachmentDir(context: Context) = File(context.cacheDir, "exports/feedback")
 
@@ -111,15 +141,17 @@ private suspend fun copyAttachment(context: Context, source: Uri, index: Int): F
  * "Report an issue" or "Suggest a feature": category chips (issues only), a description of at least six characters,
  * optional screenshots from the photo picker (no storage permission), then Submit, which opens the email app with all
  * of it filled in. An issue report also carries the diagnostic report, as before. [onSent] gets how it was delivered.
+ * [draft] outlives the sheet and is emptied once the report has been handed over.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedbackFormSheet(kind: FeedbackFormKind, onSent: (SupportDelivery) -> Unit, onClose: () -> Unit) {
+internal fun FeedbackFormSheet(kind: FeedbackFormKind, draft: FeedbackDraft, onSent: (SupportDelivery) -> Unit, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
         FeedbackFormHost(
             kind = kind,
+            draft = draft,
             onSent = { delivery ->
                 onSent(delivery)
                 onClose()
@@ -135,6 +167,7 @@ fun FeedbackFormSheet(kind: FeedbackFormKind, onSent: (SupportDelivery) -> Unit,
  *
  * @param title replaces the form's own title and heading (the rating sheet asks one question, not two).
  * @param preface a first line for the message, for example the rating that led here.
+ * @param draft what has been filled in; without one, the form keeps its own for as long as it is shown.
  */
 @Composable
 internal fun FeedbackFormHost(
@@ -142,63 +175,63 @@ internal fun FeedbackFormHost(
     onSent: (SupportDelivery) -> Unit,
     onClose: () -> Unit,
     title: String? = null,
-    preface: String? = null
+    preface: String? = null,
+    draft: FeedbackDraft = rememberFeedbackDraft()
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    var categories by rememberSaveable { mutableStateOf(emptyList<IssueCategory>()) }
-    var text by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
-    var attachments by remember { mutableStateOf(emptyList<FeedbackAttachment>()) }
     var attachFailed by remember { mutableStateOf(false) }
-    // Screenshots from earlier reports are left for a day, so an email app still sending one can read it.
-    LaunchedEffect(Unit) {
+    // Screenshots from earlier reports are left for a day, so an email app still sending one can read it. This draft's own stay.
+    LaunchedEffect(draft) {
+        val kept = draft.attachments.mapNotNull { it.uri.lastPathSegment }
         withContext(Dispatchers.IO) {
             val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
-            attachmentDir(context).listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+            attachmentDir(context).listFiles()?.filter { it.lastModified() < cutoff && it.name !in kept }?.forEach { it.delete() }
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_SCREENSHOTS)) { uris ->
-        val room = MAX_SCREENSHOTS - attachments.size
+        val room = MAX_SCREENSHOTS - draft.attachments.size
         if (uris.isEmpty() || room <= 0) return@rememberLauncherForActivityResult
         scope.launch {
             val added = uris.take(room).mapIndexedNotNull { i, uri -> copyAttachment(context, uri, i) }
             attachFailed = added.size < uris.take(room).size
-            attachments = attachments + added
+            draft.attachments += added
         }
     }
 
     FeedbackFormContent(
         kind = kind,
-        categories = categories.toSet(),
-        text = text,
-        attachments = attachments,
+        categories = draft.categories.toSet(),
+        text = draft.text,
+        attachments = draft.attachments,
         attachFailed = attachFailed,
         sending = sending,
         title = title,
-        onToggleCategory = { c -> categories = if (c in categories) categories - c else categories + c },
-        onTextChange = { text = it },
+        onToggleCategory = { c -> if (c in draft.categories) draft.categories -= c else draft.categories += c },
+        onTextChange = { draft.text = it },
         onAttach = { picker.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-        onRemoveAttachment = { index -> attachments = attachments.filterIndexed { i, _ -> i != index } },
+        onRemoveAttachment = { index -> draft.attachments = draft.attachments.filterIndexed { i, _ -> i != index } },
         onClose = onClose,
         onSubmit = {
             sending = true
             scope.launch {
-                val chosen = IssueCategory.entries.filter { it in categories }.joinToString { resources.getString(it.label) }
+                val chosen = IssueCategory.entries.filter { it in draft.categories }.joinToString { resources.getString(it.label) }
                 val lead = preface?.let { it + "\n\n" }.orEmpty()
                 val message = if (kind == FeedbackFormKind.ISSUE) {
                     SupportMessage(
                         subject = resources.getString(R.string.feedback_email_issue_subject, chosen),
-                        text = lead + resources.getString(R.string.feedback_email_categories, chosen) + "\n\n" + text.trim(),
-                        attachments = attachments.map { it.uri }
+                        text = lead + resources.getString(R.string.feedback_email_categories, chosen) + "\n\n" + draft.text.trim(),
+                        attachments = draft.attachments.map { it.uri }
                     )
                 } else {
-                    SupportMessage(text = lead + text.trim(), attachments = attachments.map { it.uri })
+                    SupportMessage(text = lead + draft.text.trim(), attachments = draft.attachments.map { it.uri })
                 }
                 val topic = if (kind == FeedbackFormKind.ISSUE) SupportTopic.ISSUE else SupportTopic.FEATURE
                 val delivery = contactSupport(context, topic, message)
                 sending = false
+                draft.clear()
                 onSent(delivery)
             }
         }
