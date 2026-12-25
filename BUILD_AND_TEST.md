@@ -1,6 +1,6 @@
 # Build and test
 
-Last updated: 2026-12-25 (run 13, F855-F858: suite once in five parts on `6d2da6bf` plus the 32 classes lost or cut off in a test process crash run again: together 6,641 tests, 0 failed, 203 skipped, not one clean pass; `lintDebug` 0 errors. See "Latest results (2026-12-25, run 13)". Not run: a phone, a release build, the scan bench, CI.)
+Last updated: 2026-12-25 (run 13, F855-F858: suite once in five parts on `6d2da6bf` plus the 32 classes lost or cut off in a test process crash run again: together 6,641 tests, 0 failed, 203 skipped, not one clean pass; `lintDebug` 0 errors. See "Latest results (2026-12-25, run 13)". `bundleRelease` on `6d2da6bf` OK, 67.7 MB, unsigned, R8 keep check PASS. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-24 (run 12, F851-F854: suite once in five parts on `1eb9797a` plus the 31 classes lost in a test process crash run again: together 6,589 tests, 0 failed, 204 skipped, not one clean pass; `lintDebug` 0 errors on `cb56f9a6`, which fixes the 1 error found on `1eb9797a`. Also recorded: the check of the merged and pushed run 11, `c8ae8c19`. See "Latest results (2026-12-24, run 12)". `bundleRelease` on `cb56f9a6` OK, 67.7 MB, R8 keep check PASS, 16 KB alignment good. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-24 (run 11, F846-F850, on `7783335a`: suite once in five parts plus part 4 again after a test process crash: together 6,487 tests, 1 failed, 203 skipped, from two runs and not one clean pass; `lintDebug` 0 errors. The bundle built on `d4f6803b` must not be used for the closed test, F846. See "Latest results (2026-12-24, run 11)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (run 10 merged with F819-F821, `7ed91aef`: full suite in five parts: 6,443 tests, 1 failed, 203 skipped, no test file without a result; `lintDebug` 0 errors; the SQLite open error did not come back. The failure was timing in `EditPdfShellTest` (the PDF was read before the check), fixed in `d4f6803b` (test file only), its 23 tests then passed 3 times in a row; the whole suite was not repeated. On `d4f6803b`: `bundleRelease` OK, 67.6 MB, unsigned; R8 keep check PASS. Not run: a phone, sideload build, 16 KB check, scan bench, CI.)
@@ -98,7 +98,8 @@ CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit
 - `ScanReviewStepsLayoutTest`, which `90cf6b80` changed, aborted once in the re-run and in 2 of 8 forced runs on its own; the other 6 passed 26 of 26. Each abort was in its first, older test, not in the new one. Judged not to come from this run's commits (the fault is older and comes and goes); `026d9793` was not run to confirm it.
 - `:app:lintDebug` on `6d2da6bf`: exit 0, 0 errors.
 - Per-fix targeted tests: see F855-F858 in `AUDIT_FINDINGS.md`.
-- Not run: a phone (R414), a release build, the scan bench, CI.
+- Release build on the pushed code `6d2da6bf` (2026-12-25, 01:24 UTC): `bundleRelease` OK, 67.7 MB, unsigned, R8 keep check PASS.
+- Not run: a phone (R414), the scan bench, CI.
 
 ## Latest results (2026-12-24, run 12: F851-F854)
 
