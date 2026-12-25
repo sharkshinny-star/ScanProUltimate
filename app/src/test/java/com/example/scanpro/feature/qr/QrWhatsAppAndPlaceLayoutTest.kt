@@ -52,7 +52,7 @@ class QrWhatsAppAndPlaceLayoutTest {
             ScanProTheme {
                 QrGeneratorScreen(
                     onBack = {}, render = { content, format, style -> QrEncoder.encode(content, format, style)?.toBitmap() },
-                    canSaveToGallery = true, onOutput = { _, _ -> }, initialKind = kind, initialValues = values
+                    canSaveToGallery = true, onOutput = { _, _, _ -> }, initialKind = kind, initialValues = values
                 )
             }
         }

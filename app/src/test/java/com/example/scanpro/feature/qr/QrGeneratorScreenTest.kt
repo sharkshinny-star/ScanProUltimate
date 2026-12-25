@@ -34,6 +34,7 @@ class QrGeneratorScreenTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var left = 0
+    private var outputWorks = true
     private val outputs = ArrayList<Pair<QrOutput, GeneratedCode>>()
 
     private fun show(kind: QrKind, values: Map<String, String> = emptyMap()) {
@@ -44,7 +45,10 @@ class QrGeneratorScreenTest {
                     onBack = { left++ },
                     render = { content, format, style -> QrEncoder.encode(content, format, style)?.toBitmap() },
                     canSaveToGallery = true,
-                    onOutput = { output, code -> outputs += output to code },
+                    onOutput = { output, code, onDone ->
+                        outputs += output to code
+                        if (outputWorks) onDone()
+                    },
                     initialKind = kind,
                     initialValues = values
                 )
@@ -119,13 +123,25 @@ class QrGeneratorScreenTest {
         rule.onNodeWithTag("decision_discard").assertExists()
     }
 
+    /** A save that failed keeps the question: the form was marked as saved the moment the button was tapped. */
+    @Test fun aFormWhoseSaveFailedStillAsks() {
+        outputWorks = false
+        show(QrKind.LINK)
+        rule.onNode(hasSetTextAction()).performTextInput("example.com/menu")
+        button("Copy text").performClick()
+        assertEquals(1, outputs.size)
+        systemBack()
+        assertEquals(0, left)
+        rule.onNodeWithTag("decision_discard").assertExists()
+    }
+
     /** The owner's screenshot of 2026-12-25: a white box in the dark theme before anything was typed. */
     @Test fun theEmptyPreviewIsDarkInTheDarkTheme() {
         rule.setContent {
             com.example.scanpro.core.designsystem.ScanProTheme(themeMode = com.example.scanpro.model.ThemeMode.DARK) {
                 QrGeneratorScreen(
                     onBack = {}, render = { content, format, style -> QrEncoder.encode(content, format, style)?.toBitmap() },
-                    canSaveToGallery = true, onOutput = { _, _ -> }, initialKind = QrKind.LINK, initialValues = emptyMap()
+                    canSaveToGallery = true, onOutput = { _, _, _ -> }, initialKind = QrKind.LINK, initialValues = emptyMap()
                 )
             }
         }

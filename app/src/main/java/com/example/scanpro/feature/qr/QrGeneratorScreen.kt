@@ -162,10 +162,11 @@ fun QrGeneratorRoute(onBack: () -> Unit, viewModel: QrGeneratorViewModel = hiltV
         onBack = onBack,
         render = viewModel::render,
         canSaveToGallery = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
-        onOutput = { output, code ->
+        onOutput = { output, code, onDone ->
             scope.launch {
                 if (output == QrOutput.COPY) {
                     copyText(context, clipLabel, code.content, sensitive = code.kind == QrKind.WIFI)
+                    onDone()
                     if (Build.VERSION.SDK_INT < 33) toast(copied)
                     viewModel.recordCreated(code.content, code.kind.format)
                     return@launch
@@ -173,6 +174,7 @@ fun QrGeneratorRoute(onBack: () -> Unit, viewModel: QrGeneratorViewModel = hiltV
                 if (output == QrOutput.SVG) {
                     val file = viewModel.writeSvg(code.content, code.kind.format, code.style) ?: return@launch toast(saveFailed)
                     shareFile(context, file.path, "image/svg+xml", shareTitle)
+                    onDone()
                     viewModel.recordCreated(code.content, code.kind.format)
                     return@launch
                 }
@@ -184,7 +186,9 @@ fun QrGeneratorRoute(onBack: () -> Unit, viewModel: QrGeneratorViewModel = hiltV
                     QrOutput.DOCUMENT -> viewModel.writePng(bitmap ?: return@launch toast(saveFailed), forDocument = true)?.let { viewModel.saveAsDocument(it) } != null
                     QrOutput.COPY, QrOutput.SVG -> true
                 }
-                if (ok) viewModel.recordCreated(code.content, code.kind.format) else toast(saveFailed)
+                if (!ok) return@launch toast(saveFailed)
+                onDone()
+                viewModel.recordCreated(code.content, code.kind.format)
             }
         }
     )
@@ -198,7 +202,8 @@ internal data class GeneratedCode(val content: String, val kind: QrKind, val sty
 
 /**
  * Makes a QR code or barcode from typed details. The preview follows the typing (debounced, drawn off the main thread);
- * the result can be shared, saved to the gallery or as a document, or its text copied.
+ * the result can be shared, saved to the gallery or as a document, or its text copied. [onOutput] calls its last argument
+ * once that has worked: only then does Back leave the filled-in form without asking.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -206,7 +211,7 @@ internal fun QrGeneratorScreen(
     onBack: () -> Unit,
     render: suspend (String, CodeFormat, CodeStyle) -> Bitmap?,
     canSaveToGallery: Boolean,
-    onOutput: (QrOutput, GeneratedCode) -> Unit,
+    onOutput: (QrOutput, GeneratedCode, onDone: () -> Unit) -> Unit,
     initialKind: QrKind = QrKind.TEXT,
     initialValues: Map<String, String> = emptyMap(),
     initialStyleOpen: Boolean = false,
@@ -359,8 +364,8 @@ internal fun QrGeneratorScreen(
             val code = payload?.let { GeneratedCode(it, kind, style) }
             fun send(output: QrOutput) {
                 if (code == null) return
-                sent = HashMap(QrForm.filledIn(values))
-                onOutput(output, code)
+                val details = HashMap(QrForm.filledIn(values)) // as they are now: they can change while the file is written
+                onOutput(output, code) { sent = details }
             }
             MainButton(
                 enabled = ready,

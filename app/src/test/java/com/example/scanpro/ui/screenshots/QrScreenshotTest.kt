@@ -63,7 +63,7 @@ class QrScreenshotTest(private val dark: Boolean) {
             onBack = {},
             render = { content, format, s -> QrEncoder.encode(content, format, s)?.toBitmap() },
             canSaveToGallery = true,
-            onOutput = { _, _ -> },
+            onOutput = { _, _, _ -> },
             initialKind = kind,
             initialValues = values,
             initialStyleOpen = styleOpen,

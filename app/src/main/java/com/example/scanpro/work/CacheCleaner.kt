@@ -2,6 +2,7 @@ package com.example.scanpro.work
 
 import android.content.Context
 import com.example.scanpro.data.TrashClock
+import com.example.scanpro.feature.feedback.FeedbackAttachment
 import com.example.scanpro.imaging.ThumbnailStore
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.SESSION_ROOT
@@ -153,8 +154,11 @@ object CacheCleaner {
         listOf(File(cache, SESSION_ROOT), File(files, SESSION_ROOT)).forEach { root -> sweepSessions(root, now, clockJumped) }
         // Results of the PDF tools (including unlocked copies) are shareable for a day, then go.
         File(cache, "exports").listFiles()?.forEach { file ->
-            if (file.name == "shared_parts" && file.isDirectory) {
+            // Folders many results share go item by item; a screenshot an unsent feedback draft still shows stays.
+            val feedback = file.name == FeedbackAttachment.DIR
+            if ((feedback || file.name == "shared_parts") && file.isDirectory) {
                 file.listFiles()?.forEach { part ->
+                    if (feedback && FeedbackAttachment.isHeld(part.name)) return@forEach
                     if (now - part.lastModified() > EXPORT_MAX_AGE_MS) part.deleteRecursively()
                 }
                 if (file.listFiles().isNullOrEmpty()) file.delete()

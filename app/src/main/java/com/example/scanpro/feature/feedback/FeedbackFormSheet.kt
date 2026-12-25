@@ -76,11 +76,27 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.WeakHashMap
 import androidx.compose.runtime.LaunchedEffect
 import com.example.scanpro.core.designsystem.MainButton
 
 /** A screenshot copied into the app's share cache, so the email app can be granted it: its shareable URI and a thumbnail. */
-class FeedbackAttachment(val uri: Uri, val thumbnail: ImageBitmap?)
+class FeedbackAttachment(val uri: Uri, val thumbnail: ImageBitmap?) {
+    init {
+        synchronized(held) { held[this] = uri.lastPathSegment.orEmpty() }
+    }
+
+    companion object {
+        /** Where the copies are, under the FileProvider's "exports" cache path. */
+        const val DIR = "feedback"
+
+        /** The file names of the screenshots in use; one leaves by itself when its draft is gone, so nothing is kept for good. */
+        private val held = WeakHashMap<FeedbackAttachment, String>()
+
+        /** True while an unsent draft shows the screenshot in file [name]: no clean-up may delete it, however old it is. */
+        fun isHeld(name: String): Boolean = synchronized(held) { held.containsValue(name) }
+    }
+}
 
 /**
  * What has been filled in on one form. The caller of [FeedbackFormSheet] holds it, so a swipe down, a tap outside or
@@ -110,8 +126,8 @@ internal class FeedbackDraft(categories: List<IssueCategory> = emptyList(), text
 @Composable
 internal fun rememberFeedbackDraft(): FeedbackDraft = rememberSaveable(saver = FeedbackDraft.Saver) { FeedbackDraft() }
 
-/** Where picked screenshots are copied; under the FileProvider's "exports" cache path. */
-private fun attachmentDir(context: Context) = File(context.cacheDir, "exports/feedback")
+/** Where picked screenshots are copied. */
+private fun attachmentDir(context: Context) = File(context.cacheDir, "exports/${FeedbackAttachment.DIR}")
 
 /**
  * Copies a picked image into the share cache and returns it as this app's content URI (the photo picker's own URI
@@ -183,12 +199,11 @@ internal fun FeedbackFormHost(
     val scope = rememberCoroutineScope()
     var sending by remember { mutableStateOf(false) }
     var attachFailed by remember { mutableStateOf(false) }
-    // Screenshots from earlier reports are left for a day, so an email app still sending one can read it. This draft's own stay.
+    // Screenshots from earlier reports are left for a day, so an email app still sending one can read it. An unsent draft's stay.
     LaunchedEffect(draft) {
-        val kept = draft.attachments.mapNotNull { it.uri.lastPathSegment }
         withContext(Dispatchers.IO) {
             val cutoff = System.currentTimeMillis() - 24L * 60 * 60 * 1000
-            attachmentDir(context).listFiles()?.filter { it.lastModified() < cutoff && it.name !in kept }?.forEach { it.delete() }
+            attachmentDir(context).listFiles()?.filter { it.lastModified() < cutoff && !FeedbackAttachment.isHeld(it.name) }?.forEach { it.delete() }
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_SCREENSHOTS)) { uris ->
@@ -229,6 +244,9 @@ internal fun FeedbackFormHost(
                     SupportMessage(text = lead + draft.text.trim(), attachments = draft.attachments.map { it.uri })
                 }
                 val topic = if (kind == FeedbackFormKind.ISSUE) SupportTopic.ISSUE else SupportTopic.FEATURE
+                // The email app may read them for a day from now, however long the draft waited.
+                val names = draft.attachments.mapNotNull { it.uri.lastPathSegment }
+                withContext(Dispatchers.IO) { names.forEach { File(attachmentDir(context), it).setLastModified(System.currentTimeMillis()) } }
                 val delivery = contactSupport(context, topic, message)
                 sending = false
                 draft.clear()

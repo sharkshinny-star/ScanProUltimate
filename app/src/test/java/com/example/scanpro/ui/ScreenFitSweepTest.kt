@@ -137,7 +137,7 @@ internal class ScreenFitSweepTest(private val screen: String, private val width:
                     busy = false, snackbarHostState = snackbar, onBack = {}, onRestore = {}, onDeleteForever = {}, onEmptyTrash = {}
                 )
                 "kept" -> KeptScansScreen(listOf(KeptScan("k1", samples.pageFiles, ScanMode.DOCUMENT, System.currentTimeMillis(), "Not enough storage")), snackbar, {}, {}, {}, {})
-                "qrGenerator" -> QrGeneratorScreen(onBack = {}, render = { _, _, _ -> null }, canSaveToGallery = true, onOutput = { _, _ -> })
+                "qrGenerator" -> QrGeneratorScreen(onBack = {}, render = { _, _, _ -> null }, canSaveToGallery = true, onOutput = { _, _, _ -> })
                 else -> TOOL_SCREENS.getValue(screen).content(fixture)
             }
         }
