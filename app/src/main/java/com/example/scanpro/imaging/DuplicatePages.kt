@@ -2,6 +2,11 @@ package com.example.scanpro.imaging
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
+import com.example.scanpro.core.concurrent.BackgroundWork
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * R153: finds pages of one document that look the same (a page scanned twice) so the screen can warn. It only reports;
@@ -57,6 +62,24 @@ object DuplicatePages {
         val bmp = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
         try { hash(bmp) } finally { bmp.recycle() }
     }.getOrNull()
+
+    /** Hashes of files already read, by path, length and modification time, so an edited page is read afresh. */
+    private val remembered = LruCache<String, Long>(1_000)
+
+    /**
+     * The hash of each of [paths], in order. Runs on the low-priority tools pool, since nobody waits on the duplicate
+     * notice; stops between pages when cancelled; reads each unchanged file only once. An unreadable file gives null and
+     * is tried again next time. [hashOne] is replaced only by tests.
+     */
+    suspend fun hashAll(paths: List<String>, hashOne: (String) -> Long? = ::hashFile): List<Long?> =
+        withContext(BackgroundWork.tools) {
+            paths.map { path ->
+                ensureActive()
+                val file = File(path)
+                val key = "$path|${file.length()}|${file.lastModified()}"
+                remembered.get(key) ?: hashOne(path)?.also { remembered.put(key, it) }
+            }
+        }
 
     /**
      * Groups of 1-based page numbers that match each other, in page order; a page is in at most one group.

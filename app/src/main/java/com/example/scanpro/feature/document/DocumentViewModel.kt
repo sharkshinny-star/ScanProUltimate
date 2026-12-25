@@ -4,6 +4,7 @@ import com.example.scanpro.model.SignaturePlacement
 import kotlinx.coroutines.flow.combine
 import com.example.scanpro.feature.library.withoutHidden
 import android.content.Context
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.util.findActivity
 import java.lang.ref.WeakReference
 import android.graphics.Bitmap
@@ -111,9 +112,7 @@ class DocumentViewModel @Inject constructor(
         .distinctUntilChanged()
         .mapLatest { paths ->
             if (paths.size < 2) emptyList()
-            else withContext(Dispatchers.Default) {
-                DuplicatePages.groups(paths.map { DuplicatePages.hashFile(it) })
-            }
+            else withContext(BackgroundWork.tools) { DuplicatePages.groups(DuplicatePages.hashAll(paths)) }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
