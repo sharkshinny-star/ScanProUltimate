@@ -40,24 +40,40 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.MainButton
+import com.example.scanpro.core.ui.LeaveQuestion
+import com.example.scanpro.core.ui.rememberLeaveGuard
 
 /**
  * A document's tags as chips (R35, after Genius Scan and Adobe Scan): the ones it has with an x to drop them, the
- * other tags in use in the library to add with a tap, and a field for a new one. Save hands back the final list.
+ * other tags in use in the library to add with a tap, and a field for a new one. Save hands back the final list; Back,
+ * a swipe down or a tap outside asks first when that list would change.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TagsSheet(current: List<String>, suggestions: List<String>, onDismiss: () -> Unit, onSave: (List<String>) -> Unit) {
-    var tags by rememberSaveable { mutableStateOf(current.map { it.trim() }.filter { it.isNotEmpty() }) }
+    val start = current.map { it.trim() }.filter { it.isNotEmpty() }
+    var tags by rememberSaveable { mutableStateOf(start) }
     var draft by rememberSaveable { mutableStateOf("") }
-    fun add(raw: String) {
+    fun tagsWith(raw: String): List<String> {
         val tag = raw.trim().trimEnd(',')
-        if (tag.isNotEmpty() && tags.none { it.equals(tag, ignoreCase = true) }) tags = tags + tag
+        return if (tag.isNotEmpty() && tags.none { it.equals(tag, ignoreCase = true) }) tags + tag else tags
+    }
+    fun add(raw: String) {
+        tags = tagsWith(raw)
         draft = ""
     }
     val others = suggestions.filter { s -> tags.none { it.equals(s, ignoreCase = true) } }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    // A tag still in the text field counts too, as Save adds it.
+    val guard = rememberLeaveGuard({ tagsWith(draft) != start }, onDismiss, onSave = { onSave(tagsWith(draft)) })
+    // By the time a swipe is reported the sheet is already hidden, so the question takes its place, and "Keep editing"
+    // opens a fresh sheet with the same tags and text.
+    if (guard.asking) {
+        LeaveQuestion(guard)
+        return
+    }
+
+    ModalBottomSheet(onDismissRequest = guard::close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
             Text(stringResource(R.string.doc_document_tags), style = MaterialTheme.typography.titleLarge)
             if (tags.isNotEmpty()) {
@@ -95,7 +111,7 @@ fun TagsSheet(current: List<String>, suggestions: List<String>, onDismiss: () ->
                 }
             }
             Spacer(Modifier.height(16.dp))
-            MainButton(onClick = { if (draft.isNotBlank()) add(draft); onSave(tags) }, modifier = Modifier.fillMaxWidth()) {
+            MainButton(onClick = { onSave(tagsWith(draft)) }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Check, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.common_save))
