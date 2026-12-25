@@ -186,6 +186,57 @@ class UndoStoreTest {
         assertEquals("text 14", restarted.undo("d1", doc!!.pages)!!.single().ocrText)
     }
 
+    /** [pages] pages of [chars] characters, and ten undo steps that each change the text of one page. */
+    private fun longDocument(pages: Int, chars: Int): List<List<ScanPage>> {
+        val base = List(pages) { i -> page("p$i", PageFilter.ORIGINAL, "$i ".padEnd(chars, 'a')).copy(position = i) }
+        val states = (0..10).runningFold(base) { now, i ->
+            now.mapIndexed { at, p -> if (at == i) p.copy(ocrText = "$i ".padEnd(chars, 'b')) else p }
+        }.drop(1)
+        doc = doc!!.copy(pages = states.last())
+        return states.dropLast(1)
+    }
+
+    // speed-9: dropping steps to fit the size limit turned every page into JSON again for each step dropped.
+    @Test fun aDocumentOverTheLimitEncodesEachPageOnceAndStillSavesOneStep() {
+        val store = newStore()
+        val undo = longDocument(pages = 120, chars = 30_000)
+        var encoded = 0
+        store.onPageEncoded = { encoded++ }
+        store.save("d1", undo, emptyList())
+        val distinct = (undo.flatten() + doc!!.pages).toSet().size
+        assertEquals(distinct, encoded)
+        val saved = storeOver().load("d1", doc!!.pages)!!
+        assertEquals(listOf(undo.last()), saved.undo)
+        assertTrue(saved.redo.isEmpty())
+    }
+
+    @Test fun onlyAsManyOldStepsAreDroppedAsTheLimitNeeds() {
+        val store = newStore()
+        // The newest step alone takes 22 pages, each older one adds a page: with 26 pages of 114,000 characters under
+        // the limit, five steps fit and a sixth would not.
+        val undo = longDocument(pages = 22, chars = 114_000)
+        var encoded = 0
+        store.onPageEncoded = { encoded++ }
+        store.save("d1", undo, emptyList())
+        assertEquals((undo.flatten() + doc!!.pages).toSet().size, encoded)
+        assertTrue(undoFile().length() in 2_900_000L..UndoStore.MAX_CHARS.toLong())
+        assertEquals(undo.takeLast(5), storeOver().load("d1", doc!!.pages)!!.undo)
+    }
+
+    @Test fun undoAndRedoStepsAreDroppedInTurnAndTheFileIsPlainJson() {
+        val store = newStore()
+        val steps = longDocument(pages = 22, chars = 114_000)
+        store.save("d1", steps.take(5), steps.drop(5))
+        val saved = storeOver().load("d1", doc!!.pages)!!
+        assertTrue(kotlin.math.abs(saved.undo.size - saved.redo.size) <= 1)
+        assertEquals(steps.take(5).takeLast(saved.undo.size), saved.undo)
+        assertEquals(steps.takeLast(saved.redo.size), saved.redo)
+        val root = org.json.JSONObject(undoFile().readText())
+        assertEquals(listOf("v", "current", "pool", "undo", "redo"), root.keys().asSequence().toList())
+        // The same text the JSON writer gives, so a file is the same as one written before.
+        assertEquals(root.toString(), undoFile().readText())
+    }
+
     @Test fun aFailedWriteDoesNotBreakTheEdit() {
         val store = newStore()
         // The folder is gone: the write fails and the in-memory history carries on.

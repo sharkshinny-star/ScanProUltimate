@@ -4,7 +4,6 @@ import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanPage
 import java.io.File
 import java.security.MessageDigest
-import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.Executors
 
@@ -38,6 +37,9 @@ internal class UndoStore(
     private val runner: (() -> Unit) -> Unit = defaultRunner
 ) : UndoPersistence {
 
+    /** Called each time a page is turned into JSON, so a test can count them. */
+    internal var onPageEncoded: (() -> Unit)? = null
+
     override fun save(documentId: String, undo: List<List<ScanPage>>, redo: List<List<ScanPage>>) {
         runner { runCatching { write(documentId, undo, redo) } }
     }
@@ -67,13 +69,7 @@ internal class UndoStore(
         val locked = isLocked(doc) ?: return
         if (locked) { file.delete(); return }
         if (undoAll.isEmpty() && redoAll.isEmpty()) { file.delete(); return }
-        var undo = undoAll.takeLast(MAX_STEPS)
-        var redo = redoAll.takeLast(MAX_STEPS)
-        var text = encode(doc, undo, redo)
-        while (text.length > MAX_CHARS && (undo.size + redo.size) > 1) {
-            if (undo.size >= redo.size) undo = undo.drop(1) else redo = redo.drop(1)
-            text = encode(doc, undo, redo)
-        }
+        val text = encode(doc, undoAll.takeLast(MAX_STEPS), redoAll.takeLast(MAX_STEPS))
         val folder = file.parentFile ?: return
         if (!folder.isDirectory) return
         val part = File(folder, "$FILE_NAME.tmp")
@@ -83,18 +79,34 @@ internal class UndoStore(
 
     private fun hides(page: ScanPage) = page.annotations.any { it.hidesContent }
 
-    private fun encode(doc: ScanDocument, undo: List<List<ScanPage>>, redo: List<List<ScanPage>>): String {
-        val pool = LinkedHashMap<ScanPage, Int>()
-        fun index(step: List<ScanPage>) = JSONArray().also { array -> step.forEach { array.put(pool.getOrPut(it) { pool.size }) } }
-        val undoJson = JSONArray().also { a -> undo.forEach { a.put(index(it)) } }
-        val redoJson = JSONArray().also { a -> redo.forEach { a.put(index(it)) } }
-        return JSONObject()
-            .put("v", VERSION)
-            .put("current", fingerprint(doc.pages))
-            .put("pool", JSONArray().also { a -> pool.keys.forEach { a.put(pageToJson(it)) } })
-            .put("undo", undoJson)
-            .put("redo", redoJson)
-            .toString()
+    /**
+     * The file's text, with the oldest steps dropped until it fits [MAX_CHARS]; one step is always kept. Every distinct
+     * page is turned into JSON once: dropping a step only adds up lengths again.
+     */
+    private fun encode(doc: ScanDocument, undoSteps: List<List<ScanPage>>, redoSteps: List<List<ScanPage>>): String {
+        // By equality, not identity: pages read again from the database are equal but not the same object.
+        val ids = HashMap<ScanPage, Int>()
+        val json = ArrayList<String>()
+        fun id(page: ScanPage) = ids.getOrPut(page) { json.add(pageToJson(page).toString()); json.lastIndex }
+        val head = "{\"v\":$VERSION,\"current\":\"${fingerprint(doc.pages) { json[id(it)] }}\",\"pool\":["
+        var undo = undoSteps.map { it.map(::id) }
+        var redo = redoSteps.map { it.map(::id) }
+        while (true) {
+            val pool = LinkedHashMap<Int, Int>()
+            fun indexes(steps: List<List<Int>>) = steps.joinToString(",", "[", "]") { step ->
+                step.joinToString(",", "[", "]") { pool.getOrPut(it) { pool.size }.toString() }
+            }
+            val undoJson = indexes(undo)
+            val redoJson = indexes(redo)
+            val tail = "],\"undo\":$undoJson,\"redo\":$redoJson}"
+            val length = head.length + tail.length + pool.keys.sumOf { json[it].length } + (pool.size - 1).coerceAtLeast(0)
+            if (length <= MAX_CHARS || undo.size + redo.size <= 1) {
+                return StringBuilder(length).append(head)
+                    .also { out -> pool.keys.joinTo(out, ",") { json[it] } }
+                    .append(tail).toString()
+            }
+            if (undo.size >= redo.size) undo = undo.drop(1) else redo = redo.drop(1)
+        }
     }
 
     private fun decode(text: String, current: List<ScanPage>): SavedHistory? {
@@ -121,6 +133,7 @@ internal class UndoStore(
         File(page.sourcePath).isFile && page.annotations.all { it.assetPath.isBlank() || File(it.assetPath).isFile }
 
     private fun pageToJson(page: ScanPage): JSONObject = page.toEntity().let { e ->
+        onPageEncoded?.invoke()
         JSONObject()
             .put("id", e.id).put("documentId", e.documentId).put("position", e.position)
             .put("sourcePath", e.sourcePath).put("imagePath", e.imagePath)
@@ -138,9 +151,9 @@ internal class UndoStore(
     ).toModel()
 
     /** The pages' edit settings, text and mark-up; title, tags and folder are left out so renaming keeps the history. */
-    private fun fingerprint(pages: List<ScanPage>): String {
+    private fun fingerprint(pages: List<ScanPage>, json: (ScanPage) -> String = { pageToJson(it).toString() }): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        pages.sortedBy { it.position }.forEach { digest.update(pageToJson(it).toString().toByteArray()) }
+        pages.sortedBy { it.position }.forEach { digest.update(json(it).toByteArray()) }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
