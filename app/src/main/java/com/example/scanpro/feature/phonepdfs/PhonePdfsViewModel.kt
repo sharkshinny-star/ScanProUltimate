@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import android.os.SystemClock
 import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.data.ToolResultsStore
@@ -139,6 +140,9 @@ class PhonePdfsViewModel @Inject constructor(
         loadJob = viewModelScope.launch {
             try {
                 val found = sharedLoad(force)
+                // Filtered and sorted in the background first (speed-7): the next frame reads [PhoneFilesState.shown], and
+                // a new list of up to 7,000 files used to be sorted there, on the main thread.
+                withContext(Dispatchers.Default) { _state.value.let { PhoneFilesState.warm(it.copy(all = found), it.shownQuery) } }
                 _state.update { state ->
                     val present = found.mapTo(HashSet()) { it.uri.toString() }
                     state.copy(all = found, loading = false, selected = state.selected.filter { it in present })

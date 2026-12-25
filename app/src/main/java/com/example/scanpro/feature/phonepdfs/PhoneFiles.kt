@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.phonepdfs
 
 import android.net.Uri
+import androidx.annotation.VisibleForTesting
 import java.util.Objects
 
 /** The kinds of file "Files on this phone" lists. */
@@ -157,7 +158,13 @@ object PhoneFiles {
         }
     }
 
+    /** Called at the start of every [sort], on its thread; only tests set it, to see that lists are not sorted on the main one. */
+    @VisibleForTesting
+    @Volatile
+    internal var onSort: (() -> Unit)? = null
+
     fun sort(files: List<PhoneFile>, sort: PhoneFileSort, ascending: Boolean = defaultAscending(sort)): List<PhoneFile> {
+        onSort?.invoke()
         val byName = compareBy<PhoneFile, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
         val comparator = when (sort) {
             PhoneFileSort.NAME -> byName
