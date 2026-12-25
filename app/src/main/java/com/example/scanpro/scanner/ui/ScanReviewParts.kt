@@ -134,6 +134,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
 import com.example.scanpro.model.PageAdjustments
@@ -878,6 +879,10 @@ internal fun ReviewSavePager(
     startIndex: Int,
     /** Gives the height: the pictures take what the two lines under them leave. */
     modifier: Modifier = Modifier,
+    /** Makes a page's picture; a parameter so a test can hold it. */
+    render: (File, PageFilter, CropQuad, PageAdjustments) -> Bitmap = { file, filter, quad, adjusted ->
+        ImageProcessor.renderPreview(file, filter, 0, quad, adjusted, maxDimension = 900)
+    },
 ) {
     val context = LocalContext.current
     val pager = androidx.compose.foundation.pager.rememberPagerState(initialPage = startIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))) { pages.size }
@@ -892,10 +897,10 @@ internal fun ReviewSavePager(
             val key = uri.toString()
             val look = Triple(quads[key], filters[key] ?: defaultFilter, adjustments[key] ?: newPageAdjustments)
             val bitmap by produceState<Bitmap?>(null, key, look) {
-                value = withContext(Dispatchers.IO) {
-                    runCatching {
-                        ImageProcessor.renderPreview(File(uri.path.orEmpty()), look.second, 0, look.first ?: CropQuad.DEFAULT, look.third, maxDimension = 900)
-                    }.getOrNull()
+                // One low-priority thread: a page swiped away before its turn is dropped instead of rendering beside the page
+                // in view.
+                value = withContext(BackgroundWork.livePreview) {
+                    runCatching { render(File(uri.path.orEmpty()), look.second, look.first ?: CropQuad.DEFAULT, look.third) }.getOrNull()
                 }
             }
             // Each page has its own zoom, and is back at fit once another page has settled in its place.

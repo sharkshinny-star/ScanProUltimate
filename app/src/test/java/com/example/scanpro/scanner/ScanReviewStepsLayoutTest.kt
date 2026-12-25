@@ -4,17 +4,20 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
+import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -55,7 +59,12 @@ import com.example.scanpro.scanner.ui.REVIEW_SAVE_SUMMARY_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SAVE_STEP_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG
 import com.example.scanpro.scanner.ui.REVIEW_SIDE_CONTRAST_TAG
+import com.example.scanpro.scanner.ui.ReviewSavePager
 import com.example.scanpro.scanner.ui.ScanReviewScreen
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -509,5 +518,46 @@ class ScanReviewStepsLayoutTest {
         compose.waitUntil(10_000) { exists(REVIEW_SIDE_BRIGHTNESS_TAG) }
         assertTrue("still in the editor", exists(REVIEW_SIDE_BRIGHTNESS_TAG))
         assertEquals(1, adjustments.size)
+    }
+
+    @Test
+    fun saveStepRendersOnePageAtATimeAndDropsThePagesSwipedPast() {
+        val pages = (0 until 6).map { photo("p$it") }
+        val picture = Bitmap.createBitmap(30, 40, Bitmap.Config.ARGB_8888)
+        val started = CopyOnWriteArrayList<String>()
+        val running = AtomicInteger()
+        val most = AtomicInteger()
+        val release = CountDownLatch(1)
+        try {
+            compose.setContent {
+                ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                    ReviewSavePager(
+                        pages, emptyMap(), emptyMap(), emptyMap(), PageFilter.ORIGINAL, PageAdjustments.DEFAULT, startIndex = 0,
+                        modifier = Modifier.requiredHeight(400.dp),
+                        render = { file, _, _, _ ->
+                            started += file.nameWithoutExtension
+                            most.accumulateAndGet(running.incrementAndGet(), ::maxOf)
+                            release.await(20, TimeUnit.SECONDS)
+                            running.decrementAndGet()
+                            picture
+                        }
+                    )
+                }
+            }
+            compose.waitUntil(5_000) { started.isNotEmpty() }
+            for (page in 1..5) {
+                compose.onNode(hasTestTag(REVIEW_SAVE_PAGER_TAG)).performScrollToIndex(page)
+                compose.waitForIdle()
+            }
+            // The first page still holds the thread: nothing else may have begun beside it.
+            assertEquals(listOf("p0"), started.toList())
+        } finally {
+            release.countDown()
+        }
+        val last = app.getString(R.string.viewer_page_of, 6, 6)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasContentDescription(last)).fetchSemanticsNodes().isNotEmpty() }
+        // p4 is drawn too: its edge shows beside the last page.
+        assertEquals("the pages passed over never start", listOf("p0", "p4", "p5"), started.toList())
+        assertEquals("one render at a time", 1, most.get())
     }
 }
