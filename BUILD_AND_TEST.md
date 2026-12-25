@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-25 (run 13, F855-F858: suite once in five parts on `6d2da6bf` plus the 32 classes lost or cut off in a test process crash run again: together 6,641 tests, 0 failed, 203 skipped, not one clean pass; `lintDebug` 0 errors. See "Latest results (2026-12-25, run 13)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (run 12, F851-F854: suite once in five parts on `1eb9797a` plus the 31 classes lost in a test process crash run again: together 6,589 tests, 0 failed, 204 skipped, not one clean pass; `lintDebug` 0 errors on `cb56f9a6`, which fixes the 1 error found on `1eb9797a`. Also recorded: the check of the merged and pushed run 11, `c8ae8c19`. See "Latest results (2026-12-24, run 12)". `bundleRelease` on `cb56f9a6` OK, 67.7 MB, R8 keep check PASS, 16 KB alignment good. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-24 (run 11, F846-F850, on `7783335a`: suite once in five parts plus part 4 again after a test process crash: together 6,487 tests, 1 failed, 203 skipped, from two runs and not one clean pass; `lintDebug` 0 errors. The bundle built on `d4f6803b` must not be used for the closed test, F846. See "Latest results (2026-12-24, run 11)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-24 (run 10 merged with F819-F821, `7ed91aef`: full suite in five parts: 6,443 tests, 1 failed, 203 skipped, no test file without a result; `lintDebug` 0 errors; the SQLite open error did not come back. The failure was timing in `EditPdfShellTest` (the PDF was read before the check), fixed in `d4f6803b` (test file only), its 23 tests then passed 3 times in a row; the whole suite was not repeated. On `d4f6803b`: `bundleRelease` OK, 67.6 MB, unsigned; R8 keep check PASS. Not run: a phone, sideload build, 16 KB check, scan bench, CI.)
@@ -78,6 +79,26 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-25, run 13: F855-F858)
+
+- Full unit suite, once, in five parts on `6d2da6bf` (00:23 to 00:49 UTC, working tree clean): 6,432 tests, 0 failures, 0 errors, 204 skipped; 922 classes, no duplicates. **Not one clean pass:** part 4's test process aborted.
+
+| Part | Exit | Classes | Tests | Skipped |
+|---|---|---|---|---|
+| 1 | 0 | 208 | 1,582 | 3 |
+| 2 | 0 | 173 | 1,007 | 0 |
+| 3 | 0 | 186 | 1,346 | 3 |
+| 4 (`scanner`, `work`) | 1 (test process exit value 134) | 112 | 779 | 1 |
+| 5 | 0 | 243 | 1,718 | 197 |
+
+- The abort: SIGABRT, `JniConstants: Class not found: java/nio/FloatBuffer`, in `ReviewCardLayoutActionTest.atNormalText`, the known Robolectric fault (see Known errors). 31 classes had no result (27 test files, and 4 classes a check by file does not see) and `ReviewCardLayoutActionTest` was cut off in its first test, which is the 1 "skipped" of part 4.
+- Those 32 classes run again, one class per test JVM: 210 tests, 0 failures, 0 errors, 0 skipped. This took more than one Gradle run, because the abort came back in several of them. Part 4 with them: 988 tests, 0 failures, 0 skipped.
+- Together: 6,641 tests, 0 failures, 0 errors, 203 skipped, 953 classes; no compiled test class is left without a result, except 6 abstract `*Base` classes, which do not run by themselves.
+- `ScanReviewStepsLayoutTest`, which `90cf6b80` changed, aborted once in the re-run and in 2 of 8 forced runs on its own; the other 6 passed 26 of 26. Each abort was in its first, older test, not in the new one. Judged not to come from this run's commits (the fault is older and comes and goes); `026d9793` was not run to confirm it.
+- `:app:lintDebug` on `6d2da6bf`: exit 0, 0 errors.
+- Per-fix targeted tests: see F855-F858 in `AUDIT_FINDINGS.md`.
+- Not run: a phone (R414), a release build, the scan bench, CI.
 
 ## Latest results (2026-12-24, run 12: F851-F854)
 
@@ -1100,7 +1121,7 @@ documents/PDF (`PageRangesTest`, `PdfTextLayerMathTest`, `WordPlacementTest`, `F
 | Lint `TrustAllX509TrustManager` in `bcpkix-jdk15to18` | Suppressed in `app/lint.xml`: BouncyCastle's TLS tooling is never reached (PDFBox uses it only for certificate-encrypted PDFs). |
 | Material3 `@OptIn` "unnecessary" hints in the IDE | Keep them in `DocumentScreen`, `LibraryScreen` and two `PdfToolsScreen` functions: the compiler needs them. |
 | OpenCV Java wrapper warnings | Ignore: generated from upstream by `scripts/opencv`; edits would be overwritten. |
-| Test JVM aborts (exit 134, `JniConstants: Class not found: java/nio/FloatBuffer`), mostly in the `scanner` and `work` part | Robolectric native graphics; comes back often, cause not found. Give each test JVM fewer classes with a local init script (`--init-script`, not committed): `allprojects { tasks.withType(Test).configureEach { maxParallelForks = 2; forkEvery = 40 } }`. With it part 4 passed on `c8ae8c19` after two aborts, and faster. It is not a cure: with the same script part 4 aborted again in the run 12 suite on `1eb9797a`. Classes after the crash have no result: compare with the compiled classes, not only the test files, and run the missing ones again. |
+| Test JVM aborts (exit 134, `JniConstants: Class not found: java/nio/FloatBuffer`), mostly in the `scanner` and `work` part | Robolectric native graphics; comes back often, cause not found. Give each test JVM fewer classes with a local init script (`--init-script`, not committed): `allprojects { tasks.withType(Test).configureEach { maxParallelForks = 2; forkEvery = 40 } }`. With it part 4 passed on `c8ae8c19` after two aborts, and faster. It is not a cure: with the same script part 4 aborted again in the run 12 suite on `1eb9797a`. One class per test JVM is no cure either: on `6d2da6bf` `ScanReviewStepsLayoutTest` alone aborted in 2 of 8 runs; run the class again until it finishes. Classes after the crash have no result: compare with the compiled classes, not only the test files, and run the missing ones again. |
 | `SQLiteException: not an error (code 0 SQLITE_OK): Could not register Android SQL functions` in many `data` tests at once | Seen twice (2026-12-24: run 10, 90 failures; the check of `c8ae8c19`, 108 failures in part 5): Robolectric's native SQLite could not open a database in one test JVM. Cause not found (R407). Keep the results, then run the whole part again; it passed both times. The `forkEvery = 40` init script of the row above should help here too, as fewer classes share a JVM, but it has not been tried on this error. |
 | Building while files are mid-edit | Release builds compile whatever is on disk; rerun after edits finish. |
 
