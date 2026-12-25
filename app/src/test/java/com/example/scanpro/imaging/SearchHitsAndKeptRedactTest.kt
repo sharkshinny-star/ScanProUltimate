@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.RectF
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSArray
@@ -23,9 +24,11 @@ import com.tom_roush.pdfbox.pdmodel.graphics.state.RenderingMode
 import java.io.File
 import java.util.Collections
 import java.util.IdentityHashMap
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -107,6 +110,86 @@ class SearchHitsAndKeptRedactTest {
             assertEquals("s are due.", hits[2].after)
             assertEquals("scanned invoice copy", hits[3].before + hits[3].match + hits[3].after)
         }
+    }
+
+    @Test
+    fun aSearchStopsAtTheNextPageWhenItIsCancelled() {
+        val page = PdfRedactTools.PageText(
+            floatArrayOf(0f, 0f, 5f, 10f), intArrayOf(0), "e", intArrayOf(0), "e", intArrayOf(0), emptyList()
+        )
+        val index = PdfRedactTools.TextIndex(listOf(page, page, page))
+        assertEquals(3, PdfRedactTools.findHits(index, "e").size)
+        var calls = 0
+        assertThrows(CancellationException::class.java) {
+            PdfRedactTools.findHits(index, "e") { if (++calls == 2) throw CancellationException("typed on") }
+        }
+        assertEquals("page 3 is not searched", 2, calls)
+    }
+
+    @Test
+    fun placesAndSnippetsAreTheSameAsWithTheOldSearch() {
+        val doc = PDDocument()
+        repeat(2) {
+            val page = PDPage(PDRectangle(400f, 300f)).also { p -> doc.addPage(p) }
+            PDPageContentStream(doc, page).use {
+                line(it, 50f, 250f, "Every well-known letter e here, tee-hee, wellknown caf\u00e9.")
+                line(it, 50f, 235f, "The green tree is not confiden-")
+                line(it, 50f, 220f, "tial, nor is the sheet of well-")
+                line(it, 50f, 205f, "known trees that the bees need at the finale")
+            }
+        }
+        // A glyph without text (2), a ligature (3) and a glyph only the folded text lacks (5), as odd fonts give.
+        val gaps = PdfRedactTools.PageText(
+            FloatArray(7 * 4) { it.toFloat() }, IntArray(7), "e ffi\u0301e", intArrayOf(0, -1, 3, 3, 4, 5, 6),
+            "e ffie", intArrayOf(0, -1, 3, 3, 4, 6), emptyList()
+        )
+        val index = doc.use { PdfRedactTools.TextIndex(PdfRedactTools.buildIndex(it).pages + gaps) }
+        val least = mapOf(
+            "e" to 40, "ee" to 10, "well-known" to 6, "tee-hee" to 2, "confidential" to 2, "e h" to 2,
+            "every" to 2, "finale" to 2, "ffie" to 1, "cafe" to 2, "missing" to 0
+        )
+        for ((query, count) in least) for (context in listOf(0, 7, 32)) {
+            val old = oldFindHits(index, query, context)
+            assertTrue("'$query': ${old.size} places", if (count == 0) old.isEmpty() else old.size >= count)
+            val new = PdfRedactTools.findHits(index, query, context).map { Found(it.page, it.boxes, it.before, it.match, it.after) }
+            assertEquals("'$query', $context characters around", old, new)
+        }
+    }
+
+    private data class Found(val page: Int, val boxes: List<RectF>, val before: String, val match: String, val after: String)
+
+    /** The search as it was before each page's places were worked out once (it compared every place with all others). */
+    private fun oldFindHits(index: PdfRedactTools.TextIndex, query: String, context: Int): List<Found> {
+        val needles = listOf(query, query.replace("-", "")).distinct()
+        val hits = ArrayList<Found>()
+        index.pages.forEachIndexed { pageIndex, page ->
+            val found = java.util.TreeMap<Int, Int>()
+            for (needle in needles) for (from in PdfRedactTools.occurrences(page.folded, needle, wholeWords = false)) {
+                if (found.keys.none { it < from + needle.length && from < it + found.getValue(it) }) found[from] = needle.length
+            }
+            for ((from, length) in found) {
+                val glyphs = (from until from + length).map { page.foldedMap[it] }.filter { it >= 0 }
+                if (glyphs.isEmpty()) continue
+                val first = glyphs.min()
+                val last = glyphs.max()
+                val boxes = (first..last).groupBy { page.lines[it] }.values.map { line ->
+                    line.map { g -> RectF(page.boxes[g * 4], page.boxes[g * 4 + 1], page.boxes[g * 4 + 2], page.boxes[g * 4 + 3]) }
+                        .reduce { a, b -> a.apply { union(b) } }.apply { inset(-1.5f, -1.5f) }
+                }
+                val start = page.exactMap.indexOfFirst { it >= first }
+                val end = (page.exactMap.indexOfLast { it in 0..last } + 1).coerceAtLeast(start)
+                val text = page.exact
+                var a = (start - context).coerceAtLeast(0)
+                var b = (end + context).coerceAtMost(text.length)
+                if (a > 0) text.indexOf(' ', a).takeIf { it in a until start }?.let { a = it + 1 }
+                if (b < text.length) text.lastIndexOf(' ', b).takeIf { it >= end }?.let { b = it }
+                hits += Found(
+                    pageIndex, boxes, (if (a > 0) "…" else "") + text.substring(a, start), text.substring(start, end),
+                    text.substring(end, b) + (if (b < text.length) "…" else "")
+                )
+            }
+        }
+        return hits
     }
 
     @Test

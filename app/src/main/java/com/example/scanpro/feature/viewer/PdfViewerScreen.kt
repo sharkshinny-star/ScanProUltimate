@@ -622,7 +622,7 @@ fun PdfViewerScreen(
         try {
             val query = searchQuery
             val index = searchIndex.get()
-            val hits = withContext(Dispatchers.Default) { PdfRedactTools.findHits(index, query) }
+            val hits = withContext(Dispatchers.Default) { PdfRedactTools.findHits(index, query) { ensureActive() } }
             searchHits = hits
             val matches = hits.map { it.page }
             if (searchRestoring) {

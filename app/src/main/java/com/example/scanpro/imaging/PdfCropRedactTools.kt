@@ -789,40 +789,70 @@ object PdfRedactTools {
     /**
      * E17: every place [query] is found in the pages' text (case and accents ignored, inside longer words too, as the
      * viewer has always searched), in page order, with boxes and context. Hidden OCR text counts: it is page text.
+     * [checkCancelled] is called before each page, so typing on stops a search for one common letter in a long PDF.
      */
-    fun findHits(index: TextIndex, query: String, contextChars: Int = SNIPPET_CONTEXT): List<TextHit> {
+    fun findHits(
+        index: TextIndex,
+        query: String,
+        contextChars: Int = SNIPPET_CONTEXT,
+        checkCancelled: () -> Unit = {},
+    ): List<TextHit> {
         val variants = needles(query, fold = true)
         if (variants.isEmpty()) return emptyList()
         val hits = ArrayList<TextHit>()
         index.pages.forEachIndexed { pageIndex, page ->
+            checkCancelled()
             // Each place once, even when the hyphen-free form of the words finds it again.
             val found = java.util.TreeMap<Int, Int>()
             for (needle in variants) {
                 for (from in occurrences(page.folded, needle, wholeWords = false)) {
-                    if (found.keys.none { it < from + needle.length && from < it + found.getValue(it) }) found[from] = needle.length
+                    // The places kept so far never overlap, so only the nearest one on each side can overlap this one.
+                    val previous = found.floorEntry(from)
+                    val next = found.ceilingKey(from)
+                    if ((previous == null || previous.key + previous.value <= from) && (next == null || next >= from + needle.length)) {
+                        found[from] = needle.length
+                    }
                 }
             }
+            if (found.isEmpty()) return@forEachIndexed
+            val places = ExactPlaces(page)
             for ((from, length) in found) {
                 val boxes = boxesFor(page, page.foldedMap, from, from + length)
                 if (boxes.isEmpty()) continue
-                val (before, match, after) = snippet(page, from, from + length, contextChars)
+                val (before, match, after) = snippet(page, places, from, from + length, contextChars)
                 hits += TextHit(pageIndex, boxes, before, match, after)
             }
         }
         return hits
     }
 
+    /** Where each glyph's text is in [PageText.exact], worked out once per page rather than for every place found on it. */
+    private class ExactPlaces(page: PageText) {
+        /** For glyph g: the first character of g or a later glyph; Int.MAX_VALUE when there is none. */
+        val start = IntArray(page.lines.size) { Int.MAX_VALUE }
+        /** For glyph g: just after the last character of g or an earlier glyph; 0 when there is none. */
+        val end = IntArray(page.lines.size)
+
+        init {
+            page.exactMap.forEachIndexed { at, glyph ->
+                if (glyph >= 0) { start[glyph] = min(start[glyph], at); end[glyph] = at + 1 }
+            }
+            // A glyph without text of its own takes its neighbour's place.
+            for (g in start.size - 2 downTo 0) start[g] = min(start[g], start[g + 1])
+            for (g in 1 until end.size) end[g] = max(end[g], end[g - 1])
+        }
+    }
+
     /** The words around folded characters [from] until [to], taken from the page's own (unfolded) text. */
-    private fun snippet(page: PageText, from: Int, to: Int, context: Int): Triple<String, String, String> {
+    private fun snippet(page: PageText, places: ExactPlaces, from: Int, to: Int, context: Int): Triple<String, String, String> {
         var first = Int.MAX_VALUE
         var last = -1
         for (k in from until min(to, page.foldedMap.size)) {
             val g = page.foldedMap[k]
             if (g >= 0) { first = min(first, g); last = max(last, g) }
         }
-        val map = page.exactMap
-        val start = map.indexOfFirst { it >= first }.takeIf { it >= 0 } ?: return Triple("", "", "")
-        val end = (map.indexOfLast { it in 0..last } + 1).coerceAtLeast(start)
+        val start = places.start.getOrNull(first)?.takeIf { it != Int.MAX_VALUE } ?: return Triple("", "", "")
+        val end = places.end[last].coerceAtLeast(start)
         val text = page.exact
         var a = (start - context).coerceAtLeast(0)
         var b = (end + context).coerceAtMost(text.length)
