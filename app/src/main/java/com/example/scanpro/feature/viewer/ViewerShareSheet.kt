@@ -256,7 +256,8 @@ internal fun pdfSizeBytes(context: android.content.Context, uri: android.net.Uri
  * Opens the Share sheet for the PDF on screen and does what was chosen. [original] is the file as it came (shared
  * as it is for "Whole PDF", so a protected PDF stays protected); [source] is the copy the viewer can read, which is
  * the unlocked one for a protected PDF, so pages, smaller copies and pictures work after the password was given.
- * [password] is the one the PDF was opened with: selected pages and a smaller copy are locked with it again (M6).
+ * [password] is the one the PDF was opened with: selected pages and a smaller copy are locked with it again (M6), and
+ * keep the limits it leaves in place. When those cannot be read or put on, nothing is shared and the message says so.
  * A PDF that opens without a password but does not allow printing, copying or editing keeps those limits on its pages
  * and its smaller copy too; if they cannot be put on, the user is asked before the copy is shared without them.
  */
@@ -270,7 +271,10 @@ internal fun ViewerShare(
     onDismiss: () -> Unit,
     original: android.net.Uri = source,
     password: String? = null,
-    /** Asked before the pages of a PDF that forbids copying leave as pictures, which cannot carry its limits. */
+    /**
+     * Asked before the pages of a PDF that forbids copying leave as pictures, which cannot carry its limits. The permissions
+     * password typed there lifts the limits of a shared copy too.
+     */
     permissions: PdfPermissionGate? = null
 ) {
     val context = LocalContext.current
@@ -293,17 +297,18 @@ internal fun ViewerShare(
             scope.launch {
                 try {
                     // Read before any copy is made: a failure here shares nothing.
-                    val limits = if (password == null && choice.mode != ViewerShareMode.IMAGES) sourceRestrictions(context, original) else null
+                    val limits = if (choice.mode != ViewerShareMode.IMAGES) sourceRestrictions(context, original, password) else null
                     when (choice.mode) {
                         ViewerShareMode.PAGES -> {
-                            val file = lockSharedCopy(ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf"), password, limits)
+                            val pages = ViewerShareEngine.selectedPages(context, source, choice.pages.orEmpty(), "$baseName (pages).pdf")
+                            val file = lockSharedCopy(pages, password, limits, permissions?.accepted)
                             com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
                         }
                         ViewerShareMode.SMALLER ->
                             if (sizeBytes in 1..ViewerShareEngine.SMALL_TARGET) onShareOriginal()
                             else {
                                 val result = ViewerShareEngine.smallerCopy(context, source, "$baseName (smaller).pdf")
-                                val file = lockSharedCopy(result.outputFile, password, limits)
+                                val file = lockSharedCopy(result.outputFile, password, limits, permissions?.accepted)
                                 com.example.scanpro.core.ui.shareFile(context, file.path, "application/pdf", title)
                             }
                         else -> {
@@ -383,9 +388,17 @@ internal class SharedCopyNotRestricted(val file: java.io.File, cause: Throwable)
 /**
  * The permission flags of the PDF at [original] when it opens without a password but with limits (no printing, copying
  * or editing), else null. A link that is not a file is read through a temporary copy, deleted at once.
+ *
+ * With the [password] the person typed to open it: the limits it has then (a different permissions password lifts them),
+ * null when that password gives every right. Throws when they cannot be read, so no copy with fewer limits is made.
  */
-internal suspend fun sourceRestrictions(context: android.content.Context, original: android.net.Uri): Int? =
+internal suspend fun sourceRestrictions(context: android.content.Context, original: android.net.Uri, password: String? = null): Int? =
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        if (password != null) {
+            val limits = com.example.scanpro.imaging.PdfSecurity.limits(context, original, password)
+            if (limits.unknown) throw java.io.IOException("The limits of the protected PDF could not be read")
+            return@withContext limits.flags
+        }
         val direct = original.takeIf { it.scheme == "file" }?.path?.let { java.io.File(it) }
         val file = direct ?: java.io.File(context.cacheDir, "share_limits_${java.util.UUID.randomUUID()}.pdf").also { temp ->
             try {

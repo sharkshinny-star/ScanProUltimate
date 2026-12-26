@@ -34,7 +34,6 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignatureState
 import com.example.scanpro.imaging.answerWithin
 import com.example.scanpro.imaging.canWriteOriginal
-import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.isEncryptedOrUnreadable
 import com.example.scanpro.imaging.signatureState
 import dagger.hilt.EntryPoint
@@ -80,22 +79,11 @@ internal suspend fun lockMarkedUpCopy(
 ): File {
     if (!protectedPdf) return file
     try {
-        val limits = if (password == null) sourceRestrictions(context, original) else restrictionsWithPassword(context, original, password)
-        return lockSharedCopy(file, password, limits, permissionsPassword)
+        return lockSharedCopy(file, password, sourceRestrictions(context, original, password), permissionsPassword)
     } catch (error: Throwable) {
         file.delete()
         throw error
     }
-}
-
-/**
- * The limits [original] has when opened with [password] (an open password with a different owner password that forbids
- * printing, copying or editing), or null when that password gives every right. Throws when they cannot be read.
- */
-private suspend fun restrictionsWithPassword(context: Context, original: Uri, password: String): Int? = withContext(Dispatchers.IO) {
-    val limits = PdfSecurity.limits(context, original, password)
-    if (limits.unknown) throw java.io.IOException("The limits of the protected PDF could not be read")
-    limits.flags
 }
 
 /** What decides which Save choices are offered for a PDF. */
