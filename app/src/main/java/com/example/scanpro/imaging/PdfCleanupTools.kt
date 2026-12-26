@@ -26,6 +26,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.documentinterchange.markedcontent.PDPropertyList
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
@@ -877,10 +878,15 @@ object PdfCleanupTools {
                 PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
                     for (annotation in draw) {
                         val transform = appearanceTransform(annotation) ?: continue
+                        // Its layer is set on the comment, not on its look: drawn without it, a stamp in a layer that
+                        // is off became visible (pdfout-12).
+                        val layer = annotation.cosObject.getCOSDictionary(COSName.OC)
+                        if (layer != null) cs.beginMarkedContent(COSName.OC, PDPropertyList.create(layer))
                         cs.saveGraphicsState()
                         cs.transform(transform)
                         cs.drawForm(annotation.normalAppearanceStream)
                         cs.restoreGraphicsState()
+                        if (layer != null) cs.endMarkedContent()
                         if (annotation.cosObject !in sharedWidgets) annotations++
                     }
                 }
