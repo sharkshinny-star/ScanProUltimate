@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools
 
 import android.net.Uri
 import android.os.Looper
+import com.example.scanpro.R
 import com.example.scanpro.core.notifications.AppNotifications
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.text.AppStrings
@@ -11,6 +12,7 @@ import com.example.scanpro.data.RepositoryTestBase
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.feature.tools.edit.PasswordPurpose
+import com.example.scanpro.feature.viewer.PdfPermissionGate
 import com.example.scanpro.feature.viewer.PdfRight
 import com.example.scanpro.imaging.PageInsertion
 import com.example.scanpro.imaging.PageSpec
@@ -19,15 +21,20 @@ import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.PermissionsPasswordNeededException
 import com.example.scanpro.imaging.ProtectRequest
+import com.example.scanpro.imaging.TextExportFormat
+import com.example.scanpro.model.OcrScript
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -128,11 +135,98 @@ class ToolsAskPermissionTest : RepositoryTestBase() {
         }
     }
 
-    @Test fun readingToolsDoNotAsk() {
-        for (tool in listOf("pdf_info", "pdf2img", "extract_images")) {
-            prepare(tool, Uri.fromFile(restricted()))
+    @Test fun fileInfoDoesNotAsk() {
+        prepare("pdf_info", Uri.fromFile(restricted()))
+        assertNotNull(vm.toolReady.value)
+    }
+
+    // ---- Tools that take text or pictures out (limit-1) ----------------------------------------------------------------
+
+    @Test fun convertingToolsStartOnlyWithThePermissionsPassword() {
+        for (tool in CONVERTING) {
+            val uri = Uri.fromFile(restricted())
+            prepare(tool, uri)
+            assertNull("$tool waits for the password", vm.toolReady.value)
+            assertEquals("it says copying, not changes", PasswordPurpose.COPY, vm.sourcePassword.value!!.purpose)
+            vm.cancelSourcePassword()
+            assertNull("$tool: cancelled, nothing opens", vm.toolReady.value)
+
+            prepare(tool, uri)
+            answer("not-the-password")
+            assertNull("$tool: a wrong password opens nothing", vm.toolReady.value)
+            assertTrue(vm.sourcePassword.value!!.wrongPassword)
+            assertNull("nothing was made", vm.result.value)
+
+            answer(OWNER)
+            assertEquals(uri, vm.toolReady.value!!.uri)
+            prepare(tool, uri)
+            assertNotNull("$tool: Try again on the same file does not ask twice", vm.toolReady.value)
+            vm.forgetUnlockedSource()
+        }
+    }
+
+    @Test fun aPdfThatAllowsCopyingIsConvertedAtOnce() {
+        val noChanges = limited { setCanModify(false); setCanPrint(false); setCanAssembleDocument(false) }
+        for (file in listOf(noChanges, plain())) for (tool in CONVERTING) {
+            prepare(tool, Uri.fromFile(file))
             assertNotNull(tool, vm.toolReady.value)
         }
+    }
+
+    /** [file] unlocked for [tool] with [OPEN]. Called directly: Robolectric's PdfRenderer opens any file, so the first question cannot come up here. */
+    private fun unlockFor(tool: String, file: File) {
+        PdfToolsViewModel::class.java.getDeclaredMethod("unlockForTool", String::class.java, Uri::class.java, String::class.java)
+            .apply { isAccessible = true }.invoke(vm, tool, Uri.fromFile(file), OPEN)
+        waitFor("$tool or its question") { vm.progress.value == null && (vm.toolReady.value != null || vm.sourcePassword.value != null) }
+    }
+
+    /** The password that opens it is not enough to take the text out, and the text says that it is no longer protected. */
+    @Test fun aPdfWithAnOpenPasswordIsAskedAboutTooAndItsTextSaysItIsUnprotected() {
+        vm
+        val words = file("words").also { made ->
+            PDDocument().use { doc ->
+                val page = PDPage().also(doc::addPage)
+                PDPageContentStream(doc, page).use { it.beginText(); it.setFont(PDType1Font.HELVETICA, 12f); it.newLineAtOffset(72f, 700f); it.showText("Quarterly figures for the board"); it.endText() }
+                doc.save(made)
+            }
+        }
+        val source = file("report").also { PdfSecurity.protect(words, it, ProtectRequest(openPassword = OPEN, permissionsPassword = OWNER)) }
+        unlockFor("pdf2text", source)
+        assertNull(vm.toolReady.value)
+        assertEquals(PasswordPurpose.COPY, vm.sourcePassword.value!!.purpose)
+        answer(OWNER)
+        vm.pdfToText(vm.toolReady.value!!.uri, TextExportFormat.TEXT, OcrScript.LATIN)
+        val made = result()
+        assertTrue(made.readText().contains("Quarterly figures"))
+        assertTrue(vm.result.value!!.message.contains(context.getString(R.string.msg_pdf_text_unprotected)))
+    }
+
+    /** Make searchable works on an unlocked copy, which has no limits: a word is copied under those of the PDF it came from. */
+    @Test fun copyingAWordInMakeSearchableAsksAboutThePdfTheCopyCameFrom() {
+        val source = plain().let { open ->
+            file("no_copy").also { made ->
+                PDDocument.load(open).use {
+                    it.protect(StandardProtectionPolicy(OWNER, OPEN, AccessPermission().apply { setCanExtractContent(false) }).apply { encryptionKeyLength = 128 })
+                    it.save(made)
+                }
+            }
+        }
+        unlockFor("ocr", source)
+        val copy = vm.toolReady.value!!.uri
+        val (from, password) = vm.protectedSource(copy)
+        assertEquals(Uri.fromFile(source) to OPEN, from to password)
+
+        val gate = PdfPermissionGate(context, from, password, CoroutineScope(Dispatchers.Unconfined), vm.forbiddenOn(copy))
+        var copied = 0
+        gate.run(PdfRight.COPY) { copied++ }
+        assertNotNull("it asks", gate.question)
+        assertFalse(runBlocking { gate.submit(OPEN) })
+        assertEquals(0, copied)
+        assertTrue(runBlocking { gate.submit(OWNER) })
+        assertEquals(1, copied)
+
+        val free = Uri.fromFile(plain())
+        assertEquals("a PDF that is no copy is its own", free to null, vm.protectedSource(free))
     }
 
     @Test fun aPdfThatOnlyForbidsPrintingIsEditedAtOnce() {
@@ -225,8 +319,8 @@ class ToolsAskPermissionTest : RepositoryTestBase() {
     }
 
     @Test fun everyToolThatOpensPagesHasItsRight() {
-        val reading = setOf("pdf_info", "pdf2img", "extract_images")
-        (OPENS_PAGES - reading).forEach { assertNotNull(it, changeRightOf(it)) }
+        (OPENS_PAGES - "pdf_info").forEach { assertNotNull(it, changeRightOf(it)) }
+        assertTrue("each goes through the check", OPENS_PAGES.containsAll(CONVERTING))
         assertNull(changeRightOf("unlock"))
         assertTrue("not known: as before", PdfRight.entries.all { it.givenBy(PdfLimits.UNKNOWN) && it.givenBy(PdfLimits.NONE) })
     }
@@ -234,5 +328,6 @@ class ToolsAskPermissionTest : RepositoryTestBase() {
     private companion object {
         const val OWNER = "owner-secret-1"
         const val OPEN = "open-secret-1"
+        val CONVERTING = listOf("pdf2img", "extract_images", "pdf2text", "pdf2excel", "translate")
     }
 }

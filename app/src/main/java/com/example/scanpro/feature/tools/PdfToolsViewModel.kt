@@ -13,6 +13,7 @@ import com.example.scanpro.feature.tools.edit.SourcePasswordRequest
 import com.example.scanpro.feature.tools.edit.kind
 import com.example.scanpro.feature.tools.edit.target
 import com.example.scanpro.feature.tools.image.ImageCropEditor
+import com.example.scanpro.feature.viewer.PdfRight
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.withContext
@@ -941,7 +942,7 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
-    /** A protected PDF that PDF to text or Insert pages reached; the screen asks for its password and carries on. */
+    /** A protected PDF that a tool or Insert pages reached; the screen asks for its password and carries on. */
     private val _sourcePassword = MutableStateFlow<SourcePasswordRequest?>(null)
     val sourcePassword: StateFlow<SourcePasswordRequest?> = _sourcePassword.asStateFlow()
     private var sourcePasswordRetry: ((String) -> Unit)? = null
@@ -1043,6 +1044,10 @@ class PdfToolsViewModel @Inject constructor(
 
     /** True when [uri] is the unlocked copy of a protected PDF whose password is held here, so a result made from it is locked again. */
     fun isUnlockedCopy(uri: Uri): Boolean = reprotectPassword != null && workingCopy?.let(Uri::fromFile) == uri
+
+    /** The PDF [uri] was unlocked from, with the password that opens it, or [uri] itself when it is not an unlocked copy. */
+    internal fun protectedSource(uri: Uri): Pair<Uri, String?> =
+        workingCopyOrigin?.takeIf { isUnlockedCopy(uri) }?.let { it to reprotectPassword } ?: (uri to null)
 
     /**
      * Whether a copy saved from an Edit PDF session may be written. A session on the unlocked copy of a protected PDF
@@ -1186,7 +1191,7 @@ class PdfToolsViewModel @Inject constructor(
      * First step of every tool that reads one PDF's pages. A file that opens freely goes straight to its options; one
      * that needs a password is asked about once, here, so Compress, Split, Organise, Fill form, Watermark and the rest
      * work on protected files instead of each failing with "unlock it first". One that opens but forbids what the tool does
-     * is asked about too: its permissions password (protect-2).
+     * is asked about too: its permissions password (protect-2; copying for the tools that take its text or pictures out).
      */
     fun prepareTool(tool: String, uri: Uri) {
         if (job?.isActive == true) {
@@ -1238,7 +1243,10 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     private suspend fun askPermissionsPassword(tool: String, target: Uri, original: Uri, wrongPassword: Boolean) =
-        askSourcePassword(PdfPasswordNeededException(original, wrongPassword), PasswordPurpose.PERMISSIONS) { typed ->
+        askSourcePassword(
+            PdfPasswordNeededException(original, wrongPassword),
+            if (changeRightOf(tool) == PdfRight.COPY) PasswordPurpose.COPY else PasswordPurpose.PERMISSIONS
+        ) { typed ->
             checkPermissions(tool, target, original, typed)
         }
 
@@ -1268,7 +1276,9 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     private suspend fun askToolPassword(tool: String, uri: Uri, wrongPassword: Boolean) =
-        askSourcePassword(PdfPasswordNeededException(uri, wrongPassword), PasswordPurpose.OPEN) { typed -> unlockForTool(tool, uri, typed) }
+        askSourcePassword(
+            PdfPasswordNeededException(uri, wrongPassword), if (tool in PDF_TO_TEXT_IDS) PasswordPurpose.TEXT else PasswordPurpose.OPEN
+        ) { typed -> unlockForTool(tool, uri, typed) }
 
     /** Writes an unlocked working copy of [uri] with [password] and opens [tool] on it; a wrong password asks again. */
     private fun unlockForTool(tool: String, uri: Uri, password: String) {
@@ -1312,46 +1322,41 @@ class PdfToolsViewModel @Inject constructor(
         })
     }
 
-    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, password: String? = null, oneSheet: Boolean = false, tablesOnly: Boolean = false) {
+    fun pdfToText(uri: Uri, format: TextExportFormat, script: OcrScript, oneSheet: Boolean = false, tablesOnly: Boolean = false) {
         launchTool(R.string.msg_pdf_text_reading, R.string.msg_pdf_text_failed, Repeat("pdf2text") { pdfToText(it, format, script, oneSheet = oneSheet, tablesOnly = tablesOnly) }) {
-            try {
-                val base = PdfToolsEngine.sourceBaseName(context, uri)
-                val outcome = PdfToTextEngine.convert(
-                    context, uri, format, script, ocr, base,
-                    PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), password, ::report, oneSheet, tablesOnly
-                )
-                val res = context.resources
-                val parts = listOfNotNull(
-                    // "3 pages · 2 tables · 14 paragraphs · 1 image": what the file holds.
-                    outcome.summary?.let { sum ->
-                        listOf(
-                            res.getQuantityString(R.plurals.cvt_sum_pages, sum.pages, sum.pages),
-                            res.getQuantityString(R.plurals.cvt_sum_tables, sum.tables, sum.tables),
-                            res.getQuantityString(R.plurals.cvt_sum_paragraphs, sum.paragraphs, sum.paragraphs),
-                            res.getQuantityString(R.plurals.cvt_sum_images, sum.images, sum.images)
-                        ).joinToString(" · ") + "."
-                    },
-                    context.getString(R.string.msg_pdf_text_done, outcome.pageCount - outcome.emptyPages.size, outcome.pageCount),
-                    outcome.ocrPages.takeIf { it.isNotEmpty() }
-                        ?.let { context.getString(R.string.msg_pdf_text_ocr_pages, PdfToTextEngine.pageList(it)) },
-                    outcome.emptyPages.takeIf { it.isNotEmpty() }
-                        ?.let { context.getString(R.string.msg_pdf_text_empty_pages, PdfToTextEngine.pageList(it)) },
-                    outcome.ocrProblem,
-                    // A protected PDF gives up its protection here: say so, the way Merge does.
-                    context.getString(R.string.msg_pdf_text_unprotected).takeIf { password != null }
-                )
-                PdfToolResult(
-                    outputFile = outcome.outputFile,
-                    pageCount = outcome.pageCount,
-                    // Zero: the result is not a smaller copy of the PDF, so no "saved" badge.
-                    originalSizeBytes = 0,
-                    outputSizeBytes = outcome.outputFile.length(),
-                    message = parts.joinToString(" ")
-                )
-            } catch (locked: PdfPasswordNeededException) {
-                askSourcePassword(locked, PasswordPurpose.TEXT) { typed -> pdfToText(uri, format, script, typed, oneSheet, tablesOnly) }
-                null
-            }
+            val base = PdfToolsEngine.sourceBaseName(context, uri)
+            val outcome = PdfToTextEngine.convert(
+                context, uri, format, script, ocr, base,
+                PdfToolsEngine.outputLocation(context, "$base.${format.extension}"), null, ::report, oneSheet, tablesOnly
+            )
+            val res = context.resources
+            val parts = listOfNotNull(
+                // "3 pages · 2 tables · 14 paragraphs · 1 image": what the file holds.
+                outcome.summary?.let { sum ->
+                    listOf(
+                        res.getQuantityString(R.plurals.cvt_sum_pages, sum.pages, sum.pages),
+                        res.getQuantityString(R.plurals.cvt_sum_tables, sum.tables, sum.tables),
+                        res.getQuantityString(R.plurals.cvt_sum_paragraphs, sum.paragraphs, sum.paragraphs),
+                        res.getQuantityString(R.plurals.cvt_sum_images, sum.images, sum.images)
+                    ).joinToString(" · ") + "."
+                },
+                context.getString(R.string.msg_pdf_text_done, outcome.pageCount - outcome.emptyPages.size, outcome.pageCount),
+                outcome.ocrPages.takeIf { it.isNotEmpty() }
+                    ?.let { context.getString(R.string.msg_pdf_text_ocr_pages, PdfToTextEngine.pageList(it)) },
+                outcome.emptyPages.takeIf { it.isNotEmpty() }
+                    ?.let { context.getString(R.string.msg_pdf_text_empty_pages, PdfToTextEngine.pageList(it)) },
+                outcome.ocrProblem,
+                // A protected PDF gives up its protection here: say so, the way Merge does.
+                context.getString(R.string.msg_pdf_text_unprotected).takeIf { isUnlockedCopy(uri) }
+            )
+            PdfToolResult(
+                outputFile = outcome.outputFile,
+                pageCount = outcome.pageCount,
+                // Zero: the result is not a smaller copy of the PDF, so no "saved" badge.
+                originalSizeBytes = 0,
+                outputSizeBytes = outcome.outputFile.length(),
+                message = parts.joinToString(" ")
+            )
         }
     }
 

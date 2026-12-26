@@ -40,7 +40,6 @@ import com.example.scanpro.feature.tools.convert.TranslatePdfPage
 import com.example.scanpro.feature.tools.convert.PdfToImagesDialog
 import com.example.scanpro.feature.tools.convert.RepairPage
 import com.example.scanpro.feature.tools.convert.SanitisePdfPage
-import com.example.scanpro.feature.tools.edit.PasswordPurpose
 import com.example.scanpro.feature.tools.edit.AnnotatePdfViewModel
 import com.example.scanpro.feature.tools.edit.EditPdfTextViewModel
 import com.example.scanpro.feature.tools.edit.FillScanEditor
@@ -179,6 +178,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.example.scanpro.feature.tools.edit.EditMode
 import com.example.scanpro.feature.tools.edit.EditPdfSessionViewModel
 import com.example.scanpro.feature.tools.edit.EditPdfShell
+import com.example.scanpro.feature.viewer.rememberPdfPermissionGate
 import com.example.scanpro.imaging.BatchTools
 import com.example.scanpro.imaging.HtmlToPdf
 import com.example.scanpro.imaging.SIGNATURE_CHECK_TIMEOUT_MS
@@ -596,7 +596,7 @@ fun PdfToolsScreen(
         if (legacyHalf != null) ui.stampMode = legacyHalf
         else if (tool == STAMP_WATERMARK_ID) StampModeMemory.opening(ToolUiPrefs(context))?.let { ui.stampMode = it }
         // Tools that open the PDF's pages check for an open password first and ask for it, rather than failing later.
-        // One that forbids changes needs its permissions password first, for Protect too.
+        // One that forbids what the tool does (changing or copying) needs its permissions password first, for Protect too.
         if (tool in OPENS_PAGES || tool == PROTECT_ID) {
             ui.selectedTool = tool
             viewModel.prepareTool(tool, uri)
@@ -1810,7 +1810,7 @@ fun PdfToolsScreen(
                 }
             }
 
-            // PDF to text or Insert pages reached a protected file. Keyed by the question, so a retry starts with an empty field.
+            // A tool or Insert pages reached a protected file. Keyed by the question, so a retry starts with an empty field.
             sourcePassword?.let { request ->
                 key(request.attempt) {
                     SourcePasswordDialog(
@@ -1818,8 +1818,7 @@ fun PdfToolsScreen(
                         onDismiss = {
                             ui.repeatPending = null
                             viewModel.cancelSourcePassword()
-                            // PDF to text asks after its options page: one step back is that page, with its choices kept.
-                            if (request.purpose == PasswordPurpose.TEXT && ui.pendingUri != null) ui.showPdfToTextDialog = true else leaveTool()
+                            leaveTool()
                         },
                         onConfirm = { typed -> ui.opening = true; viewModel.submitSourcePassword(typed) }
                     )
@@ -1831,7 +1830,7 @@ fun PdfToolsScreen(
                     PdfToTextDialog(
                         uri = uri,
                         initialFormat = ui.pdfTextFormat,
-                        onDismiss = { ui.showPdfToTextDialog = false; leaveTool() },
+                        onDismiss = { ui.showPdfToTextDialog = false; viewModel.forgetUnlockedSource(); leaveTool() },
                         onConfirm = { format, script, oneSheet, tablesOnly ->
                             ui.showPdfToTextDialog = false
                             viewModel.pdfToText(uri, format, script, oneSheet = oneSheet, tablesOnly = tablesOnly)
@@ -1842,8 +1841,11 @@ fun PdfToolsScreen(
 
             if (ui.showOcrDialog && uri != null) {
                 optionsMemory.SaveableStateProvider("showOcrDialog") {
+                    // An unlocked copy has lost the limits: they, and the password that lifts them, are the protected PDF's.
+                    val (protectedPdf, openPassword) = remember(uri) { viewModel.protectedSource(uri) }
                     OcrScriptDialog(
                         uri = uri,
+                        permissions = rememberPdfPermissionGate(protectedPdf, openPassword, viewModel.forbiddenOn(uri)),
                         onDismiss = { ui.showOcrDialog = false; viewModel.forgetUnlockedSource(); leaveTool() },
                         onConfirm = { script, pages ->
                             ui.showOcrDialog = false
@@ -2256,15 +2258,15 @@ internal fun handOverEndsOpenWork(requestUri: Uri, editSessionSource: String?, w
 
 /**
  * Tools that open one PDF's pages and so need it unlocked: a protected file is asked about once and an unlocked working
- * copy is used, and the result is locked again with the same password. PDF to Word/Excel/text ask for themselves; Unlock,
- * Protect and Repair deal with protection. Sign is Edit PDF in its Sign mode (E7), so it is asked about here too (M5).
+ * copy is used, and a PDF made from it is locked again with the same password. Unlock, Protect and Repair deal with
+ * protection. Sign is Edit PDF in its Sign mode (E7), so it is asked about here too (M5).
  */
 internal val OPENS_PAGES = setOf(
     "sign", "compress", "pdf2img", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "fill", "ocr", "page_numbers", STAMP_WATERMARK_ID,
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
     ADD_SCAN_ID, "sanitise",
-    "bookmarks", "pdfa"
-)
+    "bookmarks", "pdfa", TRANSLATE_ID
+) + PDF_TO_TEXT_IDS
 
 internal fun mimeFor(file: File): String = when (file.extension.lowercase()) {
     "png" -> MimeTypes.PNG

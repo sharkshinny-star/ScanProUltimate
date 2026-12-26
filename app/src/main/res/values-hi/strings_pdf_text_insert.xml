@@ -55,5 +55,6 @@
     <string name="tools_pdf2text_action_pptx">PowerPoint में बदलें</string>
     <string name="tools_pdf2text_action_text">टेक्स्ट में बदलें</string>
     <string name="tools_source_password_prompt_permissions">“%1$s” बदलावों से सुरक्षित है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें।</string>
+    <string name="tools_source_password_prompt_copy">“%1$s” का टेक्स्ट या पेज कॉपी करने पर रोक है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें।</string>
     <string name="tools_source_password_note_permissions">उसके बिना भी आप PDF को जैसी है वैसी पढ़, खोज, सुन और शेयर कर सकते हैं।</string>
 </resources>
