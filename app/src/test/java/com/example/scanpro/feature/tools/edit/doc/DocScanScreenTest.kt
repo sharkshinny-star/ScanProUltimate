@@ -43,6 +43,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
 open class DocScanScreenTest {
     @get:Rule val rule = createComposeRule()
+
+    /** The app does this as it starts; without it the PDF fonts fail to load for every later test of the same process. */
+    @org.junit.Before fun pdfFonts() = com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(ApplicationProvider.getApplicationContext())
     protected val context: Application = ApplicationProvider.getApplicationContext()
 
     private fun scanModel(): DocModel = DocModel(
