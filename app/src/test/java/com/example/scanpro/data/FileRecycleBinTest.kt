@@ -115,4 +115,40 @@ class FileRecycleBinTest {
         assertEquals(0, bin.purgeExpired(30))
         assertEquals(1, bin.refresh().size)
     }
+
+    @Test fun adoptWhoseRecordCannotBeWrittenLeavesTheFileWhereItWas() {
+        // R413: the file was moved before its record was written, so a failed record hid the only earlier version.
+        val safety = folder.newFile("safety.pdf").apply { writeText("before") }
+        val failing = FileRecycleBin({ folder.root.resolve("bin") }, { throw IOException("disk full") })
+        assertTrue(runCatching { failing.adopt(safety, "Report.pdf", "file:///x/Report.pdf") }.isFailure)
+        assertEquals("before", safety.readText())
+        assertTrue(folder.root.resolve("bin").listFiles().orEmpty().isEmpty())
+    }
+
+    @Test fun keptBytesWithoutAReadableRecordAreListedWithoutANameAndKeptForTheRetention() {
+        val dir = folder.root.resolve("bin").apply { mkdirs() }
+        now = 1_700_000_000_000L
+        dir.resolve("lost.bin").apply { writeText("no record"); setLastModified(now) }
+        dir.resolve("damaged.bin").apply { writeText("bad record"); setLastModified(now) }
+        dir.resolve("damaged.properties").writeText("name=\\u00zz")
+        val bin = bin()
+        assertEquals(setOf("lost", "damaged"), bin.refresh().map { it.id }.toSet())
+        assertTrue(bin.entries.value.all { it.name.isEmpty() && it.originalUri.isEmpty() && it.trashedAt == now })
+        now += 29 * day
+        assertEquals(0, bin.purgeExpired(30))
+        assertEquals("no record", dir.resolve("lost.bin").readText())
+    }
+
+    @Test fun leftoversOfACrashAreNotListedAndGoAfterTheRetention() {
+        val dir = folder.root.resolve("bin").apply { mkdirs() }
+        now = 1_700_000_000_000L
+        val leftovers = listOf("a.part", "b.properties", "c.properties.tmp").map { dir.resolve(it).apply { writeText("x"); setLastModified(now) } }
+        val bin = bin()
+        assertTrue(bin.refresh().isEmpty())
+        bin.purgeExpired(30)
+        assertTrue(leftovers.all { it.exists() })
+        now += 31 * day
+        bin.purgeExpired(30)
+        assertTrue(leftovers.none { it.exists() })
+    }
 }

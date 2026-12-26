@@ -20,6 +20,7 @@
     <string name="save_replaced_with_backup">യഥാർത്ഥ ഫയലിന് മുകളിൽ സേവ് ചെയ്തു. പഴയ പതിപ്പ് റീസൈക്കിൾ ബിന്നിലുണ്ട്.</string>
     <string name="trash_files_title">ഫയലുകളുടെ പഴയ പതിപ്പുകൾ</string>
     <string name="trash_file_line">പഴയ പതിപ്പ് · %1$s</string>
+    <string name="trash_file_unnamed">പേരില്ലാത്ത PDF</string>
     <string name="trash_file_restored">പുനഃസ്ഥാപിച്ചു. അതിന് പകരമുണ്ടായിരുന്ന പതിപ്പ് റീസൈക്കിൾ ബിന്നിലുണ്ട്.</string>
     <string name="trash_file_restored_copy">യഥാർത്ഥ ഫയൽ ഇനി മാറ്റാനാവില്ല, അതിനാൽ പഴയ പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ %1$s എന്ന പേരിൽ സേവ് ചെയ്തു.</string>
     <string name="trash_file_restore_failed">പുനഃസ്ഥാപിക്കാനായില്ല. ഫയൽ അതേപടി ഉണ്ട്.</string>

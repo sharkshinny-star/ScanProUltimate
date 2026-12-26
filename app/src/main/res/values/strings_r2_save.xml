@@ -20,6 +20,7 @@
     <string name="save_replaced_with_backup">Saved over the original. The old version is in the Recycle bin.</string>
     <string name="trash_files_title">Earlier versions of files</string>
     <string name="trash_file_line">Earlier version · %1$s</string>
+    <string name="trash_file_unnamed">PDF without a name</string>
     <string name="trash_file_restored">Restored. The version it replaced is in the Recycle bin.</string>
     <string name="trash_file_restored_copy">The original can\'t be changed now, so the earlier version was saved in Files › Made with tools as %1$s.</string>
     <string name="trash_file_restore_failed">Couldn\'t restore. The file was left as it was.</string>

@@ -75,4 +75,17 @@ class TrashEmptyDialogTest {
                 "3 earlier file versions will be deleted for good. This can't be undone."
         ).assertIsDisplayed()
     }
+
+    @Test fun aVersionWhoseNameWasLostHasAPlainName() {
+        rule.setContent {
+            MaterialTheme {
+                TrashScreen(
+                    documents = emptyList(), busy = false, snackbarHostState = remember { SnackbarHostState() },
+                    onBack = {}, onRestore = {}, onDeleteForever = {}, onEmptyTrash = {},
+                    files = listOf(file("1").copy(name = "", originalUri = ""))
+                )
+            }
+        }
+        rule.onNodeWithText("PDF without a name").assertIsDisplayed()
+    }
 }

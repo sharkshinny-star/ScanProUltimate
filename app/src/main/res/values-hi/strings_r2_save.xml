@@ -20,6 +20,7 @@
     <string name="save_replaced_with_backup">मूल फ़ाइल पर सेव हो गया। पुराना संस्करण रीसायकल बिन में है।</string>
     <string name="trash_files_title">फ़ाइलों के पुराने संस्करण</string>
     <string name="trash_file_line">पुराना संस्करण · %1$s</string>
+    <string name="trash_file_unnamed">बिना नाम की PDF</string>
     <string name="trash_file_restored">वापस लाया गया। जिस संस्करण की जगह ली गई, वह रीसायकल बिन में है।</string>
     <string name="trash_file_restored_copy">मूल फ़ाइल अब बदली नहीं जा सकती, इसलिए पुराना संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से सेव किया गया।</string>
     <string name="trash_file_restore_failed">वापस नहीं लाया जा सका। फ़ाइल जैसी थी वैसी ही है।</string>

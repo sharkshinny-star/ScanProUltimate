@@ -20,6 +20,7 @@
     <string name="save_replaced_with_backup">అసలు ఫైల్‌పై సేవ్ అయింది. పాత వెర్షన్ రీసైకిల్ బిన్‌లో ఉంది.</string>
     <string name="trash_files_title">ఫైల్‌ల పాత వెర్షన్‌లు</string>
     <string name="trash_file_line">పాత వెర్షన్ · %1$s</string>
+    <string name="trash_file_unnamed">పేరు లేని PDF</string>
     <string name="trash_file_restored">పునరుద్ధరించబడింది. దాని స్థానంలో ఉన్న వెర్షన్ రీసైకిల్ బిన్‌లో ఉంది.</string>
     <string name="trash_file_restored_copy">అసలు ఫైల్‌ను ఇప్పుడు మార్చలేము, కాబట్టి పాత వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో సేవ్ చేయబడింది.</string>
     <string name="trash_file_restore_failed">పునరుద్ధరించలేకపోయాము. ఫైల్ అలాగే ఉంది.</string>

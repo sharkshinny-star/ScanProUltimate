@@ -541,7 +541,8 @@ private fun TrashFileRow(
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
-            Text(entry.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // The name is lost when only the bytes were found (FileRecycleBin).
+            Text(entry.name.ifBlank { stringResource(R.string.trash_file_unnamed) }, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val (countdown, urgent) = formatTrashCountdown(LocalContext.current, entry.trashedAt, nowMs, retentionDays)
             Text(
                 stringResource(R.string.trash_file_line, countdown),

@@ -21,14 +21,16 @@ import kotlinx.coroutines.flow.asStateFlow
  * of files, which are not documents with pages.
  *
  * Each entry is two files in [dir]: `<id>.bin` (the bytes, never changed) and `<id>.properties` (name, where it came
- * from, when). Plain streams only, so it is tested on the JVM.
+ * from, when). The record is written before the bytes get their final name, so bytes are never kept without one; bytes
+ * found without a readable record (left by an older version) are listed with an empty name, not hidden. Plain streams
+ * only, so it is tested on the JVM.
  */
 @Singleton
 class FileRecycleBin internal constructor(private val dirProvider: () -> File, private val now: () -> Long) {
 
     @Inject constructor(@ApplicationContext context: Context) : this({ File(context.filesDir, DIR) }, System::currentTimeMillis)
 
-    /** One earlier version of a file. [name] is the file's own name ("Invoice.pdf"); [originalUri] where it was. */
+    /** One earlier version of a file. [name] is the file's own name ("Invoice.pdf"); [originalUri] where it was. Both are empty when the record is lost. */
     data class Entry(val id: String, val name: String, val originalUri: String, val trashedAt: Long, val file: File) {
         val sizeBytes: Long get() = file.length()
     }
@@ -41,7 +43,7 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
 
     @Synchronized
     fun refresh(): List<Entry> {
-        val list = dir().listFiles { f -> f.name.endsWith(META) }.orEmpty().mapNotNull(::readEntry).sortedByDescending { it.trashedAt }
+        val list = dir().listFiles { f -> f.isFile && f.name.endsWith(DATA) }.orEmpty().map(::readEntry).sortedByDescending { it.trashedAt }
         _entries.value = list
         return list
     }
@@ -52,34 +54,51 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
      */
     @Synchronized
     fun keepCopy(name: String, originalUri: String, read: () -> InputStream?): Entry {
-        val id = UUID.randomUUID().toString()
-        val data = File(dir(), "$id$DATA")
-        try {
-            (read() ?: error("cannot read the file")).use { input -> data.outputStream().use { input.copyTo(it) } }
-            if (data.length() == 0L) error("the file is empty")
-            return writeMeta(id, name, originalUri, data)
-        } catch (error: Exception) {
-            data.delete()
-            throw error
+        return store(name, originalUri) { part, data ->
+            (read() ?: error("cannot read the file")).use { input -> part.outputStream().use { input.copyTo(it) } }
+            if (part.length() == 0L) error("the file is empty")
+            moveInPlace(part, data)
         }
     }
 
-    /** Moves [file] (a safety copy made before a replace) into the bin; it is copied when a rename is not possible. */
+    /**
+     * Moves [file] (a safety copy made before a replace) into the bin; it is copied when a rename is not possible. When
+     * this fails (for example the record cannot be written), [file] is still where it was.
+     */
     @Synchronized
     fun adopt(file: File, name: String, originalUri: String): Entry {
         require(file.isFile && file.length() > 0L) { "nothing to keep" }
+        return store(name, originalUri) { part, data ->
+            if (!file.renameTo(data)) {
+                file.copyTo(part)
+                moveInPlace(part, data)
+                file.delete()
+            }
+        }
+    }
+
+    /**
+     * Writes the record, then lets [fill] put the bytes in place: into `data` in one step, or by way of `part`, which is
+     * never listed. Leaves nothing behind when either fails.
+     */
+    private fun store(name: String, originalUri: String, fill: (part: File, data: File) -> Unit): Entry {
         val id = UUID.randomUUID().toString()
         val data = File(dir(), "$id$DATA")
-        if (!file.renameTo(data)) {
-            try {
-                file.copyTo(data)
-            } catch (error: Exception) {
-                data.delete()
-                throw error
-            }
-            file.delete()
+        val part = File(dir(), "$id$PART")
+        val at = try {
+            writeMeta(id, name, originalUri).also { fill(part, data) }
+        } catch (error: Exception) {
+            part.delete()
+            File(dir(), "$id$META$TEMP").delete()
+            File(dir(), "$id$META").delete()
+            throw error
         }
-        return writeMeta(id, name, originalUri, data)
+        refresh()
+        return Entry(id, name, originalUri, at, data)
+    }
+
+    private fun moveInPlace(part: File, data: File) {
+        if (!part.renameTo(data)) error("cannot keep the file")
     }
 
     /** How a [restore] ended. */
@@ -148,13 +167,17 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
         val cutoff = now() - retentionDays.coerceAtLeast(1) * DAY_MS
         val expired = refresh().filter { it.trashedAt < cutoff }
         expired.forEach(::delete)
-        // Half-written entries (bytes without a record) left by a crash.
-        dir().listFiles { f -> f.name.endsWith(DATA) && !File(f.parentFile, f.name.removeSuffix(DATA) + META).exists() && f.lastModified() < cutoff }
-            .orEmpty().forEach { it.delete() }
+        // What a crash while keeping a file left: a half-made copy, or a record whose bytes never came. Never kept bytes.
+        dir().listFiles { f ->
+            val leftover = f.name.endsWith(PART) || f.name.endsWith(TEMP) ||
+                (f.name.endsWith(META) && !File(f.parentFile, f.name.removeSuffix(META) + DATA).exists())
+            leftover && f.lastModified() < cutoff
+        }.orEmpty().forEach { it.delete() }
         return expired.size
     }
 
-    private fun writeMeta(id: String, name: String, originalUri: String, data: File): Entry {
+    /** Writes the record of [id] and returns its date. */
+    private fun writeMeta(id: String, name: String, originalUri: String): Long {
         val at = now()
         val props = Properties().apply {
             setProperty("name", name)
@@ -162,26 +185,27 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
             setProperty("at", at.toString())
         }
         val meta = File(dir(), "$id$META")
-        val temp = File(dir(), "$id$META.tmp")
+        val temp = File(dir(), "$id$META$TEMP")
         temp.outputStream().use { props.store(it, null) }
         if (!temp.renameTo(meta)) { temp.copyTo(meta, overwrite = true); temp.delete() }
-        refresh()
-        return Entry(id, name, originalUri, at, data)
+        return at
     }
 
-    // A record whose date was lost (damaged by a crash or a full disk) takes the kept bytes' date, not 0, so the next
-    // purge does not delete a version the user was told is kept.
-    private fun readEntry(meta: File): Entry? = runCatching {
-        val id = meta.name.removeSuffix(META)
-        val data = File(meta.parentFile, "$id$DATA").takeIf { it.isFile } ?: return null
-        val props = Properties().apply { meta.inputStream().use { load(it) } }
-        Entry(id, props.getProperty("name").orEmpty(), props.getProperty("uri").orEmpty(), props.getProperty("at")?.toLongOrNull() ?: data.lastModified(), data)
-    }.getOrNull()
+    // A record that is missing, damaged or without its date (a crash or a full disk) takes the kept bytes' date, not 0,
+    // so the next purge does not delete a version the user was told is kept.
+    private fun readEntry(data: File): Entry {
+        val id = data.name.removeSuffix(DATA)
+        val props = Properties()
+        runCatching { File(data.parentFile, "$id$META").inputStream().use { props.load(it) } }
+        return Entry(id, props.getProperty("name").orEmpty(), props.getProperty("uri").orEmpty(), props.getProperty("at")?.toLongOrNull() ?: data.lastModified(), data)
+    }
 
     companion object {
         const val DIR = "recycle_bin_files"
         private const val DATA = ".bin"
         private const val META = ".properties"
+        private const val PART = ".part"
+        private const val TEMP = ".tmp"
         private const val DAY_MS = 24L * 60L * 60L * 1000L
 
         internal fun sha256(input: InputStream): ByteArray {

@@ -20,6 +20,7 @@
     <string name="save_replaced_with_backup">ಮೂಲ ಫೈಲ್ ಮೇಲೆ ಉಳಿಸಲಾಗಿದೆ. ಹಳೆಯ ಆವೃತ್ತಿ ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿದೆ.</string>
     <string name="trash_files_title">ಫೈಲ್‌ಗಳ ಹಳೆಯ ಆವೃತ್ತಿಗಳು</string>
     <string name="trash_file_line">ಹಳೆಯ ಆವೃತ್ತಿ · %1$s</string>
+    <string name="trash_file_unnamed">ಹೆಸರಿಲ್ಲದ PDF</string>
     <string name="trash_file_restored">ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ. ಅದರ ಸ್ಥಾನದಲ್ಲಿದ್ದ ಆವೃತ್ತಿ ರೀಸೈಕಲ್ ಬಿನ್‌ನಲ್ಲಿದೆ.</string>
     <string name="trash_file_restored_copy">ಮೂಲ ಫೈಲ್ ಅನ್ನು ಈಗ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಹಳೆಯ ಆವೃತ್ತಿಯನ್ನು ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ %1$s ಹೆಸರಿನಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ.</string>
     <string name="trash_file_restore_failed">ಮರುಸ್ಥಾಪಿಸಲು ಆಗಲಿಲ್ಲ. ಫೈಲ್ ಹಾಗೆಯೇ ಇದೆ.</string>
