@@ -19,6 +19,12 @@ data class ToolResultFile(val file: File, val sizeBytes: Long, val modifiedAt: L
 }
 
 /**
+ * True for a result that [ToolResultsStore.keep] could neither copy nor move into its folder: it is still in the cache,
+ * which is emptied after a day, so the person has to be told to save or share it now.
+ */
+fun File.isOnlyInCache(context: Context): Boolean = startsWith(context.cacheDir)
+
+/**
  * Every file the tools have made, kept in the app's own storage until the user deletes it (iLovePDF's "Processed
  * files"). Tool outputs used to sit in the cache and were deleted after a day, so a result closed without Save or
  * Share was lost. Nothing here leaves the phone; the folder is private to ScanPro and shared only on request.

@@ -106,6 +106,7 @@ import android.text.format.Formatter
 import com.example.scanpro.core.diagnostics.SafeLog
 import com.example.scanpro.core.text.UserFacingException
 import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.data.isOnlyInCache
 import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.feature.tools.edit.PendingEdits
@@ -138,6 +139,7 @@ import com.example.scanpro.imaging.PdfSignatureCheck
 import com.example.scanpro.imaging.PdfStampTools
 import com.example.scanpro.imaging.PdfStraightenTools
 import com.example.scanpro.imaging.canWriteOriginal
+import com.example.scanpro.imaging.deleteIfFails
 import com.example.scanpro.imaging.isEncryptedOrUnreadable
 import com.example.scanpro.imaging.isExactCopy
 import com.example.scanpro.imaging.isKnownSigned
@@ -173,6 +175,9 @@ class PdfToolsViewModel @Inject constructor(
     /** Holds an open form's file and answers (m1), so they come back after the system ended the app in the background. */
     private val savedState: SavedStateHandle = SavedStateHandle(),
 ) : ViewModel() {
+    /** Locks a finished PDF (from, to, password) again. Replaceable in tests, to stand in for a phone out of memory. */
+    internal var lockPdf: (File, File, String) -> Unit = { from, to, password -> PdfSecurity.protect(from, to, password, enforceMinimum = false) }
+
     /**
      * The files a tool's pick step offers before the system picker: PDFs the tools made and PDFs opened recently, merged
      * (see [mergePickFiles]). The full lists are on Home and in Files > Processed. Empty means the picker opens at once.
@@ -501,7 +506,7 @@ class PdfToolsViewModel @Inject constructor(
                 ) else if (endedWithQuestion) announceAway(context.getString(R.string.ux3_keepusing_question), R.string.ux3_keepusing_open)
                 // The unlocked copy a tool read from has served its purpose once the result is kept.
                 if (result != null) releaseWorkingCopy()
-                if (!endedWithQuestion) notifications.taskFinished(result?.message)
+                if (!endedWithQuestion) notifications.taskFinished(result?.let(::finishedText))
             } catch (cancelled: CancellationException) {
                 val done = committed
                 if (done != null) {
@@ -510,7 +515,7 @@ class PdfToolsViewModel @Inject constructor(
                     chosenOutputName = null
                     _result.value = done
                     releaseWorkingCopy()
-                    if (!endedWithQuestion) notifications.taskFinished(done.message)
+                    if (!endedWithQuestion) notifications.taskFinished(finishedText(done))
                 } else {
                     sayCancelled()
                 }
@@ -571,6 +576,11 @@ class PdfToolsViewModel @Inject constructor(
         val kept = done.parts.map { results.keep(it) }
         return done.copy(outputFile = kept.first(), parts = kept)
     }
+
+    /** The notification's text: the result's own, and that it has to be saved now when it could not be kept in the app. */
+    private fun finishedText(result: PdfToolResult): String =
+        if ((result.parts + result.outputFile).none { it.isOnlyInCache(context) }) result.message
+        else listOf(result.message, context.getString(R.string.keep14_result_not_kept)).filter { it.isNotBlank() }.joinToString(" ")
 
     /**
      * Copies [files] into the folder the person picked ([tree], from the system folder picker). A name already in the folder is
@@ -1080,7 +1090,7 @@ class PdfToolsViewModel @Inject constructor(
     private fun keepLimits(result: PdfToolResult, limits: PdfLimits, openPassword: String?): PdfToolResult {
         val file = result.outputFile
         if (limits == PdfLimits.NONE || result.parts.isNotEmpty() || !file.name.endsWith(".pdf", ignoreCase = true)) return result
-        val kept = limits.flags != null && PdfSecurity.restrictInPlace(file, limits.flags, openPassword, permissionsPassword)
+        val kept = limits.flags != null && file.deleteIfFails { PdfSecurity.restrictInPlace(file, limits.flags, openPassword, permissionsPassword) }
         val note = context.getString(R.string.tools_limits_not_kept).takeIf { !kept || limits.unknown }
         return result.copy(
             outputSizeBytes = file.length(),
@@ -1115,18 +1125,17 @@ class PdfToolsViewModel @Inject constructor(
             files.filter { it.name.endsWith(".pdf", ignoreCase = true) }.forEach { file ->
                 val staged = File(file.parentFile, file.name + ".protecting")
                 try {
-                    PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+                    lockPdf(file, staged, password)
                     if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
                 } finally {
                     staged.delete()
                 }
                 workingLimits.flags?.let { check(PdfSecurity.restrictInPlace(file, it, password, permissionsPassword)) { "The limits could not be kept" } }
             }
-        } catch (cancelled: CancellationException) {
+        } catch (error: Throwable) {
+            // Out of memory too, which is no Exception: launchTool reports it, but nothing may stay behind open.
             files.forEach { it.delete() }
-            throw cancelled
-        } catch (error: Exception) {
-            files.forEach { it.delete() }
+            if (error is CancellationException || error !is Exception) throw error
             userError(R.string.msg_tools_reprotect_failed, cause = error)
         }
         return true
@@ -1138,7 +1147,7 @@ class PdfToolsViewModel @Inject constructor(
         if (!file.name.endsWith(".pdf", ignoreCase = true)) return result
         val staged = File(file.parentFile, file.name + ".protecting")
         return try {
-            PdfSecurity.protect(file, staged, password, enforceMinimum = false)
+            lockPdf(file, staged, password)
             // A rename in the same folder replaces the output without writing the whole file a second time; a copy
             // only where the rename is refused. The finally below removes the staged file either way.
             if (!staged.renameTo(file)) staged.copyTo(file, overwrite = true)
@@ -1146,11 +1155,10 @@ class PdfToolsViewModel @Inject constructor(
                 outputSizeBytes = file.length(),
                 message = listOf(result.message, context.getString(R.string.msg_tools_reprotected)).filter { it.isNotBlank() }.joinToString(" ")
             )
-        } catch (cancelled: CancellationException) {
+        } catch (error: Throwable) {
+            // Out of memory too, which is no Exception: launchTool reports it, but no open copy may stay in the cache.
             file.delete()
-            throw cancelled
-        } catch (error: Exception) {
-            file.delete()
+            if (error is CancellationException || error !is Exception) throw error
             userError(R.string.msg_tools_reprotect_failed, cause = error)
         } finally {
             staged.delete()
@@ -2066,8 +2074,9 @@ class PdfToolsViewModel @Inject constructor(
             password = if (locked) reprotectPassword else null,
             expectProtected = locked,
             safetyCopy = safety,
-            // In Made with tools before the original is touched: the app or phone may stop during the write.
-            secure = results::keep,
+            // In Made with tools before the original is touched: the app or phone may stop during the write. A copy that
+            // could only stay in the cache is deleted after a day, so then the original is not touched at all.
+            secure = { copy -> results.keep(copy).also { check(!it.isOnlyInCache(context)) { "the version before could not be kept" } } },
             readOriginal = { context.contentResolver.openInputStream(original) },
             writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
         )
@@ -2078,15 +2087,17 @@ class PdfToolsViewModel @Inject constructor(
         }
         if (binned != null) results.refresh()
         val kept = if (binned != null) null else outcome.safetyCopy
+        // Kept before the note is written: on a full phone the edits may have no copy in Made with tools to point to.
+        val edits = results.keep(result.outputFile)
         val note = when (outcome) {
             is OriginalPdfReplace.Outcome.Replaced ->
                 if (binned != null) context.getString(R.string.save_replaced_with_backup)
                 else context.getString(R.string.msg_edit_saved_original, kept?.name.orEmpty())
             is OriginalPdfReplace.Outcome.RestoreFailed ->
                 context.getString(R.string.msg_edit_original_damaged, kept?.name.orEmpty())
-            else -> context.getString(R.string.msg_edit_original_unchanged)
+            else -> context.getString(if (edits.isOnlyInCache(context)) R.string.keep14_original_unchanged else R.string.msg_edit_original_unchanged)
         }
-        result.copy(message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
+        result.copy(outputFile = edits, message = listOf(result.message, note).filter { it.isNotBlank() }.joinToString(" "))
     }
 
     fun invertColors(uri: Uri, pages: Set<Int>? = null): Unit = launchTool(R.string.tools_invert_progress, R.string.tools_invert_err_failed, Repeat("invert_pdf") { invertColors(it, pages) }.takeIf { pages == null }, limitsOf = uri) {

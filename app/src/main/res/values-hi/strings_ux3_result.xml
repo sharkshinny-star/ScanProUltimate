@@ -2,4 +2,6 @@
 <resources>
     <!-- W1-D: the line under the result card; "Made with tools" is also the name of the list in Files. -->
     <string name="ux3_result_saved_in">फ़ाइलें › टूल से बनी फ़ाइलें में सहेजा गया</string>
+    <string name="keep14_result_not_kept">यह फ़ाइल ऐप में नहीं रखी जा सकी, इसलिए इसे अभी सेव या शेयर करें।</string>
+    <string name="keep14_original_unchanged">मूल फ़ाइल बदली नहीं जा सकी, इसलिए वह जैसी थी वैसी ही है।</string>
 </resources>

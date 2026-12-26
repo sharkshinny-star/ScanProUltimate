@@ -27,6 +27,7 @@ import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.data.isOnlyInCache
 import com.example.scanpro.feature.tools.OutputName
 import com.example.scanpro.feature.tools.SaveRequest
 import com.example.scanpro.feature.tools.SaveSheet
@@ -236,7 +237,7 @@ internal fun MarkupSaveFlow(
         AlertDialog(
             onDismissRequest = { savedCopy = null },
             title = { Text(savedAs(file.nameWithoutExtension)) },
-            text = { Text(stringResource(R.string.viewer_mk_saved_copy_body)) },
+            text = { Text(stringResource(if (file.isOnlyInCache(context)) R.string.keep14_result_not_kept else R.string.viewer_mk_saved_copy_body)) },
             confirmButton = {
                 TextButton(onClick = { shareFile(context, file.absolutePath, "application/pdf", file.name) }) { Text(stringResource(R.string.viewer_mk_share)) }
             },

@@ -2,4 +2,7 @@
 <resources>
     <!-- W1-D: the line under the result card; "Made with tools" is also the name of the list in Files. -->
     <string name="ux3_result_saved_in">Saved in Files › Made with tools</string>
+    <!-- keep-14: a finished file that could be neither copied nor moved into Made with tools; it is deleted after a day. -->
+    <string name="keep14_result_not_kept">This result could not be kept in the app, so save or share it now.</string>
+    <string name="keep14_original_unchanged">The original could not be changed, so it was left as it was.</string>
 </resources>

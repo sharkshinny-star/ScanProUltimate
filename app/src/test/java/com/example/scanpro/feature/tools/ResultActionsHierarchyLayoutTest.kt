@@ -8,10 +8,13 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
+import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.imaging.PdfToolResult
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -38,16 +41,18 @@ class ResultActionsHierarchyLayoutTest {
 
     private var primary: Int = 0
 
-    private fun pdfResult(): PdfToolResult {
-        val pdf = File(context.cacheDir, "Merged scan.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+    /** In Made with tools like a finished result, or still in the cache when it could not be kept (keep-14). */
+    private fun pdfResult(kept: Boolean): PdfToolResult {
+        val dir = if (kept) File(context.filesDir, ToolResultsStore.DIR) else File(context.cacheDir, "exports")
+        val pdf = File(dir.apply { mkdirs() }, "Merged scan.pdf").apply { writeBytes(byteArrayOf(1, 2, 3)) }
         return PdfToolResult(outputFile = pdf, pageCount = 3, originalSizeBytes = 0, outputSizeBytes = 3, message = "3 files joined")
     }
 
-    private fun render() {
+    private fun render(kept: Boolean) {
         rule.setContent {
             MaterialTheme {
                 primary = MaterialTheme.colorScheme.primary.toArgb()
-                ResultDialog(pdfResult(), onDismiss = {}, onView = {}, onSaveAs = {})
+                ResultDialog(pdfResult(kept), onDismiss = {}, onView = {}, onSaveAs = {})
             }
         }
         rule.waitForIdle()
@@ -66,14 +71,16 @@ class ResultActionsHierarchyLayoutTest {
         return image.getPixel((image.width * 0.04f).toInt().coerceAtLeast(2), image.height / 2)
     }
 
-    private fun check(shot: String) {
-        render()
+    private fun check(shot: String, kept: Boolean = true) {
+        render(kept)
         // Before any scrolling at the normal text size: the way on and the way out are both on a small screen.
         if (rule.density.fontScale < 1.5f) { rule.onNodeWithTag("result-share").assertIsDisplayed(); rule.onNodeWithTag("result-open").assertIsDisplayed() }
         rule.onNodeWithTag("result-done").assertIsDisplayed()
         // The "Saved in Files › Made with tools" line is there and inside the width, never clipped away.
         val saved = rule.onNodeWithTag("result-saved-in").performScrollTo().fetchSemanticsNode().boundsInRoot
         assertTrue(saved.left >= 0f && saved.right / rule.density.density <= 360.5f)
+        val where = if (kept) R.string.ux3_result_saved_in else R.string.keep14_result_not_kept
+        rule.onNodeWithTag("result-saved-in").assertTextEquals(context.getString(where))
         val save = rule.onNodeWithTag("result-save").performScrollTo()
         val open = rule.onNodeWithTag("result-open"); val share = rule.onNodeWithTag("result-share"); val done = rule.onNodeWithTag("result-done")
         assertInside(open, "Open"); assertInside(save, "Save to device"); assertInside(done, "Done")
@@ -103,4 +110,9 @@ class ResultActionsHierarchyLayoutTest {
     // The font scale comes from the configuration: a LocalDensity override does not reach the dialog window.
     @Test @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
     fun sameHierarchyAtTwiceTheTextSize() = check("result-dialog-360dp-200pc")
+
+    @Test fun aResultThatCouldNotBeKeptSaysToSaveItNow() = check("result-dialog-not-kept-360dp", kept = false)
+
+    @Test @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 2.0f)
+    fun aResultThatCouldNotBeKeptSaysSoAtTwiceTheTextSize() = check("result-dialog-not-kept-360dp-200pc", kept = false)
 }

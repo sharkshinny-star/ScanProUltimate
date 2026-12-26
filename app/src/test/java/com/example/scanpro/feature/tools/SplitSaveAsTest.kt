@@ -141,7 +141,8 @@ class SplitSaveAsTest {
 
     private fun separateResult(): PdfToolResult {
         val parts = listOf("Report part 1.pdf", "Report part 2.pdf", "Report part 3.pdf").map { name ->
-            File(context.cacheDir, name).also { f -> PDDocument().use { d -> d.addPage(PDPage()); d.save(f) } }
+            // Where kept results are; a file still in the cache is one that could not be kept, which the dialog says.
+            File(context.filesDir, name).also { f -> PDDocument().use { d -> d.addPage(PDPage()); d.save(f) } }
         }
         return PdfToolResult(parts.first(), parts.size, 0, parts.sumOf { it.length() }, "Split", parts = parts)
     }

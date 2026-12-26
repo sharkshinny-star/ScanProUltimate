@@ -2,4 +2,6 @@
 <resources>
     <!-- W1-D: the line under the result card; "Made with tools" is also the name of the list in Files. -->
     <string name="ux3_result_saved_in">ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ സേവ് ചെയ്തു</string>
+    <string name="keep14_result_not_kept">ഈ ഫയൽ ആപ്പിൽ സൂക്ഷിക്കാനായില്ല, അതിനാൽ ഇത് ഇപ്പോൾത്തന്നെ സേവ് ചെയ്യുകയോ പങ്കിടുകയോ ചെയ്യുക.</string>
+    <string name="keep14_original_unchanged">യഥാർത്ഥ ഫയൽ മാറ്റാനായില്ല, അതിനാൽ അത് പഴയതുപോലെയുണ്ട്.</string>
 </resources>

@@ -2,4 +2,6 @@
 <resources>
     <!-- W1-D: the line under the result card; "Made with tools" is also the name of the list in Files. -->
     <string name="ux3_result_saved_in">ஃபைல்கள் › கருவிகளால் உருவானவை பகுதியில் சேமிக்கப்பட்டது</string>
+    <string name="keep14_result_not_kept">இந்தக் கோப்பை ஆப்பில் வைத்திருக்க முடியவில்லை, எனவே இப்போதே சேமிக்கவும் அல்லது பகிரவும்.</string>
+    <string name="keep14_original_unchanged">மூலக் கோப்பை மாற்ற முடியவில்லை, அதனால் அது அப்படியே உள்ளது.</string>
 </resources>
