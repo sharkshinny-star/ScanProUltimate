@@ -118,9 +118,12 @@ class EncryptedDocumentPackage(private val context: Context) {
         val favorite: Boolean = false
     ) : Restored
 
-    /** Like [export], with a key prepared once for a whole run of packages (see [prepareKey]). */
-    fun export(document: ScanDocument, key: PreparedKey, destination: File) {
-        try {
+    /**
+     * Like [export], with a key prepared once for a whole run of packages (see [prepareKey]). False when the original
+     * photos were left out because the package would have been too large with them.
+     */
+    fun export(document: ScanDocument, key: PreparedKey, destination: File): Boolean {
+        return try {
             writePackage(document, key, destination)
         } catch (error: Throwable) {
             destination.delete()
@@ -422,7 +425,8 @@ class EncryptedDocumentPackage(private val context: Context) {
             return needed + pages.sumOf { File(it.sourcePath).length() } <= maxBytes
         }
 
-        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES) {
+        /** Returns whether the original photos went in too (see [originalsFit]). */
+        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES): Boolean {
             val sortedPages = document.pages.sortedBy(ScanPage::position)
             val withOriginals = originalsFit(sortedPages, maxBytes)
             fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
@@ -503,6 +507,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                     }
                 }
             }
+            return withOriginals
         }
 
 
@@ -690,7 +695,7 @@ class EncryptedDocumentPackage(private val context: Context) {
             }
         }
 
-        private class BackupTooLargeException : UserFacingException(R.string.err_backup_too_large)
+        internal class BackupTooLargeException : UserFacingException(R.string.err_backup_too_large)
         private class NewerBackupException : UserFacingException(R.string.err_ux3_backup_newer)
 
         /** The manifest "kind" of a tool-results package, and its manifest version (document packages stay at 1). */

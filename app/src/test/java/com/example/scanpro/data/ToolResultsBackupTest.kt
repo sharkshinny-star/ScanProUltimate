@@ -291,7 +291,7 @@ class ToolResultsBackupTest : RepositoryTestBase() {
         val dir = File(context.cacheDir, "bundles").apply { mkdirs() }
         val files = listOf(40, 40, 30, 100, 10).mapIndexed { i, size -> File(dir, "f$i").apply { writeBytes(ByteArray(size)) } }
         val (bundles, tooLarge) = toolResultBundles(files, maxBytes = 80)
-        assertEquals(0, tooLarge)
+        assertTrue(tooLarge.isEmpty())
         assertEquals(listOf(listOf("f0", "f1"), listOf("f2"), listOf("f3"), listOf("f4")), bundles.map { b -> b.map { it.name } })
         // A resumed run recognises the same bundle by its files.
         assertEquals(bundleId(bundles[0]), bundleId(listOf(files[0], files[1])))

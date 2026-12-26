@@ -14,7 +14,7 @@
     <string name="settings_backup_auto_status_password">సేవ్ చేసిన పాస్‌వర్డ్ ఇకపై చదవలేం. ఆటోమేటిక్ బ్యాకప్ ఆఫ్ చేసి మళ్లీ సెట్ చేయండి.</string>
     <string name="settings_backup_auto_status_failed">చివరి ఆటోమేటిక్ బ్యాకప్ పూర్తి కాలేదు. తదుపరి సారి మళ్లీ ప్రయత్నిస్తుంది.</string>
     <string name="settings_backup_auto_status_paused">ఆటోమేటిక్ బ్యాకప్ మధ్యలో ఆగిపోయింది. ఆగిన చోటు నుండే అది కొనసాగుతుంది.</string>
-    <string name="settings_backup_auto_status_partial">చివరి బ్యాకప్‌లో చదవలేని కొన్ని పత్రాలు వదిలివేయబడ్డాయి. పాత బ్యాకప్‌లు ఉంచబడ్డాయి.</string>
+    <string name="settings_backup_auto_status_partial">చివరి బ్యాకప్‌లో చదవలేని లేదా చాలా పెద్దవైన కొన్ని పత్రాలు వదిలివేయబడ్డాయి. పాత బ్యాకప్‌లు ఉంచబడ్డాయి.</string>
     <string name="settings_backup_auto_password_message">బ్యాకప్‌లు వాటంతట అవే నడవడానికి ScanAnyTime ఈ పాస్‌వర్డ్‌ను ఈ ఫోన్‌లో సీల్ చేసి ఉంచుతుంది. దీన్ని మళ్లీ చూపలేం, కాబట్టి రాసి పెట్టుకోండి. తాజా 3 బ్యాకప్ ఫోల్డర్‌లు ఉంచబడతాయి; ScanAnyTime చేసిన పాత వాటిని తొలగిస్తారు.</string>
     <string name="settings_backup_auto_start">ఆన్ చేయండి</string>
     <string name="settings_backup_auto_not_turned_on">ఆటోమేటిక్ బ్యాకప్ ఆన్ కాలేదు: ఈ ఫోన్ పాస్‌వర్డ్‌ను సురక్షితంగా సేవ్ చేయలేకపోయింది. ఫోన్‌ను రీస్టార్ట్ చేసి మళ్లీ ప్రయత్నించండి.</string>

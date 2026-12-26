@@ -117,6 +117,14 @@
         <item quantity="one">%1$d ஆவணத்தை காப்புப் பிரதி எடுக்க முடியவில்லை: அதன் பக்கங்கள் காணவில்லை அல்லது சேதமடைந்துள்ளன.</item>
         <item quantity="other">%1$d ஆவணங்களை காப்புப் பிரதி எடுக்க முடியவில்லை: அவற்றின் பக்கங்கள் காணவில்லை அல்லது சேதமடைந்துள்ளன.</item>
     </plurals>
+    <plurals name="settings_backup_without_originals">
+        <item quantity="one">%1$d ஆவணம் அதன் அசல் புகைப்படங்கள் இல்லாமல் காப்புப் பிரதி எடுக்கப்பட்டது, ஏனெனில் அவற்றுடன் அது மிகப் பெரியதாக இருந்தது.</item>
+        <item quantity="other">%1$d ஆவணங்கள் அவற்றின் அசல் புகைப்படங்கள் இல்லாமல் காப்புப் பிரதி எடுக்கப்பட்டன, ஏனெனில் புகைப்படங்களுடன் அவை மிகப் பெரியதாக இருந்தன.</item>
+    </plurals>
+    <plurals name="settings_backup_too_large">
+        <item quantity="one">%1$d உருப்படி காப்புப் பிரதிக்கு மிகப் பெரியது என்பதால் விடப்பட்டது (%2$s).</item>
+        <item quantity="other">%1$d உருப்படிகள் காப்புப் பிரதிக்கு மிகப் பெரியவை என்பதால் விடப்பட்டன (%2$s).</item>
+    </plurals>
     <string name="settings_restore_backup">பேக்கப்பிலிருந்து மீட்டெடு</string>
     <string name="settings_restore_backup_subtitle">.scanpro பேக்கப் ஃபைலிலிருந்து ஒரு ஆவணத்தை மீண்டும் சேர்க்கவும்</string>
     <string name="settings_recover_library">காணாமல் போன ஆவணங்களை மீட்டெடு</string>
