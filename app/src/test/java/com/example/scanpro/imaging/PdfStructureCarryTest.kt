@@ -259,7 +259,8 @@ class PdfStructureCarryTest {
 
     /**
      * Two pages with "invoice.xml" ([text]) attached. With [nested] the list of attached files is a branch that holds the
-     * file's leaf and itself (a loop), and the leaf also has a damaged entry.
+     * file's leaf and itself (a loop), and the leaf also has a damaged entry. The catalogue marks the file as an e-invoice
+     * does (/AF), once more than needed and, with [nested], after damaged entries.
      */
     private fun attached(name: String, text: String, nested: Boolean = false): File {
         val file = folder.newFile(name)
@@ -268,7 +269,12 @@ class PdfStructureCarryTest {
             val invoice = PDComplexFileSpecification().apply {
                 this.file = "invoice.xml"
                 embeddedFile = PDEmbeddedFile(doc, text.byteInputStream())
+                cosObject.setName("AFRelationship", "Alternative")
             }
+            doc.documentCatalog.cosObject.setItem(AF, COSArray().apply {
+                if (nested) { add(COSName.D); add(COSDictionary()) }
+                add(invoice.cosObject); add(invoice.cosObject)
+            })
             val tree = PDEmbeddedFilesNameTreeNode()
             if (nested) {
                 val leaf = COSDictionary().apply {
@@ -290,6 +296,30 @@ class PdfStructureCarryTest {
     /** The attached files' names in [file]'s list, with their text. */
     private fun attachmentsOf(file: File): Map<String, String> = PDDocument.load(file).use { doc ->
         doc.documentCatalog.names?.embeddedFiles?.names.orEmpty().mapValues { it.value.embeddedFile.toByteArray().decodeToString() }
+    }
+
+    /** The names in [file]'s list of attached files that its catalogue's /AF marks, in /AF's order: each the same object as in the list. */
+    private fun markedIn(file: File): List<String?> = PDDocument.load(file).use { doc ->
+        val listed = doc.documentCatalog.names.embeddedFiles.names
+        val marks = doc.documentCatalog.cosObject.getCOSArray(AF) ?: COSArray()
+        (0 until marks.size()).map { i ->
+            val mark = marks.getObject(i) as COSDictionary
+            assertEquals("Alternative", mark.getNameAsString("AFRelationship"))
+            listed.entries.firstOrNull { it.value.cosObject === mark }?.key
+        }
+    }
+
+    @Test fun attachedInvoiceKeepsItsAssociatedFileMark() = runBlocking {
+        val a = Uri.fromFile(attached("one.pdf", "<a/>"))
+        val b = Uri.fromFile(attached("two.pdf", "<b/>", nested = true))
+        val out = File(folder.root, "out.pdf")
+        PdfToolsEngine.organizePages(context, a, listOf(PageSpec(0)), out)
+        assertEquals(listOf("invoice.xml"), markedIn(out))
+        PdfToolsEngine.organizePages(context, b, listOf(PageSpec(1)), out)
+        assertEquals(listOf("invoice.xml"), markedIn(out))
+        PdfToolsEngine.mergePdfs(context, listOf(a, b), out)
+        assertEquals(listOf("invoice.xml", "invoice.xml_2"), markedIn(out))
+        assertEquals(mapOf("invoice.xml" to "<a/>", "invoice.xml_2" to "<b/>"), attachmentsOf(out))
     }
 
     @Test fun organiseAndMergeKeepAttachedFiles() = runBlocking {
@@ -348,6 +378,7 @@ class PdfStructureCarryTest {
     }
 
     private companion object {
+        val AF: COSName = COSName.getPDFName("AF")
         const val HINDI = "\u0928\u092E\u0938\u094D\u0924\u0947"
     }
 }

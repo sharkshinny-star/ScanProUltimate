@@ -290,6 +290,7 @@ internal object PdfStructureCarry {
      * damaged list never stops the tool.
      */
     fun appendAttachments(target: PDDocument, source: PDDocument) {
+        runCatching { addMissing(target.documentCatalog.cosObject, ASSOCIATED_FILES, associatedFiles(source)) }
         runCatching {
             val found = attachments(source)
             if (found.isEmpty()) return
@@ -326,6 +327,15 @@ internal object PdfStructureCarry {
         doc.documentCatalog.cosObject.getCOSDictionary(COSName.NAMES)?.getCOSDictionary(COSName.EMBEDDED_FILES)?.let { walk(it, 0) }
         return found
     }
+
+    /**
+     * The files the catalogue of [doc] marks as belonging to the document (/AF), by which e-invoice readers find the XML.
+     * They are the same objects as in the list of attached files, so the saved file holds each once and its
+     * /AFRelationship stays. An entry without a file in it is damaged and left out.
+     */
+    private fun associatedFiles(doc: PDDocument): List<COSBase> =
+        entries(doc.documentCatalog.cosObject, ASSOCIATED_FILES).map(::resolved)
+            .filterIsInstance<COSDictionary>().filter { it.getCOSDictionary(COSName.EF) != null }
 
     private fun startsOff(config: COSDictionary?): Boolean = config?.getCOSName(COSName.BASE_STATE) == COSName.OFF
 
@@ -391,6 +401,8 @@ internal object PdfStructureCarry {
 
     /** The instructions that show text or a picture. */
     private val SHOWING = setOf("Tj", "TJ", "'", "\"", "Do")
+
+    private val ASSOCIATED_FILES = COSName.getPDFName("AF")
 
     /** Guards against a damaged file whose bookmarks, fields or attached files loop back on themselves. */
     private const val MAX_DEPTH = 32
