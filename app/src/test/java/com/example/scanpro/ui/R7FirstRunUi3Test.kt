@@ -3,10 +3,17 @@ package com.example.scanpro.ui
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.activity.ComponentActivity
 import com.example.scanpro.R
@@ -15,6 +22,7 @@ import com.example.scanpro.feature.settings.PrivacyDialog
 import com.example.scanpro.feature.settings.PrivacyPage
 import com.example.scanpro.model.ThemeMode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -86,6 +94,17 @@ class R7FirstRunUi3Test {
         }
         val ok = compose.onNodeWithText(compose.activity.getString(R.string.settings_privacy_dialog_ok)).fetchSemanticsNode().boundsInRoot
         assertTrue("OK reachable on screen: $ok", ok.bottom <= 640f * d + 1 && ok.height / d >= 47.5f)
+        // Large text: the rows scroll, so the longest one and the last one can be read to the end, above the OK button.
+        for (id in listOf(R.string.r7_privacy_translation_body, R.string.r7_privacy_camera_body)) {
+            val row = compose.onNodeWithText(compose.activity.getString(id)).performScrollTo()
+            val layouts = mutableListOf<TextLayoutResult>()
+            row.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            assertFalse("text is not cut", layouts.single().hasVisualOverflow)
+            row.performTouchInput { swipeUp() }
+        }
+        val last = compose.onNodeWithText(compose.activity.getString(R.string.r7_privacy_camera_body)).fetchSemanticsNode()
+        val lastBottom = last.positionInRoot.y + last.size.height
+        assertTrue("last row ends above OK: $lastBottom / $ok", lastBottom <= ok.top + 1)
     }
 
     @Test fun privacyDialogFitsAtScaleOne() = privacyDialogFits(1f)
@@ -94,26 +113,35 @@ class R7FirstRunUi3Test {
 
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun privacyDialogFitsInTamilAtScaleTwo() = privacyDialogFits(2f)
 
+    @Test @Config(qualifiers = "ml-w360dp-h640dp-xxhdpi") fun privacyDialogFitsInMalayalamAtScaleTwo() = privacyDialogFits(2f)
+
     /** The dialog must agree with the privacy policy: Google's ML Kit may send diagnostic data. */
-    private fun privacyDialogNamesMlKit() {
+    private fun privacyDialogNamesMlKit(vararg downloads: String) {
         withScale(1f) { PrivacyDialog(onDismiss = {}) }
         compose.onNodeWithText("ML Kit", substring = true).assertExists()
+        // The same row names everything Google downloads: text recognition, the scanner and translation.
+        for (word in downloads) compose.onNode(hasText("ML Kit", substring = true) and hasText(word, substring = true)).assertExists(word)
     }
 
     @Test fun privacyDialogNamesMlKitInEnglish() {
-        privacyDialogNamesMlKit()
+        privacyDialogNamesMlKit("text recognition", "scanner", "translation", "download")
         compose.onNodeWithText("used only to download a language pack", substring = true).assertDoesNotExist()
     }
 
-    @Test @Config(qualifiers = "hi-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInHindi() = privacyDialogNamesMlKit()
+    @Test @Config(qualifiers = "hi-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInHindi() =
+        privacyDialogNamesMlKit("टेक्स्ट पहचान", "स्कैनर", "अनुवाद", "डाउनलोड")
 
-    @Test @Config(qualifiers = "kn-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInKannada() = privacyDialogNamesMlKit()
+    @Test @Config(qualifiers = "kn-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInKannada() =
+        privacyDialogNamesMlKit("ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆ", "ಸ್ಕ್ಯಾನರ್", "ಅನುವಾದ", "ಡೌನ್‌ಲೋಡ್")
 
-    @Test @Config(qualifiers = "ml-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInMalayalam() = privacyDialogNamesMlKit()
+    @Test @Config(qualifiers = "ml-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInMalayalam() =
+        privacyDialogNamesMlKit("ടെക്സ്റ്റ് തിരിച്ചറിയൽ", "സ്കാനർ", "വിവർത്തനം", "ഡൗൺലോഡ്")
 
-    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInTamil() = privacyDialogNamesMlKit()
+    @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInTamil() =
+        privacyDialogNamesMlKit("உரை அறிதல்", "ஸ்கேனர்", "மொழிபெயர்ப்பு", "பதிவிறக்க")
 
-    @Test @Config(qualifiers = "te-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInTelugu() = privacyDialogNamesMlKit()
+    @Test @Config(qualifiers = "te-w360dp-h640dp-xxhdpi") fun privacyDialogNamesMlKitInTelugu() =
+        privacyDialogNamesMlKit("టెక్స్ట్ గుర్తింపు", "స్కానర్", "అనువాదం", "డౌన్‌లోడ్")
 
     private fun privacyPageFits(scale: Float) {
         var remember = true
