@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
+import com.example.scanpro.SheetGestures
 import com.example.scanpro.core.designsystem.ScanProTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -98,6 +99,47 @@ class TagsSheetLeaveTest {
     fun backWithNothingChangedClosesAtOnce() {
         show(listOf(" rent ", ""))
         back()
+        assertEquals(1, dismissed)
+        compose.onNodeWithTag("decision_title").assertDoesNotExist()
+    }
+
+    private val gestures = SheetGestures(compose)
+    private fun title() = context.getString(R.string.doc_document_tags)
+
+    /** Swiping the sheet away or tapping beside it lost the changes without a word before the question was added. */
+    @Test
+    fun aSwipeDownOrATapOutsideAsksWhenTheTagsChanged() {
+        show(listOf("rent"))
+        compose.onNodeWithText("Bills").performClick()
+        for (leave in listOf({ gestures.swipeDown(title()) }, { gestures.tapOutside(title()) })) {
+            leave()
+            compose.onNodeWithText(title()).assertDoesNotExist() // the question takes the sheet's place
+            compose.onNodeWithTag("decision_title").assertExists()
+            assertEquals(0, dismissed)
+            compose.onNodeWithTag("decision_keep").performClick()
+            compose.waitForIdle()
+            removeButton("rent").assertIsDisplayed()
+            removeButton("Bills").assertIsDisplayed()
+        }
+        gestures.swipeDown(title())
+        compose.onNodeWithTag("decision_save").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("rent", "Bills"), saved)
+        assertEquals(0, dismissed)
+    }
+
+    @Test
+    fun aSwipeDownWithNothingChangedClosesAtOnce() {
+        show(listOf("rent"))
+        gestures.swipeDown(title())
+        assertEquals(1, dismissed)
+        compose.onNodeWithTag("decision_title").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTapOutsideWithNothingChangedClosesAtOnce() {
+        show(listOf("rent"))
+        gestures.tapOutside(title())
         assertEquals(1, dismissed)
         compose.onNodeWithTag("decision_title").assertDoesNotExist()
     }
