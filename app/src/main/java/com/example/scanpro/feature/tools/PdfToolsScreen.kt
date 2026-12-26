@@ -762,6 +762,8 @@ fun PdfToolsScreen(
         ui.scanPlacement?.let { viewModel.keepScanUnsaved(it) }
         ui.imagesScan?.let { viewModel.keepScanUnsaved(it) }
         ui.imagesScan = null
+        // So do the ones already among the pictures of Images to PDF: held for its PDF until now, so not listed.
+        ui.imagesScansUsed.forEach { viewModel.keepScanUnsaved(it) }
         ui.closeWorkPages()
         WORK_PAGES.forEach(optionsMemory::removeState)
     }
