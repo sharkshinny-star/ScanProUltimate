@@ -199,10 +199,14 @@ internal class PdfToolsUiState {
         }
     }
 
+    /** Told which camera scans a page that is given up had among its pictures: no page holds them any more. Not saved. */
+    var onScansGivenUp: (List<ToolScanPages>) -> Unit = {}
+
     /** Another tool or file is opened while a page is hidden for its Save: the page does not come back over it. */
     fun giveUpHeldPage() {
         val page = savingEditor?.takeIf { it in WORK_PAGES } ?: return
         savingEditor = null
+        if (page == PAGE_IMAGES && imagesScansUsed.isNotEmpty()) onScansGivenUp(imagesScansUsed)
         closeHeld(page)
     }
 

@@ -219,6 +219,8 @@ class FillStampsEditorTest {
         val field = boundsDp("fill_scan_initials_field")
         assertTrue("field $field", field.width <= 280f && field.height in 56f..200f)
         assertEquals("", model.initials.value)
+        model.setInitials("ABCDE\uD83D\uDE00")
+        assertEquals("an emoji is never cut in half", "ABCDE", model.initials.value)
         model.setInitials("  AR ")
         assertEquals("AR", model.initials.value)
         model.setInitials("ABCDEFGHIJ")

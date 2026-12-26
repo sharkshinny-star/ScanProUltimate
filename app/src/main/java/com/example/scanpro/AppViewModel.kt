@@ -651,8 +651,8 @@ class AppViewModel @Inject constructor(
         )
     }
 
-    /** A protected PDF waiting for its password; the shell shows a prompt for it. */
-    data class PdfPasswordRequest(val uri: Uri, val wrongPassword: Boolean)
+    /** A protected PDF waiting for its password ([permissions]: the one that lifts its limits); the shell shows a prompt for it. */
+    data class PdfPasswordRequest(val uri: Uri, val wrongPassword: Boolean, val permissions: Boolean = false)
 
     // A queue, not one slot: several protected PDFs shared at once each get their own prompt, one after another.
     private val pdfPasswordRequests = PromptQueue<PdfPasswordRequest> { a, b -> a.uri == b.uri }
@@ -660,21 +660,27 @@ class AppViewModel @Inject constructor(
     fun cancelPdfPassword() = pdfPasswordRequests.dropHead()
 
     fun importPdf(uri: Uri, password: String? = null) {
+        val asked = pdfPasswordRequest.value?.takeIf { it.uri == uri && password != null }
         pdfPasswordRequests.remove { it.uri == uri }
         operations.enqueue(context.getString(R.string.msg_import_pdf_progress), null, ownNotice = true) {
             // The shell says "PDF imported", and opens it only if that interrupts nothing (ImportedPdfHost). It does so
             // only once the app is looked at, so the notice for someone who left is told here.
-            val id = importPdfOrAskPassword(uri, password)
+            val id = importPdfOrAskPassword(uri, password, permissionsAsked = asked?.permissions == true)
             id?.let(operations::requestOpenImported)
             operations.notifyEnded(context.getString(if (id != null) R.string.msg_pdf_imported else R.string.notify_open_to_see))
         }
     }
 
-    /** The new document's id, or null when the PDF is protected and now waits for its password. */
-    private suspend fun importPdfOrAskPassword(uri: Uri, password: String?): String? = try {
+    /**
+     * The new document's id, or null when the PDF is protected and now waits for its password. [permissionsAsked]: [password]
+     * was typed as the permissions password, so one that only opens the PDF is a wrong one.
+     */
+    private suspend fun importPdfOrAskPassword(uri: Uri, password: String?, permissionsAsked: Boolean = false): String? = try {
         repository.importPdf(uri, settings.pdfQuality.first(), settings.autoTitle.first(), password).id
     } catch (needsPassword: PdfPasswordRequiredException) {
-        pdfPasswordRequests.offer(PdfPasswordRequest(uri, needsPassword.wrongPassword))
+        pdfPasswordRequests.offer(
+            PdfPasswordRequest(uri, needsPassword.wrongPassword || permissionsAsked, needsPassword.permissions || permissionsAsked)
+        )
         null
     }
 

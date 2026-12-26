@@ -270,13 +270,17 @@ fun PdfViewerScreen(
     // The password that opened this PDF, kept only in memory for "Add to library".
     // Per file: a password typed for one PDF never applies to the next one shown here (M6 locks shared copies with it).
     var acceptedPassword by remember(pdfUri) { mutableStateOf<String?>(null) }
+    // What a PDF that opens still forbids (no printing, no copying): the copy on screen has lost it, so it is read from the PDF
+    // as it came, after the first page is drawn (below).
+    val permissions = rememberPdfPermissionGate(pdfUri, acceptedPassword)
     // The Share sheet (E19): whole PDF, some pages, a smaller copy or pictures.
     var shareSheetOpen by remember { mutableStateOf(false) }
     val showAddToLibrary = onAddToLibrary != null || onAddToLibraryWithPassword != null
     val canAddToLibrary = showAddToLibrary && !isLoading && errorMessage == null && !addedToLibrary
     val addToLibrary = {
         addedToLibrary = true
-        onAddToLibraryWithPassword?.invoke(acceptedPassword) ?: onAddToLibrary?.invoke()
+        // The permissions password when it was typed here: the library's copy has no limits, so it would be asked for.
+        onAddToLibraryWithPassword?.invoke(permissions.accepted ?: acceptedPassword) ?: onAddToLibrary?.invoke()
         Unit
     }
     var pfd by remember { mutableStateOf<ParcelFileDescriptor?>(null) }
@@ -783,9 +787,6 @@ fun PdfViewerScreen(
             if (copy != null) printPdfFile(context, copy, title) else onShare()
         }
     }
-    // What a PDF that opens still forbids (no printing, no copying): the copy on screen has lost it, so it is read from the PDF
-    // as it came, after the first page is drawn.
-    val permissions = rememberPdfPermissionGate(pdfUri, acceptedPassword)
     LaunchedEffect(permissions, pdfRenderer) {
         if (pdfRenderer == null) return@LaunchedEffect
         withContext(Dispatchers.IO) { firstPage.await(firstPageMaxWaitMs) }

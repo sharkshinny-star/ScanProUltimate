@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.scanpro.R
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.intelligence.OcrLayout
@@ -173,7 +174,7 @@ fun EditTextDialog(
                 val line = lines.getOrNull(selected)
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.replace('\n', ' ').take(400) },
+                    onValueChange = { text = it.replace('\n', ' ').takeWhole(400) },
                     enabled = line != null,
                     singleLine = true,
                     shape = MaterialTheme.shapes.small,

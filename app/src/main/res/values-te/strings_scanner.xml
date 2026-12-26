@@ -17,6 +17,7 @@
     <string name="main_unlock_subtitle">మీ ప్రైవేట్ డాక్యుమెంట్ లైబ్రరీ తెరవడానికి ధృవీకరించండి</string>
     <string name="ui_pdf_password_title">పాస్‌వర్డ్ అవసరం</string>
     <string name="ui_pdf_password_body">ఈ PDF రక్షించబడింది. ఇంపోర్ట్ చేయడానికి దాని పాస్‌వర్డ్ నమోదు చేయండి.</string>
+    <string name="ui_pdf_password_permissions_body">ఈ PDF ప్రింట్, కాపీ లేదా మార్పులు జరగకుండా రక్షించబడింది. లైబ్రరీలోని కాపీకి ఆ రక్షణ ఉండదు, కాబట్టి ఇంపోర్ట్ చేయడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి. అది లేకుండా కూడా మీరు PDFను తెరిచి చదవవచ్చు.</string>
     <string name="ui_pdf_password_wrong">ఆ పాస్‌వర్డ్ పనిచేయలేదు</string>
     <string name="ui_pdf_password_import">ఇంపోర్ట్ చేయండి</string>
     <string name="welcome_scan_first">మీ మొదటి పేజీని స్కాన్ చేయండి</string>

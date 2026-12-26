@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfFillScanTools
 import com.example.scanpro.imaging.PdfFillScanTools.FillEntry
@@ -211,7 +212,7 @@ class FillScanViewModel @Inject constructor(
     }
 
     fun setInitials(value: String) {
-        val clean = value.trim().take(6)
+        val clean = value.trim().takeWhole(6)
         _initials.value = clean
         viewModelScope.launch(prefsThread) { prefs.edit().putString(KEY_INITIALS, clean).apply() }
     }

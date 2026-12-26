@@ -19,6 +19,7 @@
     <!-- App shell: protected PDF import dialog -->
     <string name="ui_pdf_password_title">Password required</string>
     <string name="ui_pdf_password_body">This PDF is protected. Enter its password to import it.</string>
+    <string name="ui_pdf_password_permissions_body">This PDF is protected against printing, copying or changes. A copy in the library would lose that protection, so enter its permissions password to import it. Without it you can still open and read the PDF.</string>
     <string name="ui_pdf_password_wrong">That password didn\'t work</string>
     <string name="ui_pdf_password_import">Import</string>
 

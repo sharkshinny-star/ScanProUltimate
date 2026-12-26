@@ -87,13 +87,30 @@ class ViewerMarkupSaveTest {
         val before = original.readBytes()
         val markup = ViewerMarkup()
         markup.add(markup.newStroke(1, listOf(0.2f, 0.2f, 0.6f, 0.6f, 0.8f, 0.3f)))
-        val kept = mutableListOf<File>()
-        val saver = ViewerMarkupSaver(ctx, { it.also(kept::add) })
+        val results = ToolResultsStore(ctx).apply { dirProvider = { folder.root.resolve("made_with_tools") } }
+        val saver = ViewerMarkupSaver(ctx, results::keep)
 
         val safety = saver.saveOver(Uri.fromFile(original), "report", markup.toAnnotations { 612f to 792f }, flatten = false, author = "ScanPro")
 
         assertArrayEquals("the version before is kept", before, safety!!.readBytes())
         PDDocument.load(original).use { assertEquals(listOf("Ink"), it.getPage(1).annotations.map { a -> a.subtype }) }
+    }
+
+    /** On a full phone the version before can only stay in the cache, which is emptied after a day: then nothing is written over. */
+    @Test
+    fun theOriginalIsNotTouchedWhenTheVersionBeforeCannotBeKept() = runBlocking {
+        val original = threePagePdf()
+        val before = original.readBytes()
+        val markup = ViewerMarkup()
+        markup.add(markup.newStroke(1, listOf(0.2f, 0.2f, 0.6f, 0.6f, 0.8f, 0.3f)))
+        val saver = ViewerMarkupSaver(ctx, keep = { it })
+
+        val failed = runCatching {
+            saver.saveOver(Uri.fromFile(original), "report", markup.toAnnotations { 612f to 792f }, flatten = false, author = "ScanPro")
+        }
+
+        assertTrue("the save must say it failed", failed.isFailure)
+        assertArrayEquals("the original is as it was", before, original.readBytes())
     }
 
     @Test

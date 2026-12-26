@@ -251,7 +251,7 @@ fun PdfToolsScreen(
     // The editors on screen that hold unsaved work, so a file from another screen asks before it takes over.
     val unsavedWork = remember { UnsavedWorkRegistry() }
     // Which tool and page are open, for which file (C3): plain state, saved as the separate rememberSaveables were.
-    val ui = rememberPdfToolsUiState()
+    val ui = rememberPdfToolsUiState().also { it.onScansGivenUp = viewModel::scansGivenUp }
     val pdfDocumentTitle = stringResource(R.string.tools_pdf_document)
     val currentReturnTo by rememberUpdatedState(returnTo)
 

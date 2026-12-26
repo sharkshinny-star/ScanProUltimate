@@ -128,6 +128,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.designsystem.MainButton
+import com.example.scanpro.core.text.takeWhole
 
 /** The colour typed text and ticks are shown in: black, as the saved PDF draws them (many forms ask for black ink). */
 private val FILL_INK = Color.Black
@@ -342,7 +343,7 @@ internal fun FillScanEditor(
                                 ) {
                                     OutlinedTextField(
                                         value = text,
-                                        onValueChange = { text = it.replace('\n', ' ').take(500) },
+                                        onValueChange = { text = it.replace('\n', ' ').takeWhole(500) },
                                         placeholder = { Text(stringResource(R.string.fill_scan_text_placeholder), maxLines = 1) },
                                         singleLine = true,
                                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -661,7 +662,7 @@ internal fun StampInitialsFields(value: String, modifier: Modifier = Modifier, o
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = value,
-            onValueChange = { onValueChange(it.replace('\n', ' ').take(6)) },
+            onValueChange = { onValueChange(it.replace('\n', ' ').takeWhole(6)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("fill_scan_initials_field")
         )

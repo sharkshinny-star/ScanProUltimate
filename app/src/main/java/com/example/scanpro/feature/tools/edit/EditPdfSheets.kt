@@ -188,7 +188,7 @@ private fun TextSheet(edit: PdfTextEditor.Edit, onClose: () -> Unit, onSetText: 
     ) {
         OutlinedTextField(
             value = text,
-            onValueChange = { text = it.take(2000) },
+            onValueChange = { text = it.takeWhole(2000) },
             label = { Text(stringResource(R.string.tools_edit_text_label)) },
             minLines = 2,
             maxLines = 6,
@@ -463,8 +463,8 @@ private fun FindSheet(onClose: () -> Unit, onReplaceAll: (String, String, Boolea
         stringResource(R.string.tools_edit_find_replace), stringResource(R.string.tools_edit_find_hint), onClose,
         stringResource(R.string.tools_edit_replace_all), { onReplaceAll(query, replacement, matchCase) }, actionEnabled = query.isNotEmpty() && query != replacement
     ) {
-        OutlinedTextField(query, { query = it.replace('\n', ' ').take(200) }, singleLine = true, label = { Text(stringResource(R.string.tools_edit_find_label)) }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(replacement, { replacement = it.replace('\n', ' ').take(200) }, singleLine = true, label = { Text(stringResource(R.string.tools_edit_replace_label)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(query, { query = it.replace('\n', ' ').takeWhole(200) }, singleLine = true, label = { Text(stringResource(R.string.tools_edit_find_label)) }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(replacement, { replacement = it.replace('\n', ' ').takeWhole(200) }, singleLine = true, label = { Text(stringResource(R.string.tools_edit_replace_label)) }, modifier = Modifier.fillMaxWidth())
         FilterChip(selected = matchCase, onClick = { matchCase = !matchCase }, label = { Text(stringResource(R.string.tools_edit_match_case)) })
     }
 }

@@ -13,8 +13,10 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.input.ImeAction
@@ -97,6 +99,15 @@ class DialogKeyboardLayoutTest {
         assertFieldFits(IMPORT_PASSWORD_FIELD_TAG)
         rule.onNodeWithTag(IMPORT_PASSWORD_FIELD_TAG).performImeAction()
         assertEquals("secret", imported)
+    }
+
+    /** The longer question (limits) at 200 % text: the field is reached by scrolling and keeps its size. */
+    @Test fun importPermissionsPasswordFieldFits() {
+        show { PdfImportPasswordFields("", {}, wrongPassword = true, permissions = true, onDone = {}) }
+        rule.onNodeWithText(ctx.getString(R.string.ui_pdf_password_permissions_body)).assertExists()
+        rule.onNodeWithText(ctx.getString(R.string.ui_pdf_password_wrong)).performScrollTo()
+        rule.onNodeWithTag(IMPORT_PASSWORD_FIELD_TAG).performScrollTo()
+        assertFieldFits(IMPORT_PASSWORD_FIELD_TAG)
     }
 
     @Test fun viewerPasswordDoneOpens() {
