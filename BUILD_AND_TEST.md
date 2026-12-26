@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-26 (run 14, F859-F864, with F904-F906 merged: suite once in five parts on `1491320a` plus part 4 again after a test process crash: together 6,734 tests, 2 failed, 209 skipped, not one clean pass; both failed classes passed alone; `lintDebug` 0 errors. See "Latest results (2026-12-26, run 14)". Not run: a phone, a release build, the scan bench, CI.)
 Last updated: 2026-12-26 (F904-F906 on `3f14791c`: full suite in five parts, 6,656 tests, 209 skipped, 2 failed (`CompressCustomTargetTest` and one row of `ToolPagesLayoutSweepTest`, screens not changed here); both classes passed twice when run again alone, so not one clean pass; `lintDebug` 0 errors, 239 warnings; release bundle built, R8 check and 16 KB check good. Nothing was run on a phone.)
 Last updated: 2026-12-25 (run 13, F855-F858: suite once in five parts on `6d2da6bf` plus the 32 classes lost or cut off in a test process crash run again: together 6,641 tests, 0 failed, 203 skipped, not one clean pass; `lintDebug` 0 errors. See "Latest results (2026-12-25, run 13)". `bundleRelease` on `6d2da6bf` OK, 67.7 MB, unsigned, R8 keep check PASS. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-24 (run 12, F851-F854: suite once in five parts on `1eb9797a` plus the 31 classes lost in a test process crash run again: together 6,589 tests, 0 failed, 204 skipped, not one clean pass; `lintDebug` 0 errors on `cb56f9a6`, which fixes the 1 error found on `1eb9797a`. Also recorded: the check of the merged and pushed run 11, `c8ae8c19`. See "Latest results (2026-12-24, run 12)". `bundleRelease` on `cb56f9a6` OK, 67.7 MB, R8 keep check PASS, 16 KB alignment good. Not run: a phone, the scan bench, CI.)
@@ -80,6 +81,25 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-26, run 14: F859-F864)
+
+- Full unit suite, once, in five parts on `1491320a` (13:24 to 13:48 UTC, working tree clean): 6,538 tests, 2 failures, 0 errors, 210 skipped; 935 classes, no duplicates. **Not one clean pass:** 2 tests failed and part 4's test process aborted.
+
+| Part | Exit | Tests | Failures | Errors | Skipped | Classes |
+|---|---|---|---|---|---|---|
+| 1 `feature.tools` | 1 | 1,607 | 1 | 0 | 3 | 212 |
+| 2 other `feature` | 0 | 1,035 | 0 | 0 | 0 | 177 |
+| 3 `imaging` | 1 | 1,359 | 1 | 0 | 3 | 188 |
+| 4 `scanner`, `work` | 1 (test process exit value 134) | 799 | 0 | 0 | 1 | 114 |
+| 5 the rest | 0 | 1,738 | 0 | 0 | 203 | 244 |
+
+- The abort: `JniConstants: Class not found: java/nio/FloatBuffer`, the known Robolectric fault (see Known errors); 26 scanner test files (30 classes) had no result. Part 4 run again, whole, with the same settings: exit 0, 995 tests, 0 failures, 0 errors, 0 skipped, 144 classes.
+- Together (parts 1, 2, 3 and 5, and part 4 from the second run): 6,734 tests, 2 failures, 0 errors, 209 skipped, 965 classes, no duplicates; no test class is left without a result.
+- The two failures, both open (R417) and not from this run's commits: `KeptWorkStoreTest.wordsStillInTheLineEditorsSheetAreKeptAndTheCloseButtonDropsThem` (`NoClassDefFoundError`, `PDType1Font`; depends on test order, reproduced) and `PageToolsAuditFixesTest.removeWatermarkStopsWhenCancelledMidScan` (a timing race inside the test, read from the code, not forced). Run again alone: 21 of 21 and 10 of 10 passed.
+- `:app:lintDebug` on `1491320a`: exit 0, 0 errors; the report holds 254 results, none an error.
+- Per-fix targeted tests: see F859-F864 in `AUDIT_FINDINGS.md`.
+- Not run: a phone (R416), a release build, the scan bench, CI.
 
 ## Latest results (2026-12-25, run 13: F855-F858)
 
@@ -1125,6 +1145,7 @@ documents/PDF (`PageRangesTest`, `PdfTextLayerMathTest`, `WordPlacementTest`, `F
 | OpenCV Java wrapper warnings | Ignore: generated from upstream by `scripts/opencv`; edits would be overwritten. |
 | Test JVM aborts (exit 134, `JniConstants: Class not found: java/nio/FloatBuffer`), mostly in the `scanner` and `work` part | Robolectric native graphics; comes back often, cause not found. Give each test JVM fewer classes with a local init script (`--init-script`, not committed): `allprojects { tasks.withType(Test).configureEach { maxParallelForks = 2; forkEvery = 40 } }`. With it part 4 passed on `c8ae8c19` after two aborts, and faster. It is not a cure: with the same script part 4 aborted again in the run 12 suite on `1eb9797a`. One class per test JVM is no cure either: on `6d2da6bf` `ScanReviewStepsLayoutTest` alone aborted in 2 of 8 runs; run the class again until it finishes. Classes after the crash have no result: compare with the compiled classes, not only the test files, and run the missing ones again. |
 | `SQLiteException: not an error (code 0 SQLITE_OK): Could not register Android SQL functions` in many `data` tests at once | Seen twice (2026-12-24: run 10, 90 failures; the check of `c8ae8c19`, 108 failures in part 5): Robolectric's native SQLite could not open a database in one test JVM. Cause not found (R407). Keep the results, then run the whole part again; it passed both times. The `forkEvery = 40` init script of the row above should help here too, as fewer classes share a JVM, but it has not been tried on this error. |
+| `NoClassDefFoundError: Could not initialize class PDType1Font` in a test that passes alone (`KeptWorkStoreTest`, 2026-12-26) | An earlier test in the same JVM laid out the document editor without `PDFBoxResourceLoader.init`, and the class then stays broken for that JVM. Seen after `DocEditScreen*`, `DocFieldDisplayTest` and `DocScanScreen*`; call the init in a `@Before`, as `DocPagesComingLayoutTest` does (R417, not done yet). |
 | Building while files are mid-edit | Release builds compile whatever is on disk; rerun after edits finish. |
 
 ## How to record a new run
