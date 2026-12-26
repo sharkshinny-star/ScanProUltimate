@@ -425,6 +425,7 @@ fun ScanProApp(
                     PdfImportPasswordDialog(
                         request = request,
                         wrongPassword = request.wrongPassword,
+                        permissions = request.permissions,
                         onCancel = viewModel::cancelPdfPassword,
                         onImport = { password -> viewModel.importPdf(request.uri, password) }
                     )

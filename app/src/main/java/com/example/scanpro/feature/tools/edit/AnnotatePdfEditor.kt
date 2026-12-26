@@ -156,6 +156,7 @@ import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import androidx.compose.ui.unit.IntOffset
 import com.example.scanpro.core.designsystem.MainButton
+import com.example.scanpro.core.text.takeWhole
 
 /** Draws page [page] [width] pixels wide; null when it cannot be drawn. The editor's page pictures come from here. */
 internal fun interface AnnotatePageImages {
@@ -535,7 +536,7 @@ internal fun AnnotatePdfEditor(
                 text = {
                     OutlinedTextField(
                         value = noteText,
-                        onValueChange = { noteText = it.take(2000) },
+                        onValueChange = { noteText = it.takeWhole(2000) },
                         placeholder = { Text(stringResource(if (isBox) R.string.ep2_annot_textbox_placeholder else R.string.annotate_note_placeholder)) },
                         minLines = 3,
                         maxLines = 6,
@@ -672,7 +673,7 @@ private fun ExistingSheet(state: AnnotateUiState, onPick: (Int) -> Unit, onDismi
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(type, style = MaterialTheme.typography.bodyLarge)
-                        if (a.text.isNotBlank()) Text(a.text.trim().take(80), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (a.text.isNotBlank()) Text(a.text.trim().takeWhole(80), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(page, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

@@ -22,9 +22,12 @@ import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationRubberStamp
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -54,6 +57,8 @@ class HiddenLayersInCopiesTest {
     private val shownPart = 12
     private val plainPart = 13
     private val stampPart = 14
+    private val fieldPart = 15
+    private val shownFieldPart = 16
 
     /**
      * Two pages, each with a part in a layer of its own that is off, one in a layer that is on and one in no layer.
@@ -131,13 +136,29 @@ class HiddenLayersInCopiesTest {
         val open = ArrayList<Boolean>()
         object : PDFStreamEngine() {
             init {
-                addOperator(DrawObject()); addOperator(Save()); addOperator(Restore()); addOperator(Concatenate())
+                addOperator(object : OperatorProcessor() {
+                    private val draw = DrawObject()
+                    override fun getName() = "Do"
+                    override fun process(operator: Operator, operands: List<COSBase>) {
+                        // A form drawn into the page can name its layer itself.
+                        val form = resources.getXObject(operands[0] as COSName) as? PDFormXObject
+                        val layer = form?.cosObject?.getDictionaryObject(COSName.OC)
+                        if (layer != null && isOff(layer)) return
+                        draw.setContext(context)
+                        draw.process(operator, operands)
+                    }
+                })
+                addOperator(Save()); addOperator(Restore()); addOperator(Concatenate())
                 addOperator(object : OperatorProcessor() {
                     override fun getName() = "BDC"
                     override fun process(operator: Operator, operands: List<COSBase>) {
                         val group = resources.cosObject.getCOSDictionary(COSName.PROPERTIES)?.getDictionaryObject(operands[1] as COSName)
                         open += operands[0] == COSName.OC && isOff(group)
                     }
+                })
+                addOperator(object : OperatorProcessor() {
+                    override fun getName() = "BMC"
+                    override fun process(operator: Operator, operands: List<COSBase>) { open += false }
                 })
                 addOperator(object : OperatorProcessor() {
                     override fun getName() = "EMC"
@@ -173,6 +194,37 @@ class HiddenLayersInCopiesTest {
         PdfNupTools.nup(context, Uri.fromFile(layered("stamped.pdf", stamped = true)), 2, out)
         PDDocument.load(out).use {
             assertEquals(listOf(shownPart, plainPart, shownPart, plainPart), drawn(it, it.getPage(0)))
+        }
+    }
+
+    /** Two answers on the first page share one look: one shows only in the hidden layer, the other in the one that is on. */
+    @Test fun aFieldInAHiddenLayerStaysHiddenAfterFlatten() {
+        for (chosen in listOf(null, setOf(0))) PDDocument.load(layered("fields-${chosen != null}.pdf")).use { doc ->
+            val groups = items(doc.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES)?.getCOSArray(COSName.OCGS))
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            fun look(width: Int) = PDAppearanceStream(doc).apply {
+                bBox = PDRectangle(50f, 50f)
+                resources = PDResources()
+                cosObject.createOutputStream().use { it.write("0 0 $width 9 re f".toByteArray()) }
+            }
+            val fields = listOf(fieldPart to groups[1], shownFieldPart to groups[0]).map { (width, layer) ->
+                PDTextField(form).apply {
+                    partialName = "f$width"
+                    widgets.single().run {
+                        rectangle = PDRectangle(20f, 20f, 50f, 50f)
+                        page = doc.getPage(0)
+                        appearance = PDAppearanceDictionary().apply { setNormalAppearance(look(width)) }
+                        cosObject.setItem(COSName.OC, layer)
+                    }
+                }
+            }
+            form.fields = fields
+            doc.getPage(0).annotations = fields.map { it.widgets.single() }
+
+            assertEquals(2, PdfCleanupTools.flattenDocument(doc, chosen).fields)
+
+            // PDFBox's own box for the answer's text (48 wide) is a clip, not a part.
+            assertEquals(listOf(shownPart, plainPart, shownFieldPart), drawn(doc, doc.getPage(0)).filter { it != 48 })
         }
     }
 

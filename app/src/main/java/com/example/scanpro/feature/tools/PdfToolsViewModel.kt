@@ -1514,6 +1514,17 @@ class PdfToolsViewModel @Inject constructor(
         if (tell) _message.value = context.getString(R.string.msg_tools_scan_kept)
     }
 
+    /** Scans of a running Images to PDF whose page is gone: if that run fails, nothing else would list them. */
+    private var pagelessScans: List<ToolScanPages> = emptyList()
+
+    /**
+     * Another tool was opened over Images to PDF while it was saving (or after its save failed), so its page will not come
+     * back for [scans]. A run that still goes on decides about them at its end; otherwise they are listed now.
+     */
+    fun scansGivenUp(scans: List<ToolScanPages>) {
+        if (job?.isActive == true) pagelessScans = scans else scans.forEach { keepScanUnsaved(it) }
+    }
+
     /**
      * [scan] went into [result]: its photos are removed once that file is safe in Made with tools. If it could only stay in
      * the cache, which is emptied after a day, they stay too, under "Unsaved scans".
@@ -1539,6 +1550,11 @@ class PdfToolsViewModel @Inject constructor(
         scans: List<ToolScanPages> = emptyList()
     ) =
         launchTool(context.resources.getQuantityString(R.plurals.msg_tools_converting_images, uris.size, uris.size), context.getString(R.string.msg_tools_convert_images_failed),
+            onNotKept = {
+                // The page holds its scans for another try, unless it was given up meanwhile.
+                scans.filter { it in pagelessScans }.forEach { ImportScanWorker.letGoOfSession(it.toImportRequest()) }
+                pagelessScans = emptyList()
+            },
             onKept = { result -> scans.forEach { settleScan(it, result) } }) {
             releaseWorkingCopy() // Never reads the unlocked copy of another tool: its password must not lock this result (review of F298).
             val stamp = SimpleDateFormat("yyyy-MM-dd HH-mm", Locale.getDefault()).format(java.util.Date())

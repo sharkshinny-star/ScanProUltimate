@@ -32,6 +32,7 @@ import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.PdfExporter
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
+import com.example.scanpro.imaging.PermissionsPasswordNeededException
 import com.example.scanpro.imaging.SmartTitle
 import com.example.scanpro.scanner.OpenCvScanProcessor
 import java.io.File
@@ -222,19 +223,28 @@ internal class DocumentImporter(private val store: DocumentStore) {
             // The pages drawn from the PDF need room beside the copy (R170).
             StorageSpace.requireFree(rootDir, StorageSpace.importNeed(tempPdf.length()))
             // The system PDF renderer cannot open protected files, so decrypt a copy with the password first.
+            // The library's copy has no limits on printing, copying or changes, so a PDF that has them needs its
+            // permissions password, as Unlock does (R413, owner's decision of 2026-12-26).
             val readable = if (password != null) {
                 try {
-                    PdfSecurity.unlock(tempPdf, unlockedPdf, password)
+                    PdfSecurity.unlock(tempPdf, unlockedPdf, password, removesLimits = true)
                 } catch (error: InvalidPasswordException) {
                     // Only a refused password is "wrong password"; a damaged file or a full phone keeps its own message.
-                    throw PdfPasswordRequiredException(wrongPassword = true)
+                    val opensWithout = PdfSecurity.protection(tempPdf) == PdfProtection.RESTRICTED_ONLY
+                    throw PdfPasswordRequiredException(wrongPassword = true, permissions = opensWithout)
+                } catch (error: PermissionsPasswordNeededException) {
+                    throw PdfPasswordRequiredException(wrongPassword = false, permissions = true)
                 }
                 unlockedPdf
             } else when (runCatching { PdfSecurity.protection(tempPdf) }.getOrDefault(PdfProtection.NONE)) {
                 PdfProtection.PASSWORD_REQUIRED -> throw PdfPasswordRequiredException(wrongPassword = false)
                 PdfProtection.RESTRICTED_ONLY -> {
                     // Opens freely but with restrictions the system renderer may refuse.
-                    PdfSecurity.unlock(tempPdf, unlockedPdf, "")
+                    try {
+                        PdfSecurity.unlock(tempPdf, unlockedPdf, "", removesLimits = true)
+                    } catch (error: PermissionsPasswordNeededException) {
+                        throw PdfPasswordRequiredException(wrongPassword = false, permissions = true)
+                    }
                     unlockedPdf
                 }
                 PdfProtection.NONE -> tempPdf

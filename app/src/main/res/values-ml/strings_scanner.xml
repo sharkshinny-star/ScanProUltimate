@@ -17,6 +17,7 @@
     <string name="main_unlock_subtitle">നിങ്ങളുടെ സ്വകാര്യ ഡോക്യുമെന്റ് ലൈബ്രറി തുറക്കാൻ സ്ഥിരീകരിക്കുക</string>
     <string name="ui_pdf_password_title">പാസ്‌വേഡ് ആവശ്യമാണ്</string>
     <string name="ui_pdf_password_body">ഈ PDF സംരക്ഷിച്ചതാണ്. ഇംപോർട്ട് ചെയ്യാൻ അതിന്റെ പാസ്‌വേഡ് നൽകുക.</string>
+    <string name="ui_pdf_password_permissions_body">ഈ PDF പ്രിന്റ് ചെയ്യൽ, പകർത്തൽ, മാറ്റങ്ങൾ എന്നിവയിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. ലൈബ്രറിയിലെ പകർപ്പിൽ ആ സംരക്ഷണം ഉണ്ടാകില്ല, അതിനാൽ ഇംപോർട്ട് ചെയ്യാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക. അതില്ലാതെയും PDF തുറന്ന് വായിക്കാം.</string>
     <string name="ui_pdf_password_wrong">ആ പാസ്‌വേഡ് ശരിയായില്ല</string>
     <string name="ui_pdf_password_import">ഇംപോർട്ട്</string>
     <string name="welcome_scan_first">നിങ്ങളുടെ ആദ്യ പേജ് സ്കാൻ ചെയ്യുക</string>

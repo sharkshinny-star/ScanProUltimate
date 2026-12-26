@@ -54,6 +54,7 @@ import java.io.FileOutputStream
 import java.util.IdentityHashMap
 import java.util.UUID
 import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
 import java.security.MessageDigest
 
 /**
@@ -837,6 +838,7 @@ object PdfCleanupTools {
             prepareFormForFlatten(form, alreadyDrawn = { !chosenField(it) })
             if (onChosen == null) {
                 picked.forEach(PdfFormEngine::untagDrawnLook)
+                keepFieldLayers(doc, picked)
                 form.flatten()
             } else {
                 // PDFBox flattens every widget of a field it is given, on every page, and then drops the field. A field
@@ -844,6 +846,7 @@ object PdfCleanupTools {
                 // only its widgets on the chosen pages are drawn in, by the comment loop below, and taken off it here.
                 val (whole, shared) = picked.partition { field -> field.widgets.all { it.cosObject in onChosen } }
                 whole.forEach(PdfFormEngine::untagDrawnLook)
+                keepFieldLayers(doc, whole)
                 form.flatten(whole, false)
                 for (field in shared) {
                     val (here, elsewhere) = field.widgets.partition { it.cosObject in onChosen }
@@ -894,6 +897,23 @@ object PdfCleanupTools {
             page.annotations = keep
         }
         return FlattenCount(fields, annotations)
+    }
+
+    /**
+     * A field shown only while a layer is on (`/OC` on its widget) gets a look of its own that names the layer: PDFBox
+     * draws the look into the page without the widget, so a field in a layer that is off became visible.
+     */
+    private fun keepFieldLayers(doc: PDDocument, fields: List<PDTerminalField>) {
+        for (widget in fields.flatMap { it.widgets }) {
+            val layer = widget.cosObject.getCOSDictionary(COSName.OC) ?: continue
+            val look = runCatching { widget.normalAppearanceStream }.getOrNull()?.cosObject ?: continue
+            // A copy: another widget, in no layer or another one, may share the look.
+            val own = doc.document.createCOSStream()
+            own.addAll(look)
+            look.createRawInputStream().use { from -> own.createRawOutputStream().use { from.copyTo(it) } }
+            own.setItem(COSName.OC, layer)
+            widget.appearance = PDAppearanceDictionary().apply { cosObject.setItem(COSName.N, own) }
+        }
     }
 
     /**

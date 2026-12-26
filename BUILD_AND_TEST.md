@@ -1,6 +1,7 @@
 # Build and test
 
 Last updated: 2026-12-26 (F907 on `54079e28`: @RESULT@. Nothing was run on a phone.)
+Last updated: 2026-12-26 (run 15, F865 and F866: suite in five parts on `ce50f469`, part 4 run again whole after the known `FloatBuffer` abort of its test process: together 6,745 tests, 0 failed, 209 skipped, 965 classes, not one clean pass; `lintDebug` 0 errors; `bundleRelease` OK, 67.8 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-26 (run 14, F859-F864, with F904-F906 merged: suite once in five parts on `1491320a` plus part 4 again after a test process crash: together 6,734 tests, 2 failed, 209 skipped, not one clean pass; both failed classes passed alone; `lintDebug` 0 errors. `3bc0874e` then fixes both test faults (test files only): the whole `feature.tools` and `imaging` parts ran again there, 2,966 tests, 0 failed, 6 skipped, lint 0 errors; `bundleRelease` on `3bc0874e` OK, 67.8 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. See "Latest results (2026-12-26, run 14)". Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-26 (F904-F906 on `3f14791c`: full suite in five parts, 6,656 tests, 209 skipped, 2 failed (`CompressCustomTargetTest` and one row of `ToolPagesLayoutSweepTest`, screens not changed here); both classes passed twice when run again alone, so not one clean pass; `lintDebug` 0 errors, 239 warnings; release bundle built, R8 check and 16 KB check good. Nothing was run on a phone.)
 Last updated: 2026-12-25 (run 13, F855-F858: suite once in five parts on `6d2da6bf` plus the 32 classes lost or cut off in a test process crash run again: together 6,641 tests, 0 failed, 203 skipped, not one clean pass; `lintDebug` 0 errors. See "Latest results (2026-12-25, run 13)". `bundleRelease` on `6d2da6bf` OK, 67.7 MB, unsigned, R8 keep check PASS. Not run: a phone, the scan bench, CI.)
@@ -82,6 +83,12 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-26, run 15: F865, F866)
+
+- Suite in five parts on `ce50f469`, part 4 run again whole after the known `FloatBuffer` abort of its test process: together 6,745 tests, 0 failed, 209 skipped, 965 classes, not one clean pass; `lintDebug` 0 errors; `bundleRelease` OK, 67.8 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned.
+- The new tests were also run with the fixes switched off: 8 of 64 tests failed, as they should; with the fixes on, 0 failed.
+- Not run: a phone (R418), the scan bench, CI.
 
 ## Latest results (2026-12-26, run 14: F859-F864)
 

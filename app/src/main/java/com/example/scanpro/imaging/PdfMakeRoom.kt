@@ -133,10 +133,11 @@ internal object PdfMakeRoom {
 
     /**
      * Sets the hidden flag on every note, link and form field that lies wholly outside the visible page: the clip in
-     * [wrap] does not reach annotations, so they would come into view in the room that is made. Nothing is deleted and
+     * [wrap] does not reach annotations, so they would come into view in the room that is made (or in the new margin of
+     * [PdfPageFit]). Call it while the page still has its old box. Nothing is deleted and
      * a field keeps its answer. A pop-up window often lies beside the page, so it is only hidden along with its note.
      */
-    private fun hideCroppedOffAnnotations(page: PDPage) {
+    internal fun hideCroppedOffAnnotations(page: PDPage) {
         val box = page.cropBox
         fun outside(annotation: COSDictionary): Boolean {
             val rect = (annotation.getDictionaryObject(COSName.RECT) as? COSArray)

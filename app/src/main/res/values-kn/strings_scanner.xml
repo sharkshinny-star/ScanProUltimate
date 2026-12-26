@@ -17,6 +17,7 @@
     <string name="main_unlock_subtitle">ನಿಮ್ಮ ಖಾಸಗಿ ಡಾಕ್ಯುಮೆಂಟ್ ಲೈಬ್ರರಿ ತೆರೆಯಲು ದೃಢೀಕರಿಸಿ</string>
     <string name="ui_pdf_password_title">ಪಾಸ್‌ವರ್ಡ್ ಬೇಕು</string>
     <string name="ui_pdf_password_body">ಈ PDF ರಕ್ಷಿತವಾಗಿದೆ. ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಅದರ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
+    <string name="ui_pdf_password_permissions_body">ಈ PDF ಮುದ್ರಣ, ನಕಲು ಅಥವಾ ಬದಲಾವಣೆಗಳಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಲೈಬ್ರರಿಯ ಪ್ರತಿಯಲ್ಲಿ ಆ ರಕ್ಷಣೆ ಇರುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಇಂಪೋರ್ಟ್ ಮಾಡಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. ಅದಿಲ್ಲದೆಯೂ ನೀವು PDF ತೆರೆದು ಓದಬಹುದು.</string>
     <string name="ui_pdf_password_wrong">ಆ ಪಾಸ್‌ವರ್ಡ್ ಸರಿಯಿಲ್ಲ</string>
     <string name="ui_pdf_password_import">ಇಂಪೋರ್ಟ್</string>
     <string name="welcome_scan_first">ನಿಮ್ಮ ಮೊದಲ ಪುಟವನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</string>

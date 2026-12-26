@@ -39,12 +39,17 @@ class FileRecycleBin internal constructor(private val dirProvider: () -> File, p
     /** Newest first. Call [refresh] (or any change) to fill it. */
     val entries: StateFlow<List<Entry>> = _entries.asStateFlow()
 
+    private val _loaded = MutableStateFlow(false)
+    /** False while [entries] is empty only because the folder has not been read yet. Set after [entries]. */
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     private fun dir(): File = dirProvider().also { it.mkdirs() }
 
     @Synchronized
     fun refresh(): List<Entry> {
         val list = dir().listFiles { f -> f.isFile && f.name.endsWith(DATA) }.orEmpty().map(::readEntry).sortedByDescending { it.trashedAt }
         _entries.value = list
+        _loaded.value = true
         return list
     }
 

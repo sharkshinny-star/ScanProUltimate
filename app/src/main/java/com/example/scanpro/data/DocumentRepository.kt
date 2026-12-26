@@ -27,8 +27,11 @@ import javax.inject.Singleton
 import com.example.scanpro.model.SignaturePlacement
 import kotlinx.coroutines.flow.StateFlow
 
-/** The PDF is password-protected; [wrongPassword] is true when a password was given and did not work. */
-class PdfPasswordRequiredException(val wrongPassword: Boolean) :
+/**
+ * The PDF is password-protected; [wrongPassword] is true when a password was given and did not work. [permissions]: it
+ * opens, but forbids something, and only its permissions password may take that off the library's copy.
+ */
+class PdfPasswordRequiredException(val wrongPassword: Boolean, val permissions: Boolean = false) :
     Exception(if (wrongPassword) "That password didn't work" else "This PDF is password-protected")
 
 /**

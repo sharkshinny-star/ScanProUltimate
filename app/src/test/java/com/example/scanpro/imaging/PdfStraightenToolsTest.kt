@@ -140,7 +140,10 @@ class PdfStraightenToolsTest {
                 val streams = page.contentStreams.asSequence().toList()
                 val first = streams.first().createInputStream().use { String(it.readBytes()) }
                 val last = streams.last().createInputStream().use { String(it.readBytes()) }
-                assertTrue(first, first.trim().startsWith("q ") && first.trim().endsWith(" cm"))
+                val (turn, clip) = first.trim().lines()
+                assertTrue(first, turn.startsWith("q ") && turn.endsWith(" cm"))
+                // The old page's edge, turned with the content: what the crop hid does not show in the corner wedges.
+                assertEquals("20.000000 30.000000 500.000000 760.000000 re W n", clip)
                 assertEquals("Q", last.trim())
                 // The page keeps its size and turn; its content is turned 3 degrees anticlockwise in page space.
                 assertEquals(500f, page.cropBox.width, 0.01f)
@@ -150,7 +153,7 @@ class PdfStraightenToolsTest {
                 val text = PDFTextStripper().getText(doc).filterNot { it.isWhitespace() }
                 assertTrue(text, text.contains("Bodytextsurvivesstraighteningofthisscannedpage"))
                 // The centre of the crop box stays where it was.
-                val cm = first.trim().removePrefix("q ").removeSuffix(" cm").split(' ').map { it.toDouble() }
+                val cm = turn.removePrefix("q ").removeSuffix(" cm").split(' ').map { it.toDouble() }
                 val cx = 20.0 + 250.0
                 val cy = 30.0 + 380.0
                 assertEquals(cx, cm[0] * cx + cm[2] * cy + cm[4], 0.01)

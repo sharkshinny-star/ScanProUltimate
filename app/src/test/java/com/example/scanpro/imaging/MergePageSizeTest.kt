@@ -235,4 +235,16 @@ class MergePageSizeTest {
         // What it was before there was a choice.
         assertEquals(PrintAttributes.MediaSize.ISO_A4, HtmlToPdf.A4.mediaSize)
     }
+
+    /** A note a crop hid must not come into view in the new page's margin; one on the page stays shown. */
+    @Test fun aNoteInACroppedOffStripStaysHiddenOnTheNewPage() = com.tom_roush.pdfbox.pdmodel.PDDocument().use { doc ->
+        val page = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(600f, 600f)).also(doc::addPage)
+        page.cropBox = com.tom_roush.pdfbox.pdmodel.common.PDRectangle(100f, 100f, 400f, 400f)
+        fun note(x: Float, y: Float) = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationRubberStamp().apply {
+            rectangle = com.tom_roush.pdfbox.pdmodel.common.PDRectangle(x, y, 40f, 40f)
+        }
+        page.annotations = listOf(note(200f, 20f), note(200f, 200f))
+        org.junit.Assert.assertEquals(0, PdfPageFit.apply(doc, com.example.scanpro.model.PdfPageSize.A4))
+        org.junit.Assert.assertEquals(listOf(true, false), doc.getPage(0).annotations.map { it.isHidden })
+    }
 }

@@ -122,7 +122,8 @@ fun TrashRoute(
         onRestore = viewModel::restore,
         onDeleteForever = viewModel::deleteForever,
         onEmptyTrash = viewModel::emptyTrash,
-        files = files,
+        files = files.entries,
+        filesLoaded = files.loaded,
         onRestoreFile = viewModel::restoreFile,
         onDeleteFile = viewModel::deleteFileForever
     )
@@ -148,7 +149,9 @@ internal fun TrashScreen(
     onRestoreFile: (FileRecycleBin.Entry) -> Unit = {},
     onDeleteFile: (FileRecycleBin.Entry) -> Unit = {},
     /** False while [documents] is empty only because the bin has not been read yet: open dialogs then wait for it. */
-    documentsLoaded: Boolean = true
+    documentsLoaded: Boolean = true,
+    /** The same for [files]. */
+    filesLoaded: Boolean = true
 ) {
     var deleteFileId by rememberSaveable { mutableStateOf<String?>(null) }
     var sortOption by rememberSaveable { mutableStateOf(TrashSortOption.EXPIRY) }
@@ -385,7 +388,7 @@ internal fun TrashScreen(
 
     deleteFileId?.let { id ->
         val entry = files.firstOrNull { it.id == id }
-        if (entry == null) deleteFileId = null else AlertDialog(
+        if (entry == null) { if (filesLoaded) deleteFileId = null } else AlertDialog(
             onDismissRequest = { deleteFileId = null },
             title = { Text(entry.name) },
             text = { Text(stringResource(R.string.trash_file_delete_confirm)) },

@@ -41,8 +41,13 @@ class TrashViewModel @Inject constructor(
     private val fileBin: FileRecycleBin,
     private val toolResults: ToolResultsStore
 ) : ViewModel() {
-    /** Earlier versions of files, kept when a save replaced the original (plan A3). */
-    val files: StateFlow<List<FileRecycleBin.Entry>> = fileBin.entries
+    /** Earlier versions of files, kept when a save replaced the original (plan A3); [loaded] as in [Listing]. */
+    data class FileListing(val entries: List<FileRecycleBin.Entry> = emptyList(), val loaded: Boolean = false)
+
+    val files: StateFlow<FileListing> = combine(fileBin.loaded, fileBin.entries) { loaded, _ ->
+        // Read here for the same reason as in [listing]: set before the flag.
+        FileListing(fileBin.entries.value, loaded)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, FileListing(fileBin.entries.value, fileBin.loaded.value))
 
     init {
         viewModelScope.launch(Dispatchers.IO) {

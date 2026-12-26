@@ -23,6 +23,7 @@ import com.example.scanpro.data.importedPdfTitle
 import com.example.scanpro.imaging.FakePdfRenderer
 import com.example.scanpro.imaging.FakePdfRendererPage
 import com.example.scanpro.imaging.PdfSecurity
+import com.example.scanpro.imaging.ProtectRequest
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
@@ -91,8 +92,25 @@ class PdfBatchImportTest : RepositoryTestBase() {
         return uri(name)
     }
 
+    /** Opens freely (or with [open]) but forbids printing, copying and changes. */
+    private fun limitedPdf(name: String, open: String? = null): Uri {
+        good("plain.pdf")
+        PdfSecurity.protect(File(SharedPdfProvider.dir, "plain.pdf"), File(SharedPdfProvider.dir, name), ProtectRequest(open, "ownerpass123"))
+        return uri(name)
+    }
+
+    private fun importOne(uri: Uri, password: String?): AppViewModel.PdfPasswordRequest? {
+        viewModel.importPdf(uri, password)
+        waitForQueue()
+        return viewModel.pdfPasswordRequest.value
+    }
+
     private fun importAll(vararg uris: Uri, leftOut: Int = 0): UiMessage? {
         viewModel.importPdfs(uris.toList(), leftOut)
+        return waitForQueue()
+    }
+
+    private fun waitForQueue(): UiMessage? {
         val deadline = System.currentTimeMillis() + 30_000
         while (operations.busy.value) {
             check(System.currentTimeMillis() < deadline) { "the import never finished" }
@@ -123,6 +141,32 @@ class PdfBatchImportTest : RepositoryTestBase() {
         val locked = protectedPdf("locked.pdf")
         assertEquals("1 PDF imported", importAll(good("a.pdf"), locked)!!.text)
         assertEquals(locked, viewModel.pdfPasswordRequest.value?.uri)
+    }
+
+    /** R413: the library's copy has no limits, so only the permissions password may make one. */
+    @Test fun aPdfThatForbidsCopyingAsksForItsPermissionsPassword() {
+        val limited = limitedPdf("limited.pdf")
+        assertEquals(AppViewModel.PdfPasswordRequest(limited, wrongPassword = false, permissions = true), importOne(limited, null))
+        assertEquals(AppViewModel.PdfPasswordRequest(limited, wrongPassword = true, permissions = true), importOne(limited, "not-the-one"))
+        assertEquals("nothing is added without it", emptySet<String>(), titles())
+        assertNull(importOne(limited, "ownerpass123"))
+        assertEquals(setOf("limited"), titles())
+    }
+
+    @Test fun thePasswordThatOnlyOpensAPdfDoesNotLiftItsLimits() {
+        val both = limitedPdf("both.pdf", open = "openpass123")
+        assertEquals(AppViewModel.PdfPasswordRequest(both, wrongPassword = false, permissions = false), importOne(both, null))
+        assertEquals(AppViewModel.PdfPasswordRequest(both, wrongPassword = false, permissions = true), importOne(both, "openpass123"))
+        assertEquals("typed again, it is a wrong one", AppViewModel.PdfPasswordRequest(both, wrongPassword = true, permissions = true), importOne(both, "openpass123"))
+        assertEquals(emptySet<String>(), titles())
+        assertNull(importOne(both, "ownerpass123"))
+        assertEquals(setOf("both"), titles())
+    }
+
+    @Test fun aPdfWithOnlyAnOpenPasswordIsImportedWithIt() {
+        val locked = protectedPdf("locked.pdf")
+        assertNull(importOne(locked, "securepass123"))
+        assertEquals(setOf("locked"), titles())
     }
 
     @Test fun stoppingTheLastFileStillNamesTheOneThatFailed() {

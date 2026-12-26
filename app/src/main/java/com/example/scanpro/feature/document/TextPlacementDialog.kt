@@ -76,6 +76,7 @@ import com.example.scanpro.core.designsystem.AccentButton
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.DarkTextButton
 import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.detectEditorGestures
 import com.example.scanpro.imaging.BlankAreaFinder
@@ -240,7 +241,7 @@ internal fun TextPlacementDialog(
                             }
                     ) {
                         val image = p.image
-                        val item = PageAnnotation(type = AnnotationType.TEXT, x = x, y = y, width = w, height = h, text = text.take(400), color = colour)
+                        val item = PageAnnotation(type = AnnotationType.TEXT, x = x, y = y, width = w, height = h, text = text.takeWhole(400), color = colour)
                         Canvas(Modifier.fillMaxSize()) {
                             if (image != null) {
                                 drawImage(image.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
@@ -275,7 +276,7 @@ internal fun TextPlacementDialog(
                             // underneath shows the words, so what is seen is what is saved.
                             BasicTextField(
                                 value = text,
-                                onValueChange = { text = it.take(400) },
+                                onValueChange = { text = it.takeWhole(400) },
                                 textStyle = TextStyle(color = Color.Transparent),
                                 cursorBrush = SolidColor(Color.Transparent),
                                 modifier = Modifier.fillMaxSize().focusRequester(focus).testTag(TEXT_PLACE_FIELD_TAG)

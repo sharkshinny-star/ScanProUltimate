@@ -460,4 +460,16 @@ class PdfToolsUiStateTest {
         ui.closeHeld(PAGE_IMAGES)
         assertTrue("the next PDF does not take them for its own", ui.imagesScansUsed.isEmpty())
     }
+
+    @Test fun scansOfAGivenUpImagesPageAreHandedBackAndOthersAreNot() {
+        val scan = ToolScanPages(listOf(file), listOf(CropQuad.DEFAULT), listOf(PageFilter.AUTO), listOf(null))
+        val given = mutableListOf<List<ToolScanPages>>()
+        val ui = PdfToolsUiState().apply { imagesToConvert = listOf(file); imagesScansUsed = listOf(scan); onScansGivenUp = { given += it } }
+        ui.giveUpHeldPage()
+        assertTrue("the page is not hidden for a save: it keeps them", given.isEmpty())
+        ui.holdWhileSaving(PAGE_IMAGES)
+        ui.giveUpHeldPage()
+        assertEquals(listOf(listOf(scan)), given)
+        assertTrue(ui.imagesScansUsed.isEmpty())
+    }
 }

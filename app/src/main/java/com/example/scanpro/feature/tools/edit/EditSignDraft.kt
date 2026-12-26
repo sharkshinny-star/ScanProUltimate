@@ -244,7 +244,7 @@ internal class EditSignDraft(
 
     /** Kept on this phone with the fill-and-sign stamps' initials (the same preference). */
     fun setInitials(value: String) {
-        val clean = value.trim().take(6)
+        val clean = value.trim().takeWhole(6)
         _state.update { it.copy(initials = clean) }
         scope.launch(Dispatchers.IO) {
             context.getSharedPreferences(FillScanViewModel.PREFS, Context.MODE_PRIVATE).edit().putString(FillScanViewModel.KEY_INITIALS, clean).apply()

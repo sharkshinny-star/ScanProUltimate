@@ -115,6 +115,31 @@ class HandedOverScanLetGoTest : RepositoryTestBase() {
         assertListed()
     }
 
+    @Test
+    fun `Images to PDF that failed after its page was given up lists its scans`() {
+        val scan = scan()
+        tools.keepScanUnsaved(scan, tell = false)
+        // Another tool is opened while the save runs; the photo is no picture, so the save then fails.
+        tools.imagesToPdf(scan.uris, scans = listOf(scan))
+        tools.scansGivenUp(listOf(scan))
+        assertEquals("the running save still uses them", emptyList<String>(), listed())
+        assertListed()
+        assertTrue("it failed", tools.failure.value != null)
+    }
+
+    @Test
+    fun `Images to PDF that failed with its page still there keeps its scans for the next try`() {
+        val scan = scan()
+        tools.keepScanUnsaved(scan, tell = false)
+        tools.imagesToPdf(scan.uris, scans = listOf(scan))
+        waitFor { tools.failure.value != null && tools.progress.value == null }
+        assertTrue("it failed", tools.failure.value != null)
+        assertEquals(emptyList<String>(), listed())
+        // Another tool is opened only now.
+        tools.scansGivenUp(listOf(scan))
+        assertListed()
+    }
+
     private companion object {
         const val SESSION = "handed-over"
     }

@@ -112,6 +112,8 @@ internal object PdfPageFit {
         page.cosObject.setItem(COSName.CONTENTS, contents)
         // The inner boxes (trim, bleed, art) describe the old paper; without them they are the new page.
         listOf(COSName.TRIM_BOX, COSName.BLEED_BOX, COSName.ART_BOX, USER_UNIT).forEach { page.cosObject.removeItem(it) }
+        // The clip does not reach notes, links and fields: those the old page hid stay hidden.
+        PdfMakeRoom.hideCroppedOffAnnotations(page)
         val paper = PDRectangle(place.paperWidth, place.paperHeight)
         page.mediaBox = paper
         page.cropBox = paper

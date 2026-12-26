@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.OriginalPdfReplace
 import com.example.scanpro.data.FileRecycleBin
+import com.example.scanpro.data.isOnlyInCache
 import com.example.scanpro.core.util.fileSafeName
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
@@ -306,7 +307,10 @@ internal class ViewerMarkupSaver(
         }
     }
 
-    /** Updates the PDF at [original] in place; the version before goes to the Recycle bin. Returns where that copy is. */
+    /**
+     * Updates the PDF at [original] in place; the version before goes to the Recycle bin. Returns where that copy is.
+     * Fails, with [original] unchanged, when that version cannot be kept first (a full phone).
+     */
     suspend fun saveOver(
         original: Uri,
         baseName: String,
@@ -323,8 +327,9 @@ internal class ViewerMarkupSaver(
                 password = null,
                 expectProtected = false,
                 safetyCopy = safety,
-                // In the results before the original is touched: the app or phone may stop during the write.
-                secure = keep,
+                // In the results before the original is touched: the app or phone may stop during the write. A copy that could
+                // only stay in the cache is deleted after a day, so then the original is not touched at all (F852).
+                secure = { copy -> keep(copy).also { check(!it.isOnlyInCache(context)) { "the version before could not be kept" } } },
                 readOriginal = { context.contentResolver.openInputStream(original) },
                 writeOriginal = { context.contentResolver.openOutputStream(original, "wt") }
             )
