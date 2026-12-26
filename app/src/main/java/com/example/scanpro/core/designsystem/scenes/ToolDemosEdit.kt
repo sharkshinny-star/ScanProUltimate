@@ -543,11 +543,11 @@ val SanitiseScene = DemoScene(5_600) { f ->
         val gone = seg(t, 0.62f + i * 0.05f, 0.7f + i * 0.05f)
         val alpha = appear * (1f - gone) * reset
         val at = Offset(page.right + size.width * 0.14f, page.top + page.height * (0.25f + i * 0.22f))
-        drawPill(label, at, c, f, alpha = alpha, background = c.accentSoft, foreground = c.ink)
+        drawPill(label, at, c, f, alpha = alpha, background = c.accentSoft, foreground = c.onSurface)
         val strike = seg(t, 0.5f + i * 0.04f, 0.58f + i * 0.04f)
         if (strike > 0f && alpha > 0f) {
             val half = size.width * 0.12f
-            drawLine(c.redact.copy(alpha = alpha), Offset(at.x - half, at.y), Offset(at.x - half + 2 * half * strike, at.y), size.minDimension * 0.012f, StrokeCap.Round)
+            drawLine(c.onSurface.copy(alpha = alpha), Offset(at.x - half, at.y), Offset(at.x - half + 2 * half * strike, at.y), size.minDimension * 0.012f, StrokeCap.Round)
         }
     }
     drawDoneBadge(Offset(page.right - page.width * 0.08f, page.top + page.height * 0.08f), page.width * 0.09f, c, seg(t, 0.82f, 0.86f) * reset)

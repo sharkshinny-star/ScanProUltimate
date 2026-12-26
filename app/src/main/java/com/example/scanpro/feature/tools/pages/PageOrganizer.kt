@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.feature.tools.DELETE_PAGES_ID
+import com.example.scanpro.feature.tools.edit.ToolDemoDialog
+import com.example.scanpro.feature.tools.edit.ToolDemoMenuItem
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import com.example.scanpro.feature.tools.kept.organisePayload
 import com.example.scanpro.feature.tools.kept.WorkDraft
@@ -519,6 +522,8 @@ internal fun PdfPageOrganizerSheet(
         snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = if (view == "preview") with(LocalDensity.current) { previewSaveHeight.toDp() } else 0.dp)) },
         topBar = {
             var organizerMenu by remember { mutableStateOf(false) }
+            var demoOpen by rememberSaveable { mutableStateOf(false) }
+            if (demoOpen) ToolDemoDialog(if (mode == "delete") DELETE_PAGES_ID else mode) { demoOpen = false }
             OrganizerTopBar(
                 title = stringResource(organizerTitleRes(mode)),
                 onClose = requestClose,
@@ -570,6 +575,7 @@ internal fun PdfPageOrganizerSheet(
                             change { pages.clear(); pages.addAll((0 until count).map { ThumbnailPageModel(it, selected = defaultSelected) }) }
                         }
                     )
+                    ToolDemoMenuItem { organizerMenu = false; demoOpen = true }
                 },
                 saveLabel = if (view == "grid") stringResource(R.string.orgp_review) else when (mode) {
                     "extract" -> stringResource(R.string.tools_organizer_extract_count, keptCount)

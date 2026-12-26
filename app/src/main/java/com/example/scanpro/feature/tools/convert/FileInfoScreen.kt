@@ -190,7 +190,7 @@ internal fun FileInfoScreen(
         onAction = { if (stage.isEmpty) onSave(stagedEdit(pending, stage)) else confirming = true },
         actionEnabled = pending.isNotEmpty() || !stage.isEmpty,
         actionSupport = if (pending.isEmpty() && abilities.canEdit) stringResource(R.string.meta_action_hint) else null,
-        demoToolId = null
+        demoToolId = "pdf_info"
     ) {
         if (meta.format.family == FileFamily.PDF || meta.format.family == FileFamily.IMAGE) PickedFileRow(session.uri)
         else FileHeader(meta.fileName, meta.format.name, formatBytes(context, meta.sizeBytes), meta.format.family)

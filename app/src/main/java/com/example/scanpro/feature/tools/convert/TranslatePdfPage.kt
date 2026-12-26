@@ -69,7 +69,8 @@ internal fun TranslatePdfPage(uri: Uri, onDismiss: () -> Unit, onTranslate: (tar
         title = stringResource(R.string.tools_card_translate),
         onClose = onDismiss,
         actionLabel = stringResource(R.string.doc_translate),
-        onAction = { if (downloadPrefs.isApproved(target)) onTranslate(target, output, script) else askDownloadFor = target }
+        onAction = { if (downloadPrefs.isApproved(target)) onTranslate(target, output, script) else askDownloadFor = target },
+        demoToolId = "translate"
     ) {
         PickedFileRow(uri)
         ToolHint(stringResource(R.string.tools_translate_body))

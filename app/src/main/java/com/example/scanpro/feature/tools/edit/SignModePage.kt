@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.foundation.layout.requiredSize
 import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.designsystem.bottomBarPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -344,7 +345,7 @@ internal fun SignModePage(
                                     )
                                     if (state.armed != null) {
                                         TextButton(onClick = draft::disarm, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.common_cancel)) }
-                                    }
+                                    } else Box(Modifier.requiredSize(48.dp)) { ToolDemoHelpButton("sign") }
                                 }
                             }
                             if (spots.isNotEmpty() && bitmap != null && date == null && (state.armed != null || chosen?.pageIndex == page)) {

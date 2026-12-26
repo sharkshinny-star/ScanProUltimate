@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.DropdownMenuItem
 import com.example.scanpro.feature.tools.PdfFacts
 import com.example.scanpro.feature.tools.PdfOutcome
 import com.example.scanpro.feature.tools.PdfOutcomeRow
@@ -130,27 +132,42 @@ internal fun DrawScope.drawOnPage(page: Rect, facts: PdfFacts, rects: List<andro
  * the demonstration card: it opens the tool's own scene in a small window.
  */
 @Composable
-internal fun ToolDemoHelpButton(toolId: String) {
-    val scene = toolDemoScene(toolId) ?: return
+internal fun ToolDemoHelpButton(toolId: String, tint: Color = LocalContentColor.current) {
+    if (toolDemoScene(toolId) == null) return
     var open by rememberSaveable(toolId) { mutableStateOf(false) }
     IconButton(onClick = { open = true }) {
-        Icon(Icons.Default.PlayCircle, contentDescription = stringResource(R.string.tool_demo_how_it_works))
+        Icon(Icons.Default.PlayCircle, contentDescription = stringResource(R.string.tool_demo_how_it_works), tint = tint)
     }
-    if (open) {
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(stringResource(R.string.tool_demo_how_it_works)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ToolDemo(scene, Modifier.fillMaxWidth().height(200.dp))
-                    toolIntro(toolId)?.let {
-                        Text(stringResource(it.description), style = MaterialTheme.typography.bodyMedium)
-                    }
+    if (open) ToolDemoDialog(toolId) { open = false }
+}
+
+/** The same window from an editor's ⋮ menu, where the bar has no room for [ToolDemoHelpButton]: the menu row that opens [ToolDemoDialog]. */
+@Composable
+internal fun ToolDemoMenuItem(onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = { Text(stringResource(R.string.tool_demo_how_it_works)) },
+        leadingIcon = { Icon(Icons.Default.PlayCircle, contentDescription = null) },
+        onClick = onClick
+    )
+}
+
+/** The tool's own scene and a word on what it does, in a small window. */
+@Composable
+internal fun ToolDemoDialog(toolId: String, onDismiss: () -> Unit) {
+    val scene = toolDemoScene(toolId) ?: return
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tool_demo_how_it_works)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                ToolDemo(scene, Modifier.fillMaxWidth().height(200.dp).testTag("tool-demo-$toolId"))
+                toolIntro(toolId)?.let {
+                    Text(stringResource(it.description), style = MaterialTheme.typography.bodyMedium)
                 }
-            },
-            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.common_close)) } }
-        )
-    }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) } }
+    )
 }
 
 /** Label and value on one line, value bold: a count on a summary card. */
