@@ -643,4 +643,11 @@
     <string name="stamp_preset_tiled">Tiled</string>
     <string name="stamp_preset_top">Top</string>
     <string name="stamp_preset_bottom">Bottom</string>
+    <string name="wm_layer">In front or behind</string>
+    <string name="wm_layer_front">In front</string>
+    <string name="wm_layer_behind">Behind the text</string>
+    <plurals name="wm_layer_hidden">
+        <item quantity="one">On %1$d page a picture or background covers everything, so a mark behind it can\'t be seen there.</item>
+        <item quantity="other">On %1$d pages a picture or background covers everything, so a mark behind it can\'t be seen there.</item>
+    </plurals>
 </resources>

@@ -630,4 +630,11 @@
     <string name="stamp_preset_tiled">ஓடு வரிசை</string>
     <string name="stamp_preset_top">மேலே</string>
     <string name="stamp_preset_bottom">கீழே</string>
+    <string name="wm_layer">முன்னால் அல்லது பின்னால்</string>
+    <string name="wm_layer_front">முன்னால்</string>
+    <string name="wm_layer_behind">உரைக்குப் பின்னால்</string>
+    <plurals name="wm_layer_hidden">
+        <item quantity="one">%1$d பக்கத்தில் படம் அல்லது பின்னணி முழுப் பக்கத்தையும் மூடுகிறது, எனவே அதன் பின்னால் உள்ள குறி அங்கே தெரியாது.</item>
+        <item quantity="other">%1$d பக்கங்களில் படம் அல்லது பின்னணி முழுப் பக்கத்தையும் மூடுகிறது, எனவே அதன் பின்னால் உள்ள குறி அங்கே தெரியாது.</item>
+    </plurals>
 </resources>

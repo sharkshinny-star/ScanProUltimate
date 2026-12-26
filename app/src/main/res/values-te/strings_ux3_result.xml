@@ -2,4 +2,6 @@
 <resources>
     <!-- W1-D: the line under the result card; "Made with tools" is also the name of the list in Files. -->
     <string name="ux3_result_saved_in">ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో సేవ్ చేయబడింది</string>
+    <string name="keep14_result_not_kept">ఈ ఫైల్‌ను యాప్‌లో ఉంచలేకపోయాం, కాబట్టి దీన్ని ఇప్పుడే సేవ్ చేయండి లేదా షేర్ చేయండి.</string>
+    <string name="keep14_original_unchanged">అసలు ఫైల్‌ను మార్చలేకపోయాం, కాబట్టి అది అలాగే ఉంది.</string>
 </resources>

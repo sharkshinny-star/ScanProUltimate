@@ -2,4 +2,6 @@
 <resources>
     <!-- W1-D: the line under the result card; "Made with tools" is also the name of the list in Files. -->
     <string name="ux3_result_saved_in">ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ ಉಳಿಸಲಾಗಿದೆ</string>
+    <string name="keep14_result_not_kept">ಈ ಫೈಲ್ ಅನ್ನು ಆ್ಯಪ್‌ನಲ್ಲಿ ಇರಿಸಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಇದನ್ನು ಈಗಲೇ ಉಳಿಸಿ ಅಥವಾ ಹಂಚಿಕೊಳ್ಳಿ.</string>
+    <string name="keep14_original_unchanged">ಮೂಲ ಫೈಲ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅದು ಹಾಗೆಯೇ ಇದೆ.</string>
 </resources>

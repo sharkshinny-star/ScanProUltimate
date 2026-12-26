@@ -4,8 +4,8 @@
     <string name="r7_privacy_account_body">ScanAnyTime ನಲ್ಲಿ ತನ್ನದೇ ಆದ ಟ್ರ್ಯಾಕಿಂಗ್ ಅಥವಾ ಅನಾಲಿಟಿಕ್ಸ್ ಇಲ್ಲ. ಡೆವಲಪರ್‌ಗೆ ಏನನ್ನೂ ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="r7_privacy_storage_title">ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ</string>
     <string name="r7_privacy_storage_body">ದಾಖಲೆಗಳು ಮತ್ತು ಗುರುತಿಸಿದ ಪಠ್ಯ ಖಾಸಗಿ ಸಂಗ್ರಹಣೆಯಲ್ಲಿರುತ್ತವೆ. ನೀವು ಹಂಚಿಕೊಂಡಾಗ, ಮುದ್ರಿಸಿದಾಗ, ರಫ್ತು ಮಾಡಿದಾಗ ಅಥವಾ ಬ್ಯಾಕಪ್ ಮಾಡಿದಾಗ ಮಾತ್ರ ಅವು ಹೊರಹೋಗುತ್ತವೆ.</string>
-    <string name="r7_privacy_translation_title">ಅನುವಾದ: ಭಾಷಾ ಪ್ಯಾಕ್‌ಗಳಿಗೆ ಇಂಟರ್ನೆಟ್</string>
-    <string name="r7_privacy_translation_body">ಅನುವಾದ ಫೋನ್‌ನಲ್ಲೇ ನಡೆಯುತ್ತದೆ. Google ನ ML Kit ಡಯಾಗ್ನಾಸ್ಟಿಕ್ ಡೇಟಾವನ್ನು, ಸಾಧನ ಗುರುತಿಸುವಿಕೆ ಸೇರಿದಂತೆ, ಕಳುಹಿಸಬಹುದು, ಆದರೆ ನಿಮ್ಮ ಚಿತ್ರ ಅಥವಾ ಪಠ್ಯವನ್ನು ಎಂದಿಗೂ ಅಲ್ಲ.</string>
+    <string name="r7_privacy_translation_title">ಇಂಟರ್ನೆಟ್: Google ನ ಘಟಕಗಳಿಗೆ ಮಾತ್ರ</string>
+    <string name="r7_privacy_translation_body">ಪಠ್ಯ ಗುರುತಿಸುವಿಕೆ, ಸ್ಕ್ಯಾನರ್ ಮತ್ತು ಅನುವಾದದ ಭಾಗಗಳನ್ನು Google ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಬಳಸಲಾಗುತ್ತದೆ. Google ನ ML Kit ಡಯಾಗ್ನಾಸ್ಟಿಕ್ ಡೇಟಾವನ್ನೂ, ಸಾಧನ ಗುರುತಿಸುವಿಕೆ ಸೇರಿದಂತೆ, ಕಳುಹಿಸಬಹುದು, ಆದರೆ ನಿಮ್ಮ ಚಿತ್ರ ಅಥವಾ ಪಠ್ಯವನ್ನು ಎಂದಿಗೂ ಅಲ್ಲ.</string>
     <string name="r7_privacy_camera_title">ಕ್ಯಾಮೆರಾ ಸ್ಕ್ಯಾನ್‌ಗೆ ಮಾತ್ರ</string>
     <string name="r7_privacy_camera_body">ಆಮದು ಮಾಡಿದ ಫೈಲ್‌ಗಳು ಸಿಸ್ಟಂ ಪಿಕ್ಕರ್ ಮೂಲಕ ಬರುತ್ತವೆ.</string>
     <string name="r7_stays_on_phone">ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ</string>

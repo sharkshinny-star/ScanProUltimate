@@ -65,7 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.example.scanpro.imaging.PdfTextSurvey
 
 /**
- * A protected PDF that PDF to text or Insert pages reached: it is shown as [fileName], and [wrongPassword] is true when
+ * A protected PDF that a tool or Insert pages reached: it is shown as [fileName], and [wrongPassword] is true when
  * the last password typed for it did not work. [attempt] numbers the questions, so each one opens a fresh dialog.
  */
 data class SourcePasswordRequest(
@@ -75,8 +75,11 @@ data class SourcePasswordRequest(
     val purpose: PasswordPurpose
 )
 
-/** Why a protected PDF's password is asked for; picks the question and the "no password afterwards" note. */
-enum class PasswordPurpose(@StringRes val prompt: Int, @StringRes val note: Int) {
+/** Why a protected PDF's password is asked for; picks the title, the question, the field's label and the "no password afterwards" note. */
+enum class PasswordPurpose(
+    @StringRes val prompt: Int, @StringRes val note: Int,
+    @StringRes val title: Int = R.string.ui_pdf_password_title, @StringRes val label: Int = R.string.tools_password_label
+) {
     /** PDF to Word, Excel or text reads the file's text. */
     TEXT(R.string.tools_source_password_prompt_text, R.string.tools_source_password_note_text),
     /** Insert pages takes pages from it. */
@@ -84,7 +87,15 @@ enum class PasswordPurpose(@StringRes val prompt: Int, @StringRes val note: Int)
     /** Any other tool opens it: an unlocked working copy is made for that tool. */
     OPEN(R.string.tools_source_password_prompt_open, R.string.tools_source_password_note_open),
     /** It opens, but forbids what the tool does: its permissions password is asked for. */
-    PERMISSIONS(R.string.tools_source_password_prompt_permissions, R.string.tools_source_password_note_permissions)
+    PERMISSIONS(
+        R.string.tools_source_password_prompt_permissions, R.string.tools_source_password_note_permissions,
+        R.string.viewer_limit_change_title, R.string.r7_protect_permissions_label
+    ),
+    /** The same for a PDF that forbids copying, and a tool that takes its text or pictures out. */
+    COPY(
+        R.string.tools_source_password_prompt_copy, R.string.tools_source_password_note_permissions,
+        R.string.viewer_limit_copy_title, R.string.r7_protect_permissions_label
+    )
 }
 
 /**
@@ -198,7 +209,7 @@ internal fun PdfToTextDialog(
 }
 
 /**
- * The password of a protected PDF that PDF to text or Insert pages needs. It says that what comes out has no password,
+ * The password of a protected PDF that a tool or Insert pages needs. It says that what comes out has no password,
  * so a protected file never quietly turns into an unprotected one.
  */
 @Composable
@@ -217,7 +228,7 @@ internal fun SourcePasswordDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(stringResource(if (request.purpose == PasswordPurpose.PERMISSIONS) R.string.viewer_limit_change_title else R.string.ui_pdf_password_title))
+            Text(stringResource(request.purpose.title))
         },
         text = {
             Column {
@@ -236,7 +247,7 @@ internal fun SourcePasswordDialog(
                     value = password,
                     onValueChange = { password = it; errorText = null },
                     label = {
-                        Text(stringResource(if (request.purpose == PasswordPurpose.PERMISSIONS) R.string.r7_protect_permissions_label else R.string.tools_password_label))
+                        Text(stringResource(request.purpose.label))
                     },
                     singleLine = true,
                     isError = shownError != null,

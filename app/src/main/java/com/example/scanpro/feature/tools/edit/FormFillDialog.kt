@@ -83,6 +83,7 @@ import com.example.scanpro.model.OcrScript
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.feature.tools.toolActionLabel
 import com.example.scanpro.feature.viewer.PdfPermissionDialog
+import com.example.scanpro.feature.viewer.PdfPermissionGate
 import com.example.scanpro.feature.viewer.rememberPdfPermissionGate
 import com.example.scanpro.imaging.FormField
 import com.example.scanpro.imaging.FormFieldKind
@@ -351,9 +352,9 @@ private fun FieldInput(field: FormField, value: String, onChange: (String) -> Un
 
 /** Asks which language the PDF is in before "Make searchable" reads it, with a quick read of page 1 shown boxed (T10). */
 @Composable
-internal fun OcrScriptDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (OcrScript, pages: Set<Int>?) -> Unit) {
+internal fun OcrScriptDialog(uri: Uri, permissions: PdfPermissionGate, onDismiss: () -> Unit, onConfirm: (OcrScript, pages: Set<Int>?) -> Unit) {
     val reader = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel<OcrPreviewViewModel>()
-    OcrScriptDialogContent(uri, onDismiss, onConfirm, reader = reader::read)
+    OcrScriptDialogContent(uri, onDismiss, onConfirm, reader = reader::read, permissions = permissions)
 }
 
 /**
@@ -367,7 +368,9 @@ internal fun OcrScriptDialogContent(
     onDismiss: () -> Unit,
     onConfirm: (OcrScript, pages: Set<Int>?) -> Unit,
     reader: OcrPageReader,
-    pageBitmap: android.graphics.Bitmap? = null
+    pageBitmap: android.graphics.Bitmap? = null,
+    // A PDF that forbids copying does not give its words away here either, unless its permissions password is typed.
+    permissions: PdfPermissionGate = rememberPdfPermissionGate(uri)
 ) {
     val context = LocalContext.current
     // The last script used, or the app language's (Hindi starts on Devanagari) rather than always Latin.
@@ -388,8 +391,6 @@ internal fun OcrScriptDialogContent(
     val page = pageBitmap ?: facts?.firstPage
     var words by remember { mutableStateOf<List<OcrWord>?>(null) }
     var copied by remember { mutableStateOf<String?>(null) }
-    // A PDF that forbids copying does not give its words away here either, unless its permissions password is typed.
-    val permissions = rememberPdfPermissionGate(uri)
     LaunchedEffect(permissions) { permissions.read() }
     PdfPermissionDialog(permissions)
     LaunchedEffect(page, if (chosenByHand) script else null) {

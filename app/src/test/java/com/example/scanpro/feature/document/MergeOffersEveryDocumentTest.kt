@@ -9,6 +9,7 @@ import com.example.scanpro.core.security.FolderLock
 import com.example.scanpro.data.DocumentLibrary
 import com.example.scanpro.data.RepositoryTestBase
 import com.example.scanpro.data.SettingsStore
+import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.navigation.ScanProDestinations
@@ -66,7 +67,7 @@ class MergeOffersEveryDocumentTest : RepositoryTestBase() {
         val operations = OperationRunner(context, library, scope, AppNotifications(context, settings))
         val viewModel = DocumentViewModel(
             folderLock, SavedStateHandle(mapOf(ScanProDestinations.DOCUMENT_ID_ARG to doc.id)), context, repository, operations,
-            library, SignatureLibrary(context), DocumentEditor(context, repository, operations, scope), settings
+            library, SignatureLibrary(context), DocumentEditor(context, repository, operations, scope), settings, ToolResultsStore(context)
         )
         val job = scope.launch { viewModel.otherDocuments.collect { } }
         fun titles() = viewModel.otherDocuments.value.map { it.title }

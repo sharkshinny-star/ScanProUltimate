@@ -30,6 +30,10 @@ class DocumentLibrary @Inject constructor(
     private val _trash = MutableStateFlow<List<DocumentSummary>>(emptyList())
     val trash: StateFlow<List<DocumentSummary>> = _trash.asStateFlow()
 
+    private val _trashLoaded = MutableStateFlow(false)
+    /** False until [trash] has been read once: its empty start value does not mean the bin is empty. Set after [trash]. */
+    val trashLoaded: StateFlow<Boolean> = _trashLoaded.asStateFlow()
+
     private val _storageBytes = MutableStateFlow(0L)
     val storageBytes: StateFlow<Long> = _storageBytes.asStateFlow()
 
@@ -77,6 +81,7 @@ class DocumentLibrary @Inject constructor(
         val next = repository.loadOverview(RECENT_LIMIT)
         _overview.value = next.copy(revision = _overview.value.revision + 1)
         _trash.value = repository.loadTrashSummaries()
+        _trashLoaded.value = true
         refreshStorageLater()
     }
 

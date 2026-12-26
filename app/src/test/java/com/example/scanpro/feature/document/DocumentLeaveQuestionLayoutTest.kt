@@ -8,11 +8,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
@@ -81,6 +83,16 @@ class DocumentLeaveQuestionLayoutTest {
         assertEquals(2, left)
         cancel(); choose("decision_discard")
         assertEquals(3, left)
+    }
+
+    @Config(sdk = [35], application = Application::class, qualifiers = "w800dp-h1200dp-xhdpi")
+    @Test fun aLongWatermarkIsNotCutInTheMiddleOfAnEmoji() {
+        val saved = mutableListOf<WatermarkStyle>()
+        rule.setContent { MaterialTheme { WatermarkDialog(onDismiss = {}, onConfirm = { saved += it }) } }
+        rule.onNode(hasSetTextAction()).performTextReplacement("x".repeat(79) + "\uD83D\uDE00" + "y")
+        rule.onNode(hasText(text(R.string.common_apply)) and hasClickAction()).performClick()
+        rule.waitForIdle()
+        assertEquals("x".repeat(79), saved.single().text)
     }
 
     @Config(sdk = [35], application = Application::class, qualifiers = EN) @Test fun splitEnglish1() = bookSplit()

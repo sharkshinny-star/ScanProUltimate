@@ -255,7 +255,8 @@ class PageToolsAuditFixesTest {
         var calls = 0
         var thrown: Throwable? = null
         lateinit var job: kotlinx.coroutines.Job
-        job = launch(kotlinx.coroutines.Dispatchers.Default) {
+        // Started only once [job] is set: the work cancels it from another thread.
+        job = launch(kotlinx.coroutines.Dispatchers.Default, kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
                 PdfStampTools.removeWatermarkFile(context, Uri.fromFile(src), out, onProgress = { _, _, _ ->
                     if (++calls == 3) job.cancel()

@@ -138,6 +138,15 @@
         <item quantity="one">%1$d document could not be backed up: its pages are missing or damaged.</item>
         <item quantity="other">%1$d documents could not be backed up: their pages are missing or damaged.</item>
     </plurals>
+    <!-- After a backup, together with settings_backup_done; the second text names the documents or files (up to three). -->
+    <plurals name="settings_backup_without_originals">
+        <item quantity="one">%1$d document was backed up without its original photos, which made it too large.</item>
+        <item quantity="other">%1$d documents were backed up without their original photos, which made them too large.</item>
+    </plurals>
+    <plurals name="settings_backup_too_large">
+        <item quantity="one">%1$d item is too large for a backup and was left out (%2$s).</item>
+        <item quantity="other">%1$d items are too large for a backup and were left out (%2$s).</item>
+    </plurals>
     <string name="settings_restore_backup">Restore from backup</string>
     <string name="settings_restore_backup_subtitle">Add a document back from a .scanpro backup file</string>
     <string name="settings_recover_library">Recover missing documents</string>

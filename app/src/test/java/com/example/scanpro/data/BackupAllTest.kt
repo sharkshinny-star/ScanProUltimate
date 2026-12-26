@@ -131,9 +131,21 @@ class BackupAllTest : RepositoryTestBase() {
 
         val outcome = repository.backupAll(tree, password)
 
-        assertEquals(BackupOutcome(written = 0, skipped = 1), outcome)
+        assertEquals(BackupOutcome(written = 0, skipped = 1, tooLarge = listOf("Huge")), outcome)
         assertTrue(folder.packages.isEmpty())
         assertTrue(cacheLeftovers().isEmpty())
+    }
+
+    @Test fun aDocumentBackedUpWithoutItsOriginalPhotosIsCounted() = runBlocking {
+        newDocument(1, title = "Fine")
+        val large = newDocument(1, title = "Large originals")
+        // A sparse file, and it is not written into the backup: its size alone leaves the originals out.
+        java.io.RandomAccessFile(large.pages.single().sourcePath, "rw").use { it.setLength(2L * 1024 * 1024 * 1024) }
+
+        val outcome = repository.backupAll(tree, password)
+
+        assertEquals(BackupOutcome(written = 2, skipped = 0, withoutOriginals = 1), outcome)
+        assertEquals(setOf("Fine", "Large originals"), folder.packages.keys.map(::titleOf).toSet())
     }
 
     @Test fun aFailedWriteDeletesTheEmptyFileAndLeavesNothingInTheCache() = runBlocking {

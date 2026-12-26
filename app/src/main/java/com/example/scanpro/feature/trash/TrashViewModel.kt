@@ -53,17 +53,25 @@ class TrashViewModel @Inject constructor(
 
     val retentionDays: StateFlow<Int> = settings.trashRetentionDays
         .stateIn(viewModelScope, SharingStarted.Eagerly, DEFAULT_TRASH_RETENTION_DAYS)
-    /** Trashed documents, without those from closed locked folders (they show again once the folder is opened). */
-    val documents: StateFlow<List<DocumentSummary>> = combine(library.trash, folderLock.hidden) { trash, hidden ->
-        trash.filterNot { FolderLock.hides(hidden, it.folderName) }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /**
+     * Trashed documents, without those from closed locked folders (they show again once the folder is opened). [loaded] is
+     * false until the bin and the folder locks have been read: a document may then be missing only because of that, so a
+     * dialog restored with the screen waits for it (R379).
+     */
+    data class Listing(val documents: List<DocumentSummary> = emptyList(), val loaded: Boolean = false)
+
+    val listing: StateFlow<Listing> = combine(library.trashLoaded, library.trash, folderLock.hidden) { loaded, _, hidden ->
+        // The list is read here, not taken from the combine: it is set before the flag, so it can never be the older one.
+        Listing(library.trash.value.filterNot { FolderLock.hides(hidden, it.folderName) }, loaded && FolderLock.isKnown(hidden))
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, Listing())
+    private fun visibleDocuments(): List<DocumentSummary> = listing.value.documents
     val busy: StateFlow<Boolean> = operations.busy
     // A document deleted for ever takes its date reminders with it (created on first use: WorkManager is not touched before).
     private val reminders by lazy { DateReminders(context) }
 
     // Like Empty and Restore all below, one document is acted on only while the user can see it: a folder re-locked while
     // a dialog stayed open hides the document, and it is then skipped instead of being restored or deleted unseen.
-    private fun requireVisible(id: String) { if (documents.value.none { it.id == id }) throw OperationSkipped(null) }
+    private fun requireVisible(id: String) { if (visibleDocuments().none { it.id == id }) throw OperationSkipped(null) }
     fun restore(id: String) = operations.run(null, context.getString(R.string.msg_file_restored)) {
         requireVisible(id)
         repository.restore(id)
@@ -76,13 +84,13 @@ class TrashViewModel @Inject constructor(
     // Empty and Restore all act on what the user can see: hidden documents of locked folders are never deleted unseen.
     fun emptyTrash() = operations.run(context.getString(R.string.msg_emptying_recycle_bin), context.getString(R.string.msg_recycle_bin_emptied)) {
         withContext(Dispatchers.IO) { fileBin.clear() }
-        val visible = documents.value
+        val visible = visibleDocuments()
         val gone = if (visible.size == library.trash.value.size) library.trash.value.map { it.id }.also { repository.emptyTrash() }
         else visible.map { it.id }.also { ids -> ids.forEach { repository.deleteForever(it) } }
         reminders.cancelAll(gone)
     }
     fun restoreAll() = operations.run(context.getString(R.string.trash_msg_restoring_all), context.getString(R.string.trash_msg_all_restored)) {
-        documents.value.forEach { repository.restore(it.id) }
+        visibleDocuments().forEach { repository.restore(it.id) }
     }
 
     /**

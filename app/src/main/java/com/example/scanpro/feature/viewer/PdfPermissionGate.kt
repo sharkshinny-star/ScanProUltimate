@@ -62,15 +62,14 @@ internal enum class PdfRight(@StringRes val title: Int, @StringRes val body: Int
  * Asks for the permissions password before something the PDF at [uri] forbids. The pages on screen can come from an
  * unlocked copy, which has lost the limits, so they are read from the PDF as it came, opened with [password] when it needs
  * one. The right password lifts them for as long as this gate lives (the PDF stays open); it is kept in memory only. Limits
- * that could not be read forbid nothing here.
+ * that could not be read forbid nothing here. [known] are the limits when the caller has read (or lifted) them already.
  */
 @Stable
 internal class PdfPermissionGate(
-    private val context: Context, private val uri: Uri, private val password: String?, private val scope: CoroutineScope
+    private val context: Context, private val uri: Uri, private val password: String?, private val scope: CoroutineScope,
+    private var known: PdfLimits? = null
 ) {
     class Question(val right: PdfRight, val action: () -> Unit)
-
-    private var known: PdfLimits? = null
 
     /** The permissions password once it was typed, so that a marked-up copy gets the same one; null until then. */
     var accepted: String? = null
@@ -126,10 +125,10 @@ internal class PdfPermissionGate(
 }
 
 @Composable
-internal fun rememberPdfPermissionGate(uri: Uri, password: String? = null): PdfPermissionGate {
+internal fun rememberPdfPermissionGate(uri: Uri, password: String? = null, known: PdfLimits? = null): PdfPermissionGate {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    return remember(uri, password) { PdfPermissionGate(context, uri, password, scope) }
+    return remember(uri, password) { PdfPermissionGate(context, uri, password, scope, known) }
 }
 
 internal const val PDF_PERMISSION_DIALOG_TAG = "pdf_permission_dialog"

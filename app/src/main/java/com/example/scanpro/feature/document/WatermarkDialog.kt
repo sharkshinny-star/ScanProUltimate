@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.Eyebrow
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.ui.LeaveQuestion
 import com.example.scanpro.core.ui.rememberChangedFromStart
 import com.example.scanpro.core.ui.rememberLeaveGuard
@@ -93,7 +94,7 @@ fun WatermarkDialog(onDismiss: () -> Unit, onConfirm: (WatermarkStyle) -> Unit) 
                 WatermarkPreview(text, size, position, Color(color).copy(alpha = opacity))
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.take(80) },
+                    onValueChange = { text = it.takeWhole(80) },
                     label = { Text(stringResource(R.string.doc_watermark_text)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()

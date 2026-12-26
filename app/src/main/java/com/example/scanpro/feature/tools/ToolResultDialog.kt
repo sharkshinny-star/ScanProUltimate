@@ -88,6 +88,7 @@ import com.example.scanpro.core.ui.copyText
 import com.example.scanpro.core.ui.MAX_INLINE_TEXT_CHARS
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.ui.platform.testTag
+import com.example.scanpro.data.isOnlyInCache
 import com.example.scanpro.imaging.PdfToolResult
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -403,11 +404,13 @@ internal fun ResultDialog(
                 // Says where the file lives on, so closing this without Save does not feel like losing it (W1-D: the
                 // list is called "Made with tools" in Files too).
                 Spacer(Modifier.height(4.dp))
+                // When it could be neither copied nor moved there (keep-14), closing this does lose it, and it says so.
+                val notKept = remember(result) { (parts + file).any { it.isOnlyInCache(context) } }
                 Text(
-                    stringResource(R.string.ux3_result_saved_in),
+                    stringResource(if (notKept) R.string.keep14_result_not_kept else R.string.ux3_result_saved_in),
                     modifier = Modifier.testTag("result-saved-in"),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = if (notKept) MaterialTheme.typography.bodySmall else MaterialTheme.typography.labelSmall,
+                    color = if (notKept) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center
                 )
 

@@ -20,11 +20,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.PickedSave
 import com.example.scanpro.core.ui.copyFileToPickedUri
+import com.example.scanpro.core.ui.failureMessage
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.data.FileRecycleBin
 import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.data.isOnlyInCache
 import com.example.scanpro.feature.tools.OutputName
 import com.example.scanpro.feature.tools.SaveRequest
 import com.example.scanpro.feature.tools.SaveSheet
@@ -34,7 +37,6 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.SignatureState
 import com.example.scanpro.imaging.answerWithin
 import com.example.scanpro.imaging.canWriteOriginal
-import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.isEncryptedOrUnreadable
 import com.example.scanpro.imaging.signatureState
 import dagger.hilt.EntryPoint
@@ -53,6 +55,9 @@ internal interface ViewerEntryPoint {
     fun toolResults(): ToolResultsStore
     fun fileRecycleBin(): FileRecycleBin
 }
+
+private fun toolResults(context: Context): ToolResultsStore =
+    EntryPointAccessors.fromApplication(context.applicationContext, ViewerEntryPoint::class.java).toolResults()
 
 /** The app's saver: results go to Made with tools, the version before a replace to the Recycle bin. */
 internal fun appMarkupSaver(context: Context): ViewerMarkupSaver {
@@ -80,22 +85,11 @@ internal suspend fun lockMarkedUpCopy(
 ): File {
     if (!protectedPdf) return file
     try {
-        val limits = if (password == null) sourceRestrictions(context, original) else restrictionsWithPassword(context, original, password)
-        return lockSharedCopy(file, password, limits, permissionsPassword)
+        return lockSharedCopy(file, password, sourceRestrictions(context, original, password), permissionsPassword)
     } catch (error: Throwable) {
         file.delete()
         throw error
     }
-}
-
-/**
- * The limits [original] has when opened with [password] (an open password with a different owner password that forbids
- * printing, copying or editing), or null when that password gives every right. Throws when they cannot be read.
- */
-private suspend fun restrictionsWithPassword(context: Context, original: Uri, password: String): Int? = withContext(Dispatchers.IO) {
-    val limits = PdfSecurity.limits(context, original, password)
-    if (limits.unknown) throw java.io.IOException("The limits of the protected PDF could not be read")
-    limits.flags
 }
 
 /** What decides which Save choices are offered for a PDF. */
@@ -172,9 +166,12 @@ internal fun MarkupSaveFlow(
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { destination ->
         val file = savedCopy
         if (file != null && destination != null) scope.launch {
-            // A failed copy deletes the file the picker created, so no empty PDF is left behind (m5).
-            val ok = withContext(Dispatchers.IO) { copyFileToPickedUri(context, file.absolutePath, destination) }
-            snackbar.showSnackbar(if (ok) resources.getString(R.string.msg_copy_saved_as, file.name) else resources.getString(R.string.tools_could_not_save_file))
+            // A failed copy deletes the file the picker created, so no empty PDF is left behind (m5), and puts a replaced one back.
+            val saved = withContext(Dispatchers.IO) { copyFileToPickedUri(context, file.absolutePath, destination, { toolResults(context).keep(it) }) }
+            snackbar.showSnackbar(
+                if (saved == PickedSave.Saved) resources.getString(R.string.msg_copy_saved_as, file.name)
+                else saved.failureMessage(context, R.string.tools_could_not_save_file)
+            )
         }
     }
 
@@ -240,7 +237,7 @@ internal fun MarkupSaveFlow(
         AlertDialog(
             onDismissRequest = { savedCopy = null },
             title = { Text(savedAs(file.nameWithoutExtension)) },
-            text = { Text(stringResource(R.string.viewer_mk_saved_copy_body)) },
+            text = { Text(stringResource(if (file.isOnlyInCache(context)) R.string.keep14_result_not_kept else R.string.viewer_mk_saved_copy_body)) },
             confirmButton = {
                 TextButton(onClick = { shareFile(context, file.absolutePath, "application/pdf", file.name) }) { Text(stringResource(R.string.viewer_mk_share)) }
             },

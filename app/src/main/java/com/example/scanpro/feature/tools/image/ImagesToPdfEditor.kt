@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.feature.tools.edit.ToolDemoDialog
+import com.example.scanpro.feature.tools.edit.ToolDemoMenuItem
 import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.feature.tools.pages.OrganizerBanner
 import androidx.compose.ui.res.pluralStringResource
@@ -225,6 +227,7 @@ internal fun ImagesToPdfEditor(
     var cropFailed by rememberSaveable { mutableStateOf(false) }
     var actionItem by remember { mutableStateOf<OrderedImage?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
+    var demoOpen by rememberSaveable { mutableStateOf(false) }
     // Anything moved, cropped, rotated, added or removed: closing then asks first.
     var changed by rememberSaveable { mutableStateOf(startWith != null) }
     // Tracks whether initialUris were already staged so removing every image and rotating does not re-import them.
@@ -595,8 +598,10 @@ internal fun ImagesToPdfEditor(
                                         enabled = order.any { it.filter != PageFilter.AUTO },
                                         onClick = { menuOpen = false; applyFilterAll(PageFilter.AUTO) }
                                     )
+                                    ToolDemoMenuItem { menuOpen = false; demoOpen = true }
                                 }
                             }
+                            if (demoOpen) ToolDemoDialog("img2pdf") { demoOpen = false }
                         }
                     )
                 },

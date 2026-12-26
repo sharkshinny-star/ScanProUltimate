@@ -107,12 +107,13 @@ fun TrashRoute(
     onBack: () -> Unit,
     viewModel: TrashViewModel = hiltViewModel()
 ) {
-    val documents by viewModel.documents.collectAsStateWithLifecycle()
+    val listing by viewModel.listing.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val retentionDays by viewModel.retentionDays.collectAsStateWithLifecycle()
     val files by viewModel.files.collectAsStateWithLifecycle()
     TrashScreen(
-        documents = documents,
+        documents = listing.documents,
+        documentsLoaded = listing.loaded,
         busy = busy,
         retentionDays = retentionDays,
         onRestoreAll = viewModel::restoreAll,
@@ -145,7 +146,9 @@ internal fun TrashScreen(
     /** Earlier versions of files kept by "Replace the original" (plan A3). */
     files: List<FileRecycleBin.Entry> = emptyList(),
     onRestoreFile: (FileRecycleBin.Entry) -> Unit = {},
-    onDeleteFile: (FileRecycleBin.Entry) -> Unit = {}
+    onDeleteFile: (FileRecycleBin.Entry) -> Unit = {},
+    /** False while [documents] is empty only because the bin has not been read yet: open dialogs then wait for it. */
+    documentsLoaded: Boolean = true
 ) {
     var deleteFileId by rememberSaveable { mutableStateOf<String?>(null) }
     var sortOption by rememberSaveable { mutableStateOf(TrashSortOption.EXPIRY) }
@@ -397,7 +400,7 @@ internal fun TrashScreen(
 
     viewingDocId?.let { id ->
         val doc = documents.firstOrNull { it.id == id }
-        if (doc == null) viewingDocId = null else TrashDocDialog(
+        if (doc == null) { if (documentsLoaded) viewingDocId = null } else TrashDocDialog(
             doc = doc,
             retentionDays = retentionDays,
             nowMs = nowMs,
@@ -410,8 +413,9 @@ internal fun TrashScreen(
     deleteSingleDocId?.let { id ->
         // A document that left the list (its folder was re-locked while the dialog stayed open) closes the dialog, as
         // the viewing dialog above does: a nameless confirm must never delete a document the user can no longer see.
+        // After a restart the list starts empty; the question is kept, not shown, until the list has loaded (R379).
         val doc = documents.firstOrNull { it.id == id }
-        if (doc == null) deleteSingleDocId = null else androidx.compose.material3.AlertDialog(
+        if (doc == null) { if (documentsLoaded) deleteSingleDocId = null } else androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteSingleDocId = null },
             title = { Text(stringResource(R.string.trash_delete_dialog_title)) },
             text = {
@@ -541,7 +545,8 @@ private fun TrashFileRow(
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(Modifier.padding(start = 12.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
-            Text(entry.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // The name is lost when only the bytes were found (FileRecycleBin).
+            Text(entry.name.ifBlank { stringResource(R.string.trash_file_unnamed) }, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             val (countdown, urgent) = formatTrashCountdown(LocalContext.current, entry.trashedAt, nowMs, retentionDays)
             Text(
                 stringResource(R.string.trash_file_line, countdown),

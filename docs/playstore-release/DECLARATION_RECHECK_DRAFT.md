@@ -33,7 +33,7 @@ Keep the privacy policy and live Data safety answers consistent. The owner must 
 
 Use cases: local processing — import/export and other user-initiated processing (only the use cases actually implemented).
 
-Proposed declaration: When a user starts a long document operation, such as importing pages, recognising text, merging or compressing a PDF, or exporting a document, ScanPro carries out that operation on the device. A foreground notification indicates progress while the user switches apps. The operation can be cancelled through the available cancellation control. Interrupting the operation may require the user to repeat the work. Documents are not uploaded for these operations.
+Proposed declaration: When a user starts a long document operation, such as importing pages, recognising text, merging or compressing a PDF, or exporting a document, ScanPro carries out that operation on the device. A foreground notification indicates progress while the user switches apps. Most of these operations can be cancelled from the notification or in the app; saving a scan cannot be stopped once it has started. Interrupting the operation may require the user to repeat the work. Documents are not uploaded for these operations.
 
 Verify actual cancellation, notification and atomic-file behaviour. Do not claim partial files are lost if the implementation safely discards them. Supply the real video specified in SCREENSHOT_SHOT_LIST_DRAFT.md. Source: https://support.google.com/googleplay/android-developer/answer/13392821?hl=en-GB
 

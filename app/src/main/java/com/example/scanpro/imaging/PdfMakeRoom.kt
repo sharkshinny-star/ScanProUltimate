@@ -1,12 +1,14 @@
 package com.example.scanpro.imaging
 
 import com.tom_roush.pdfbox.cos.COSArray
+import com.tom_roush.pdfbox.cos.COSDictionary
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import kotlin.math.max
@@ -54,6 +56,8 @@ internal object PdfMakeRoom {
     const val GAP_PT = 4f
     const val AUTO_FLOOR = 0.9f
     const val SHRINK_FLOOR = 0.7f
+    /** The annotation flag for "not shown and not printed" (bit 2 of `/F`). */
+    private const val HIDDEN_FLAG = 1 shl 1
 
     /** The zone a line of [fontSize] whose baseline is [margin] from the edge uses. */
     fun zone(margin: Float, fontSize: Float): Zone = Zone((margin - 0.25f * fontSize).coerceAtLeast(0f), margin + fontSize)
@@ -122,8 +126,33 @@ internal object PdfMakeRoom {
 
     /** Applies [plan] to [page] in [doc]: scales the content and its annotations about the visible centre, or grows the page boxes. */
     fun apply(doc: PDDocument, page: PDPage, plan: RoomPlan) {
+        if (plan.any) hideCroppedOffAnnotations(page)
         if (plan.shrinks) shrink(doc, page, plan.scale)
         if (plan.extends) extend(doc, page, plan)
+    }
+
+    /**
+     * Sets the hidden flag on every note, link and form field that lies wholly outside the visible page: the clip in
+     * [wrap] does not reach annotations, so they would come into view in the room that is made. Nothing is deleted and
+     * a field keeps its answer. A pop-up window often lies beside the page, so it is only hidden along with its note.
+     */
+    private fun hideCroppedOffAnnotations(page: PDPage) {
+        val box = page.cropBox
+        fun outside(annotation: COSDictionary): Boolean {
+            val rect = (annotation.getDictionaryObject(COSName.RECT) as? COSArray)
+                ?.takeIf { list -> list.size() >= 4 && (0 until 4).all { list.getObject(it) is COSNumber } }
+                ?.let(::PDRectangle) ?: return false
+            return rect.upperRightX <= box.lowerLeftX || rect.lowerLeftX >= box.upperRightX ||
+                rect.upperRightY <= box.lowerLeftY || rect.lowerLeftY >= box.upperRightY
+        }
+        val list = page.cosObject.getDictionaryObject(COSName.ANNOTS) as? COSArray ?: return
+        for (i in 0 until list.size()) {
+            val annotation = list.getObject(i) as? COSDictionary ?: continue
+            if (annotation.getNameAsString(COSName.SUBTYPE) == PDAnnotationPopup.SUB_TYPE || !outside(annotation)) continue
+            annotation.setFlag(COSName.F, HIDDEN_FLAG, true)
+            (annotation.getDictionaryObject(PDAnnotationPopup.SUB_TYPE) as? COSDictionary)
+                ?.takeIf(::outside)?.setFlag(COSName.F, HIDDEN_FLAG, true)
+        }
     }
 
     /**

@@ -600,7 +600,7 @@ internal fun NavHostController.openDocument(id: String, replacing: String? = nul
     }
 }
 
-private fun NavBackStackEntry?.showsDocument(id: String): Boolean =
+internal fun NavBackStackEntry?.showsDocument(id: String): Boolean =
     this?.destination?.route == ScanProDestinations.DOCUMENT &&
         arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG) == id
 

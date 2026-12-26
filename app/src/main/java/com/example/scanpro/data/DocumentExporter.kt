@@ -224,7 +224,10 @@ internal class DocumentExporter(
         val total = ids.size + bundles.size + if (folderNames.isEmpty()) 0 else 1
         // Documents written before the stop count towards this run's total.
         var written = ids.count { it in alreadyDone }
-        var skipped = tooLarge
+        var skipped = tooLarge.size
+        val tooLargeNames = tooLarge.mapTo(ArrayList()) { it.name }
+        // Of this attempt only: a resumed run is a scheduled one, which shows no such count.
+        var withoutOriginals = 0
         ids.forEachIndexed { index, id ->
             if (id in alreadyDone) {
                 listed(id)
@@ -241,18 +244,20 @@ internal class DocumentExporter(
             try {
                 // One document whose page files are gone or unreadable used to end the whole run, and every document
                 // after it was never backed up (F293): it is skipped and counted. A full phone or folder still stops it.
-                try {
+                val withOriginals = try {
                     encryptedPackages.export(doc, key, temp)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
                     if (isOutOfSpace(error)) throw error
                     skipped++
+                    if (error is EncryptedDocumentPackage.Companion.BackupTooLargeException) tooLargeNames += doc.title
                     onProgress(index + 1, total)
                     return@forEachIndexed
                 }
                 copyIntoFolder(temp, parent, "${safeName(doc.title)}_$stamp.scanpro", resume)
                 written++
+                if (!withOriginals) withoutOriginals++
                 inBackup += EncryptedDocumentPackage.BackupIndexEntry(doc.title, doc.createdAt, doc.pages.size)
                 // Only once the package is whole in the folder: a document that was being written at a stop is written again.
                 resume?.finished(id)
@@ -340,7 +345,7 @@ internal class DocumentExporter(
                 temp.delete()
             }
         }
-        BackupOutcome(written, skipped, toolResults, folders)
+        BackupOutcome(written, skipped, toolResults, folders, withoutOriginals, tooLargeNames)
     }
 
     /** Copies a finished package from the cache into the picked folder; a failed copy leaves nothing behind there. */
@@ -412,7 +417,16 @@ interface BackupResume {
  */
 const val BACKUP_INDEX_PREFIX = "ScanPro backup summary_"
 
-data class BackupOutcome(val written: Int, val skipped: Int, val toolResults: Int = 0, val folders: Int = 0) {
+data class BackupOutcome(
+    val written: Int,
+    val skipped: Int,
+    val toolResults: Int = 0,
+    val folders: Int = 0,
+    /** How many of the [written] documents went in without their original photos, which made them too large. */
+    val withoutOriginals: Int = 0,
+    /** Titles and file names left out because they are too large to restore; each is counted in [skipped] too. */
+    val tooLarge: List<String> = emptyList()
+) {
     /** Documents and tool results together: a backup of tool results alone is a backup too. */
     val items: Int get() = written + toolResults
 }
@@ -432,19 +446,19 @@ internal const val TOOL_BUNDLE_MAX_FILES = 5_000
 
 /**
  * Splits tool results into packages of at most [maxBytes] and [maxFiles] files each (a larger file gets one of its own),
- * in order. Returns the packages and how many files were left out because they are too large to restore.
+ * in order. Returns the packages and the files that were left out because they are too large to restore.
  */
 internal fun toolResultBundles(
     files: List<File>,
     maxBytes: Long = TOOL_BUNDLE_MAX_BYTES,
     maxFiles: Int = TOOL_BUNDLE_MAX_FILES,
-): Pair<List<List<File>>, Int> {
+): Pair<List<List<File>>, List<File>> {
     val bundles = mutableListOf<MutableList<File>>()
     var size = 0L
-    var tooLarge = 0
+    val tooLarge = mutableListOf<File>()
     for (file in files) {
         val length = file.length()
-        if (length > TOOL_RESULT_MAX_BYTES) { tooLarge++; continue }
+        if (length > TOOL_RESULT_MAX_BYTES) { tooLarge += file; continue }
         if (bundles.isEmpty() || bundles.last().size >= maxFiles || (size + length > maxBytes && bundles.last().isNotEmpty())) {
             bundles += mutableListOf<File>()
             size = 0L

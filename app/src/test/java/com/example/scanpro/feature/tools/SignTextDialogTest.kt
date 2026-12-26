@@ -6,9 +6,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
@@ -57,6 +59,13 @@ class SignTextDialogTest {
     fun cardsRenderInTamilAtDoubleFont() {
         check("ஆஷா", 2f)
         rule.onNodeWithText(ctx.getString(R.string.sign_type_script_note)).assertIsDisplayed()
+    }
+
+    @Test fun aLongTextIsNotCutInTheMiddleOfAnEmoji() {
+        var typed = ""
+        rule.setContent { MaterialTheme { SignTextBody("", { typed = it }, Color.Black, {}, SignFonts.first().id, {}, false, {}, false, false, {}) } }
+        rule.onNode(hasSetTextAction()).performTextInput("x".repeat(79) + "\uD83D\uDE00" + "y")
+        assertEquals("x".repeat(79), typed)
     }
 
     @Test fun indianScriptsFallBackToTheSystemFont() {

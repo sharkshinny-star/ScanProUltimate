@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Signatures the user chose to keep, so signing a page takes two taps instead of drawing again. They stay in
- * app-private storage, which is excluded from cloud and device-transfer backups.
+ * app-private storage, which is excluded from cloud backup; a transfer from phone to phone takes them along
+ * (`res/xml/data_extraction_rules.xml`).
  */
 @Singleton
 class SignatureLibrary @Inject constructor(@ApplicationContext context: Context) {

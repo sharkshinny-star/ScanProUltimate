@@ -263,7 +263,7 @@ val EnhanceImageScene = DemoScene(5_000) { f ->
     drawPhotoCard(card, c)
     clipRect(x, card.top, card.right, card.bottom) {
         drawPhotoCard(card, c, tint = Color(0xFF7C8088))
-        drawRect(Color(0xFF55585E).copy(alpha = 0.45f), card.topLeft, card.size)
+        drawRoundRect(Color(0xFF55585E).copy(alpha = 0.45f), card.topLeft, card.size, CornerRadius(card.width * 0.04f)) // the card's own corners
     }
     val line = window(t, 0.16f, 0.62f, 0.04f)
     if (line > 0f) drawLine(c.mint.copy(alpha = line), Offset(x, card.top - h * 0.05f), Offset(x, card.bottom + h * 0.05f), size.minDimension * 0.016f, StrokeCap.Round)

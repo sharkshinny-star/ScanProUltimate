@@ -630,4 +630,11 @@
     <string name="stamp_preset_tiled">ടൈൽ</string>
     <string name="stamp_preset_top">മുകളിൽ</string>
     <string name="stamp_preset_bottom">താഴെ</string>
+    <string name="wm_layer">മുന്നിലോ പിന്നിലോ</string>
+    <string name="wm_layer_front">മുന്നിൽ</string>
+    <string name="wm_layer_behind">ടെക്സ്റ്റിന് പിന്നിൽ</string>
+    <plurals name="wm_layer_hidden">
+        <item quantity="one">%1$d പേജിൽ ചിത്രമോ പശ്ചാത്തലമോ പേജ് മുഴുവൻ മൂടുന്നു, അതിനാൽ അതിന് പിന്നിലെ അടയാളം അവിടെ കാണില്ല.</item>
+        <item quantity="other">%1$d പേജുകളിൽ ചിത്രമോ പശ്ചാത്തലമോ പേജ് മുഴുവൻ മൂടുന്നു, അതിനാൽ അതിന് പിന്നിലെ അടയാളം അവിടെ കാണില്ല.</item>
+    </plurals>
 </resources>

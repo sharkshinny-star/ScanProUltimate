@@ -630,4 +630,11 @@
     <string name="stamp_preset_tiled">ಟೈಲ್</string>
     <string name="stamp_preset_top">ಮೇಲೆ</string>
     <string name="stamp_preset_bottom">ಕೆಳಗೆ</string>
+    <string name="wm_layer">ಮುಂದೆ ಅಥವಾ ಹಿಂದೆ</string>
+    <string name="wm_layer_front">ಮುಂದೆ</string>
+    <string name="wm_layer_behind">ಪಠ್ಯದ ಹಿಂದೆ</string>
+    <plurals name="wm_layer_hidden">
+        <item quantity="one">%1$d ಪುಟದಲ್ಲಿ ಚಿತ್ರ ಅಥವಾ ಹಿನ್ನೆಲೆ ಇಡೀ ಪುಟವನ್ನು ಮುಚ್ಚುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದರ ಹಿಂದಿನ ಗುರುತು ಅಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ.</item>
+        <item quantity="other">%1$d ಪುಟಗಳಲ್ಲಿ ಚಿತ್ರ ಅಥವಾ ಹಿನ್ನೆಲೆ ಇಡೀ ಪುಟವನ್ನು ಮುಚ್ಚುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದರ ಹಿಂದಿನ ಗುರುತು ಅಲ್ಲಿ ಕಾಣಿಸುವುದಿಲ್ಲ.</item>
+    </plurals>
 </resources>

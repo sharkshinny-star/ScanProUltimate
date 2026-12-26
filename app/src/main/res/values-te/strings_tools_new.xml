@@ -630,4 +630,11 @@
     <string name="stamp_preset_tiled">టైల్స్</string>
     <string name="stamp_preset_top">పైన</string>
     <string name="stamp_preset_bottom">కింద</string>
+    <string name="wm_layer">ముందు లేదా వెనుక</string>
+    <string name="wm_layer_front">ముందు</string>
+    <string name="wm_layer_behind">టెక్స్ట్ వెనుక</string>
+    <plurals name="wm_layer_hidden">
+        <item quantity="one">%1$d పేజీలో చిత్రం లేదా నేపథ్యం పేజీ మొత్తాన్ని కప్పేస్తుంది, కాబట్టి దాని వెనుక ఉన్న గుర్తు అక్కడ కనిపించదు.</item>
+        <item quantity="other">%1$d పేజీలలో చిత్రం లేదా నేపథ్యం పేజీ మొత్తాన్ని కప్పేస్తుంది, కాబట్టి దాని వెనుక ఉన్న గుర్తు అక్కడ కనిపించదు.</item>
+    </plurals>
 </resources>

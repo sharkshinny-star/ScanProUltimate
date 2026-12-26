@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.platform.testTag
 import com.example.scanpro.feature.tools.image.OutcomePair
 import com.example.scanpro.core.ui.awaitOpened
 import com.example.scanpro.feature.tools.image.ChangeBadge
@@ -409,7 +410,7 @@ internal fun ToolDemoCard(toolId: String?, about: String? = null) {
             }
             AnimatedVisibility(open) {
                 Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-                    if (scene != null) ToolDemo(scene, Modifier.fillMaxWidth().height(160.dp))
+                    if (scene != null) ToolDemo(scene, Modifier.fillMaxWidth().height(160.dp).testTag("tool-demo-$toolId"))
                     val text = about ?: toolId?.let { id -> toolIntro(id)?.let { stringResource(it.description) } }
                     if (text != null) {
                         if (scene != null) Spacer(Modifier.height(8.dp))

@@ -49,6 +49,9 @@ import org.robolectric.shadows.ShadowLooper
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
 class DocFieldDisplayTest {
     @get:Rule val rule = createComposeRule()
+
+    /** The app does this as it starts; without it the PDF fonts fail to load for every later test of the same process. */
+    @org.junit.Before fun pdfFonts() = com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(ApplicationProvider.getApplicationContext())
     private val context: Application = ApplicationProvider.getApplicationContext()
     private val scale = 360f * 3f / 595f
     private val density = Density(3f, 1f)

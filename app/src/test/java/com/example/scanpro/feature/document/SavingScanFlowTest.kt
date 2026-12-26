@@ -15,6 +15,7 @@ import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.navigation.navigateToTopLevel
 import com.example.scanpro.navigation.openSavedScan
 import com.example.scanpro.navigation.showSavingScan
+import com.example.scanpro.ui.followSavedScan
 import com.example.scanpro.ui.opensSavedScanFrom
 import com.example.scanpro.ui.savingScreenFor
 import org.junit.Assert.assertEquals
@@ -121,12 +122,10 @@ class SavingScanFlowTest {
         assertEquals(ScanProDestinations.TOOLS, route())
     }
 
-    /** As the shell does it when a scan has finished: opens it, or leaves the screen alone (and says so). */
-    private fun finish(saved: SavedScanAnnouncement) {
-        if (opensSavedScanFrom(route(), nav.currentBackStackEntry?.arguments?.getString(ScanProDestinations.SAVING_SESSION_ARG), saved)) {
-            onUi { nav.openSavedScan(saved.id) }
-        }
-    }
+    /** Each announcement the shell made, with whether it was for an earlier scan. */
+    private val announced = mutableListOf<Pair<String, Boolean>>()
+
+    private fun finish(saved: SavedScanAnnouncement) = onUi { nav.followSavedScan(saved) { earlier -> announced += saved.id to earlier } }
 
     @Test fun anEarlierScanThatFinishesDoesNotReplaceTheSavingScreenOfTheNextOne() {
         setUpGraph(start = ScanProDestinations.TOOLS)
@@ -137,6 +136,7 @@ class SavingScanFlowTest {
 
         finish(SavedScanAnnouncement("doc1", "s1"))
         assertEquals(ScanProDestinations.SAVING_SCAN_ROUTE, route())
+        assertEquals(listOf("doc1" to true), announced)
         finish(SavedScanAnnouncement("doc2", "s2"))
         assertEquals(ScanProDestinations.DOCUMENT, route())
         assertEquals("doc2", nav.currentBackStackEntry!!.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG))
@@ -161,6 +161,19 @@ class SavingScanFlowTest {
         setUpGraph(start = ScanProDestinations.TOOLS)
         onUi { nav.navigate(ScanProDestinations.document("other")) }
         assertFalse(opensSavedScanFrom(route()))
+        finish(SavedScanAnnouncement("doc1", "s1"))
+        assertEquals("other", nav.currentBackStackEntry!!.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG))
+        assertEquals(listOf("doc1" to false), announced)
+    }
+
+    @Test fun aScanTheSavingScreenHasAlreadyOpenedIsNotAnnouncedOverItsOwnDocument() {
+        setUpGraph(start = ScanProDestinations.TOOLS)
+        openCameraAndSave()
+        onUi { nav.openSavedScan("doc1") } // the saving screen's own timer was first
+        finish(SavedScanAnnouncement("doc1", "s1"))
+        assertEquals("doc1", nav.currentBackStackEntry!!.arguments?.getString(ScanProDestinations.DOCUMENT_ID_ARG))
+        assertEquals(1, nav.currentBackStack.value.count { it.destination.route == ScanProDestinations.DOCUMENT })
+        assertTrue("no Scan saved message over the open document: $announced", announced.isEmpty())
     }
 
     private fun androidx.compose.ui.test.junit4.ComposeContentTestRule.onNodeWithTextExists(text: String) {

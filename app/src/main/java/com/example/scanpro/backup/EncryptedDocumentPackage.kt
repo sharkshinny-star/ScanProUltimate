@@ -3,6 +3,7 @@ package com.example.scanpro.backup
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.VisibleForTesting
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.CropQuad
@@ -118,9 +119,12 @@ class EncryptedDocumentPackage(private val context: Context) {
         val favorite: Boolean = false
     ) : Restored
 
-    /** Like [export], with a key prepared once for a whole run of packages (see [prepareKey]). */
-    fun export(document: ScanDocument, key: PreparedKey, destination: File) {
-        try {
+    /**
+     * Like [export], with a key prepared once for a whole run of packages (see [prepareKey]). False when the original
+     * photos were left out because the package would have been too large with them.
+     */
+    fun export(document: ScanDocument, key: PreparedKey, destination: File): Boolean {
+        return try {
             writePackage(document, key, destination)
         } catch (error: Throwable) {
             destination.delete()
@@ -422,7 +426,8 @@ class EncryptedDocumentPackage(private val context: Context) {
             return needed + pages.sumOf { File(it.sourcePath).length() } <= maxBytes
         }
 
-        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES) {
+        /** Returns whether the original photos went in too (see [originalsFit]). */
+        private fun writePackage(document: ScanDocument, prepared: PreparedKey, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES): Boolean {
             val sortedPages = document.pages.sortedBy(ScanPage::position)
             val withOriginals = originalsFit(sortedPages, maxBytes)
             fun pageEntry(index: Int) = "pages/${index.toString().padStart(4, '0')}.jpg"
@@ -503,6 +508,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                     }
                 }
             }
+            return withOriginals
         }
 
 
@@ -690,7 +696,7 @@ class EncryptedDocumentPackage(private val context: Context) {
             }
         }
 
-        private class BackupTooLargeException : UserFacingException(R.string.err_backup_too_large)
+        internal class BackupTooLargeException : UserFacingException(R.string.err_backup_too_large)
         private class NewerBackupException : UserFacingException(R.string.err_ux3_backup_newer)
 
         /** The manifest "kind" of a tool-results package, and its manifest version (document packages stay at 1). */
@@ -711,7 +717,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                     val item = array.optJSONObject(index) ?: continue
                     add(
                         BackupIndexEntry(
-                            title = item.optString("title", "").take(MAX_INDEX_TITLE),
+                            title = item.optString("title", "").takeWhole(MAX_INDEX_TITLE),
                             createdAt = item.optLong("createdAt", 0L).coerceAtLeast(0L),
                             pages = item.optInt("pages", 0).coerceAtLeast(0)
                         )
@@ -738,7 +744,7 @@ class EncryptedDocumentPackage(private val context: Context) {
             val array = manifest.optJSONArray("listedFolders") ?: JSONArray()
             val names = buildList {
                 for (index in 0 until minOf(array.length(), MAX_LISTED_FOLDERS)) {
-                    val name = array.optString(index, "").filter { it >= ' ' && it != '\u007f' }.trim().take(MAX_FOLDER_NAME)
+                    val name = array.optString(index, "").filter { it >= ' ' && it != '\u007f' }.trim().takeWhole(MAX_FOLDER_NAME)
                     if (name.isNotBlank()) add(name)
                 }
             }.distinctBy { it.lowercase() }
@@ -772,7 +778,7 @@ class EncryptedDocumentPackage(private val context: Context) {
 
         internal fun safeResultName(stored: String, index: Int): String {
             val plain = stored.substringAfterLast('/').substringAfterLast('\\').trimStart('.').trim()
-                .filter { it >= ' ' && it != '\u007f' }.take(MAX_RESULT_NAME)
+                .filter { it >= ' ' && it != '\u007f' }.takeWhole(MAX_RESULT_NAME)
             return plain.ifBlank { "result_${index + 1}" }
         }
 

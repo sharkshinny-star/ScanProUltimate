@@ -57,5 +57,6 @@
     <string name="tools_pdf2text_action_pptx">Convert to PowerPoint</string>
     <string name="tools_pdf2text_action_text">Convert to text</string>
     <string name="tools_source_password_prompt_permissions">“%1$s” is protected against changes. To go on, enter its permissions password.</string>
+    <string name="tools_source_password_prompt_copy">“%1$s” is protected against copying its text or pages. To go on, enter its permissions password.</string>
     <string name="tools_source_password_note_permissions">Without it you can still read, search, listen to and share the PDF as it is.</string>
 </resources>

@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.contentstream.operator.Operator
+import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.cos.COSNumber
 import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -15,7 +16,12 @@ import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationText
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
@@ -286,6 +292,33 @@ class PdfMakeRoomTest {
             assertTrue("$plan: clipped to the old page first: ${words.take(16)}", at in 1..8)
             assertEquals("$plan: only the wrapper is added", at + clip.size + own + 1, words.size)
             assertEquals("Q", words.last())
+        }
+    }
+
+    /** pdfout-11: the clip does not reach notes and form fields, so those a crop hid are given the hidden flag. */
+    @Test
+    fun notesAndFieldsACropHidStayHiddenWhenRoomIsMade() {
+        for (plan in listOf(RoomPlan(scale = 0.9f), RoomPlan(extendBottomPt = 30f))) PDDocument().use { doc ->
+            val page = croppedPage(doc, hidden = true)
+            fun <T : PDAnnotation> T.at(y: Float, height: Float) = apply { rectangle = PDRectangle(72f, y, 80f, height); isPrinted = true }
+            val note = PDAnnotationText().at(80f, 18f)
+            val itsWindow = PDAnnotationPopup().at(20f, 60f)
+            note.popup = itsWindow
+            val crossing = PDAnnotationText().at(90f, 18f)
+            val seen = PDAnnotationText().at(300f, 18f)
+            val seenWindow = PDAnnotationPopup().at(20f, 60f)
+            seen.popup = seenWindow
+            val form = PDAcroForm(doc).also { doc.documentCatalog.acroForm = it }
+            val field = PDTextField(form).apply { partialName = "secret"; cosObject.setString(COSName.V, "42") }
+            form.fields = listOf(field)
+            val widget = field.widgets.single().at(82f, 14f)
+            page.annotations = listOf(note, itsWindow, crossing, seen, seenWindow, widget)
+
+            PdfMakeRoom.apply(doc, page, plan)
+
+            assertEquals("$plan", listOf(true, true, false, false, false, true), page.annotations.map { it.isHidden })
+            assertTrue("$plan: the other flags stay", page.annotations.all { it.isPrinted })
+            assertEquals("42", (doc.documentCatalog.acroForm.getField("secret") as PDTextField).value)
         }
     }
 

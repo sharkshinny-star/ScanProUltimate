@@ -132,6 +132,15 @@ import com.example.scanpro.imaging.PageTextSize
 import com.example.scanpro.imaging.PdfStampTools
 import com.example.scanpro.imaging.PdfTextImage
 import kotlin.math.abs
+import com.example.scanpro.feature.tools.PREF_WM_BEHIND
+import com.example.scanpro.feature.tools.ToolHint
+import com.example.scanpro.imaging.PageCover
+import kotlinx.coroutines.CancellationException
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import com.example.scanpro.core.designsystem.MainButton
 
 /** The first page as a picture, and its size in points, for the watermark to be drawn on. Null parts mean "could not read it". */
@@ -209,12 +218,14 @@ internal fun WatermarkEditor(
     val startSize = remember { readToolFloat(context, PREF_WM_SIZE, 54f).coerceIn(16f, 120f) }
     val startAngle = remember { readToolFloat(context, PREF_WM_ANGLE, 45f).coerceIn(-180f, 180f) }
     val startTiled = remember { readToolBool(context, PREF_WM_TILED, false) }
+    val startBehind = remember { readToolBool(context, PREF_WM_BEHIND, false) }
     var text by rememberSaveable { mutableStateOf(startText) }
     var colourIndex by rememberSaveable { mutableIntStateOf(startColour) }
     var opacity by rememberSaveable { mutableFloatStateOf(startOpacity) }
     var sizePt by rememberSaveable { mutableFloatStateOf(startSize) }
     var angle by rememberSaveable { mutableFloatStateOf(startAngle) }
     var tiled by rememberSaveable { mutableStateOf(startTiled) }
+    var behind by rememberSaveable { mutableStateOf(startBehind) }
     // The twist before it clings to a straight or quarter turn (clockwise as seen), so a snap can be left again.
     var rawTurn by remember { mutableFloatStateOf(-startAngle) }
     var cx by rememberSaveable { mutableFloatStateOf(0.5f) }
@@ -223,7 +234,7 @@ internal fun WatermarkEditor(
     var range by rememberSaveable { mutableStateOf("") }
     // Back or Close after choosing a text, colour, size or place asks first (E07); untouched choices just close.
     val changed = !removing && (text != startText || colourIndex != startColour || opacity != startOpacity || sizePt != startSize ||
-        picture || angle != startAngle || tiled != startTiled || cx != 0.5f || cy != 0.5f || !allPages || range.isNotEmpty())
+        picture || angle != startAngle || tiled != startTiled || behind != startBehind || cx != 0.5f || cy != 0.5f || !allPages || range.isNotEmpty())
 
     // The picked file once (pages, size, first page): the preview, the page check and the size all come from it.
     val facts by rememberPdfFacts(uri)
@@ -237,6 +248,17 @@ internal fun WatermarkEditor(
         parsedRanges == null -> null
         else -> parsedRanges.flatMap { it.toList() }.toSet().size
     }
+    // Pages a scan (or a painted background) covers: a mark behind them would not be seen. Looked for only when it matters.
+    val coveredPages by produceState<Set<Int>>(emptySet(), uri, behind) {
+        if (behind) value = try {
+            PageCover.coveredPages(context, uri)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptySet()
+        }
+    }
+    val hiddenOn = if (!behind) 0 else coveredPages.count { page -> allPages || parsedRanges?.any { page in it } == true }
     val rangeOk = allPages || parsedRanges != null
     val valid = (if (picture) previewPicture != null else text.isNotBlank()) && rangeOk
 
@@ -280,12 +302,14 @@ internal fun WatermarkEditor(
             val source = pictureUri ?: return@save
             val pages = parsedRanges?.flatMap { r -> r.map { it - 1 } }?.toSet()
             saveToolFloat(context, PREF_WM_OPACITY, opacity)
+            saveToolBool(context, PREF_WM_BEHIND, behind)
             onConfirmPicture(
                 PdfAddImageTools.Options(
                     PdfAddImageTools.Mark.Picture(source),
                     PdfAddImageTools.Placement(cx, cy, pictureShare(sizePt), -angle),
                     pages,
-                    opacity / 100f
+                    opacity / 100f,
+                    behind
                 )
             )
             return@save
@@ -296,6 +320,7 @@ internal fun WatermarkEditor(
         saveToolFloat(context, PREF_WM_SIZE, sizePt)
         saveToolFloat(context, PREF_WM_ANGLE, angle)
         saveToolBool(context, PREF_WM_TILED, tiled)
+        saveToolBool(context, PREF_WM_BEHIND, behind)
         onConfirm(
             WatermarkConfig(
                 text = text.trim(),
@@ -307,7 +332,8 @@ internal fun WatermarkEditor(
                 centerX = cx,
                 centerY = cy,
                 tiled = tiled,
-                replaceExisting = canReplace && replaceExisting
+                replaceExisting = canReplace && replaceExisting,
+                behind = behind
             )
         )
     }
@@ -424,6 +450,8 @@ internal fun WatermarkEditor(
                                     opacity = opacity,
                                     colour = SWATCHES[colourIndex].second,
                                     tiled = tiled,
+                                    behind = behind && !removing,
+                                    covered = 1 in coveredPages,
                                     centerX = { cx },
                                     centerY = { cy },
                                     textWidthPt = helveticaWidth,
@@ -565,6 +593,19 @@ internal fun WatermarkEditor(
                                     }
                                 }
 
+                                LabelledRow(stringResource(R.string.wm_layer)) {
+                                    SegmentedChoice(
+                                        options = listOf(false to stringResource(R.string.wm_layer_front), true to stringResource(R.string.wm_layer_behind)),
+                                        selected = behind,
+                                        onSelect = { behind = it },
+                                        modifier = Modifier.testTag("wm_layer")
+                                    )
+                                    if (hiddenOn > 0) ToolHint(
+                                        pluralStringResource(R.plurals.wm_layer_hidden, hiddenOn, hiddenOn),
+                                        Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("wm_layer_hidden")
+                                    )
+                                }
+
                                 LabelledRow(stringResource(R.string.tools_watermark_pages)) {
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         FilterChip(selected = allPages, onClick = { allPages = true }, label = { Text(stringResource(R.string.tools_watermark_pages_all)) })
@@ -626,9 +667,9 @@ private fun PositionGrid(cx: Float, cy: Float, enabled: Boolean, onPick: (Float,
 }
 
 /**
- * The page picture with the watermark painted over it; drag or tap anywhere on it to place the text. [centerX] and
+ * The page picture with the watermark painted over it, or under it when [behind]; drag or tap anywhere on it to place the text. [centerX] and
  * [centerY] are read while the page draws: a drag moves them on every touch event, and passing them in composed the
- * editor again for each one, where now only the page is drawn again.
+ * editor again for each one, where now only the page is drawn again. [covered]: nothing under the page's picture shows.
  */
 @Composable
 private fun WatermarkPreviewPage(
@@ -639,6 +680,8 @@ private fun WatermarkPreviewPage(
     opacity: Float,
     colour: Int,
     tiled: Boolean,
+    behind: Boolean,
+    covered: Boolean,
     picture: Bitmap? = null,
     centerX: () -> Float,
     centerY: () -> Float,
@@ -667,7 +710,7 @@ private fun WatermarkPreviewPage(
                 }
         ) {
             val bitmap = page.bitmap
-            if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+            if (bitmap != null && !behind) Image(bitmap.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
             Canvas(Modifier.fillMaxSize()) {
                 if (picture != null) {
                     // A picture's width follows the size slider and pinch; a picture is placed once, never tiled.
@@ -713,6 +756,17 @@ private fun WatermarkPreviewPage(
                         native.drawText(text, -wantedWidth / 2f, shownPt * 0.36f * scale, paint)
                         native.restore()
                     }
+                }
+            }
+            // The mark is under the page: the white paper of the page's picture lets it through and the ink stays on top.
+            if (bitmap != null && behind) {
+                val pageImage = remember(bitmap) { bitmap.asImageBitmap() }
+                Canvas(Modifier.fillMaxSize()) {
+                    drawImage(
+                        pageImage,
+                        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+                        blendMode = if (covered) BlendMode.SrcOver else BlendMode.Multiply
+                    )
                 }
             }
         }

@@ -306,6 +306,9 @@ internal fun folderRestoreMessage(res: Resources, outcome: FolderRestoreOutcome)
     return parts.joinToString(" ")
 }
 
+/** The message names this many items that are too large; the count covers the rest. */
+private const val MAX_NAMED_TOO_LARGE = 3
+
 /** What a backup wrote, as one message; tool results without any document are named on their own, not as "0 documents". */
 internal fun backupDoneMessage(res: Resources, outcome: BackupOutcome): String {
     val (written, skipped, tools) = outcome
@@ -316,7 +319,15 @@ internal fun backupDoneMessage(res: Resources, outcome: BackupOutcome): String {
         // U32: the tool results went in too.
         if (tools > 0) parts += res.getQuantityString(R.plurals.toolbackup_ux3_backed_up_too, tools, tools)
     }
-    if (skipped > 0) parts += res.getQuantityString(R.plurals.settings_backup_skipped, skipped, skipped)
+    val withoutOriginals = outcome.withoutOriginals
+    if (withoutOriginals > 0) parts += res.getQuantityString(R.plurals.settings_backup_without_originals, withoutOriginals, withoutOriginals)
+    val tooLarge = outcome.tooLarge
+    if (tooLarge.isNotEmpty()) {
+        val names = tooLarge.take(MAX_NAMED_TOO_LARGE).joinToString(", ") + if (tooLarge.size > MAX_NAMED_TOO_LARGE) ", …" else ""
+        parts += res.getQuantityString(R.plurals.settings_backup_too_large, tooLarge.size, tooLarge.size, names)
+    }
+    val unreadable = skipped - tooLarge.size
+    if (unreadable > 0) parts += res.getQuantityString(R.plurals.settings_backup_skipped, unreadable, unreadable)
     return parts.joinToString(" ")
 }
 

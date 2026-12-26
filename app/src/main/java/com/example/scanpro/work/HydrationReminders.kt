@@ -3,6 +3,7 @@ package com.example.scanpro.work
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
@@ -16,6 +17,8 @@ import com.example.scanpro.data.SettingsStore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.migration.OptionalInject
+import dagger.hilt.android.migration.OptionalInjectCheck
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
@@ -118,13 +121,25 @@ class HydrationWorker @AssistedInject constructor(
  * The buttons on a drink-water notice. "I drank" and "Skip" only put the notice away; neither answer is kept anywhere,
  * so the app holds no record of what the user drinks (see `PLAY_STORE_CHECKLIST.md` section 3). "In 30 min" brings
  * it back once, half an hour later. None of them opens the app.
+ *
+ * OptionalInject: without it, a button tapped while Android backs up or transfers the app crashes it (see [onReceive]).
  */
+@OptionalInject
 @AndroidEntryPoint
 class HydrationActionReceiver : BroadcastReceiver() {
     @Inject lateinit var notifications: AppNotifications
     @Inject lateinit var reminders: HydrationReminders
 
     override fun onReceive(context: Context, intent: Intent) {
+        // While Android backs up the app, its process runs with a plain Application, so nothing is injected and WorkManager
+        // cannot be used (as in MainActivity.onCreate). "I drank" and "Skip" still put the notice away; "In 30 min" cannot
+        // be queued, so its notice stays and can be tapped again.
+        if (!OptionalInjectCheck.wasInjectedByHilt(this)) {
+            if (intent.action == ACTION_DRANK || intent.action == ACTION_SKIP) {
+                NotificationManagerCompat.from(context).cancel(AppNotifications.ID_WATER)
+            }
+            return
+        }
         when (intent.action) {
             ACTION_DRANK, ACTION_SKIP -> notifications.clearDrinkWater()
             ACTION_SNOOZE -> {

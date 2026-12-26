@@ -58,6 +58,14 @@ object PdfStampTools {
     /** Set on the header and footer lines ScanPro draws: Word and Acrobat label theirs the same way otherwise. */
     private val OWN = COSName.getPDFName("ScanPro")
 
+    /**
+     * The stream a mark is drawn in: after [page]'s content, or [behind] it. A mark behind comes first in the page's own
+     * coordinates, so the content needs no reset; the mark must save and restore the graphics state itself.
+     */
+    internal fun markStream(doc: PDDocument, page: PDPage, behind: Boolean): PDPageContentStream =
+        if (behind) PDPageContentStream(doc, page, PDPageContentStream.AppendMode.PREPEND, true, false)
+        else PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true)
+
     /** Starts marked content around a watermark ([watermark] true) or page number, as the PDF standard labels them. */
     internal fun PDPageContentStream.beginStamp(watermark: Boolean) {
         val props = COSDictionary()

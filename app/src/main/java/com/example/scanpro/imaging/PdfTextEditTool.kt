@@ -137,6 +137,8 @@ internal class PdfTextEditSession private constructor(private val source: File, 
                 imported.mediaBox = original.mediaBox
                 imported.cropBox = original.cropBox
                 imported.rotation = original.rotation
+                // Which layers are off is in the source's catalogue: without it the preview showed hidden ones.
+                PdfStructureCarry.appendLayers(single, copy)
                 ByteArrayOutputStream().also { single.save(it) }.toByteArray()
             }
         }

@@ -14,7 +14,7 @@
     <string name="settings_backup_auto_status_password">சேமித்த கடவுச்சொல்லை இனி படிக்க முடியாது. தானியங்கி காப்புப்பிரதியை நிறுத்தி மீண்டும் அமைக்கவும்.</string>
     <string name="settings_backup_auto_status_failed">கடைசி தானியங்கி காப்புப்பிரதி முடியவில்லை. அடுத்த முறை மீண்டும் முயலும்.</string>
     <string name="settings_backup_auto_status_paused">தானியங்கி காப்புப்பிரதி பாதியில் நின்றது. நின்ற இடத்திலிருந்து அது தொடரும்.</string>
-    <string name="settings_backup_auto_status_partial">கடைசி காப்புப்பிரதியில் படிக்க முடியாத சில ஆவணங்கள் விடுபட்டன. பழைய காப்புப்பிரதிகள் வைக்கப்பட்டுள்ளன.</string>
+    <string name="settings_backup_auto_status_partial">கடைசி காப்புப்பிரதியில் படிக்க முடியாத அல்லது மிகப் பெரிய சில ஆவணங்கள் விடுபட்டன. பழைய காப்புப்பிரதிகள் வைக்கப்பட்டுள்ளன.</string>
     <string name="settings_backup_auto_password_message">காப்புப்பிரதிகள் தாமாக நடக்க, ScanAnyTime இந்தக் கடவுச்சொல்லை இந்தத் தொலைபேசியில் மூடி வைக்கிறது. இதை மீண்டும் காட்ட முடியாது, எனவே எழுதி வைத்துக்கொள்ளுங்கள். புதிய 3 காப்புப்பிரதி கோப்புறைகள் வைக்கப்படும்; ScanAnyTime உருவாக்கிய பழையவை நீக்கப்படும்.</string>
     <string name="settings_backup_auto_start">இயக்கு</string>
     <string name="settings_backup_auto_not_turned_on">தானியங்கி காப்புப்பிரதி இயக்கப்படவில்லை: இந்த ஃபோனால் கடவுச்சொல்லைப் பாதுகாப்பாகச் சேமிக்க முடியவில்லை. ஃபோனை மறுதொடக்கம் செய்து மீண்டும் முயலவும்.</string>

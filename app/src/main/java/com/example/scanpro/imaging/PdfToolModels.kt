@@ -113,7 +113,9 @@ data class WatermarkConfig(
      * Take out, on the pages being marked, the watermark an earlier run labelled before drawing this one, so fixing a typo
      * or the colour does not leave both marks overlapping. Only labelled marks go; other pages keep theirs.
      */
-    val replaceExisting: Boolean = false
+    val replaceExisting: Boolean = false,
+    /** Draw the mark under the page's own content instead of over it. */
+    val behind: Boolean = false
 ) {
     val effectiveAngle: Float get() = angleDegrees ?: if (isDiagonal) 45f else 0f
 }

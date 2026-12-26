@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.requiredSize
+import com.example.scanpro.feature.tools.edit.ToolDemoHelpButton
 import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -317,15 +321,18 @@ internal fun ImageCropEditor(sourcePath: String, onDismiss: () -> Unit, onConfir
             }
 
             Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (fullSize != null) {
-                    // The frame is read inside this line's own composable, so a drag composes the line, not the editor.
-                    CropPixelSize {
-                        IntSize(
-                            ((right - left) * fullSize.width).roundToInt().coerceAtLeast(1),
-                            ((bottom - top) * fullSize.height).roundToInt().coerceAtLeast(1)
-                        )
+                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                    if (fullSize != null) Box(Modifier.padding(horizontal = 56.dp)) {
+                        // The frame is read inside this line's own composable, so a drag composes the line, not the editor.
+                        CropPixelSize {
+                            IntSize(
+                                ((right - left) * fullSize.width).roundToInt().coerceAtLeast(1),
+                                ((bottom - top) * fullSize.height).roundToInt().coerceAtLeast(1)
+                            )
+                        }
                     }
-                    Spacer(Modifier.size(8.dp))
+                    // Beside the size: the bar above has no room left on a narrow phone.
+                    Box(Modifier.align(Alignment.CenterEnd).padding(end = 8.dp).requiredSize(48.dp)) { ToolDemoHelpButton("crop_img", tint = EditorText) }
                 }
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

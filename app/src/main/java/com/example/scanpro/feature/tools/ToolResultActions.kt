@@ -44,7 +44,9 @@ import com.example.scanpro.core.di.ApplicationScope
 import com.example.scanpro.core.ui.FILE_SHEET_PICTURE_HEIGHT
 import com.example.scanpro.core.ui.FileActionsSheet
 import com.example.scanpro.core.ui.FileSheetScope
+import com.example.scanpro.core.ui.PickedSave
 import com.example.scanpro.core.ui.copyFileToPickedUri
+import com.example.scanpro.core.ui.failureMessage
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.openFile
 import com.example.scanpro.core.ui.rememberFileMeta
@@ -116,14 +118,15 @@ class ProcessedFilesViewModel @Inject constructor(
 
     /** Copies [file] to [destination], chosen in the save dialog; the message to show says what happened. */
     suspend fun saveTo(file: File, destination: Uri): String = withContext(Dispatchers.IO) {
-        // A failed copy deletes a file the dialog created, but never one the person chose to replace.
-        val ok = copyFileToPickedUri(context, file.absolutePath, destination)
+        // A failed copy deletes a file the dialog created, but puts one the person chose to replace back as it was.
+        val saved = copyFileToPickedUri(context, file.absolutePath, destination, results::keep)
+        val ok = saved == PickedSave.Saved
         val name = if (!ok) null else runCatching {
             context.contentResolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
         }.getOrNull()
         if (ok) savedCopyMessage(name, { context.getString(R.string.msg_copy_saved_as, it) }, context.getString(R.string.tools_saved_to_location))
-        else context.getString(R.string.tools_could_not_save_file)
+        else saved.failureMessage(context, R.string.tools_could_not_save_file)
     }
 
     override fun onCleared() {

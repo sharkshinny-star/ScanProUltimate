@@ -998,9 +998,11 @@ object PdfRedactTools {
                 }
                 scrubReferences(out.documentCatalog.cosObject, pageMap, banned)
                 // Stated, not left to chance: the copy has no document information, XMP, bookmarks, names, attached
-                // files, form, JavaScript or open action; its catalogue holds the page tree and nothing else.
+                // files, form, JavaScript or open action; its catalogue holds the page tree and, when a copied page has
+                // layers, which of those are off: without it a hidden layer was shown (pdfout-12).
                 val catalog = out.documentCatalog.cosObject
                 for (key in ArrayList(catalog.keySet())) if (key != COSName.TYPE && key != COSName.PAGES) catalog.removeItem(key)
+                PdfStructureCarry.carryUsedLayers(out, source)
                 out.document.trailer.removeItem(COSName.INFO)
                 outputFile.parentFile?.mkdirs()
                 out.save(outputFile)

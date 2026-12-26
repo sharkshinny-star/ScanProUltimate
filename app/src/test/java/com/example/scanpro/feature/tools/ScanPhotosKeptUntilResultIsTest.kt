@@ -132,6 +132,24 @@ class ScanPhotosKeptUntilResultIsTest : RepositoryTestBase() {
     }
 
     @Test
+    fun `running out of memory while locking leaves no open copy in the cache`() {
+        val base = unlockedBase("open-sesame-42")
+        val out = PdfToolsEngine.outputLocation(context, OutputName.of("contract", "with scan", "pdf"))
+        var openCopy = false
+        vm.lockPdf = { from, to, _ ->
+            openCopy = from == out && from.isFile
+            to.writeText("half of it")
+            throw OutOfMemoryError("no room for the pages")
+        }
+        vm.addScanToPdf(base, scan())
+        waitForTheRun()
+        assertEquals(context.getString(R.string.msg_tools_out_of_memory), vm.failure.value)
+        assertTrue("the open result was there to be locked", openCopy)
+        assertEquals("nothing of it is left", emptyList<String>(), out.parentFile!!.list()!!.filter { it.startsWith(out.name) })
+        assertPhotosListed()
+    }
+
+    @Test
     fun `the photos go once the locked result is in Made with tools`() {
         vm.addScanToPdf(unlockedBase("open-sesame-42"), scan())
         waitForTheRun()

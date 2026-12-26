@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.SavedStateHandle
 import com.example.scanpro.R
 import com.example.scanpro.core.text.outOfSpaceMessageRes
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.data.SignatureLibrary
 import com.example.scanpro.feature.tools.sign.SignStamps
 import com.example.scanpro.imaging.BlankAreaFinder
@@ -160,7 +161,7 @@ internal class EditSignDraft(
      * then the preview and the fallback.
      */
     fun addText(text: String, color: Color, typeface: Typeface?, match: Boolean = false, bold: Boolean = false) {
-        val clean = text.replace('\n', ' ').trim().take(MAX_TEXT_LENGTH)
+        val clean = text.replace('\n', ' ').trim().takeWhole(MAX_TEXT_LENGTH)
         if (clean.isEmpty()) return
         makeStamp(SignStamps.TEXT_WIDTH, matched = if (match) Triple(clean, color.toArgb(), bold) else null) { stamp -> writeText(clean, color, typeface, stamp) }
     }

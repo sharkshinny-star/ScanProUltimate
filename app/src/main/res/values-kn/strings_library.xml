@@ -117,6 +117,14 @@
         <item quantity="one">%1$d ದಾಖಲೆಯನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗಲಿಲ್ಲ: ಅದರ ಪುಟಗಳು ಕಾಣೆಯಾಗಿವೆ ಅಥವಾ ಹಾಳಾಗಿವೆ.</item>
         <item quantity="other">%1$d ದಾಖಲೆಗಳನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗಲಿಲ್ಲ: ಅವುಗಳ ಪುಟಗಳು ಕಾಣೆಯಾಗಿವೆ ಅಥವಾ ಹಾಳಾಗಿವೆ.</item>
     </plurals>
+    <plurals name="settings_backup_without_originals">
+        <item quantity="one">%1$d ದಾಖಲೆಯನ್ನು ಅದರ ಮೂಲ ಫೋಟೋಗಳಿಲ್ಲದೆ ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗಿದೆ, ಏಕೆಂದರೆ ಅವುಗಳೊಂದಿಗೆ ಅದು ತುಂಬಾ ದೊಡ್ಡದಾಗಿತ್ತು.</item>
+        <item quantity="other">%1$d ದಾಖಲೆಗಳನ್ನು ಅವುಗಳ ಮೂಲ ಫೋಟೋಗಳಿಲ್ಲದೆ ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗಿದೆ, ಏಕೆಂದರೆ ಫೋಟೋಗಳೊಂದಿಗೆ ಅವು ತುಂಬಾ ದೊಡ್ಡದಾಗಿದ್ದವು.</item>
+    </plurals>
+    <plurals name="settings_backup_too_large">
+        <item quantity="one">%1$d ಐಟಂ ಬ್ಯಾಕಪ್‌ಗೆ ತುಂಬಾ ದೊಡ್ಡದಾಗಿದೆ, ಅದನ್ನು ಬಿಡಲಾಗಿದೆ (%2$s).</item>
+        <item quantity="other">%1$d ಐಟಂಗಳು ಬ್ಯಾಕಪ್‌ಗೆ ತುಂಬಾ ದೊಡ್ಡದಾಗಿವೆ, ಅವುಗಳನ್ನು ಬಿಡಲಾಗಿದೆ (%2$s).</item>
+    </plurals>
     <string name="settings_restore_backup">ಬ್ಯಾಕಪ್‌ನಿಂದ ರಿಸ್ಟೋರ್ ಮಾಡಿ</string>
     <string name="settings_restore_backup_subtitle">.scanpro ಬ್ಯಾಕಪ್ ಫೈಲ್‌ನಿಂದ ಡಾಕ್ಯುಮೆಂಟ್ ಮರಳಿ ಸೇರಿಸಿ</string>
     <string name="settings_recover_library">ಕಾಣೆಯಾದ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳನ್ನು ಮರುಪಡೆಯಿರಿ</string>

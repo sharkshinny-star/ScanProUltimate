@@ -61,6 +61,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.res.ResourcesCompat
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.InkColourRow
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.ui.InkColors
 import com.example.scanpro.data.signatureLibraryFor
 import java.text.DateFormat
@@ -175,7 +176,7 @@ internal fun SignTextBody(
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = text,
-            onValueChange = { onText(it.take(80)) },
+            onValueChange = { onText(it.takeWhole(80)) },
             singleLine = true,
             label = { Text(stringResource(R.string.sign_text_label)) },
             modifier = Modifier.fillMaxWidth()

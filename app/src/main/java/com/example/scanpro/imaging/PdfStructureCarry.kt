@@ -234,12 +234,63 @@ internal object PdfStructureCarry {
     }
 
     /**
+     * Carries only the layers [target]'s own pages use from [source]'s list, with whether they are off, and nothing else
+     * of the list: a redacted copy must stay without the names of layers that only its removed pages had. Call it once
+     * [target] holds its final pages. Best effort, a damaged list never stops the tool.
+     */
+    fun carryUsedLayers(target: PDDocument, source: PDDocument) {
+        runCatching {
+            val from = source.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES) ?: return
+            val config = from.getCOSDictionary(COSName.D)
+            val used = layersIn(target.documentCatalog.cosObject)
+            fun kept(dictionary: COSDictionary?, key: COSName) = COSArray().apply {
+                entries(dictionary, key).forEach { if (resolved(it) in used) add(it) }
+            }
+            val groups = kept(from, COSName.OCGS)
+            if (groups.size() == 0) return
+            val keptConfig = COSDictionary()
+            config?.getCOSName(COSName.BASE_STATE)?.let { keptConfig.setItem(COSName.BASE_STATE, it) }
+            for (key in listOf(COSName.ON, COSName.OFF)) keptConfig.setItem(key, kept(config, key))
+            // The rules that switch layers by themselves, for example off on screen and on in print.
+            val rules = COSArray()
+            for (rule in entries(config, COSName.AS)) {
+                val asked = resolved(rule) as? COSDictionary ?: continue
+                val layers = kept(asked, COSName.OCGS)
+                if (layers.size() > 0) rules.add(COSDictionary(asked).apply { setItem(COSName.OCGS, layers) })
+            }
+            if (rules.size() > 0) keptConfig.setItem(COSName.AS, rules)
+            target.documentCatalog.cosObject.setItem(COSName.OCPROPERTIES, COSDictionary().apply {
+                setItem(COSName.OCGS, groups)
+                setItem(COSName.D, keptConfig)
+            })
+        }
+    }
+
+    /** The layers named anywhere under [root]. */
+    private fun layersIn(root: COSBase): Set<COSBase?> {
+        val layers: MutableSet<COSBase?> = Collections.newSetFromMap(IdentityHashMap())
+        val seen: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())
+        val stack = ArrayDeque<COSBase>().apply { add(root) }
+        while (stack.isNotEmpty()) {
+            val node = resolved(stack.removeLast()) ?: continue
+            if (node is COSDictionary && seen.add(node)) {
+                if (node.getCOSName(COSName.TYPE) == COSName.OCG) layers += node
+                node.keySet().forEach { key -> node.getItem(key)?.let(stack::addLast) }
+            } else if (node is COSArray && seen.add(node)) {
+                for (i in 0 until node.size()) node.get(i)?.let(stack::addLast)
+            }
+        }
+        return layers
+    }
+
+    /**
      * Adds the files attached to [source] (an invoice's XML, a tender's spreadsheets) to [target]'s. They are listed in the
      * catalogue, which a new document does not get, so they were lost without a word. A file whose name in the list is
      * taken already gets a number added. Split and Extract leave them out: a part holds only its pages. Best effort, a
      * damaged list never stops the tool.
      */
     fun appendAttachments(target: PDDocument, source: PDDocument) {
+        runCatching { addMissing(target.documentCatalog.cosObject, ASSOCIATED_FILES, associatedFiles(source)) }
         runCatching {
             val found = attachments(source)
             if (found.isEmpty()) return
@@ -276,6 +327,15 @@ internal object PdfStructureCarry {
         doc.documentCatalog.cosObject.getCOSDictionary(COSName.NAMES)?.getCOSDictionary(COSName.EMBEDDED_FILES)?.let { walk(it, 0) }
         return found
     }
+
+    /**
+     * The files the catalogue of [doc] marks as belonging to the document (/AF), by which e-invoice readers find the XML.
+     * They are the same objects as in the list of attached files, so the saved file holds each once and its
+     * /AFRelationship stays. An entry without a file in it is damaged and left out.
+     */
+    private fun associatedFiles(doc: PDDocument): List<COSBase> =
+        entries(doc.documentCatalog.cosObject, ASSOCIATED_FILES).map(::resolved)
+            .filterIsInstance<COSDictionary>().filter { it.getCOSDictionary(COSName.EF) != null }
 
     private fun startsOff(config: COSDictionary?): Boolean = config?.getCOSName(COSName.BASE_STATE) == COSName.OFF
 
@@ -341,6 +401,8 @@ internal object PdfStructureCarry {
 
     /** The instructions that show text or a picture. */
     private val SHOWING = setOf("Tj", "TJ", "'", "\"", "Do")
+
+    private val ASSOCIATED_FILES = COSName.getPDFName("AF")
 
     /** Guards against a damaged file whose bookmarks, fields or attached files loop back on themselves. */
     private const val MAX_DEPTH = 32

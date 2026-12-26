@@ -126,5 +126,23 @@ class BackupPageLayoutTest {
         assertEquals("Backed up 1 document 2 files made with the tools too.", backupDoneMessage(res, BackupOutcome(written = 1, skipped = 0, toolResults = 2)))
     }
 
+    @Test fun theDoneMessageTellsLeftOutPhotosTooLargeAndDamagedApart() {
+        val res = context.resources
+        assertEquals("Backed up 3 documents", backupDoneMessage(res, BackupOutcome(written = 3, skipped = 0)))
+        assertEquals(
+            "Backed up 3 documents 1 document was backed up without its original photos, which made it too large.",
+            backupDoneMessage(res, BackupOutcome(written = 3, skipped = 0, withoutOriginals = 1))
+        )
+        assertEquals(
+            "Backed up 3 documents 1 item is too large for a backup and was left out (Atlas).",
+            backupDoneMessage(res, BackupOutcome(written = 3, skipped = 1, tooLarge = listOf("Atlas")))
+        )
+        assertEquals(
+            "Backed up 3 documents 4 items are too large for a backup and were left out (A, B, C, …). " +
+                "1 document could not be backed up: its pages are missing or damaged.",
+            backupDoneMessage(res, BackupOutcome(written = 3, skipped = 5, tooLarge = listOf("A", "B", "C", "D")))
+        )
+    }
+
     private fun androidx.compose.ui.test.SemanticsNodeInteraction.assertDoesNotExistCompat() = assertDoesNotExist()
 }

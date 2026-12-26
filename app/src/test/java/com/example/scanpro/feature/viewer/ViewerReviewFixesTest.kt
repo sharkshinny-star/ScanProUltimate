@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
+import com.example.scanpro.core.ui.PickedSave
 import com.example.scanpro.core.ui.copyFileToPickedUri
 import com.example.scanpro.feature.tools.SAVE_SHEET_SAVE_TAG
 import com.example.scanpro.imaging.PdfProtection
@@ -137,12 +138,12 @@ class ViewerReviewFixesTest {
     @Test
     fun aFailedSaveToDeviceDeletesThePickedFile() {
         val source = pdf("copy.pdf")
-        val unreachable = Uri.fromFile(File(folder.root, "missing-dir/sub/out.pdf"))
+        val madeByThePicker = Uri.fromFile(folder.newFile("out.pdf"))
         val deleted = mutableListOf<Uri>()
-        assertFalse(copyFileToPickedUri(ctx, source.absolutePath, unreachable) { deleted += it })
-        assertEquals(listOf(unreachable), deleted)
+        assertEquals(PickedSave.Failed, copyFileToPickedUri(ctx, File(folder.root, "gone.pdf").path, madeByThePicker, { it }) { deleted += it })
+        assertEquals(listOf(madeByThePicker), deleted)
         val target = folder.newFile("target.pdf")
-        assertTrue(copyFileToPickedUri(ctx, source.absolutePath, Uri.fromFile(target)) { deleted += it })
+        assertEquals(PickedSave.Saved, copyFileToPickedUri(ctx, source.absolutePath, Uri.fromFile(target), { it }) { deleted += it })
         assertEquals(1, deleted.size)
         assertNotEquals(0L, target.length())
     }

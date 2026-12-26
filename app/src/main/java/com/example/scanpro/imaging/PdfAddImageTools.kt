@@ -71,7 +71,9 @@ object PdfAddImageTools {
         /** Zero-based pages; null for every page. */
         val pages: Set<Int>? = null,
         /** 0.1 to 1. */
-        val opacity: Float = 1f
+        val opacity: Float = 1f,
+        /** Draw the mark under the page's own content instead of over it. */
+        val behind: Boolean = false
     )
 
     // ---- The stamp's shape ------------------------------------------------------------------------------------------
@@ -285,7 +287,7 @@ object PdfAddImageTools {
             val scale = targetWidth / prepared.width
             val cx = placement.centreX * shape.displayWidth
             val cy = (1f - placement.centreY) * shape.displayHeight
-            PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+            PdfStampTools.markStream(doc, page, options.behind).use { cs ->
                 cs.saveGraphicsState()
                 cs.beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(COSDictionary().apply {
                     setItem(COSName.TYPE, LAYOUT)

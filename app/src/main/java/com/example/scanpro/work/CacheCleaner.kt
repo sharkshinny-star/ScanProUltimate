@@ -42,6 +42,8 @@ object CacheCleaner {
         "nup_preview_", "ocr-preview", "name-preview",
         // Review m6 (2026-12-22): the copy whose restrictions are read before sharing.
         "share_limits_",
+        // What a file being replaced by Save to device held, when the app was killed during the save.
+        com.example.scanpro.core.ui.REPLACED_FILE_PREFIX,
         // F787: the copy Crop reads its printing marks from.
         "crop_marks_"
     )
