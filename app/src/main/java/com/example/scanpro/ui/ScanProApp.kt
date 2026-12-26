@@ -70,6 +70,7 @@ import com.example.scanpro.navigation.navigateToTopLevel
 import com.example.scanpro.navigation.openDocument
 import com.example.scanpro.navigation.openSavedScan
 import com.example.scanpro.navigation.showSavingScan
+import com.example.scanpro.navigation.showsDocument
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.SystemClock
@@ -405,13 +406,7 @@ fun ScanProApp(
                             kotlinx.coroutines.delay(com.example.scanpro.feature.document.SAVED_MOMENT_MS)
                         }
                         viewModel.clearOpenWhenIdleRequest()
-                        val entry = navController.currentBackStackEntry
-                        val route = entry?.destination?.route
-                        if (opensSavedScanFrom(route, entry?.arguments?.getString(ScanProDestinations.SAVING_SESSION_ARG), saved)) {
-                            navController.openSavedScan(saved.id)
-                        } else {
-                            viewModel.announceScanSaved(saved.id, earlier = route == ScanProDestinations.SAVING_SCAN_ROUTE)
-                        }
+                        navController.followSavedScan(saved) { earlier -> viewModel.announceScanSaved(saved.id, earlier) }
                     }
                 }
 
@@ -734,6 +729,19 @@ internal fun savingScreenFor(route: String?): Boolean = route != null && route i
 internal fun opensSavedScanFrom(route: String?, savingSession: String? = null, saved: SavedScanAnnouncement? = null): Boolean =
     route == null || route in ScanProDestinations.topLevel ||
         (route == ScanProDestinations.SAVING_SCAN_ROUTE && saved?.isFor(savingSession) != false)
+
+/**
+ * What the shell does with a scan that has finished saving: opens it, or [announce]s it (earlier = the person waits for a
+ * later scan). Nothing when its document is already on screen: "Saving your scan" opens it too, and may be first when a
+ * library change (the page text being read) restarts the shell's wait for the tick.
+ */
+internal fun NavHostController.followSavedScan(saved: SavedScanAnnouncement, announce: (earlier: Boolean) -> Unit) {
+    val entry = currentBackStackEntry
+    if (entry.showsDocument(saved.id)) return
+    val route = entry?.destination?.route
+    if (opensSavedScanFrom(route, entry?.arguments?.getString(ScanProDestinations.SAVING_SESSION_ARG), saved)) openSavedScan(saved.id)
+    else announce(route == ScanProDestinations.SAVING_SCAN_ROUTE)
+}
 
 /**
  * Whether an imported PDF opens by itself from [route]: only from a tab. Not over the photo review, the camera or an open
