@@ -1,6 +1,6 @@
 package com.example.scanpro.scanner.ui
 
-import com.example.scanpro.googlePagesReviewAtOnce
+import com.example.scanpro.googlePagesReviewMode
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.prefs.ScannerPrefs
 
@@ -860,7 +860,8 @@ fun CameraScannerScreen(
                 startAsGooglePages(googlePageKeys)
                 // Google has already checked, cropped and cleaned its pages, so they open the review only when a page
                 // looks wrong, whatever "Check pages before saving" says for camera scans (owner, 2026-12-17).
-                if (googlePagesReviewAtOnce(reviewMode)) scanState.openReviewAt(0) else { googleSettling = true; googleCheckDue = true }
+                googleSettling = true
+                googleCheckDue = true
             } else if (pages.isNotEmpty()) {
                 scanState.openReviewAt(0)
             } else {
@@ -1253,10 +1254,11 @@ fun CameraScannerScreen(
     /**
      * Fast save (R26): with "Check pages before saving" on Always, or when a saved page is being shot again, Done opens
      * the review as always. Otherwise every page is checked (outline found? sharp, no glare, not dark?) and the scan is
-     * saved straight away unless the setting says to review the pages that need a look, and some do.
+     * saved straight away unless the setting says to review the pages that need a look, and some do. [mode] is that
+     * setting, or what it means for pages just back from Google's scanner.
      */
-    fun reviewOrSave(onDecided: () -> Unit = {}) {
-        if (FastSave.reviewWithoutChecking(reviewMode, retaking = retakeOfPage != null, returnToReview = scanState.returnToReview)) {
+    fun reviewOrSave(mode: ReviewMode = reviewMode, onDecided: () -> Unit = {}) {
+        if (FastSave.reviewWithoutChecking(mode, retaking = retakeOfPage != null, returnToReview = scanState.returnToReview)) {
             onDecided()
             scanState.returnToReview = false
             scanState.openReviewAt(pages.lastIndex)
@@ -1303,7 +1305,7 @@ fun CameraScannerScreen(
             if (snapshot != pages.toList()) {
                 // Pages changed while checking (a retake landed): just show the review.
                 scanState.openReviewAt(pages.lastIndex)
-            } else if (FastSave.shouldReview(reviewMode, needing)) {
+            } else if (FastSave.shouldReview(mode, needing)) {
                 scanState.reviewIndex = needing.firstOrNull() ?: pages.lastIndex
                 if (needing.isNotEmpty()) status = resources.getQuantityString(R.plurals.scan_status_pages_need_look, needing.size, needing.size)
                 openedForFlagged = needing.isNotEmpty()
@@ -1318,7 +1320,7 @@ fun CameraScannerScreen(
         if (!googleCheckDue) return@LaunchedEffect
         // Due until the check has ended: a check cut short (the app locked while it ran, or was closed) runs again when the
         // screen is back. It was crossed off before it began, which left "Checking pages…" up for ever.
-        reviewOrSave(onDecided = { googleCheckDue = false })
+        reviewOrSave(googlePagesReviewMode(reviewMode), onDecided = { googleCheckDue = false })
     }
 
     // A removed page's file goes after six seconds without Undo; Done settles it at once.

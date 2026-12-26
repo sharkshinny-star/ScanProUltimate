@@ -22,7 +22,7 @@ import com.example.scanpro.data.ScanHistoryStore
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.feature.qr.QrScanViewModel
 import com.example.scanpro.googleScanOpensReview
-import com.example.scanpro.googlePagesReviewAtOnce
+import com.example.scanpro.googlePagesReviewMode
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.ReviewMode
 import com.example.scanpro.model.ThemeMode
@@ -34,6 +34,7 @@ import com.example.scanpro.core.designsystem.ScanProTheme
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -56,8 +57,9 @@ class GoogleScanRoutingTest {
         assertTrue(googleScanOpensReview(ReviewMode.WHEN_NEEDED))
         assertFalse(googleScanOpensReview(ReviewMode.NEVER))
         // Owner, 2026-12-17: Google pages open the review only when a page looks wrong, even with Always.
-        assertFalse(googlePagesReviewAtOnce(ReviewMode.ALWAYS))
-        assertFalse(googlePagesReviewAtOnce(ReviewMode.WHEN_NEEDED))
+        assertEquals(ReviewMode.WHEN_NEEDED, googlePagesReviewMode(ReviewMode.ALWAYS))
+        assertEquals(ReviewMode.WHEN_NEEDED, googlePagesReviewMode(ReviewMode.WHEN_NEEDED))
+        assertEquals(ReviewMode.NEVER, googlePagesReviewMode(ReviewMode.NEVER))
     }
 
     @Test fun theScannersCropCountsAsAnOutlineSoOnlyTheQualityCheckAsksForALook() {
@@ -169,7 +171,31 @@ class GoogleScanReviewTest {
         }
     }
 
-    @Test fun withAlwaysTheReturnedPagesOpenInTheReview() {
+    /** Runs [test] with the page check finding [issues] in every page (OpenCV cannot be loaded here). */
+    private fun withPagesFound(issues: Set<PageIssue>, test: () -> Unit) {
+        PageInspector.testInspect = { CropQuad.DEFAULT to issues }
+        try { test() } finally { PageInspector.testInspect = null }
+    }
+
+    /** F907: "Always" is for camera scans; Google showed its pages itself, so good ones are saved without the review. */
+    @Test fun withAlwaysGoodPagesAreSavedWithoutTheReview() = withPagesFound(emptySet()) {
+        var saved: Saved? = null
+        render(ReviewMode.ALWAYS) { saved = it }
+        waitFor("the save") { saved != null }
+        assertEquals(2, saved!!.uris.size)
+        assertEquals("Bills", saved!!.folder)
+        assertEquals("the review never opened", 0, compose.reviewPages(2))
+    }
+
+    /** Glare is a reason to look; blur is not, as Google keeps only frames it focused on. */
+    @Test fun withAlwaysAPageWithGlareStillOpensTheReview() = withPagesFound(setOf(PageIssue.GLARE)) {
+        var saved: Saved? = null
+        render(ReviewMode.ALWAYS) { saved = it }
+        waitFor("the review") { compose.reviewPages(2) > 0 }
+        assertNull(saved)
+    }
+
+    @Test fun withAlwaysPagesThatCouldNotBeCheckedOpenInTheReview() {
         render(ReviewMode.ALWAYS)
         waitFor("the review") { compose.reviewPages(2) > 0 }
         compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG).assertExists()
@@ -192,7 +218,8 @@ class GoogleScanReviewTest {
         compose.onNodeWithTag(com.example.scanpro.scanner.ui.REVIEW_NEXT_BUTTON_TAG).performClick()
         waitFor("the automatic name in the Name row") { compose.onAllNodesWithTextCount("Invoice – Acme Traders") > 0 }
         compose.onNodeWithText(app.getString(R.string.scan_review_name_auto)).assertDoesNotExist()
-        compose.onNodeWithText(app.getString(R.string.scan_review_save_all, 2)).performClick()
+        // The review is up because the pages could not be checked, so the button says so.
+        compose.onNodeWithText(app.getString(R.string.scan_review_save_anyway, 2)).performClick()
         waitFor("the save") { saved != null }
         assertEquals("Invoice – Acme Traders", saved!!.name)
         assertEquals("Bills", saved!!.folder)

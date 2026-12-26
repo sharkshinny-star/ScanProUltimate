@@ -820,7 +820,7 @@ internal const val DISCARD_HOLD_GRACE_MS = 1_000L
 internal fun googleScanOpensReview(mode: ReviewMode): Boolean = mode != ReviewMode.NEVER
 
 /**
- * Whether Google AI Scanner pages open the review at once. Never: Google's own preview is the check, so they are checked
- * like "If needed" (the review opens only for a flagged page) even when camera scans are set to Always (owner, 2026-12-17).
+ * How pages just back from the Google AI Scanner are checked: Google's own preview was the first look, so "Always" counts
+ * as "If needed" for them and the review opens only for a flagged page (owner, 2026-12-17 and 2026-12-26, F907).
  */
-internal fun googlePagesReviewAtOnce(@Suppress("UNUSED_PARAMETER") mode: ReviewMode): Boolean = false
+internal fun googlePagesReviewMode(mode: ReviewMode): ReviewMode = if (mode == ReviewMode.ALWAYS) ReviewMode.WHEN_NEEDED else mode

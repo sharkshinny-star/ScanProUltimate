@@ -30,11 +30,14 @@ internal class PageInspector(
     suspend fun of(file: File): Pair<CropQuad, Set<PageIssue>>? =
         runs.computeIfAbsent(file.absolutePath) {
             scope.async(dispatcher) {
-                runCatching { inspect(file) }.getOrElse { notChecked() }
+                runCatching { (testInspect ?: inspect)(file) }.getOrElse { notChecked() }
             }
         }.await()
 
     companion object {
+        /** Set only by tests, which cannot load OpenCV with the whole screen up. */
+        internal var testInspect: ((File) -> Pair<CropQuad, Set<PageIssue>>)? = null
+
         /** What a failed inspection stands for: no outline found, and quality unknown. */
         fun notChecked(): Pair<CropQuad, Set<PageIssue>> = CropQuad.DEFAULT to setOf(PageIssue.NOT_CHECKED)
     }
