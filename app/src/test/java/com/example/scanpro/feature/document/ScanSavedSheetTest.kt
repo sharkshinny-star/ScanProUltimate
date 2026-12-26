@@ -89,7 +89,13 @@ class ScanSavedSheetTest {
         }
     }
 
-    /** Everything but the name, Share as PDF, Copy text and Done is under More options (owner's decision, 2026-12-17). */
+    /** The name is plain text until it is tapped (F904). */
+    private fun openName() {
+        compose.onNodeWithTag(SCAN_SAVED_RENAME_TAG).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    /** Everything but the name, Share as PDF, the quick actions and Done is under More (owner's decision, 2026-12-17; F904). */
     private fun openMore() {
         compose.onNodeWithTag(SCAN_SAVED_MORE_TAG).performScrollTo().performClick()
         compose.waitForIdle()
@@ -109,7 +115,7 @@ class ScanSavedSheetTest {
         val highlight = scanHighlight(insights, null, receiptText)
         assertEquals(ScanHighlight.Bill(DocumentKind.RECEIPT, "$8.37", "03/10/2026"), highlight)
         show(document(receiptText), highlight)
-        compose.onNodeWithText(app.getString(R.string.doc_searchable_pdf)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.saved_searchable), substring = true).assertExists()
         compose.onAllNodesWithText(app.getString(R.string.doc_saved_total, "$8.37"), substring = true).assertCountEquals(0)
         compose.onNodeWithText(app.getString(R.string.doc_saved_copy_text)).performClick()
         assertEquals(receiptText, copied.last())
@@ -156,7 +162,7 @@ class ScanSavedSheetTest {
     fun scanAnother() {
         show(document(""), null)
         // No text read: nothing to search or copy, so no Searchable badge.
-        compose.onAllNodesWithText(app.getString(R.string.doc_searchable_pdf)).assertCountEquals(0)
+        compose.onAllNodesWithText(app.getString(R.string.saved_searchable), substring = true).assertCountEquals(0)
         // Done and Scan another are pinned below the scrolling options (U11), so neither needs scrolling or More options.
         compose.onNodeWithText(app.getString(R.string.common_done)).assertExists()
         compose.onNodeWithText(app.getString(R.string.scan_code_scan_another)).performClick()
@@ -171,6 +177,7 @@ class ScanSavedSheetTest {
     @Test
     fun tappingTheThumbnailKeepsATypedName() {
         show(document("").copy(title = "Scan 1"), null)
+        openName()
         compose.onNode(hasSetTextAction()).performTextReplacement("Bill")
         compose.onNode(openThumbnail).performClick()
         compose.waitForIdle()
@@ -210,11 +217,8 @@ class ScanSavedSheetTest {
 
     /** Sign sits with the other follow-ups and opens the signing tool once the sheet has closed. */
     @Test
-    fun signIsOfferedUnderMoreOptionsAndLeavesTheSheet() {
+    fun signIsAQuickActionAndLeavesTheSheet() {
         show(document(""), null)
-        compose.onAllNodesWithText(app.getString(R.string.doc_sign)).assertCountEquals(0)
-        compose.onNodeWithText(app.getString(R.string.doc_more_options)).performClick()
-        compose.waitForIdle()
         compose.onNodeWithText(app.getString(R.string.doc_sign)).performScrollTo().performClick()
         assertEquals(1, signed)
         assertEquals(1, dismissed)
@@ -281,18 +285,20 @@ class ScanSavedSheetTest {
         compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).assertExists()
         compose.onNodeWithText(app.getString(R.string.doc_saved_copy_text)).assertExists()
         compose.onNodeWithText(app.getString(R.string.common_done)).assertExists()
-        compose.onNodeWithText(app.getString(R.string.doc_more_options)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.common_more)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.saved_to_phone)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.doc_sign)).assertExists()
         compose.onNodeWithText(app.getString(R.string.scan_code_scan_another)).assertExists()
         for (hidden in listOf(
-            R.string.scan_review_folder_label, R.string.doc_sign, R.string.doc_share_as_jpg,
-            R.string.doc_save_to_device, R.string.doc_save_to_google_drive, R.string.doc_print,
+            R.string.scan_review_folder_label, R.string.doc_share_as_jpg,
+            R.string.doc_save_to_google_drive, R.string.doc_print,
             R.string.doc_saved_add_pages
         )) compose.onAllNodesWithText(app.getString(hidden)).assertCountEquals(0)
         openMore()
         for (shown in listOf(
             R.string.scan_review_folder_label, R.string.doc_share_as_jpg,
-            R.string.doc_save_to_device, R.string.doc_save_to_google_drive, R.string.doc_print,
-            R.string.doc_sign, R.string.doc_saved_add_pages
+            R.string.doc_save_to_google_drive, R.string.doc_print,
+            R.string.doc_saved_add_pages
         )) compose.onNodeWithText(app.getString(shown)).performScrollTo().assertExists()
         // Scan another is beside Done, once: it is no longer repeated under More options.
         compose.onAllNodesWithText(app.getString(R.string.scan_code_scan_another)).assertCountEquals(1)
@@ -315,6 +321,7 @@ class ScanSavedSheetTest {
     @Test
     fun aNameTheUserTypedIsKeptWhenTheTextGivesAnotherTitle() {
         show(document("").copy(title = "Scan 2026-12-17 10-31"), null)
+        openName()
         compose.onNode(hasSetTextAction()).performTextReplacement("Flat lease")
         current.value = current.value!!.copy(title = "Invoice Acme Traders")
         compose.waitForIdle()
@@ -330,7 +337,7 @@ class ScanSavedSheetTest {
         show(document(""), null)
         compose.onNodeWithTag(SCAN_SAVED_READING_TAG).assertExists()
         compose.onNodeWithText(app.getString(R.string.doc_reading_text)).assertExists()
-        compose.onAllNodesWithText(app.getString(R.string.doc_searchable_pdf)).assertCountEquals(0)
+        compose.onAllNodesWithText(app.getString(R.string.saved_searchable), substring = true).assertCountEquals(0)
         compose.onAllNodesWithText(app.getString(R.string.doc_saved_copy_text)).assertCountEquals(0)
         // W2-I: Share as PDF now waits for the text (see ScanSavedShareWaitTest); "Share now" does not.
         compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).performClick()
@@ -347,7 +354,7 @@ class ScanSavedSheetTest {
         reading = false
         compose.waitForIdle()
         compose.onAllNodesWithTag(SCAN_SAVED_READING_TAG).assertCountEquals(0)
-        compose.onNodeWithText(app.getString(R.string.doc_searchable_pdf)).assertExists()
+        compose.onNodeWithText(app.getString(R.string.saved_searchable), substring = true).assertExists()
         compose.onNodeWithText(app.getString(R.string.doc_saved_copy_text)).assertExists()
     }
 
@@ -363,6 +370,9 @@ class ScanSavedSheetTest {
         val reading = compose.onNodeWithTag(SCAN_SAVED_READING_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("reading line inside the screen: $reading", reading.left >= 0f && reading.right <= width)
         assertTrue("reading line is one bounded row: $reading", reading.height <= 64f * density)
+        // At twice the text size on the smallest phone the quick actions are rows of their own: More is a short scroll away.
+        compose.onNodeWithTag(SCAN_SAVED_MORE_TAG).performScrollTo()
+        compose.waitForIdle()
         val more = compose.onNodeWithTag(SCAN_SAVED_MORE_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("More options inside the screen: $more", more.left >= 0f && more.right <= width && more.height >= 48f * density - 1f)
         for (id in listOf(R.string.doc_share_as_pdf, R.string.common_done)) {

@@ -93,7 +93,7 @@ class ScanNamePreviewTest : RepositoryTestBase() {
         repository.importImages(pages, PdfQuality.BALANCED, autoTitle = false, onPage = { page, of ->
             seen += "$page/$of after ${renders.count { it.file.name.startsWith("page_") }} drawn"
         })
-        assertEquals(listOf("1/3 after 0 drawn", "2/3 after 1 drawn", "3/3 after 2 drawn"), seen)
+        assertEquals(listOf("1/3 after 0 drawn", "2/3 after 1 drawn", "3/3 after 2 drawn", "4/3 after 3 drawn"), seen)
     }
 
     /** A typed name or folder longer than the limit is never cut in the middle of an emoji. */

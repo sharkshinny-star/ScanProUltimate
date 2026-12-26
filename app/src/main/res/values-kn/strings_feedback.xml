@@ -37,20 +37,17 @@
     <string name="feedback_attach_failed">ಆ ಚಿತ್ರವನ್ನು ಸೇರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
     <string name="feedback_form_issue_note">ಸಾಧನದ ವಿವರಗಳು ಮತ್ತು ಇತ್ತೀಚಿನ ಆ್ಯಪ್ ಲಾಗ್‌ಗಳನ್ನು ಇಮೇಲ್‌ಗೆ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಕಳುಹಿಸುವ ಮೊದಲು ನೀವು ಎಲ್ಲವನ್ನೂ ಪರಿಶೀಲಿಸಬಹುದು.</string>
     <string name="feedback_form_submit">ಸಲ್ಲಿಸಿ</string>
-    <string name="scan_q_title">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್ ಹೇಗೆ ಬಂತು?</string>
+    <string name="scan_q_title">ಈ ಸ್ಕ್ಯಾನ್ ಇಷ್ಟವಾಯಿತೇ?</string>
     <string name="scan_q_what_wrong">ಏನು ತಪ್ಪಾಯಿತು?</string>
     <string name="scan_q_blurry">ಮಸುಕಾಗಿದೆ</string>
-    <string name="scan_q_dark">ತುಂಬಾ ಕತ್ತಲೆ ಅಥವಾ ನೆರಳು</string>
+    <string name="scan_q_dark">ತುಂಬಾ ಕತ್ತಲೆ</string>
     <string name="scan_q_edges">ಅಂಚುಗಳು ತಪ್ಪಾಗಿ ಕತ್ತರಿಸಿವೆ</string>
     <string name="scan_q_colours">ಬಣ್ಣಗಳು ಸರಿಯಾಗಿಲ್ಲ</string>
-    <string name="scan_q_unreadable">ಪಠ್ಯ ಓದಲು ಕಷ್ಟ</string>
-    <string name="scan_q_finger">ಬೆರಳು ಅಥವಾ ಹಿನ್ನೆಲೆ ಕಾಣುತ್ತಿದೆ</string>
-    <string name="scan_q_slow">ತುಂಬಾ ನಿಧಾನ</string>
     <string name="scan_q_other">ಬೇರೆ ಏನೋ</string>
     <string name="scan_q_fix_retake">ಈ ಪುಟವನ್ನು ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
     <string name="scan_q_fix_crop">ಅಂಚುಗಳನ್ನು ಸರಿಪಡಿಸಿ</string>
-    <string name="scan_q_fix_clean_up">ನೆರಳು ಅಥವಾ ಬೆರಳು ತೆಗೆಯಿರಿ</string>
-    <string name="scan_q_fix_filter">ಬೇರೆ ಫಿಲ್ಟರ್ ಆರಿಸಿ</string>
+    <string name="scan_q_fix_clean_up">ಬೆಳಕು ಹೆಚ್ಚಿಸಿ</string>
+    <string name="scan_q_fix_filter">ಫಿಲ್ಟರ್ ಬದಲಿಸಿ</string>
     <string name="scan_q_send">ಡೆವಲಪರ್‌ಗೆ ಇಮೇಲ್ ಮೂಲಕ ತಿಳಿಸಿ</string>
     <string name="scan_q_private">ಇಮೇಲ್ ಕಳುಹಿಸುವವರೆಗೆ ನಿಮ್ಮ ಉತ್ತರ ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತದೆ.</string>
 </resources>

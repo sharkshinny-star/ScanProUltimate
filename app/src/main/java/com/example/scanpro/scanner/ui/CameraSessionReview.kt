@@ -23,6 +23,7 @@ internal fun sessionReviewStateOf(
     sessionFilter: PageFilter?,
     fallbackFilter: PageFilter?,
     fallbackAdjustments: PageAdjustments?,
+    googlePageKeys: List<String> = emptyList(),
 ): SessionReviewState {
     val byName = LinkedHashMap<String, SessionPageReview>()
     pages.forEach { uri ->
@@ -45,8 +46,13 @@ internal fun sessionReviewStateOf(
         bookLayout = scanState.bookLayout,
         bookHalves = scanState.bookHalves.mapNotNull { names[it] },
         saveAsImages = scanState.saveAsImages,
+        googlePages = googlePageKeys.mapNotNull { names[it] },
     )
 }
+
+/** The pages of a scan picked up again that came from Google's scanner, keyed as the screen keys them. */
+internal fun resumedGooglePages(pages: List<Uri>, review: SessionReviewState?): List<String> =
+    pages.filter { photoNameOf(it) in review?.googlePages.orEmpty() }.map { it.toString() }
 
 /** The values [pick] finds in [review] for each of [pages], keyed by the page's URI as the screen keys them. */
 internal fun <T : Any> resumedPageValues(pages: List<Uri>, review: SessionReviewState?, pick: (SessionPageReview) -> T?): Map<String, T> {

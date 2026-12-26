@@ -147,7 +147,7 @@ class ShareInThreeTapsTest {
         rule.waitForIdle()
         // The name and folder were chosen on the review; the folder row is now under More options, out of the way.
         rule.onNodeWithText(text(R.string.scan_review_folder_label)).assertDoesNotExist()
-        rule.onNodeWithText(text(R.string.doc_more_options)).assertExists()
+        rule.onNodeWithTag(SCAN_SAVED_MORE_TAG).assertExists()
         var taps = 0
         rule.onNodeWithText(text(R.string.doc_share_as_pdf)).performClick().also { taps++ }
         rule.waitForIdle()

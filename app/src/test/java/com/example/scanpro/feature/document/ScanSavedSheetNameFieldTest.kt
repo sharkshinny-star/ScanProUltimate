@@ -80,10 +80,16 @@ class ScanSavedSheetNameFieldTest {
 
     private fun selection() = compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.TextSelectionRange)
 
+    /** The name in the header is a button (F904); it opens the field, focused. */
+    private fun openName() {
+        compose.onNodeWithTag(SCAN_SAVED_RENAME_TAG).performClick()
+        compose.waitForIdle()
+    }
+
     private fun checkSelectsOldNameOnFirstFocus() {
         val title = "Receipt Blue Bottle Coffee 2026-12-17"
         show(title)
-        compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).performClick()
+        openName()
         compose.waitForIdle()
         assertEquals("the whole old name is selected", TextRange(0, title.length), selection())
     }
@@ -94,7 +100,7 @@ class ScanSavedSheetNameFieldTest {
 
     @Test fun typingReplacesTheSelectedName() {
         show("Scan 1")
-        compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).performClick()
+        openName()
         compose.onNode(hasSetTextAction()).performTextInput("Lease")
         compose.waitForIdle()
         val typed = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text
@@ -103,7 +109,7 @@ class ScanSavedSheetNameFieldTest {
 
     @Test fun anySecondTapPlacesTheCaretAsUsual() {
         show("Scan 1")
-        compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).performClick()
+        openName()
         compose.waitForIdle()
         compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).performClick()
         compose.waitForIdle()
@@ -113,6 +119,8 @@ class ScanSavedSheetNameFieldTest {
 
     private fun checkClearButton() {
         show("Receipt Blue Bottle Coffee 2026-12-17")
+        openName()
+        compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).performScrollTo()
         val field = compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).fetchSemanticsNode().boundsInRoot
         val clear = compose.onNodeWithTag(SCAN_SAVED_NAME_CLEAR_TAG).fetchSemanticsNode().boundsInRoot
         assertEquals("48 dp wide", px(48f), clear.width, 1.5f)

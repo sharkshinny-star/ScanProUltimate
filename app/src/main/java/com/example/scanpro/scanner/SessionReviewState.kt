@@ -54,6 +54,8 @@ internal data class SessionReviewState(
     val bookLayout: Int? = null,
     val bookHalves: List<String> = emptyList(),
     val saveAsImages: Boolean? = null,
+    /** File names of the pages that came from Google's scanner: cut out and cleaned there, and their Add page and Retake go back to it. */
+    val googlePages: List<String> = emptyList(),
 ) {
     fun toJson(): String = JSONObject().apply {
         put("version", SESSION_REVIEW_STATE_VERSION)
@@ -69,6 +71,7 @@ internal data class SessionReviewState(
         bookLayout?.let { put("bookLayout", it) }
         if (bookHalves.isNotEmpty()) put("bookHalves", JSONArray(bookHalves))
         saveAsImages?.let { put("saveAsImages", it) }
+        if (googlePages.isNotEmpty()) put("googlePages", JSONArray(googlePages))
         put("pages", JSONObject().apply {
             pages.forEach { (photo, page) ->
                 put(photo, JSONObject().apply {
@@ -108,12 +111,15 @@ internal data class SessionReviewState(
                 idComposite = json.optString("idComposite").takeIf { json.has("idComposite") && isPlainPhotoName(it) },
                 idSheet = json.optString("idSheet").takeIf { json.has("idSheet") && it.isNotBlank() },
                 bookLayout = if (json.has("bookLayout")) json.optInt("bookLayout", -1).takeIf { it in 0..2 } else null,
-                bookHalves = json.optJSONArray("bookHalves")?.let { array ->
-                    (0 until array.length()).mapNotNull { i -> array.optString(i).takeIf(::isPlainPhotoName) }
-                }.orEmpty(),
+                bookHalves = photoNames(json, "bookHalves"),
                 saveAsImages = json.opt("saveAsImages") as? Boolean,
+                googlePages = photoNames(json, "googlePages"),
             )
         }
+
+        private fun photoNames(json: JSONObject, key: String): List<String> = json.optJSONArray(key)?.let { array ->
+            (0 until array.length()).mapNotNull { i -> array.optString(i).takeIf(::isPlainPhotoName) }
+        }.orEmpty()
 
         /** An outline with all four corners, or null: a broken one must not become the whole photo by accident. */
         private fun cropOf(json: JSONObject): CropQuad? =

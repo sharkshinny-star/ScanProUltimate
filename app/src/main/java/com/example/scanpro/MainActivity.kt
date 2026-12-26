@@ -169,8 +169,8 @@ class MainActivity : FragmentActivity() {
                     )
                 )
             },
-            submit = viewModel::submitExternalImport,
-            import = { pages -> viewModel.receiveGoogleScan(pages, folder) }
+            submit = { it() },
+            import = { pages -> viewModel.submitGoogleScan(pages, folder) }
         )
     }
 

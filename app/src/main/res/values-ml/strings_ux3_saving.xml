@@ -6,7 +6,6 @@
         <item quantity="other">%1$d പേജുകൾ</item>
     </plurals>
     <string name="ux3_saving_making_pdf">PDF ഉണ്ടാക്കുന്നു…</string>
-    <string name="ux3_saving_opening">സേവ് ചെയ്തു. നിങ്ങളുടെ സ്കാൻ തുറക്കുന്നു…</string>
     <string name="ux3_saving_failed_title">നിങ്ങളുടെ സ്കാൻ സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല</string>
     <string name="ux3_saving_failed_body">നിങ്ങളുടെ പേജുകൾ “സേവ് ചെയ്യാത്ത സ്കാനുകൾ” എന്നതിൽ സുരക്ഷിതമായി ഉണ്ട്; അവിടെ വീണ്ടും ശ്രമിക്കാം.</string>
 </resources>

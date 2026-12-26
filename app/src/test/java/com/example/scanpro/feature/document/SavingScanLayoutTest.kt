@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.work.SavingProgress
+import androidx.work.WorkInfo
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.test.onNodeWithTag
 import android.app.Application
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,7 +41,7 @@ import org.robolectric.annotation.GraphicsMode
 class SavingScanLayoutTest {
     @get:Rule val rule = createComposeRule()
 
-    private fun show(state: SavingScanState, fontScale: Float, label: String? = "Saving scan: page 3 of 5…", onBack: () -> Unit = {}, onKept: () -> Unit = {}, message: String? = null) {
+    private fun show(state: SavingScanState, fontScale: Float, label: String? = "Saving scan: page 3 of 5…", onBack: () -> Unit = {}, onKept: () -> Unit = {}, progress: SavingProgress? = SavingProgress(3, 5), picture: SavingPicture? = null, message: String? = null) {
         val messages = SnackbarHostState()
         rule.mainClock.autoAdvance = false
         rule.setContent {
@@ -44,7 +49,7 @@ class SavingScanLayoutTest {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 val density = LocalDensity.current
                 CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                    SavingScanScreen(pages = 5, state = state, progressLabel = label, onBack = onBack, onOpenUnsavedScans = onKept, snackbarHostState = messages)
+                    SavingScanScreen(pages = 5, state = state, progressLabel = label, onBack = onBack, onOpenUnsavedScans = onKept, snackbarHostState = messages, progress = progress, picture = picture)
                 }
             }
         }
@@ -62,11 +67,12 @@ class SavingScanLayoutTest {
     @Test fun savingAtNormalTextShowsTitlePagesAndProgress() {
         show(SavingScanState.SAVING, 1f)
         rule.onNodeWithText("Saving your scan").assertExists()
-        rule.onNodeWithText("5 pages").assertExists()
-        rule.onNodeWithText("Saving scan: page 3 of 5…").assertExists()
+        rule.onNodeWithText("Cleaning page 3 of 5").assertExists()
         checkBounds()
+        val stage = rule.onNodeWithTag(SAVING_STAGE_TAG).getBoundsInRoot()
+        assertTrue("the page is large and inside the screen: $stage", stage.height >= 280.dp && stage.left >= 0.dp && stage.right <= 360.dp && stage.top >= 0.dp)
         // Everything is on screen at normal text, without scrolling.
-        val hint = rule.onNodeWithText("You can leave this screen.", substring = true).getBoundsInRoot()
+        val hint = rule.onNodeWithText("You can leave.", substring = true).getBoundsInRoot()
         assertTrue("hint inside the screen: $hint", hint.bottom <= rule.onRoot().getBoundsInRoot().bottom)
     }
 
@@ -91,13 +97,57 @@ class SavingScanLayoutTest {
     }
 
     @Test fun withNoProgressLineYetItSaysMakingThePdf() {
-        show(SavingScanState.SAVING, 1f, label = null)
+        show(SavingScanState.SAVING, 1f, label = null, progress = null)
         rule.onNodeWithText("Making the PDF…").assertExists()
     }
 
-    @Test fun savedSaysOpening() {
+    @Test fun savedShowsTheTickAndThePages() {
         show(SavingScanState.SAVED, 1f)
-        rule.onNodeWithText("Saved. Opening your scan…").assertExists()
+        rule.onNodeWithText("Saved").assertExists()
+        rule.onNodeWithText("5 pages").assertExists()
+        rule.onNodeWithTag(SAVING_TICK_TAG, useUnmergedTree = true).assertExists()
+        rule.onNodeWithText("You can leave.", substring = true).assertDoesNotExist()
+    }
+
+    /** Before the first page: what the app is busy with, such as a backup the save waits for. */
+    @Test fun beforeTheFirstPageItSaysWhatTheAppIsBusyWith() {
+        show(SavingScanState.SAVING, 1f, label = "Backing up…", progress = null)
+        rule.onNodeWithText("Backing up…").assertExists()
+    }
+
+    @Test fun afterTheLastPageItSaysMakingThePdf() {
+        show(SavingScanState.SAVING, 1f, progress = SavingProgress(6, 5))
+        rule.onNodeWithText("Making the PDF…").assertExists()
+    }
+
+    /** A very long receipt and a page on its side both keep their shape inside the same bounded place. */
+    @Test fun aPageOfAnyShapeStaysInsideItsPlace() {
+        val most = DpSize(180.dp, 240.dp)
+        for ((w, h) in listOf(100 to 2000, 2000 to 100, 1000 to 1414, 1414 to 1000, 0 to 0)) {
+            val size = stagePageSize(w, h, most)
+            assertTrue("$w x $h -> $size", size.width <= most.width && size.height <= most.height && size.width >= 59.dp && size.height >= 79.dp)
+        }
+    }
+
+    @Test fun aWidePictureIsDrawnAt200PercentWithoutLeavingTheScreen() {
+        show(SavingScanState.SAVING, 2f, picture = SavingPicture(ImageBitmap(1414, 1000), ImageBitmap(1414, 1000)))
+        val stage = rule.onNodeWithTag(SAVING_STAGE_TAG).getBoundsInRoot()
+        assertTrue("$stage", stage.left >= 0.dp && stage.right <= 360.dp && stage.height <= 330.dp)
+    }
+
+    @Test @Config(qualifiers = "w640dp-h360dp-xxhdpi") fun onItsSideThePageIsSmaller() {
+        show(SavingScanState.SAVING, 1f)
+        val stage = rule.onNodeWithTag(SAVING_STAGE_TAG).getBoundsInRoot()
+        assertTrue("$stage", stage.height <= 210.dp)
+    }
+
+    /** The line round the page is the work done: it only grows, and is whole only once the scan is saved. */
+    @Test fun theProgressGrowsWithEachPage() {
+        val shares = (1..6).map { SavingProgress(it, 5).share }
+        assertEquals(shares.sorted(), shares)
+        assertTrue("$shares", shares.first() > 0f && shares.last() < 1f)
+        assertEquals(null, savingProgressOf(listOf(SavingRun(WorkInfo.State.SUCCEEDED, "d", SavingProgress(5, 5)))))
+        assertEquals(SavingProgress(2, 5), savingProgressOf(listOf(SavingRun(WorkInfo.State.RUNNING, progress = SavingProgress(2, 5)))))
     }
 
     @Test fun failedOffersUnsavedScansAndBackAt200Percent() {

@@ -729,6 +729,8 @@ internal class DocumentImporter(private val store: DocumentStore) {
                 if (fallbackPdfUri != null) return importPdf(fallbackPdfUri, quality, autoTitle)
                 userError(R.string.err_no_scan_pages_returned)
             }
+            // One past the last page: every page is done and the PDF is being made.
+            onPage?.invoke(imageUris.size + 1, imageUris.size)
             (pdfWriter ?: { p, d, q -> PdfExporter.export(p, d, q, PdfPageSize.A4, searchable = true, pageNumbers = false) })(pages, pdf, quality)
 
             val allText = pages.joinToString("\n", transform = ScanPage::ocrText)

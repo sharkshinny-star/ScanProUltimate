@@ -14,7 +14,11 @@ import com.example.scanpro.model.MAX_IMPORT_IMAGES
 import com.example.scanpro.model.DEFAULT_REVIEW_MODE
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ReviewMode
+import com.example.scanpro.scanner.SESSION_REVIEW_STATE
 import com.example.scanpro.scanner.SESSION_ROOT
+import com.example.scanpro.scanner.ScanSessionClaims
+import com.example.scanpro.scanner.readSessionReviewState
+import com.example.scanpro.scanner.sessionPhotos
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.work.ImportRequest
 import com.example.scanpro.work.ImportScanWorker
@@ -171,5 +175,44 @@ class GalleryImportLookTest : RepositoryTestBase() {
         }
         appViewModel.reviewExternalPhotos(photos("d.jpg"))
         assertEquals(listOf(PageFilter.AUTO), handedOnRequest().filters())
+    }
+
+    private fun waitUntil(what: String, ready: () -> Boolean) {
+        val deadline = System.currentTimeMillis() + 10_000
+        while (!ready()) {
+            check(System.currentTimeMillis() < deadline) { what }
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(100))
+            Thread.sleep(50)
+        }
+    }
+
+    /**
+     * R392: pages Google's scanner returns behind the lock are copied into the app at once, so they are not lost if
+     * Android closes the app before the unlock; Continue then knows they are Google's. After an unlock the copy goes.
+     */
+    @Test
+    fun `Google pages that arrive behind the lock are kept on the phone until the unlock`() {
+        runBlocking { settings.setAppLock(true); settings.setReviewMode(ReviewMode.ALWAYS) }
+        try {
+            waitUntil("the lock was not read") { appViewModel.appLockEnabled.value == true }
+            appViewModel.submitGoogleScan(photos("g1.jpg", "g2.jpg"), folder = "Bills")
+            val root = scannerSessionRoot(context)
+            fun kept() = root.listFiles().orEmpty().firstOrNull { File(it, SESSION_REVIEW_STATE).isFile }
+            waitUntil("the pages were not copied") { kept() != null }
+            val session = kept()!!
+            assertEquals(listOf("photo g1.jpg", "photo g2.jpg"), sessionPhotos(session).map { it.readText() })
+            val review = readSessionReviewState(session)!!
+            assertEquals(sessionPhotos(session).map { it.name }, review.googlePages)
+            assertEquals("Bills", review.folder)
+            assertTrue("held while the app runs", ScanSessionClaims.isHeld(session.name))
+            assertNull("nothing opens behind the lock", appViewModel.googlePagesToReview.value)
+
+            appViewModel.markUnlocked()
+            waitUntil("the scan did not go on") { appViewModel.googlePagesToReview.value != null }
+            assertEquals(2, appViewModel.googlePagesToReview.value!!.pages.size)
+            waitUntil("the copy was left behind") { !session.exists() && !ScanSessionClaims.isHeld(session.name) }
+        } finally {
+            runBlocking { settings.setAppLock(false) }
+        }
     }
 }

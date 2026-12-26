@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saving_cleaning_page">पेज %1$d / %2$d साफ़ हो रहा है</string>
+    <string name="saving_cleaning_one">आपका पेज साफ़ हो रहा है</string>
+    <string name="saving_done">सेव हो गया</string>
+    <string name="saved_searchable">खोजने लायक</string>
+    <string name="saved_rename">नाम बदलें</string>
+    <string name="saved_to_phone">फ़ोन में सेव करें</string>
+    <string name="scan_q_sad">खुश नहीं</string>
+    <string name="scan_q_okay">ठीक-ठाक</string>
+    <string name="scan_q_happy">खुश</string>
+    <string name="scan_q_glad">अच्छा लगा कि स्कैन बढ़िया आया</string>
+</resources>

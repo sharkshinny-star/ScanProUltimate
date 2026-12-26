@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Round 3 review fixes. -->
-    <string name="r3_saving_hint">మీరు ఈ స్క్రీన్‌ను వదిలి వెళ్లవచ్చు. మీ స్కాన్ సేవ్ అవుతూనే ఉంటుంది, సిద్ధమైనప్పుడు మీకు తెలియజేయబడుతుంది.</string>
+    <string name="r3_saving_hint">మీరు వెళ్లవచ్చు. సేవ్ అవుతూనే ఉంటుంది.</string>
     <string name="r3_saving_still">ఇంకా సేవ్ అవుతోంది…</string>
     <string name="r3_tool_stopped_in_background">ఒక PDF సాధనం పూర్తి కాకముందే ఆపివేయబడింది.</string>
     <string name="r3_tool_ended_with_app">ScanAnyTime మూసివేయబడినందున “%1$s” పూర్తి కాలేదు. దయచేసి దాన్ని మళ్లీ ప్రారంభించండి.</string>

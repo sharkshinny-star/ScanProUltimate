@@ -94,7 +94,8 @@ class ScanSavedSuggestionsTest {
         compose.waitForIdle()
     }
 
-    private fun nameText() = compose.onNode(hasSetTextAction()).fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text
+    private fun nameText() = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.EditableText)?.text
+        ?: compose.onNodeWithTag(SCAN_SAVED_RENAME_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
 
     private fun chipTexts() = (0 until MAX_NAME_SUGGESTIONS).mapNotNull { i ->
         compose.onAllNodesWithTag(scanSavedNameChipTag(i)).fetchSemanticsNodes().firstOrNull()
@@ -138,7 +139,7 @@ class ScanSavedSuggestionsTest {
     @Test
     fun `a name the user typed is never replaced and the chips go away`() {
         show(receipt)
-        compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).performClick()
+        compose.onNodeWithTag(SCAN_SAVED_RENAME_TAG).performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Coffee with Asha")
         compose.waitForIdle()
         compose.onAllNodesWithTag(SCAN_SAVED_NAMES_TAG).assertCountEquals(0)
@@ -167,14 +168,14 @@ class ScanSavedSuggestionsTest {
     private fun checkChipsStayInsideTheSheet() {
         show(receiptWithReturn.replace("BLUE BOTTLE COFFEE", "THE VERY LONG NAMED BLUE BOTTLE COFFEE AND TEA ROASTERS"))
         val density = compose.density.density
-        val field = compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).fetchSemanticsNode().boundsInRoot
+        val field = compose.onNodeWithTag(SCAN_SAVED_SHARE_TAG).fetchSemanticsNode().boundsInRoot
         // The rows are as wide as the sheet's content and no wider, and one chip tall (a 48 dp touch target), however long the names.
         for (tag in listOf(SCAN_SAVED_NAMES_TAG, SCAN_SAVED_REMIND_TAG)) {
             // Scrolled to first: with the two-line name field and the larger header, a row can start below the fold at 200 %.
             compose.onNodeWithTag(tag).performScrollTo()
             compose.waitForIdle()
             val row = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
-            assertTrue("$tag stays within the name field's edges: $row vs $field", row.left >= field.left - 1f && row.right <= field.right + 1f)
+            assertTrue("$tag stays within the sheet's content: $row vs $field", row.left >= field.left - 1f && row.right <= field.right + 1f)
             assertTrue("$tag is one chip tall, not stretched: ${row.height / density} dp", row.height <= 64f * density)
         }
         var seen = 0

@@ -219,6 +219,11 @@ a scanner session folder; with "Check pages before saving" Always (or If needed 
 camera's review from ML Kit's crop, otherwise they are saved at once. Either way the save is `ImportScanWorker`'s, as for
 camera scans, so a failure keeps the pages under Unsaved scans. Every generic Scan entry point decides the engine in one
 place (`startScan`); named modes, Add page and Retake stay on the native camera. Page limits live in `model/Limits.kt`.
+Pages that arrive behind the app lock are copied at once into a session of their own (`AppViewModel.submitGoogleScan`,
+F905) with a review file that names them as Google's (`SessionReviewState.googlePages`, F906); it is deleted after the unlock.
+
+**Saving screen (F904).** `ImportScanWorker` reports page n of m as WorkManager progress (`work/SavingProgress`);
+`SavingPageStage` draws the first page from the session's own request (`savingPicture`, 720 px, in memory only).
 
 **Evidence.** `scripts/scan-bench` mode `t50` (`gradle -q run --args="t50 time"`) measures, per scene and filter, with
 the switch off and on: paper σL*, ink-to-paper contrast (L*), clipping of tones that should survive (colour patches,

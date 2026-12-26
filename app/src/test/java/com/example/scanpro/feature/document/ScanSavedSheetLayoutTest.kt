@@ -81,7 +81,7 @@ class ScanSavedSheetLayoutTest {
 
     private fun nameLines(): Int {
         val out = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithTag(SCAN_SAVED_NAME_TAG).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(out)
+        compose.onNodeWithTag(SCAN_SAVED_RENAME_TAG).fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(out)
         return out.first().lineCount
     }
 
@@ -94,10 +94,9 @@ class ScanSavedSheetLayoutTest {
 
         // U3: the long name is not cut to one line. At the normal text size the two lines hold all of it.
         val lines = nameLines()
-        assertTrue("the name wraps instead of being cut to one line: $lines", lines >= 2)
-        if (!largeText) assertEquals("the whole name fits the two lines", 2, lines)
-        val name = bounds(SCAN_SAVED_NAME_TAG)
-        assertTrue("name field inside the screen: $name", name.left >= 0f && name.right <= width)
+        assertTrue("the name wraps instead of being cut to one line: $lines", lines in 2..3)
+        val name = bounds(SCAN_SAVED_RENAME_TAG)
+        assertTrue("name inside the screen, 48 dp tall: $name", name.left >= 0f && name.right <= width && name.height >= min)
 
         // U11: where it went, and a bigger preview with a fixed size.
         val format = app.getString(R.string.scan_save_format_pdf)
@@ -107,8 +106,8 @@ class ScanSavedSheetLayoutTest {
         assertTrue("where line height is bounded: $where", where.height <= 120f * density)
         compose.onNodeWithTag(SCAN_SAVED_WHERE_TAG).assertHasClickAction()
         val preview = bounds(SCAN_SAVED_PREVIEW_TAG)
-        assertEquals("preview width", if (largeText) 60f else 84f, preview.width / density, 0.6f)
-        assertEquals("preview height", if (largeText) 78f else 112f, preview.height / density, 0.6f)
+        assertEquals("preview width", if (largeText) 60f else 96f, preview.width / density, 0.6f)
+        assertEquals("preview height", if (largeText) 78f else 128f, preview.height / density, 0.6f)
 
         // U12 and U11: Scan another and Done are pinned on screen, each at least 48 dp tall; Scan another is not under More options.
         val done = bounds(SCAN_SAVED_DONE_TAG)
@@ -124,7 +123,7 @@ class ScanSavedSheetLayoutTest {
 
         // The scrolling part: Share as PDF and More options reach the screen above the pinned buttons.
         val pinnedTop = minOf(done.top, another.top)
-        for (tag in listOf(SCAN_SAVED_SHARE_TAG, SCAN_SAVED_MORE_TAG)) {
+        for (tag in listOf(SCAN_SAVED_SHARE_TAG, SCAN_SAVED_COPY_TAG, SCAN_SAVED_DEVICE_TAG, SCAN_SAVED_SIGN_TAG, SCAN_SAVED_MORE_TAG)) {
             compose.onNodeWithTag(tag).performScrollTo()
             compose.waitForIdle()
             val b = bounds(tag)

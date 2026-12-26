@@ -92,16 +92,18 @@ class ScanSavedSuccessTest {
         show()
         val share = bounds(R.string.doc_share_as_pdf)
         val copy = bounds(R.string.doc_saved_copy_text)
-        val more = bounds(R.string.doc_more_options)
+        val more = bounds(R.string.common_more)
         assertTrue("Share above Copy text: $share / $copy", share.bottom <= copy.top)
-        assertTrue("Copy text above More options: $copy / $more", copy.bottom <= more.top)
+        assertTrue("Copy text and More in one row: $copy / $more", copy.right <= more.left && copy.top < more.bottom && more.top < copy.bottom)
         assertTrue("Share as wide as Copy text", share.width >= copy.width - 1f)
         assertTrue("Share is a full-size target", share.height >= 52f)
-        // Save to device and Add pages are under More options, once each.
-        compose.onAllNodesWithText(app.getString(R.string.doc_save_to_device)).assertCountEquals(0)
-        compose.onNodeWithText(app.getString(R.string.doc_more_options)).performClick()
+        // Save to phone is a quick action; Add pages is under More, once each.
+        compose.onAllNodesWithText(app.getString(R.string.doc_saved_add_pages)).assertCountEquals(0)
+        compose.onAllNodesWithText(app.getString(R.string.saved_to_phone)).assertCountEquals(1)
+        compose.onNodeWithText(app.getString(R.string.common_more)).performClick()
         compose.waitForIdle()
-        compose.onAllNodesWithText(app.getString(R.string.doc_save_to_device)).let { assertEquals(1, it.fetchSemanticsNodes().size) }
+        compose.onAllNodesWithText(app.getString(R.string.doc_saved_add_pages)).assertCountEquals(1)
+        compose.onAllNodesWithText(app.getString(R.string.saved_to_phone)).assertCountEquals(1)
         compose.onNodeWithText(app.getString(R.string.doc_share_as_pdf)).performClick()
         assertEquals(1, shared)
     }
@@ -115,7 +117,7 @@ class ScanSavedSuccessTest {
         val share = bounds(R.string.doc_share_as_pdf)
         assertTrue("Share inside the screen: $share", share.left >= 0f && share.right <= 360f)
         var above = share.bottom
-        for (id in listOf(R.string.doc_saved_copy_text, R.string.doc_more_options)) {
+        for (id in listOf(R.string.doc_saved_copy_text, R.string.saved_to_phone, R.string.common_more)) {
             val b = bounds(id)
             assertTrue("${app.getString(id)} inside the screen, below the last: $b", b.left >= 0f && b.right <= 360f && b.top >= above)
             above = b.bottom

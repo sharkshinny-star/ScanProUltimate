@@ -351,8 +351,8 @@ fun ScanProNavHost(
                 resumeSessionId = entry.arguments?.getString(ScanProDestinations.CAMERA_RESUME_ARG)?.takeIf { it.isNotBlank() },
                 onDiscardForUndo = onDiscardScanWithUndo,
                 // Only a plain new scan reopens Google's scanner from its review; Add page and Retake of a saved document, and
-                // pages for a tool, keep the camera.
-                onGoogleScanForReview = onGoogleScanForReview.takeIf { fromGoogle && retake == null && appendTo == null && !returnsToTools },
+                // pages for a tool, keep the camera. A scan picked up again may be one of Google's: its review knows (R392).
+                onGoogleScanForReview = onGoogleScanForReview.takeIf { (fromGoogle || !entry.arguments?.getString(ScanProDestinations.CAMERA_RESUME_ARG).isNullOrBlank()) && retake == null && appendTo == null && !returnsToTools },
                 googleReviewResult = googleReviewResult,
                 onGoogleReviewResultTaken = onGoogleReviewResultTaken,
                 onOpenQrHistory = { if (resumed()) navController.navigate(ScanProDestinations.QR_HISTORY) { launchSingleTop = true } },
