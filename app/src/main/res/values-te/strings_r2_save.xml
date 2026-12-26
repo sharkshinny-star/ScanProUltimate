@@ -28,4 +28,5 @@
     <string name="tool_output_will_save_as">ఈ పేరుతో సేవ్ అవుతుంది: %1$s</string>
     <string name="tool_output_rename_title">ఫలితానికి పేరు పెట్టండి</string>
     <string name="tool_output_rename_cd">పేరు మార్చండి</string>
+    <string name="save_replaced_file_damaged">ఫైల్‌ను సేవ్ చేయలేకపోయాం, మార్చాల్సిన ఫైల్ పాడై ఉండవచ్చు. దాని మునుపటి వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో ఉంది.</string>
 </resources>

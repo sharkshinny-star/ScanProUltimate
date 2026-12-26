@@ -28,4 +28,5 @@
     <string name="tool_output_will_save_as">Will be saved as %1$s</string>
     <string name="tool_output_rename_title">Name the result</string>
     <string name="tool_output_rename_cd">Change the name</string>
+    <string name="save_replaced_file_damaged">The file could not be saved, and the file it was to replace may be damaged. What that file held before is in Files › Made with tools as %1$s.</string>
 </resources>

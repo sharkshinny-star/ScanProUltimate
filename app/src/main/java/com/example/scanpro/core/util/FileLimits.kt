@@ -28,11 +28,16 @@ object FileLimits {
     fun clear() { _tooBig.value = null }
 
     /** The size the provider says [uri] has, or null when it does not know. */
-    fun sizeOf(context: Context, uri: Uri): Long? = runCatching {
+    fun sizeOf(context: Context, uri: Uri): Long? = reportedSize(context, uri)?.takeIf { it > 0 || uri.scheme == "file" }
+
+    /** As [sizeOf], but 0 when the provider itself says the file is empty, which is not the same as giving no size. */
+    fun reportedSize(context: Context, uri: Uri): Long? = runCatching {
         if (uri.scheme == "file") return uri.path?.let(::File)?.takeIf { it.isFile }?.length()
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { c ->
-            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
-        }?.takeIf { it > 0 }
+            // By name: a provider that ignores the columns asked for may put another one first.
+            val column = c.getColumnIndex(OpenableColumns.SIZE)
+            if (column >= 0 && c.moveToFirst() && !c.isNull(column)) c.getLong(column) else null
+        }?.takeIf { it >= 0 }
     }.getOrNull()
 
     /** Refuses [uri] when it says it is over [limit]: shows the pop-up and throws. A file of unknown size passes. */

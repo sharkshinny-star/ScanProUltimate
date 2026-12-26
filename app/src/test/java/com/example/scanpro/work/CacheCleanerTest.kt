@@ -53,6 +53,21 @@ class CacheCleanerTest {
     }
 
     @Test
+    fun `the copy of a replaced file left by a crash goes, one in use stays`() {
+        val cache = temp.newFolder("cache")
+        fun copy(id: String, ageMs: Long) = File(cache, com.example.scanpro.core.ui.REPLACED_FILE_PREFIX + id).apply {
+            mkdirs()
+            File(this, "contract.pdf").writeText("old")
+            setLastModified(now - ageMs)
+        }
+        val left = copy("a", 2 * 60 * 60 * 1000)
+        val inUse = copy("b", 60 * 1000)
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
+        assertFalse(left.exists())
+        assertTrue(inUse.exists())
+    }
+
+    @Test
     fun `only known temporary copies are removed from the cache, and only once stale`() {
         val cache = temp.newFolder("cache")
         val staleCopy = File(cache, "view_unlocked_1.pdf").apply { writeText("x"); setLastModified(now - 2 * 60 * 60 * 1000) }

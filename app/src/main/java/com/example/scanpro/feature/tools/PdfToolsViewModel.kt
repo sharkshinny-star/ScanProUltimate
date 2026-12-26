@@ -29,7 +29,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
+import com.example.scanpro.core.ui.PickedSave
 import com.example.scanpro.core.ui.copyFileToPickedUri
+import com.example.scanpro.core.ui.failureMessage
 import com.example.scanpro.core.ui.copyFilesToTree
 import com.example.scanpro.R
 import com.example.scanpro.core.util.formatBytes
@@ -350,15 +352,16 @@ class PdfToolsViewModel @Inject constructor(
      */
     fun saveTo(file: File, destination: Uri) {
         viewModelScope.launch(Dispatchers.IO) {
-            // A failed copy deletes a file the picker created rather than leave it empty, but never one being replaced.
-            val ok = copyFileToPickedUri(context, file.absolutePath, destination)
+            // A failed copy deletes a file the picker created rather than leave it empty; one being replaced is put back as it was.
+            val saved = copyFileToPickedUri(context, file.absolutePath, destination, results::keep)
+            val ok = saved == PickedSave.Saved
             // Names the copy (E08): "Saved to requested location" left people asking which location.
             val name = if (!ok) null else runCatching {
                 context.contentResolver.query(destination, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                     ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
             }.getOrNull()
             _message.value = if (ok) savedCopyMessage(name, { context.getString(R.string.msg_copy_saved_as, it) }, context.getString(R.string.tools_saved_to_location))
-            else context.getString(R.string.tools_could_not_save_file)
+            else saved.failureMessage(context, R.string.tools_could_not_save_file)
         }
     }
 

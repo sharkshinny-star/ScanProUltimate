@@ -28,4 +28,5 @@
     <string name="tool_output_will_save_as">ഈ പേരിൽ സേവ് ചെയ്യും: %1$s</string>
     <string name="tool_output_rename_title">ഫലത്തിന് പേര് നൽകുക</string>
     <string name="tool_output_rename_cd">പേര് മാറ്റുക</string>
+    <string name="save_replaced_file_damaged">ഫയൽ സേവ് ചെയ്യാനായില്ല, മാറ്റിസ്ഥാപിക്കാനിരുന്ന ഫയൽ കേടായിരിക്കാം. അതിന്റെ മുമ്പത്തെ പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ %1$s എന്ന പേരിലുണ്ട്.</string>
 </resources>

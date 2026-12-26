@@ -11,8 +11,9 @@ import android.graphics.Bitmap
 import android.net.Uri
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.CancellationException
-import com.example.scanpro.core.ui.copyFileToUri
-import com.example.scanpro.core.ui.hadContent
+import com.example.scanpro.core.ui.PickedSave
+import com.example.scanpro.core.ui.isNewPickedFile
+import com.example.scanpro.core.ui.replacePickedFile
 import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
@@ -38,6 +39,7 @@ import com.example.scanpro.model.PdfQuality
 import com.example.scanpro.model.ScanDocument
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.data.SignatureLibrary
+import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.data.UndoState
 import com.example.scanpro.model.WatermarkStyle
 import com.example.scanpro.model.hasCurrentPdf
@@ -45,6 +47,7 @@ import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.navigation.ScanProDestinations
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -63,6 +66,7 @@ import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.imaging.DuplicatePages
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @HiltViewModel
@@ -75,7 +79,8 @@ class DocumentViewModel @Inject constructor(
     private val library: DocumentLibrary,
     private val signatures: SignatureLibrary,
     private val editor: DocumentEditor,
-    private val settings: SettingsStore
+    private val settings: SettingsStore,
+    private val toolResults: ToolResultsStore
 ) : ViewModel() {
     private val id: String = checkNotNull(savedStateHandle[ScanProDestinations.DOCUMENT_ID_ARG])
 
@@ -447,15 +452,7 @@ class DocumentViewModel @Inject constructor(
      */
     fun savePdfTo(destination: Uri) {
         operations.enqueue(context.getString(R.string.msg_preparing_pdf), null) {
-            val saved = savePdfCopy(
-                ensurePdf = { repository.ensurePdf(id).pdfPath },
-                copy = { path -> withContext(Dispatchers.IO) { copyFileToUri(context, path, destination) } },
-                destinationIsNew = { withContext(Dispatchers.IO) { !hadContent(context, destination) } },
-                deleteDestination = {
-                    withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) } }
-                }
-            )
-            if (!saved) userError(R.string.doc_could_not_save_pdf)
+            savePdfToPicked(context, destination, toolResults::keep) { repository.ensurePdf(id).pdfPath }
         }
     }
 
@@ -499,6 +496,36 @@ internal suspend fun savePdfCopy(
     }
     if (!saved && isNew) deleteDestination()
     return saved
+}
+
+/**
+ * [savePdfCopy] into [destination], as the save dialog returned it. A Stop also ends a copy that is under way; an existing
+ * file is then put back as it was, and so it is after a failure ([replacePickedFile]). Throws the message to show when
+ * the PDF could not be saved; [keep] moves the old content to Made with tools if it could not be put back.
+ */
+internal suspend fun savePdfToPicked(context: Context, destination: Uri, keep: (File) -> File, ensurePdf: suspend () -> String) {
+    var isNew = false
+    var damaged: PickedSave.Damaged? = null
+    val saved = savePdfCopy(
+        ensurePdf = ensurePdf,
+        copy = { path ->
+            val job = currentCoroutineContext()[Job]
+            // Not cancellable from outside: the copy looks for the Stop itself, so it can put the old file back first.
+            val result = withContext(NonCancellable) {
+                withContext(Dispatchers.IO) { replacePickedFile(context, path, destination, isNew, keep) { job?.isActive == false } }
+            }
+            if (result == PickedSave.Stopped) throw CancellationException("Stopped")
+            damaged = result as? PickedSave.Damaged
+            result == PickedSave.Saved
+        },
+        destinationIsNew = { withContext(Dispatchers.IO) { isNewPickedFile(context, destination) }.also { isNew = it } },
+        deleteDestination = {
+            withContext(Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, destination) } }
+        }
+    )
+    if (saved) return
+    damaged?.let { userError(R.string.save_replaced_file_damaged, it.keptAs) }
+    userError(R.string.doc_could_not_save_pdf)
 }
 
 /**

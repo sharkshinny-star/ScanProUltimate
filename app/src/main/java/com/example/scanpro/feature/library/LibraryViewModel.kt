@@ -27,10 +27,8 @@ import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.core.text.userError
-import com.example.scanpro.core.ui.copyFileToUri
-import com.example.scanpro.core.ui.hadContent
 import com.example.scanpro.data.DEFAULT_TRASH_RETENTION_DAYS
-import com.example.scanpro.feature.document.savePdfCopy
+import com.example.scanpro.feature.document.savePdfToPicked
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -77,7 +75,7 @@ class LibraryViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     private val folderLock: FolderLock,
     private val recentPdfStore: RecentPdfStore,
-    toolResultsStore: ToolResultsStore,
+    private val toolResultsStore: ToolResultsStore,
     keptScans: KeptScanStore,
 ) : ViewModel() {
     /** The whole document with its text, for Export expenses (W8-A). */
@@ -515,15 +513,7 @@ class LibraryViewModel @Inject constructor(
     /** Rebuilds the PDF if it is stale and copies it to [destination], chosen with the system picker (Save to device). */
     fun savePdfTo(id: String, destination: android.net.Uri) {
         operations.enqueue(context.getString(R.string.msg_preparing_pdf), null) {
-            val saved = savePdfCopy(
-                ensurePdf = { repository.ensurePdf(id).pdfPath },
-                copy = { path -> withContext(Dispatchers.IO) { copyFileToUri(context, path, destination) } },
-                destinationIsNew = { withContext(Dispatchers.IO) { !hadContent(context, destination) } },
-                deleteDestination = {
-                    withContext(Dispatchers.IO) { runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, destination) } }
-                }
-            )
-            if (!saved) userError(R.string.doc_could_not_save_pdf)
+            savePdfToPicked(context, destination, toolResultsStore::keep) { repository.ensurePdf(id).pdfPath }
         }
     }
 

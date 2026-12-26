@@ -20,7 +20,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
+import com.example.scanpro.core.ui.PickedSave
 import com.example.scanpro.core.ui.copyFileToPickedUri
+import com.example.scanpro.core.ui.failureMessage
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.core.ui.shareFile
 import com.example.scanpro.data.FileRecycleBin
@@ -52,6 +54,9 @@ internal interface ViewerEntryPoint {
     fun toolResults(): ToolResultsStore
     fun fileRecycleBin(): FileRecycleBin
 }
+
+private fun toolResults(context: Context): ToolResultsStore =
+    EntryPointAccessors.fromApplication(context.applicationContext, ViewerEntryPoint::class.java).toolResults()
 
 /** The app's saver: results go to Made with tools, the version before a replace to the Recycle bin. */
 internal fun appMarkupSaver(context: Context): ViewerMarkupSaver {
@@ -160,9 +165,12 @@ internal fun MarkupSaveFlow(
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { destination ->
         val file = savedCopy
         if (file != null && destination != null) scope.launch {
-            // A failed copy deletes the file the picker created, so no empty PDF is left behind (m5).
-            val ok = withContext(Dispatchers.IO) { copyFileToPickedUri(context, file.absolutePath, destination) }
-            snackbar.showSnackbar(if (ok) resources.getString(R.string.msg_copy_saved_as, file.name) else resources.getString(R.string.tools_could_not_save_file))
+            // A failed copy deletes the file the picker created, so no empty PDF is left behind (m5), and puts a replaced one back.
+            val saved = withContext(Dispatchers.IO) { copyFileToPickedUri(context, file.absolutePath, destination, { toolResults(context).keep(it) }) }
+            snackbar.showSnackbar(
+                if (saved == PickedSave.Saved) resources.getString(R.string.msg_copy_saved_as, file.name)
+                else saved.failureMessage(context, R.string.tools_could_not_save_file)
+            )
         }
     }
 

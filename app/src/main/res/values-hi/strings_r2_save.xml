@@ -28,4 +28,5 @@
     <string name="tool_output_will_save_as">इस नाम से सेव होगा: %1$s</string>
     <string name="tool_output_rename_title">नतीजे का नाम रखें</string>
     <string name="tool_output_rename_cd">नाम बदलें</string>
+    <string name="save_replaced_file_damaged">फ़ाइल सेव नहीं हो सकी, और जिस फ़ाइल को बदलना था वह खराब हो सकती है। उसका पहले वाला संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से है।</string>
 </resources>

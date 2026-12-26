@@ -28,4 +28,5 @@
     <string name="tool_output_will_save_as">ಈ ಹೆಸರಿನಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ: %1$s</string>
     <string name="tool_output_rename_title">ಫಲಿತಾಂಶಕ್ಕೆ ಹೆಸರಿಡಿ</string>
     <string name="tool_output_rename_cd">ಹೆಸರು ಬದಲಾಯಿಸಿ</string>
+    <string name="save_replaced_file_damaged">ಫೈಲ್ ಉಳಿಸಲಾಗಲಿಲ್ಲ, ಮತ್ತು ಬದಲಾಯಿಸಬೇಕಿದ್ದ ಫೈಲ್ ಹಾಳಾಗಿರಬಹುದು. ಅದರ ಹಿಂದಿನ ಆವೃತ್ತಿ ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ %1$s ಹೆಸರಿನಲ್ಲಿದೆ.</string>
 </resources>

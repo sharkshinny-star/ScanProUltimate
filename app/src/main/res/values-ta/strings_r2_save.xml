@@ -28,4 +28,5 @@
     <string name="tool_output_will_save_as">இந்தப் பெயரில் சேமிக்கப்படும்: %1$s</string>
     <string name="tool_output_rename_title">முடிவுக்குப் பெயரிடு</string>
     <string name="tool_output_rename_cd">பெயரை மாற்று</string>
+    <string name="save_replaced_file_damaged">கோப்பைச் சேமிக்க முடியவில்லை, மாற்றப்பட இருந்த கோப்பு சேதமடைந்திருக்கலாம். அதன் முந்தைய பதிப்பு ஃபைல்கள் › கருவிகளால் உருவானவை பகுதியில் %1$s என்ற பெயரில் உள்ளது.</string>
 </resources>
