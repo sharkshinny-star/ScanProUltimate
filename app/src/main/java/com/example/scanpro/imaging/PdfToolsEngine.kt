@@ -1072,7 +1072,7 @@ object PdfToolsEngine {
                         val pictureStamp = if (picturesNeeded) pictureAt(fontSize) else null
                         val textWidth = pictureStamp?.width ?: (widthPerPoint * fontSize)
                         val stamps = WatermarkGeometry.stamps(config, textWidth, fontSize, visible.width, visible.height, rotation)
-                        PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                        PdfStampTools.markStream(doc, page, config.behind).use { cs ->
                             // Labelled as a watermark (F295), so Remove watermark can take it out exactly later.
                             with(PdfStampTools) { cs.beginStamp(watermark = true) }
                             cs.saveGraphicsState()

@@ -630,4 +630,11 @@
     <string name="stamp_preset_tiled">टाइल</string>
     <string name="stamp_preset_top">ऊपर</string>
     <string name="stamp_preset_bottom">नीचे</string>
+    <string name="wm_layer">आगे या पीछे</string>
+    <string name="wm_layer_front">आगे</string>
+    <string name="wm_layer_behind">टेक्स्ट के पीछे</string>
+    <plurals name="wm_layer_hidden">
+        <item quantity="one">%1$d पेज पर तस्वीर या बैकग्राउंड पूरे पेज को ढकता है, इसलिए उसके पीछे का निशान वहाँ नहीं दिखेगा।</item>
+        <item quantity="other">%1$d पेजों पर तस्वीर या बैकग्राउंड पूरे पेज को ढकता है, इसलिए उसके पीछे का निशान वहाँ नहीं दिखेगा।</item>
+    </plurals>
 </resources>
