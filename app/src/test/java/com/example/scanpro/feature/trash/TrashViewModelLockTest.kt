@@ -67,11 +67,11 @@ class TrashViewModelLockTest : RepositoryTestBase() {
     @Test fun oneHiddenDocumentIsNeitherDeletedNorRestored() {
         val secret = newDocument(1, title = "Secret")
         runBlocking { repository.setFolder(secret.id, "VaultTrash"); repository.moveToTrash(secret.id); library.refresh() }
-        waitUntil("visible") { viewModel.documents.value.any { it.id == secret.id } }
+        waitUntil("visible") { viewModel.listing.value.documents.any { it.id == secret.id } }
         folderLock.setLocked("VaultTrash", true)
         waitUntil("locked") { FolderLock.key("VaultTrash") in folderLock.locked.value }
         folderLock.relockAll()
-        waitUntil("hidden") { viewModel.documents.value.none { it.id == secret.id } }
+        waitUntil("hidden") { viewModel.listing.value.documents.none { it.id == secret.id } }
 
         val before = operations.message.value
         viewModel.deleteForever(secret.id)
@@ -84,8 +84,31 @@ class TrashViewModelLockTest : RepositoryTestBase() {
 
         // Opened again: the same delete goes through.
         folderLock.unlockForSession("VaultTrash")
-        waitUntil("visible again") { viewModel.documents.value.any { it.id == secret.id } }
+        waitUntil("visible again") { viewModel.listing.value.documents.any { it.id == secret.id } }
         viewModel.deleteForever(secret.id)
         waitUntil("deleted") { !inTrash(secret.id) }
+    }
+
+    /** small-2: an empty list that was not read yet says so, so a restored dialog can wait; an empty bin that was read does not. */
+    @Test fun theListSaysWhetherTheBinHasBeenRead() {
+        val doc = newDocument(1, title = "Scan")
+        runBlocking { repository.moveToTrash(doc.id) }
+        // A library whose own first read never runs: only refresh() below loads it.
+        val idle = CoroutineScope(SupervisorJob()).also { it.cancel() }
+        val unread = DocumentLibrary(repository, idle)
+        val settings = SettingsStore(context)
+        val model = TrashViewModel(
+            context, repository, operations, unread, folderLock, settings, FileRecycleBin(context), ToolResultsStore(context)
+        )
+        waitUntil("folder locks read") { FolderLock.isKnown(folderLock.hidden.value) }
+        assertEquals(TrashViewModel.Listing(emptyList(), loaded = false), model.listing.value)
+
+        runBlocking { unread.refresh() }
+        waitUntil("read") { model.listing.value.loaded }
+        assertEquals(listOf(doc.id), model.listing.value.documents.map { it.id })
+
+        runBlocking { repository.deleteForever(doc.id); unread.refresh() }
+        waitUntil("empty") { model.listing.value.documents.isEmpty() }
+        assertTrue("read and empty", model.listing.value.loaded)
     }
 }

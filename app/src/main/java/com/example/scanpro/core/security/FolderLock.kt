@@ -103,6 +103,9 @@ class FolderLock @Inject constructor(
         /** Marks "not loaded yet": every folder is hidden. */
         private const val ALL = "\u0000all"
 
+        /** False while [hidden] (a value of [FolderLock.hidden]) only stands for "the locks have not been read yet". */
+        fun isKnown(hidden: Set<String>): Boolean = ALL !in hidden
+
         /** Longest a rename waits for the lock list's first read before refusing. */
         private const val LOAD_WAIT_MS = 2_000L
 
