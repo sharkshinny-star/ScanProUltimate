@@ -11,6 +11,7 @@ import com.example.scanpro.data.RecentPdfStore
 import com.example.scanpro.data.RepositoryTestBase
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.imaging.BatchStep
 import com.example.scanpro.imaging.CompressionPreset
 import com.example.scanpro.imaging.PageInsertion
 import com.example.scanpro.imaging.PageNumbersConfig
@@ -147,6 +148,33 @@ class ToolsSignedNoteTest : RepositoryTestBase() {
         vm.compress(Uri.fromFile(source), CompressionPreset.HIGH)
         assertArrayEquals(source.readBytes(), result().outputFile.readBytes())
         assertNoted(0)
+    }
+
+    private fun batchNote(vararg files: File) = context.resources.getQuantityString(
+        R.plurals.tools_batch_signatures_not_valid, files.size, files.size, files.joinToString(", ") { it.nameWithoutExtension }
+    )
+
+    @Test fun aBatchNamesOnlyTheSignedPdf() {
+        val signed = signed()
+        vm.batch(listOf(signed, plain()).map(Uri::fromFile), listOf(BatchStep.Rotate(90)), null)
+        val message = result().message
+        assertTrue(message, message.endsWith("\n" + batchNote(signed)))
+    }
+
+    @Test fun aBatchCountsEverySignedPdf() {
+        val files = arrayOf(signed(), signed())
+        vm.batch(files.map(Uri::fromFile), listOf(BatchStep.Protect), "open-secret-1")
+        val message = result().message
+        assertTrue(message, message.endsWith("\n" + batchNote(*files)))
+    }
+
+    /** Remove watermark with none to remove passes the file on byte for byte, so its signature is still valid. */
+    @Test fun aBatchThatChangesNothingSaysNothing() {
+        val signed = signed()
+        vm.batch(listOf(Uri.fromFile(signed)), listOf(BatchStep.RemoveWatermark), null)
+        val made = result()
+        assertArrayEquals(signed.readBytes(), made.outputFile.readBytes())
+        assertEquals(context.resources.getQuantityString(R.plurals.tools_batch_result, 1, 1, 1), made.message)
     }
 
     /** Remove hidden data's page has warned already. */

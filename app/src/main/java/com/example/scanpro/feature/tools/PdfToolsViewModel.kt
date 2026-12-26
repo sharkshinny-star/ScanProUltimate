@@ -1838,6 +1838,9 @@ class PdfToolsViewModel @Inject constructor(
                 val skipped = batchSkippedReport(outcome.skipped)
                 val limitsLost = if (outcome.limitsLost.isEmpty()) ""
                     else context.getString(R.string.tools_batch_limits_not_kept, outcome.limitsLost.joinToString(", "))
+                val signed = outcome.signaturesLost
+                val signaturesLost = if (signed.isEmpty()) ""
+                    else context.resources.getQuantityString(R.plurals.tools_batch_signatures_not_valid, signed.size, signed.size, signed.joinToString(", "))
                 if (outcome.outputs.isEmpty()) {
                     // The app's own text, so the failure line keeps the skipped list instead of the generic "Could not" (E01).
                     throw object : UserFacingException(R.string.tools_batch_err_none) {
@@ -1853,7 +1856,7 @@ class PdfToolsViewModel @Inject constructor(
                     pageCount = done,
                     originalSizeBytes = 0,
                     outputSizeBytes = output.length(),
-                    message = listOf(batchResultLine(outcome, done), skipped, limitsLost)
+                    message = listOf(batchResultLine(outcome, done), skipped, limitsLost, signaturesLost)
                         .filter { it.isNotEmpty() }.joinToString("\n")
                 )
             }

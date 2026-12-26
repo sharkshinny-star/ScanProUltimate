@@ -153,11 +153,12 @@ data class BatchSkip(val fileName: String, val step: BatchStep?, val reason: Str
 
 /**
  * What a batch run made: one finished PDF per file that went through, and the files it skipped. [limitsLost] names the
- * finished files whose limits on printing, copying or editing could not be kept.
+ * finished files whose limits on printing, copying or editing could not be kept, [signaturesLost] those made from a
+ * digitally signed PDF, whose signature is not valid in the copy.
  */
 data class BatchOutcome(
     val outputs: List<File>, val skipped: List<BatchSkip>, val total: Int, val stopped: Boolean = false,
-    val limitsLost: List<String> = emptyList()
+    val limitsLost: List<String> = emptyList(), val signaturesLost: List<String> = emptyList()
 )
 
 /**
@@ -199,6 +200,7 @@ object BatchTools {
         val outputs = ArrayList<File>()
         val skipped = ArrayList<BatchSkip>()
         val limitsLost = ArrayList<String>()
+        val signaturesLost = ArrayList<String>()
         // A full phone stops the run, but what was finished is kept and the rest is listed as not done (C07).
         var phoneFull = false
         var stopped = false
@@ -239,11 +241,15 @@ object BatchTools {
                     // A PDF that opens freely but limits printing, copying or editing keeps those limits (Protect sets its own).
                     val limits = if (chain.any { it is BatchStep.Protect }) null else PdfSecurity.restrictionFlags(source)
                     val limitsKept = limits == null || PdfSecurity.restrictInPlace(input, limits)
+                    // Steps that all passed the file on unchanged leave its signature valid.
+                    val original = Uri.fromFile(source)
+                    val signatureLost = isKnownSigned(context, original) && !isExactCopy(context, original, input)
                     val finished = PdfToolsEngine.uniqueFile(outputDir, "$name processed.pdf")
                     // A copy that fails half way leaves no part of a file among the finished ones.
                     if (!input.renameTo(finished)) finished.deleteIfFails { input.copyTo(finished, overwrite = true) }
                     outputs += finished
                     if (!limitsKept) limitsLost += name
+                    if (signatureLost) signaturesLost += name
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (interrupted: InterruptedException) {
@@ -266,7 +272,7 @@ object BatchTools {
             outputs.forEach { it.delete() }
             throw stopped
         }
-        BatchOutcome(outputs, skipped, inputs.size, stopped, limitsLost)
+        BatchOutcome(outputs, skipped, inputs.size, stopped, limitsLost, signaturesLost)
     }
 
     /** Why a file was skipped, in the app's language: the tool's own message, or a plain word for an unreadable file. */
