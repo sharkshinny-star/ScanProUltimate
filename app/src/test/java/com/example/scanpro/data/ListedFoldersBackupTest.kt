@@ -92,4 +92,24 @@ class ListedFoldersBackupTest : RepositoryTestBase() {
         assertEquals(listOf("Tabbed", "x".repeat(80)), restored.listedFolders)
         restored.tempDir.deleteRecursively()
     }
+
+    @Test fun restoredNamesAreNotCutInTheMiddleOfAnEmoji() {
+        val smile = "\uD83D\uDE00" // one character, two UTF-16 units
+        val key = EncryptedDocumentPackage.prepareKey(password.toCharArray())
+        fun <T> roundTrip(write: (File) -> Unit, check: (EncryptedDocumentPackage.Restored) -> T): T {
+            val temp = File(context.cacheDir, "emoji_${System.nanoTime()}.scanpro").also(write)
+            val restored = EncryptedDocumentPackage.readAny(temp, File(context.cacheDir, "restore_emoji"), password.toCharArray())
+            return check(restored).also { restored.tempDir.deleteRecursively() }
+        }
+        val folders = roundTrip({ EncryptedDocumentPackage.writeLibraryState(listOf("x".repeat(79) + smile + "y"), key, it) }) {
+            (it as EncryptedDocumentPackage.RestoredLibraryState).listedFolders
+        }
+        assertEquals(listOf("x".repeat(79)), folders)
+        val entry = EncryptedDocumentPackage.BackupIndexEntry("x".repeat(499) + smile + "y", createdAt = 1L, pages = 1)
+        val index = roundTrip({ EncryptedDocumentPackage.writeBackupIndex(EncryptedDocumentPackage.BackupIndex(1L, listOf(entry)), key, it) }) {
+            (it as EncryptedDocumentPackage.RestoredBackupIndex).index
+        }
+        assertEquals("x".repeat(499), index.documents.single().title)
+        assertEquals("x".repeat(199), EncryptedDocumentPackage.safeResultName("x".repeat(199) + smile + "y", 0))
+    }
 }

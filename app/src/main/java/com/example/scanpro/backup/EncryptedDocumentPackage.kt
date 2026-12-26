@@ -3,6 +3,7 @@ package com.example.scanpro.backup
 import android.content.Context
 import android.net.Uri
 import androidx.annotation.VisibleForTesting
+import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.model.AnnotationType
 import com.example.scanpro.model.CropQuad
@@ -716,7 +717,7 @@ class EncryptedDocumentPackage(private val context: Context) {
                     val item = array.optJSONObject(index) ?: continue
                     add(
                         BackupIndexEntry(
-                            title = item.optString("title", "").take(MAX_INDEX_TITLE),
+                            title = item.optString("title", "").takeWhole(MAX_INDEX_TITLE),
                             createdAt = item.optLong("createdAt", 0L).coerceAtLeast(0L),
                             pages = item.optInt("pages", 0).coerceAtLeast(0)
                         )
@@ -743,7 +744,7 @@ class EncryptedDocumentPackage(private val context: Context) {
             val array = manifest.optJSONArray("listedFolders") ?: JSONArray()
             val names = buildList {
                 for (index in 0 until minOf(array.length(), MAX_LISTED_FOLDERS)) {
-                    val name = array.optString(index, "").filter { it >= ' ' && it != '\u007f' }.trim().take(MAX_FOLDER_NAME)
+                    val name = array.optString(index, "").filter { it >= ' ' && it != '\u007f' }.trim().takeWhole(MAX_FOLDER_NAME)
                     if (name.isNotBlank()) add(name)
                 }
             }.distinctBy { it.lowercase() }
@@ -777,7 +778,7 @@ class EncryptedDocumentPackage(private val context: Context) {
 
         internal fun safeResultName(stored: String, index: Int): String {
             val plain = stored.substringAfterLast('/').substringAfterLast('\\').trimStart('.').trim()
-                .filter { it >= ' ' && it != '\u007f' }.take(MAX_RESULT_NAME)
+                .filter { it >= ' ' && it != '\u007f' }.takeWhole(MAX_RESULT_NAME)
             return plain.ifBlank { "result_${index + 1}" }
         }
 

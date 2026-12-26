@@ -52,7 +52,7 @@ Verdict key: **Lead** = ScanPro ahead on what the sources show; **Equal**; **Tra
 
 | Feature | ScanPro | Competitors | Verdict |
 |---|---|---|---|
-| Merge, split, compress, protect, sign, annotate, forms, redact, flatten, PDF/A, bookmarks, batch (45+ tools, ROADMAP section 0) | All on the device, free | Adobe: sign, forms, reorder, combine; protection and export to Office are premium [A5][A8]; CamScanner: a wide set, some premium [C1]; Genius: merge, reorder, protect and PDF/A on paid plans [G3]; vFlat, Google: very few stated [G12][C9] | **Lead** on breadth and price |
+| Merge, split, compress, protect, sign, annotate, forms, redact, flatten, PDF/A, bookmarks, batch (50+ tools, `ALL_TOOLS` in `ToolCatalogue.kt`) | All on the device, free | Adobe: sign, forms, reorder, combine; protection and export to Office are premium [A5][A8]; CamScanner: a wide set, some premium [C1]; Genius: merge, reorder, protect and PDF/A on paid plans [G3]; vFlat, Google: very few stated [G12][C9] | **Lead** on breadth and price |
 | Export to Word, Excel, PowerPoint | PDF to text, Word, Excel (marked beta) and PowerPoint (F566; slides hold text only); scans also export to Excel | Adobe (premium) [A6]; CamScanner [C1] | Built (R156 closed); **unverified** on a phone (Excel: R346) |
 
 ### Organisation

@@ -203,6 +203,14 @@ class SignModeParityTest {
         out.delete()
     }
 
+    @Test fun aLongTextIsNotCutInTheMiddleOfAnEmoji() {
+        val d = draft()
+        d.addText("x".repeat(79) + "\uD83D\uDE00" + "y", androidx.compose.ui.graphics.Color.Black, null, match = true)
+        waitFor("the text stamp") { d.state.value.armed != null }
+        assertTrue(d.place(0, 0.5f, 0.6f, 1.414f))
+        assertEquals("x".repeat(79), d.state.value.placements.single().text)
+    }
+
     @Test fun saveWritesEveryStampWithTheSignEngine() {
         val session = session()
         val source = pdf(pages = 3)
