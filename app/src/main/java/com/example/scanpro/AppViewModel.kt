@@ -1,5 +1,12 @@
 package com.example.scanpro
 
+import kotlinx.coroutines.async
+import com.example.scanpro.scanner.SessionPageReview
+import com.example.scanpro.scanner.SessionReviewState
+import com.example.scanpro.scanner.sessionPhotos
+import com.example.scanpro.scanner.writeSessionPageOrder
+import com.example.scanpro.scanner.writeSessionReviewState
+import com.example.scanpro.core.diagnostics.SafeLog
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.core.util.queryDisplayName
 import com.example.scanpro.core.launchPreferenceWrite
@@ -487,9 +494,62 @@ class AppViewModel @Inject constructor(
     fun takeGooglePagesToReview(): List<Uri> = _googlePagesToReview.value?.pages.orEmpty().also { _googlePagesToReview.value = null }
 
     /**
+     * The Google AI Scanner returned [pages]: received now, or once the app is unlocked. Behind the lock they are copied at
+     * once into a scanner session of the app's own (R392): Google's own files and this queue do not outlive the process, so
+     * before that a scan was lost if Android closed the app before the unlock. Left like that, the copy is listed under
+     * "Unsaved scans" (itself behind the lock) with Continue; after an unlock it is deleted, as the scan goes on.
+     */
+    fun submitGoogleScan(pages: List<Uri>, folder: String?) {
+        if (isLibraryOpen()) return receiveGoogleScan(pages, folder)
+        val copy = viewModelScope.async(Dispatchers.IO) { keepBehindTheLock(pages, folder) }
+        submitExternalImport {
+            receiveGoogleScan(pages, folder)
+            viewModelScope.launch(Dispatchers.IO) {
+                val session = copy.await() ?: return@launch
+                session.deleteRecursively()
+                ScanSessionClaims.release(session.name, ScanSessionClaims.STAGING)
+                lockedGoogleScans -= session.name
+            }
+        }
+    }
+
+    /** The sessions [submitGoogleScan] holds; let go of when this goes away, so "Unsaved scans" lists them. */
+    private val lockedGoogleScans: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+
+    private suspend fun keepBehindTheLock(pages: List<Uri>, folder: String?): File? = try {
+        val look = settings.newPageAdjustments().copy(enhance = false)
+        val staged = GoogleScanStaging.stage(
+            scannerSessionRoot(context), pages, com.example.scanpro.scanner.GOOGLE_PAGE_FILTER, look, folder
+        ) { uri, file -> GoogleScanStaging.copyWithRoomCheck(context.contentResolver.openInputStream(uri), file) }
+        if (staged.copied == 0) null else staged.sessionDir.also { session ->
+            val names = sessionPhotos(session).map { it.name }.sorted()
+            writeSessionPageOrder(session, names)
+            // Continue then opens them as Google's pages: whole, already cleaned, with Add page and Retake going back there.
+            writeSessionReviewState(
+                session,
+                SessionReviewState(
+                    pages = names.associateWith { SessionPageReview(CropQuad.DEFAULT, com.example.scanpro.scanner.GOOGLE_PAGE_FILTER, look) },
+                    folder = folder, googlePages = names
+                )
+            )
+            lockedGoogleScans += session.name
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        SafeLog.w("ScanProGoogle", "Could not keep a scan behind the lock", error)
+        null
+    }
+
+    override fun onCleared() {
+        synchronized(lockedGoogleScans) { lockedGoogleScans.toList() }.forEach { ScanSessionClaims.release(it, ScanSessionClaims.STAGING) }
+        super.onCleared()
+    }
+
+    /**
      * The Google AI Scanner returned [pages] (owner's decision, 2026-12-16): they follow "Check pages before saving" like
      * camera pages. Always and When needed open them in the camera's review (which checks them and saves at once when
-     * nothing needs a look); Never saves them straight away. Call through [submitExternalImport], as before.
+     * nothing needs a look); Never saves them straight away. Call through [submitGoogleScan].
      */
     fun receiveGoogleScan(pages: List<Uri>, folder: String?) {
         if (pages.isEmpty()) return

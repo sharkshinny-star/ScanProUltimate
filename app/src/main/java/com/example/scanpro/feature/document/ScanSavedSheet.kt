@@ -1,5 +1,16 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.zIndex
+import com.example.scanpro.feature.tools.fitsWithin
 import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.feature.feedback.ScanFix
 import com.example.scanpro.feature.feedback.ScanQuestionCard
@@ -272,17 +283,29 @@ fun ScanSavedSheet(
                 .imePadding()
         ) {
           // The options scroll; Scan another and Done are pinned below them so the way out is always on screen.
-          Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            // U11: a preview large enough to check the scan by (84x112 dp); the old 60x78 dp at a large font size, where the
+          val scroll = rememberScrollState()
+          Column(Modifier.weight(1f, fill = false).verticalScroll(scroll)) {
+            // F904: the page of the saving screen settles into the header here. Tapping the name changes it.
+            var renaming by rememberSaveable(document.id) { mutableStateOf(false) }
+            val motion = rememberMotionEnabled()
+            var settled by rememberSaveable(document.id) { mutableStateOf(!motion) }
+            val settle = remember(document.id) { Animatable(if (settled) 1f else PREVIEW_ARRIVES_AT) }
+            LaunchedEffect(document.id) {
+                if (!settled) { settled = true; settle.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 180f)) }
+            }
+            // U11: a preview large enough to check the scan by (96x128 dp); the old 60x78 dp at a large font size, where the
             // text beside it needs the width. Fixed sizes either way, so the header's height stays bounded.
             val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
             Row(verticalAlignment = Alignment.CenterVertically) {
-              Box(Modifier.testTag(SCAN_SAVED_PREVIEW_TAG)) {
+              Box(
+                  Modifier.testTag(SCAN_SAVED_PREVIEW_TAG).zIndex(1f)
+                      .graphicsLayer { scaleX = settle.value; scaleY = settle.value; transformOrigin = TransformOrigin(0f, 0f) }
+              ) {
                 PageThumbnail(
                     path = document.pages.minByOrNull { it.position }?.imagePath,
                     // Tap to see the pages (the document is open under this sheet): its filters and Enhance are there.
                     modifier = Modifier
-                        .requiredSize(width = if (largeText) 60.dp else 84.dp, height = if (largeText) 78.dp else 112.dp)
+                        .requiredSize(width = if (largeText) 60.dp else 96.dp, height = if (largeText) 78.dp else 128.dp)
                         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.msg_open)) {
                             // Keep a name the user has just typed: rename before leaving, as Done and swipe-away do.
                             focus.clearFocus(); commitName(); onDismiss()
@@ -299,13 +322,17 @@ fun ScanSavedSheet(
                         Spacer(Modifier.width(6.dp))
                         // TalkBack announces "Scan saved" when the sheet appears.
                         Text(
-                            stringResource(R.string.doc_scan_saved), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            stringResource(R.string.doc_scan_saved), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
                         )
                     }
+                    if (!renaming) SavedName(name.ifBlank { document.title }, enabled = !busy) { renaming = true }
                     val pages = pluralStringResource(R.plurals.doc_page_count, document.pageCount, document.pageCount)
+                    val sized = if (document.sizeBytes > 0) stringResource(R.string.doc_pages_and_size, pages, formatBytes(LocalContext.current, document.sizeBytes)) else pages
                     Text(
-                        if (document.sizeBytes > 0) stringResource(R.string.doc_pages_and_size, pages, formatBytes(LocalContext.current, document.sizeBytes)) else pages,
+                        // The text was read: every word can be found later.
+                        if (text.isNotBlank()) stringResource(R.string.doc_pages_and_size, sized, stringResource(R.string.saved_searchable)) else sized,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -316,17 +343,7 @@ fun ScanSavedSheet(
                         folder = picturesFolder ?: document.folderName,
                         onClick = if (onChooseFolder != null && !busy && picturesFolder == null) ({ focus.clearFocus(); onChooseFolder() }) else null
                     )
-                    // The text was read: it is a searchable PDF and every word can be found later.
-                    if (text.isNotBlank()) {
-                        Spacer(Modifier.height(2.dp))
-                        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.secondaryContainer) {
-                            Row(Modifier.padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.AutoMirrored.Filled.ManageSearch, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(14.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(stringResource(R.string.doc_searchable_pdf), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
-                            }
-                        }
-                    } else if (readingText) {
+                    if (text.isBlank() && readingText) {
                         // Quiet and bounded: a 14 dp spinner and one line, nothing that moves the buttons below.
                         Spacer(Modifier.height(2.dp))
                         Row(Modifier.testTag(SCAN_SAVED_READING_TAG), verticalAlignment = Alignment.CenterVertically) {
@@ -337,22 +354,21 @@ fun ScanSavedSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            SheetNameField(
-                name = name,
-                busy = busy,
-                // Two lines are shown (U3), but a name is one line of text: a pasted line break becomes a space.
-                onNameChange = { typedName = it.replace('\n', ' ').replace('\r', ' ').takeWhole(120) },
-                onDone = { focus.clearFocus(); commitName() }
-            )
+            if (renaming) {
+                Spacer(Modifier.height(12.dp))
+                SheetNameField(
+                    name = name,
+                    busy = busy,
+                    // Two lines are shown (U3), but a name is one line of text: a pasted line break becomes a space.
+                    onNameChange = { typedName = it.replace('\n', ' ').replace('\r', ' ').takeWhole(120) },
+                    onDone = { focus.clearFocus(); commitName(); renaming = false },
+                    focusNow = true
+                )
+            }
             val offered = if (busy || (typedName != null && typedName != pickedSuggestion)) emptyList() else suggestions.filterNot { it.equals(name, ignoreCase = true) }
             if (offered.isNotEmpty()) {
                 Spacer(Modifier.height(8.dp))
                 NameSuggestionChips(offered, onPick = { picked -> focus.clearFocus(); pickedSuggestion = picked; typedName = picked.takeWhole(120) })
-            }
-            if (askHowItWent && onFix != null) {
-                Spacer(Modifier.height(14.dp))
-                ScanQuestionCard(onFix = { fix -> focus.clearFocus(); commitName(); onDismiss(); onFix(fix) })
             }
             // The one thing most people do next: share the PDF. The name and folder were chosen on the review before saving.
             Spacer(Modifier.height(14.dp))
@@ -374,43 +390,27 @@ fun ScanSavedSheet(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SCAN_SAVED_SHARE_NOW_TAG)
                 ) { Text(stringResource(R.string.ux3_share_now), maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
-            // Offered once there is text to copy. A page with no words never gets it, so it is not shown greyed with a line
-            // explaining why; it appears when the text has been read. Copy keeps the sheet open, so it works while busy.
-            if (onCopy != null && text.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                WideAction(Icons.Default.ContentCopy, stringResource(R.string.doc_saved_copy_text), true) { onCopy(text) }
-            }
-            val dueDate = reminderDue
-            if (dueDate != null && !busy) {
-                Spacer(Modifier.height(8.dp))
-                ReminderChips(document.id, dueDate, reminders)
-            }
-
-            // Everything else is folded away: the moment after a scan is share, copy or Done. One tap unfolds the rest in
-            // place, with the sheet's size easing rather than jumping.
-            Spacer(Modifier.height(12.dp))
+            // F904: the four next steps in one row; everything else is under More, unfolded in place. Copy text comes once there
+            // is text to copy (a page with no words never gets it) and keeps the sheet open, so it works while busy.
             var moreOpen by rememberSaveable(document.id) { mutableStateOf(false) }
-            val turn by androidx.compose.animation.core.animateFloatAsState(if (moreOpen) 180f else 0f, label = "moreChevron")
-            Surface(
-                onClick = { moreOpen = !moreOpen },
-                shape = RoundedCornerShape(14.dp),
-                color = androidx.compose.ui.graphics.Color.Transparent,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(SCAN_SAVED_MORE_TAG)
-            ) {
-                Row(Modifier.padding(start = 4.dp, top = 6.dp, bottom = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.doc_more_options),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        Icons.Default.ExpandMore,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.graphicsLayer { rotationZ = turn }
-                    )
-                }
+            val copyLabel = stringResource(R.string.doc_saved_copy_text)
+            val saveLabel = stringResource(R.string.saved_to_phone)
+            val signLabel = stringResource(R.string.doc_sign)
+            val moreLabel = stringResource(R.string.common_more)
+            Spacer(Modifier.height(14.dp))
+            QuickActions(
+                listOfNotNull(
+                    if (onCopy != null && text.isNotBlank()) QuickAction(Icons.Default.ContentCopy, copyLabel, SCAN_SAVED_COPY_TAG) { onCopy(text) } else null,
+                    QuickAction(Icons.Default.Download, saveLabel, SCAN_SAVED_DEVICE_TAG, !busy, then(onSaveToDevice)),
+                    // The document's own signing tool, on the page that is open under this sheet.
+                    onSign?.let { sign -> QuickAction(Icons.Default.Draw, signLabel, SCAN_SAVED_SIGN_TAG, !busy, then { sign() }) },
+                    QuickAction(if (moreOpen) Icons.Default.ExpandLess else Icons.Default.MoreHoriz, moreLabel, SCAN_SAVED_MORE_TAG) { moreOpen = !moreOpen }
+                )
+            )
+            // What unfolded is below the fold on most phones: bring its start up.
+            val moreStart = with(LocalDensity.current) { 220.dp.roundToPx() }
+            LaunchedEffect(moreOpen) {
+                if (moreOpen) { delay(MotionTokens.SMALL_MS.toLong()); if (motion) scroll.animateScrollBy(moreStart.toFloat()) else scroll.scrollBy(moreStart.toFloat()) }
             }
             AnimatedVisibility(
                 visible = moreOpen,
@@ -457,16 +457,9 @@ fun ScanSavedSheet(
                             )
                         }
                         InsetDivider()
-                        SheetAction(Icons.Default.Download, TileTone.Teal, stringResource(R.string.doc_save_to_device), stringResource(R.string.doc_save_to_device_hint), !busy, then(onSaveToDevice))
-                        InsetDivider()
                         SheetAction(Icons.Default.AddToDrive, TileTone.Amber, stringResource(R.string.doc_save_to_google_drive), stringResource(R.string.doc_save_to_google_drive_hint), !busy, then(onSaveToDrive))
                         InsetDivider()
                         SheetAction(Icons.Default.Print, TileTone.Slate, stringResource(R.string.doc_print), null, !busy, then(onPrint))
-                        if (onSign != null) {
-                            InsetDivider()
-                            // The document's own signing tool, on the page that is open under this sheet.
-                            SheetAction(Icons.Default.Draw, TileTone.Violet, stringResource(R.string.doc_sign), stringResource(R.string.tools_desc_sign), !busy, then { onSign() })
-                        }
                         if (onAddPages != null) {
                             InsetDivider()
                             SheetAction(Icons.Default.AddAPhoto, TileTone.Sky, stringResource(R.string.doc_saved_add_pages), null, !busy, then { onAddPages() })
@@ -474,6 +467,15 @@ fun ScanSavedSheet(
                     }
                 }
               }
+            }
+            val dueDate = reminderDue
+            if (dueDate != null && !busy) {
+                Spacer(Modifier.height(12.dp))
+                ReminderChips(document.id, dueDate, reminders)
+            }
+            if (askHowItWent && onFix != null) {
+                Spacer(Modifier.height(16.dp))
+                ScanQuestionCard(onFix = { fix -> focus.clearFocus(); commitName(); onDismiss(); onFix(fix) })
             }
           }
             Spacer(Modifier.height(10.dp))
@@ -508,6 +510,10 @@ fun ScanSavedSheet(
 
 internal const val SCAN_SAVED_NAME_TAG = "scanSavedName"
 internal const val SCAN_SAVED_NAME_CLEAR_TAG = "scanSavedNameClear"
+internal const val SCAN_SAVED_RENAME_TAG = "scanSavedRename"
+internal const val SCAN_SAVED_COPY_TAG = "scanSavedCopy"
+internal const val SCAN_SAVED_DEVICE_TAG = "scanSavedDevice"
+internal const val SCAN_SAVED_SIGN_TAG = "scanSavedSign"
 internal const val SCAN_SAVED_DONE_TAG = "scanSavedDone"
 internal const val SCAN_SAVED_ANOTHER_TAG = "scanSavedAnother"
 internal const val SCAN_SAVED_WHERE_TAG = "scanSavedWhere"
@@ -524,7 +530,7 @@ internal const val SCAN_SAVED_SHARE_NOW_TAG = "scanSavedShareNow"
  * tap. The caret/selection is held here so the select-all survives the tap that placed the cursor.
  */
 @Composable
-internal fun SheetNameField(name: String, busy: Boolean, onNameChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier) {
+internal fun SheetNameField(name: String, busy: Boolean, onNameChange: (String) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier, focusNow: Boolean = false) {
     var field by remember { mutableStateOf(TextFieldValue(name)) }
     // The field follows [name] (the title the text gave a moment after saving, a cut-short entry); the held value keeps
     // the selection and the keyboard's composing region while they agree.
@@ -532,6 +538,7 @@ internal fun SheetNameField(name: String, busy: Boolean, onNameChange: (String) 
     var selectedOnce by remember { mutableStateOf(false) }
     var selectAllNext by remember { mutableStateOf(false) }
     val requester = remember { FocusRequester() }
+    if (focusNow) LaunchedEffect(Unit) { requester.requestFocus() }
     OutlinedTextField(
         value = shown,
         onValueChange = { value ->
@@ -570,12 +577,86 @@ internal fun SheetNameField(name: String, busy: Boolean, onNameChange: (String) 
             .onFocusChanged { state ->
                 if (state.isFocused && !selectedOnce) {
                     selectedOnce = true
-                    selectAllNext = true
+                    // A tap that focused the field still has its caret to place; focus given by the header's name has none.
+                    selectAllNext = !focusNow
                     field = TextFieldValue(shown.text, TextRange(0, shown.text.length))
                 }
             }
             .testTag(SCAN_SAVED_NAME_TAG)
     )
+}
+
+/** The scan's name in the header, up to three lines; a tap opens the name field below it. At least 48 dp tall. */
+@Composable
+private fun SavedName(name: String, enabled: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = stringResource(R.string.saved_rename), onClick = onClick)
+            .testTag(SCAN_SAVED_RENAME_TAG),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+        )
+        Spacer(Modifier.width(8.dp))
+        Icon(Icons.Default.Edit, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.requiredSize(18.dp))
+    }
+}
+
+/** One of the sheet's quick next steps. */
+private class QuickAction(val icon: ImageVector, val label: String, val tag: String, val enabled: Boolean = true, val onClick: () -> Unit)
+
+/**
+ * The quick next steps as tiles, an icon over its word: all in one row, two to a row when a word would not fit under its
+ * icon, and full-width rows at a large font size.
+ */
+@Composable
+private fun QuickActions(actions: List<QuickAction>) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val labels = actions.map { it.label }
+        val columns = remember(labels, maxWidth, density, style) {
+            if (density.fontScale >= LARGE_TEXT_SCALE) 1
+            else listOf(actions.size, 2).firstOrNull { n ->
+                val cell = with(density) { ((maxWidth - 6.dp * (n - 1)) / n - 4.dp).roundToPx() }
+                labels.all { measurer.fitsWithin(it, style, cell, maxLines = 2) }
+            } ?: 1
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (columns == 1) actions.forEach { WideAction(it.icon, it.label, it.enabled, it.tag, it.onClick) }
+            else actions.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    row.forEach { action -> QuickTile(action, style, Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickTile(action: QuickAction, style: TextStyle, modifier: Modifier) {
+    Column(
+        modifier
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(enabled = action.enabled, role = Role.Button, onClick = action.onClick)
+            .graphicsLayer { alpha = if (action.enabled) 1f else 0.45f }
+            .padding(horizontal = 2.dp, vertical = 4.dp)
+            .testTag(action.tag),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(Modifier.requiredSize(52.dp).background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(18.dp)), contentAlignment = Alignment.Center) {
+            Icon(action.icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.requiredSize(24.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(action.label, style = style, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /**
@@ -674,6 +755,9 @@ internal fun tickStartScale(motion: Boolean): Float = if (motion) 0.3f else 1f
 
 internal const val LARGE_TEXT_SCALE = 1.3f
 
+/** The size the header's page starts at as the sheet rises, before it settles to its own. */
+private const val PREVIEW_ARRIVES_AT = 1.35f
+
 /**
  * Where the scan went (U11): "PDF · in Work", or "PDF · not in a folder". With [onClick] it is a button at least 48 dp
  * tall that opens the folder picker; two lines of text at most, so a long folder name cannot grow the header.
@@ -690,6 +774,10 @@ private fun SavedWhereLine(format: String, folder: String, onClick: (() -> Unit)
             .testTag(SCAN_SAVED_WHERE_TAG),
         verticalAlignment = Alignment.CenterVertically
     ) {
+      Row(
+          Modifier.heightIn(min = 34.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(17.dp)).padding(horizontal = 12.dp, vertical = 5.dp),
+          verticalAlignment = Alignment.CenterVertically
+      ) {
         Icon(Icons.Default.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.requiredSize(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(
@@ -697,6 +785,11 @@ private fun SavedWhereLine(format: String, folder: String, onClick: (() -> Unit)
             color = if (onClick != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
         )
+        if (onClick != null) {
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.Default.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.requiredSize(16.dp))
+        }
+      }
     }
 }
 
@@ -720,7 +813,7 @@ private fun PageCountBadge(count: Int, modifier: Modifier = Modifier) {
 
 /** A secondary action as a full-width row, for large font sizes. */
 @Composable
-private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
+private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, tag: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Row(
         Modifier
@@ -731,7 +824,8 @@ private fun WideAction(icon: ImageVector, label: String, enabled: Boolean, onCli
             .clip(shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .testTag(tag),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(24.dp))

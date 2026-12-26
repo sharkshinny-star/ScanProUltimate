@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- F904: the page cleaned on the saving screen, and the "Scan saved" sheet it settles into. -->
+    <string name="saving_cleaning_page" tools:ignore="PluralsCandidate">Cleaning page %1$d of %2$d</string>
+    <string name="saving_cleaning_one">Cleaning your page</string>
+    <string name="saving_done">Saved</string>
+    <string name="saved_searchable">searchable</string>
+    <string name="saved_rename">Change name</string>
+    <string name="saved_to_phone">Save to phone</string>
+    <string name="scan_q_sad">Not happy</string>
+    <string name="scan_q_okay">It is okay</string>
+    <string name="scan_q_happy">Happy</string>
+    <string name="scan_q_glad">Glad it came out well</string>
+</resources>

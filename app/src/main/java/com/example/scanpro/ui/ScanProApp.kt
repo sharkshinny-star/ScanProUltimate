@@ -394,9 +394,16 @@ fun ScanProApp(
                 // A scan that finished in the background opens by itself only if the user is on a top-level screen. Anywhere else
                 // (editing a document, scanning again) it would pull them away from what they are doing, so it is announced with
                 // an Open button instead.
+                val motionEnabled = com.example.scanpro.core.designsystem.rememberMotionEnabled()
                 LaunchedEffect(openWhenIdleRequest, libraryRevision) {
                     val saved = openWhenIdleRequest ?: return@LaunchedEffect
                     if (viewModel.documentExists(saved.id)) {
+                        // On the saving screen of this very scan: its tick shows first. Waited before the request is taken,
+                        // as taking it restarts this effect.
+                        val onSaving = navController.currentBackStackEntry?.takeIf { it.destination.route == ScanProDestinations.SAVING_SCAN_ROUTE }
+                        if (motionEnabled && onSaving != null && saved.isFor(onSaving.arguments?.getString(ScanProDestinations.SAVING_SESSION_ARG).orEmpty())) {
+                            kotlinx.coroutines.delay(com.example.scanpro.feature.document.SAVED_MOMENT_MS)
+                        }
                         viewModel.clearOpenWhenIdleRequest()
                         val entry = navController.currentBackStackEntry
                         val route = entry?.destination?.route

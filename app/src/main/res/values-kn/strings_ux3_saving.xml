@@ -6,7 +6,6 @@
         <item quantity="other">%1$d ಪುಟಗಳು</item>
     </plurals>
     <string name="ux3_saving_making_pdf">PDF ತಯಾರಿಸಲಾಗುತ್ತಿದೆ…</string>
-    <string name="ux3_saving_opening">ಉಳಿಸಲಾಗಿದೆ. ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="ux3_saving_failed_title">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
     <string name="ux3_saving_failed_body">ನಿಮ್ಮ ಪುಟಗಳನ್ನು “ಉಳಿಸದ ಸ್ಕ್ಯಾನ್‌ಗಳು” ನಲ್ಲಿ ಇರಿಸಲಾಗಿದೆ; ಅಲ್ಲಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಬಹುದು.</string>
 </resources>

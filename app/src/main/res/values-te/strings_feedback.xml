@@ -37,20 +37,17 @@
     <string name="feedback_attach_failed">ఆ చిత్రాన్ని జోడించడం సాధ్యం కాలేదు</string>
     <string name="feedback_form_issue_note">పరికర వివరాలు మరియు ఇటీవలి యాప్ లాగ్‌లు ఈమెయిల్‌కు జోడించబడతాయి. పంపే ముందు మీరు అన్నింటినీ తనిఖీ చేయవచ్చు.</string>
     <string name="feedback_form_submit">సమర్పించండి</string>
-    <string name="scan_q_title">మీ స్కాన్ ఎలా వచ్చింది?</string>
+    <string name="scan_q_title">ఈ స్కాన్ నచ్చిందా?</string>
     <string name="scan_q_what_wrong">ఏమి తప్పు జరిగింది?</string>
     <string name="scan_q_blurry">మసకగా ఉంది</string>
-    <string name="scan_q_dark">చీకటిగా లేదా నీడలు</string>
+    <string name="scan_q_dark">చాలా చీకటిగా ఉంది</string>
     <string name="scan_q_edges">అంచులు తప్పుగా కట్ అయ్యాయి</string>
     <string name="scan_q_colours">రంగులు సరిగ్గా లేవు</string>
-    <string name="scan_q_unreadable">టెక్స్ట్ చదవడం కష్టం</string>
-    <string name="scan_q_finger">వేలు లేదా నేపథ్యం కనిపిస్తోంది</string>
-    <string name="scan_q_slow">చాలా నెమ్మది</string>
     <string name="scan_q_other">ఇంకేదైనా</string>
     <string name="scan_q_fix_retake">ఈ పేజీని మళ్లీ తీయండి</string>
     <string name="scan_q_fix_crop">అంచులు సరిచేయండి</string>
-    <string name="scan_q_fix_clean_up">నీడలు లేదా వేళ్లు తీసేయండి</string>
-    <string name="scan_q_fix_filter">వేరే ఫిల్టర్ ఎంచుకోండి</string>
+    <string name="scan_q_fix_clean_up">వెలుతురు పెంచండి</string>
+    <string name="scan_q_fix_filter">ఫిల్టర్ మార్చండి</string>
     <string name="scan_q_send">డెవలపర్‌కు ఈమెయిల్ చేయండి</string>
     <string name="scan_q_private">ఈమెయిల్ పంపే వరకు మీ సమాధానం ఈ ఫోన్‌లోనే ఉంటుంది.</string>
 </resources>

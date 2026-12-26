@@ -674,7 +674,7 @@ fun CameraScannerScreen(
     // worked out again after a restart.
     val quality = remember { mutableStateMapOf<String, Set<PageIssue>>() }
     // The Google AI Scanner's pages in this session: cut out there already, so no outline is looked for in them.
-    var googlePageKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var googlePageKeys by rememberSaveable { mutableStateOf(resumedGooglePages(pages, resumedReview.value)) }
     LaunchedEffect(pages.toList()) {
         val keys = pages.map { it.toString() }.toSet()
         quality.keys.retainAll(keys)
@@ -698,6 +698,7 @@ fun CameraScannerScreen(
                 sessionFilter = sessionFilter,
                 fallbackFilter = defaultFilter ?: scanState.scanMode.defaultFilter,
                 fallbackAdjustments = newPageAdjustments,
+                googlePageKeys = googlePageKeys,
             )
         }.collectLatest { state ->
             delay(SESSION_REVIEW_WRITE_DELAY_MS)
@@ -2182,6 +2183,7 @@ fun CameraScannerScreen(
                         sessionFilter = sessionFilter,
                         fallbackFilter = defaultFilter ?: scanState.scanMode.defaultFilter,
                         fallbackAdjustments = newPageAdjustments,
+                        googlePageKeys = googlePageKeys,
                     )
                 )
             }
@@ -2360,7 +2362,8 @@ fun CameraScannerScreen(
     if ((scanState.reviewing || !permissionGranted) && pages.isNotEmpty()) {
         val reviewBackToCamera = reviewBackOpensCamera(
             cameraAllowed = permissionGranted,
-            fromGoogle = incomingFromGoogle,
+            // Also a Google scan picked up again from Unsaved scans.
+            fromGoogle = incomingFromGoogle || resumedReview.value?.googlePages.orEmpty().isNotEmpty(),
             onlyGooglePages = pages.all { it.toString() in googlePageKeys }
         )
         // Every page came from Google's scanner: Add page and Retake open it again, not the ScanAnyTime camera.

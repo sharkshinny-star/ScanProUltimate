@@ -165,6 +165,8 @@ class ImportScanWorker @AssistedInject constructor(
                     // A long scan says which page it is on, on the screen and in the notification, instead of one line
                     // that never changes; a single page keeps the opening line.
                     onPage = { page, of ->
+                        // For the saving screen, on this run's own record: the shared busy label may be another job's.
+                        runCatching { setProgress(workDataOf(KEY_PROGRESS_PAGE to page, KEY_PROGRESS_OF to of)) }
                         savingPageLabel(page, of) { id, a, b -> applicationContext.getString(id, a, b) }?.let { label ->
                             operations.updateBusyLabel(label)
                             runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, label)) }
@@ -265,6 +267,15 @@ class ImportScanWorker @AssistedInject constructor(
             else -> raw.filterNotNull().map(JsonCodec::decodeCrop)
         }
         internal const val KEY_MODE = "mode"
+
+        /** The run's progress: the page it is on and how many there are; see [SavingProgress]. */
+        internal const val KEY_PROGRESS_PAGE = "progress_page"
+        internal const val KEY_PROGRESS_OF = "progress_of"
+        internal fun progressOf(progress: Data): SavingProgress? {
+            val of = progress.getInt(KEY_PROGRESS_OF, 0)
+            return if (of > 0) SavingProgress(progress.getInt(KEY_PROGRESS_PAGE, 1), of) else null
+        }
+
         internal const val KEY_CROPS = "crops"
         internal const val KEY_FILTERS = "filters"
         /** Parallel to [KEY_URIS]: each page's review-slider adjustments as JSON, or an empty string for none. */

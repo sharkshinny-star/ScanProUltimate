@@ -45,6 +45,8 @@ class SessionReviewStateTest {
     @Test
     fun `every field survives a write and a read, pen ink included`() {
         val dir = temp.newFolder("s")
+        assertTrue(writeSessionReviewState(dir, full.copy(googlePages = listOf("raw_1.jpg"))))
+        assertEquals(listOf("raw_1.jpg"), readSessionReviewState(dir)?.googlePages)
         assertTrue(writeSessionReviewState(dir, full))
         assertEquals(full, readSessionReviewState(dir))
         assertEquals(inked.penInk, readSessionReviewState(dir)!!.pages["raw_1.jpg"]!!.adjustments!!.penInk)

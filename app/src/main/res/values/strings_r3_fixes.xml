@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Round 3 review fixes. -->
-    <string name="r3_saving_hint">You can leave this screen. Your scan keeps saving, and you will be told when it is ready.</string>
+    <string name="r3_saving_hint">You can leave. It keeps saving.</string>
     <string name="r3_saving_still">Still saving…</string>
     <string name="r3_tool_stopped_in_background">A PDF tool was stopped before it finished.</string>
     <string name="r3_tool_ended_with_app">“%1$s” did not finish because ScanAnyTime was closed. Please start it again.</string>

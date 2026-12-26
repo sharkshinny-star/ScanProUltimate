@@ -45,20 +45,17 @@
     <string name="feedback_attach_failed">That image couldn\'t be added</string>
     <string name="feedback_form_issue_note">Device details and recent app logs are added to the email. You can check everything before you send it.</string>
     <string name="feedback_form_submit">Submit</string>
-    <string name="scan_q_title">How did your scan turn out?</string>
+    <string name="scan_q_title">Happy with this scan?</string>
     <string name="scan_q_what_wrong">What went wrong?</string>
     <string name="scan_q_blurry">Blurry</string>
-    <string name="scan_q_dark">Too dark or shadows</string>
+    <string name="scan_q_dark">Too dark</string>
     <string name="scan_q_edges">Edges cut wrong</string>
     <string name="scan_q_colours">Colours look wrong</string>
-    <string name="scan_q_unreadable">Text hard to read</string>
-    <string name="scan_q_finger">Finger or background showing</string>
-    <string name="scan_q_slow">Too slow</string>
     <string name="scan_q_other">Something else</string>
     <string name="scan_q_fix_retake">Take this page again</string>
     <string name="scan_q_fix_crop">Fix the edges</string>
-    <string name="scan_q_fix_clean_up">Remove shadows or fingers</string>
-    <string name="scan_q_fix_filter">Choose another filter</string>
+    <string name="scan_q_fix_clean_up">Make it brighter</string>
+    <string name="scan_q_fix_filter">Change the filter</string>
     <string name="scan_q_send">Tell the developer by email</string>
     <string name="scan_q_private">Your answer stays on this phone unless you send the email.</string>
 </resources>

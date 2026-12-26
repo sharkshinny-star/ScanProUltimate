@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saving_cleaning_page">பக்கம் %1$d / %2$d சுத்தமாகிறது</string>
+    <string name="saving_cleaning_one">உங்கள் பக்கம் சுத்தமாகிறது</string>
+    <string name="saving_done">சேமிக்கப்பட்டது</string>
+    <string name="saved_searchable">தேடலாம்</string>
+    <string name="saved_rename">பெயரை மாற்று</string>
+    <string name="saved_to_phone">ஃபோனில் சேமி</string>
+    <string name="scan_q_sad">திருப்தி இல்லை</string>
+    <string name="scan_q_okay">பரவாயில்லை</string>
+    <string name="scan_q_happy">மகிழ்ச்சி</string>
+    <string name="scan_q_glad">ஸ்கேன் நன்றாக வந்ததில் மகிழ்ச்சி</string>
+</resources>

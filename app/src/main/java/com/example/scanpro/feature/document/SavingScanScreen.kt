@@ -4,17 +4,17 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import android.content.Context
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,11 +22,11 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -37,12 +37,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -54,12 +57,13 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.cappedFontScale
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.operations.OperationRunner
 import com.example.scanpro.core.operations.SavedScanAnnouncement
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.work.ImportScanWorker
 import com.example.scanpro.work.KeptScanStore
+import com.example.scanpro.work.SavingProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -95,7 +99,10 @@ internal enum class SavingScanState {
 }
 
 /** One run of [ImportScanWorker] as WorkManager reports it: its state and, for a run that saved the scan, the document's id. */
-internal data class SavingRun(val state: WorkInfo.State, val documentId: String? = null)
+internal data class SavingRun(val state: WorkInfo.State, val documentId: String? = null, val progress: SavingProgress? = null)
+
+/** The page the running save is on, as its run reports it; null before the first page and once it has ended. */
+internal fun savingProgressOf(runs: List<SavingRun>): SavingProgress? = runs.firstOrNull { it.state == WorkInfo.State.RUNNING }?.progress
 
 /** How long the screen waits for the work to appear in WorkManager before it says "Still saving…". */
 internal const val SAVING_NO_WORK_GRACE_MS = 10_000L
@@ -172,7 +179,7 @@ internal class SavingScanViewModel @Inject constructor(
 
     private val runs: Flow<List<SavingRun>> = WorkManager.getInstance(context)
         .getWorkInfosByTagFlow(if (session.isBlank()) ImportScanWorker.TAG else ImportScanWorker.SESSION_TAG_PREFIX + session)
-        .map { infos -> infos.map { SavingRun(it.state, it.outputData.getString(ImportScanWorker.KEY_DOCUMENT_ID)) } }
+        .map { infos -> infos.map { SavingRun(it.state, it.outputData.getString(ImportScanWorker.KEY_DOCUMENT_ID), ImportScanWorker.progressOf(it.progress)) } }
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     /** Whether this scan's session is listed under Unsaved scans (its import failed and the pages are kept there). */
@@ -184,6 +191,14 @@ internal class SavingScanViewModel @Inject constructor(
         savedId = announcedIdFor(session, operations.openWhenIdleRequest),
         unsaved = unsaved
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SavingScanState.SAVING)
+
+    /** The page the work is on, for the line round the page and "Cleaning page 3 of 5". */
+    val progress: StateFlow<SavingProgress?> = runs.map(::savingProgressOf).distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The scan's first page, once it is drawn; kept after the work has deleted the photo. */
+    val picture: StateFlow<SavingPicture?> = savingPicture(context, session)
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /**
      * The id of the document a finished run saved, read from the run's output: the way to the document when the announcement
@@ -206,7 +221,8 @@ internal fun SavingScanRoute(
     val savedId by viewModel.savedDocumentId.collectAsStateWithLifecycle()
     // The run says which document it saved: open it (also after a restart, when no announcement is left to open it).
     // The shell opens it too when the announcement arrives; the document route is single-top, so that is one screen.
-    savedId?.let { id -> LaunchedEffect(id) { onOpenSaved(id) } }
+    val motion = rememberMotionEnabled()
+    savedId?.let { id -> LaunchedEffect(id) { if (motion) delay(SAVED_MOMENT_MS); onOpenSaved(id) } }
     val label by viewModel.progressLabel.collectAsStateWithLifecycle()
     SavingScanScreen(
         pages = viewModel.pages,
@@ -214,13 +230,15 @@ internal fun SavingScanRoute(
         progressLabel = label,
         onBack = onBack,
         onOpenUnsavedScans = onOpenUnsavedScans,
-        snackbarHostState = snackbarHostState
+        snackbarHostState = snackbarHostState,
+        progress = viewModel.progress.collectAsStateWithLifecycle().value,
+        picture = viewModel.picture.collectAsStateWithLifecycle().value
     )
 }
 
 /**
  * "Saving your scan" (U29, P2): where Save in the review lands while [ImportScanWorker] makes the PDF, so the app does not
- * jump to Home and back. It names the page count and the worker's progress line. Back leaves it without stopping the save
+ * jump to Home and back. The scan's own first page is cleaned in the middle ([SavingPageStage], F904) and the words under it name the page the work is on. Back leaves it without stopping the save
  * (the work does not belong to the screen); the screen opens the document by itself when the PDF is ready (the shell does too, when it is told).
  * Every part has a bounded size, so it fits a 360 dp phone at 200 % font (the body scrolls).
  */
@@ -233,7 +251,11 @@ internal fun SavingScanScreen(
     onBack: () -> Unit,
     onOpenUnsavedScans: () -> Unit,
     /** The shell's messages, such as an earlier scan that finished while this one waits. */
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** The page the work is on; null until it says. */
+    progress: SavingProgress? = null,
+    /** The scan's first page; null draws a plain sheet of paper. */
+    picture: SavingPicture? = null
 ) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -250,7 +272,9 @@ internal fun SavingScanScreen(
             )
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding), contentAlignment = Alignment.Center) {
+            // A short window (a phone on its side) gets a smaller page, so the words stay in view.
+            val pageHeight = (maxHeight * 0.45f).coerceIn(120.dp, 260.dp)
             Column(
                 modifier = Modifier
                     .widthIn(max = 420.dp)
@@ -283,38 +307,42 @@ internal fun SavingScanScreen(
                     }
                     TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
                 } else {
-                    FileLoadingAnimation(size = 88.dp)
+                    val saved = state == SavingScanState.SAVED
+                    SavingPageStage(pages = pages, progress = progress, saved = saved, picture = picture, height = pageHeight)
                     Text(
-                        stringResource(R.string.ux3_saving_title),
-                        style = MaterialTheme.typography.titleLarge.cappedFontScale(),
+                        stringResource(if (saved) R.string.saving_done else R.string.ux3_saving_title),
+                        style = MaterialTheme.typography.headlineSmall.cappedFontScale(),
+                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { heading() }
                     )
-                    if (pages > 0) {
-                        Text(
-                            pluralStringResource(R.plurals.ux3_saving_pages, pages, pages),
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.Center
-                        )
-                    }
                     Text(
                         when {
-                            state == SavingScanState.SAVED -> stringResource(R.string.ux3_saving_opening)
+                            saved -> if (pages > 0) pluralStringResource(R.plurals.ux3_saving_pages, pages, pages) else stringResource(R.string.doc_scan_saved)
                             state == SavingScanState.STILL_SAVING -> progressLabel ?: stringResource(R.string.r3_saving_still)
+                            progress != null && progress.page > progress.of -> stringResource(R.string.ux3_saving_making_pdf)
+                            progress != null && progress.of > 1 -> stringResource(R.string.saving_cleaning_page, progress.page, progress.of)
+                            progress != null -> stringResource(R.string.saving_cleaning_one)
+                            // Not at a page yet: what the app is busy with, such as a backup this save waits for.
                             else -> progressLabel ?: stringResource(R.string.ux3_saving_making_pdf)
                         },
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
                     )
-                    LinearProgressIndicator(Modifier.fillMaxWidth().requiredHeight(4.dp))
-                    Text(
-                        stringResource(R.string.r3_saving_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+                    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainer, 
+                        // Out of date once it is saved; its room stays, so nothing jumps.
+                        modifier = Modifier.padding(top = 8.dp).then(if (saved) Modifier.alpha(0f).clearAndSetSemantics { } else Modifier)
+                    ) {
+                        Text(
+                            stringResource(R.string.r3_saving_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+                        )
+                    }
                 }
             }
         }
