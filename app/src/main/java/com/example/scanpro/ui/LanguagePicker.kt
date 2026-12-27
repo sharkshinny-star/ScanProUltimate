@@ -1,6 +1,7 @@
 package com.example.scanpro.ui
 
 import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.remember
@@ -58,8 +59,9 @@ import com.example.scanpro.core.designsystem.MainButton
 fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(initial) }
     val context = LocalContext.current
-    val words = remember(selected, context) {
-        context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(selected)) })
+    val configuration = LocalConfiguration.current
+    val words = remember(selected, context, configuration) {
+        context.createConfigurationContext(Configuration(configuration).apply { setLocale(Locale.forLanguageTag(selected)) })
     }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.foundation.layout.heightIn
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.rememberLivePicture
 import androidx.compose.ui.platform.testTag
@@ -276,7 +277,7 @@ internal fun formatLabel(format: ImageExportFormat?): String = when (format) {
 }
 
 /**
- * The picture large, in its own shape ([PictureFrame]), with Crop in the corner. When there is a [result], a
+ * The picture large, in its own shape ([PictureFrame]), with Crop under it. When there is a [result], a
  * switch underneath shows Original or Result: the result is the real output of the chosen settings (on a sample), so
  * compression blur, a crop from Fill or a white background is seen before the tool runs.
  */
@@ -325,26 +326,22 @@ internal fun ImagePreviewCard(
             } else {
                 FileLoadingAnimation(size = 88.dp)
             }
-            if (loading && image != null) {
-                // At the foot: Crop has the top corner, and the two met in large text.
-                Box(Modifier.align(Alignment.BottomStart).padding(10.dp)) {
-                    Surface(shape = RoundedCornerShape(10.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
-                        Text(
-                            stringResource(R.string.img_tool_estimating),
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
+        }
+        // Under the picture, not on it: beside a tall one the frame is too narrow for a button with a long word.
+        if (image != null && (onCrop != null || loading)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (loading) stringResource(R.string.img_tool_estimating) else "",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                if (onCrop != null) {
+                    FilledTonalButton(onClick = onCrop, modifier = Modifier.heightIn(min = 48.dp).testTag("image-crop")) {
+                        Icon(Icons.Default.Crop, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.img_tool_crop))
                     }
-                }
-            }
-            if (onCrop != null && image != null) {
-                FilledTonalButton(
-                    onClick = onCrop,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-                ) {
-                    Icon(Icons.Default.Crop, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.img_tool_crop))
                 }
             }
         }

@@ -124,6 +124,16 @@ class PictureFrameTest {
         rule.waitUntil(5_000) { shown?.bytes == 40L }
     }
 
+    /** Crop used to stand on the picture's corner: a tall picture's narrow frame broke its word in large text. */
+    @Test fun cropStandsUnderATallPicture() {
+        val bitmap = Bitmap.createBitmap(300, 1200, Bitmap.Config.ARGB_8888)
+        val meta = com.example.scanpro.imaging.ImageMetadata(fileName = "a", width = 300, height = 1200, sizeBytes = 1, mimeType = "image/jpeg")
+        rule.setContent { MaterialTheme { ImagePreviewCard(LoadedImage(meta, null, bitmap, false, 300, 1200), null, onCrop = {}, loading = true) } }
+        val picture = rule.onNodeWithTag("image-preview").getUnclippedBoundsInRoot()
+        val crop = rule.onNodeWithTag("image-crop").getUnclippedBoundsInRoot()
+        assertTrue("crop $crop under $picture", crop.top >= picture.bottom && crop.right <= 360.dp && crop.height >= 48.dp)
+    }
+
     @Test fun aThinStripStillLeavesRoomForAButton() {
         assertEquals(112f, pictureFrameSize(4_000, 200, 328.dp, 260.dp).height.value, 0.01f)
         assertEquals(160f, pictureFrameSize(200, 4_000, 328.dp, 260.dp).width.value, 0.01f)
