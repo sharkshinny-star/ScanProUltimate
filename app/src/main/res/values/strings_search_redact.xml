@@ -20,4 +20,12 @@
     <string name="tools_redact_run_ocr_first">Run OCR first</string>
     <string name="tools_redact_removed_note">Matched words are removed from the file, not just covered: each page with a match is saved as a picture without its text.</string>
     <string name="tools_redact_keep_none">Black out all</string>
+    <plurals name="tools_redact_unread_pages">
+        <item quantity="one">Page %1$s is a picture without readable text, so words on it are not found and stay readable. Make the PDF searchable first, or use Redact areas on that page.</item>
+        <item quantity="other">Pages %1$s are pictures without readable text, so words on them are not found and stay readable. Make the PDF searchable first, or use Redact areas on those pages.</item>
+    </plurals>
+    <plurals name="tools_redact_unread_done">
+        <item quantity="one">Page %1$s was not searched, because it is a picture without readable text: your words may still be readable there</item>
+        <item quantity="other">Pages %1$s were not searched, because they are pictures without readable text: your words may still be readable there</item>
+    </plurals>
 </resources>

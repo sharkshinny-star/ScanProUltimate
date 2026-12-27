@@ -83,4 +83,5 @@
     </plurals>
     <string name="settings_notifications_system_title">System notification settings</string>
     <string name="settings_notifications_system_body">Sounds, lock screen and more, per kind of notice</string>
+    <string name="notify_password_needed">A PDF needs its password. Open ScanAnyTime to enter it.</string>
 </resources>

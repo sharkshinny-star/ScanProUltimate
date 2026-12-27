@@ -322,4 +322,130 @@ class OfficeToHtmlTest {
         // The next conversion on the same thread is back to the default.
         assertTrue(convert(Kind.CSV, "").contains("The file has no data."))
     }
+
+    private fun numbered(body: String, styles: String = "") = convert(
+        Kind.DOCX,
+        zip(
+            "word/document.xml" to "<w:document $w><w:body>$body</w:body></w:document>",
+            "word/styles.xml" to "<w:styles $w>$styles</w:styles>",
+            "word/numbering.xml" to "<w:numbering $w><w:abstractNum w:abstractNumId=\"0\">" +
+                level(0, "decimal", "%1.", "Heading1") + level(1, "decimal", "%1.%2") + level(2, "lowerLetter", "(%3)") + level(3, "lowerRoman", "%4.") +
+                "</w:abstractNum><w:abstractNum w:abstractNumId=\"1\">" + level(0, "decimal", "%1.", start = 5) + "</w:abstractNum>" +
+                "<w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num>" +
+                "<w:num w:numId=\"2\"><w:abstractNumId w:val=\"1\"/></w:num>" +
+                "<w:num w:numId=\"3\"><w:abstractNumId w:val=\"0\"/><w:lvlOverride w:ilvl=\"0\"><w:startOverride w:val=\"1\"/></w:lvlOverride></w:num>" +
+                "</w:numbering>",
+        ),
+    )
+
+    private fun level(ilvl: Int, format: String, text: String, style: String = "", start: Int = 1) =
+        "<w:lvl w:ilvl=\"$ilvl\"><w:start w:val=\"$start\"/><w:numFmt w:val=\"$format\"/>" +
+            (if (style.isEmpty()) "" else "<w:pStyle w:val=\"$style\"/>") + "<w:lvlText w:val=\"$text\"/></w:lvl>"
+
+    private fun num(id: Int, ilvl: Int = 0) = "<w:numPr><w:ilvl w:val=\"$ilvl\"/><w:numId w:val=\"$id\"/></w:numPr>"
+
+    /** F926: every list started at 1 again after an ordinary paragraph, whatever Word showed. */
+    @Test fun docxListsCountOnAndStartWhereWordStartsThem() {
+        val html = numbered(p("one", num(1)) + p("between") + p("two", num(1)) + p("five", num(2)) + p("again", num(3)) + p("more", num(3)))
+        assertTrue(html, html.contains("<ol>\n<li>one</li></ol>\n<p>between</p>\n<ol>\n<li value=\"2\">two</li>"))
+        assertTrue(html, html.contains("<li value=\"5\">five</li>"))
+        assertTrue("a restarted list goes back to 1", html.contains("<li value=\"1\">again</li>\n<li>more</li>"))
+    }
+
+    /** F926: "1.2", "(b)" and "iv." printed as 1, 2, 3. */
+    @Test fun docxLevelsKeepTheirOwnLabels() {
+        val html = numbered(
+            p("A", num(1)) + p("A1", num(1, 1)) + p("A2", num(1, 1)) + p("x", num(1, 2)) + p("y", num(1, 2)) + p("r", num(1, 3)) +
+                p("B", num(1)) + p("B1", num(1, 1)),
+        )
+        for (label in listOf(">1.1 A1", ">1.2 A2", ">(a) x", ">(b) y", ">i. r", ">2.1 B1")) assertTrue("$label in $html", html.contains(label))
+        assertTrue(html, html.contains("<li>B</li>") || html.contains("<li>B<"))
+    }
+
+    /** F926: numbered headings lost their number, and a list kept in a paragraph style was plain text. */
+    @Test fun docxNumbersFromStylesReachHeadingsAndLists() {
+        val styles = "<w:style w:type=\"paragraph\" w:styleId=\"Heading1\"><w:name w:val=\"heading 1\"/><w:pPr><w:numPr><w:numId w:val=\"1\"/></w:numPr></w:pPr></w:style>" +
+            "<w:style w:type=\"paragraph\" w:styleId=\"Heading2\"><w:name w:val=\"heading 2\"/><w:basedOn w:val=\"Heading1\"/><w:pPr><w:numPr><w:ilvl w:val=\"1\"/></w:numPr></w:pPr></w:style>" +
+            "<w:style w:type=\"paragraph\" w:styleId=\"ListNumber\"><w:name w:val=\"List Number\"/><w:pPr><w:numPr><w:numId w:val=\"2\"/></w:numPr></w:pPr></w:style>"
+        fun styled(text: String, style: String, more: String = "") = p(text, "<w:pStyle w:val=\"$style\"/>$more")
+        val html = numbered(
+            styled("Terms", "Heading1") + styled("Payment", "Heading2") + styled("Delivery", "Heading2") + styled("Liability", "Heading1") +
+                styled("Annex", "Heading1", "<w:numPr><w:numId w:val=\"0\"/></w:numPr>") + styled("item", "ListNumber"),
+            styles,
+        )
+        for (h in listOf("<h1>1. Terms</h1>", "<h2>1.1 Payment</h2>", "<h2>1.2 Delivery</h2>", "<h1>2. Liability</h1>", "<h1>Annex</h1>", "<li value=\"5\">item</li>")) {
+            assertTrue("$h in $html", html.contains(h))
+        }
+    }
+
+    private fun workbook(rows: String, styles: String = "", more: String = "") = convert(
+        Kind.XLSX,
+        zip(
+            "xl/workbook.xml" to "<workbook $xl><sheets><sheet name=\"S\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>",
+            "xl/_rels/workbook.xml.rels" to "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                "<Relationship Id=\"rId1\" Target=\"worksheets/sheet1.xml\"/></Relationships>",
+            "xl/styles.xml" to "<styleSheet $xl>$styles</styleSheet>",
+            "xl/worksheets/sheet1.xml" to "<worksheet $xl><sheetData>$rows</sheetData>$more</worksheet>",
+        ),
+    )
+
+    private val xl = "xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" " +
+        "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\""
+
+    /** F931: one stray cell far to the right made each row that wide, and most of the real rows were left out. */
+    @Test fun xlsxAStrayFarCellDoesNotCostTheRows() {
+        val rows = (1..500).joinToString("") { r ->
+            val far = if (r == 1) "<c r=\"XFD1\" t=\"str\"><v>stray</v></c>" else ""
+            "<row r=\"$r\"><c r=\"A$r\"><v>$r</v></c><c r=\"C$r\" t=\"str\"><v>row $r</v></c>$far</row>"
+        }
+        val html = workbook(rows, more = "<mergeCells><mergeCell ref=\"A2:C2\"/></mergeCells>")
+        assertTrue("the last row is there", html.contains("<tr><td>500</td><td>row 500</td><td></td></tr>"))
+        assertTrue(html.contains("<td>stray</td>"))
+        assertTrue("a merge counts the columns that are drawn", html.contains("<tr><td colspan=\"2\">2</td><td></td></tr>"))
+        assertFalse(html.contains("class=\"note\""))
+    }
+
+    /** F931: a cell formatted as a per cent showed its stored share, 0.25 for 25%. */
+    @Test fun xlsxPerCentCells() {
+        val styles = "<numFmts><numFmt numFmtId=\"164\" formatCode=\"0.0#%\"/><numFmt numFmtId=\"165\" formatCode=\"0.0&quot; %&quot;\"/></numFmts>" +
+            "<cellXfs><xf numFmtId=\"0\"/><xf numFmtId=\"9\"/><xf numFmtId=\"10\"/><xf numFmtId=\"164\"/><xf numFmtId=\"165\"/></cellXfs>"
+        val html = workbook(
+            "<row r=\"1\"><c r=\"A1\" s=\"1\"><v>0.25</v></c><c r=\"B1\" s=\"2\"><v>0.12345</v></c><c r=\"C1\" s=\"3\"><v>1.5</v></c>" +
+                "<c r=\"D1\" s=\"4\"><v>0.25</v></c><c r=\"E1\" s=\"1\"><v>-0.08</v></c></row>",
+            styles,
+        )
+        assertTrue(html, html.contains("<tr><td>25%</td><td>12.35%</td><td>150.0%</td><td>0.25</td><td>-8%</td></tr>"))
+    }
+
+    /** F930: placeholders take their place from the layout or master, and content inside a choice is read. */
+    @Test fun pptxPlaceholdersFollowTheirLayoutAndChoicesAreRead() {
+        val ns = "xmlns:p=\"http://schemas.openxmlformats.org/presentationml/2006/main\" xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" " +
+            "xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\""
+        fun sp(ph: String, text: String, off: String = "") = "<p:sp><p:nvSpPr><p:nvPr>$ph</p:nvPr></p:nvSpPr><p:spPr>" +
+            (if (off.isEmpty()) "" else "<a:xfrm><a:off x=\"0\" y=\"$off\"/></a:xfrm>") + "</p:spPr><p:txBody><a:p><a:r><a:t>$text</a:t></a:r></a:p></p:txBody></p:sp>"
+        fun tree(shapes: String) = "<p:cSld><p:spTree>$shapes</p:spTree></p:cSld>"
+        fun rel(target: String) = "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"r1\" Target=\"$target\"/></Relationships>"
+        val body = "<p:ph idx=\"1\"/>"
+        val title = "<p:ph type=\"title\"/>"
+        val slide = "<p:sld $ns>" + tree(
+            sp("<p:ph type=\"sldNum\" idx=\"12\"/>", "Page nine") + sp(body, "The body") + sp("", "A box", "700") + sp(title, "The title") +
+                "<mc:AlternateContent><mc:Choice Requires=\"p14\"/><mc:Fallback>${sp("", "The fallback", "800")}</mc:Fallback></mc:AlternateContent>",
+        ) + "</p:sld>"
+        fun deck(vararg more: Pair<String, Any>) = convert(
+            Kind.PPTX, zip("ppt/presentation.xml" to "<p:presentation $ns/>", "ppt/slides/slide1.xml" to slide, *more)
+        )
+        fun inOrder(html: String, vararg texts: String) {
+            val at = texts.map { html.indexOf(it) }
+            assertTrue("$at in $html", at.all { it >= 0 } && at == at.sorted())
+        }
+        val html = deck(
+            "ppt/slides/_rels/slide1.xml.rels" to rel("../slideLayouts/slideLayout2.xml"),
+            "ppt/slideLayouts/slideLayout2.xml" to "<p:sldLayout $ns>" + tree(sp(title, "x") + sp(body, "x", "500") + sp("<p:ph type=\"sldNum\" idx=\"12\"/>", "x")) + "</p:sldLayout>",
+            "ppt/slideLayouts/_rels/slideLayout2.xml.rels" to rel("../slideMasters/slideMaster1.xml"),
+            "ppt/slideMasters/slideMaster1.xml" to "<p:sldMaster $ns>" + tree(sp(title, "x", "100") + sp("<p:ph type=\"sldNum\" idx=\"4\"/>", "x", "900")) + "</p:sldMaster>",
+        )
+        inOrder(html, "The title", "The body", "A box", "The fallback", "Page nine")
+        // Without a readable layout the title still comes first.
+        inOrder(deck(), "The title", "The body")
+    }
 }

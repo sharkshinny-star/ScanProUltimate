@@ -199,11 +199,22 @@ object QrPayloads {
         lines.add("BEGIN:VEVENT")
         lines.add("SUMMARY:" + escapeIcal(summary))
         lines.add(if (start.length == 8) "DTSTART;VALUE=DATE:$start" else "DTSTART:$start")
-        if (end != null) lines.add(if (end.length == 8) "DTEND;VALUE=DATE:$end" else "DTEND:$end")
+        // F932: a calendar reads an all-day DTEND as the first day after the event, so the last day typed goes in as the day after.
+        if (end != null) lines.add(if (end.length == 8) "DTEND;VALUE=DATE:${dayAfter(end)}" else "DTEND:$end")
         if (location.isNotBlank()) lines.add("LOCATION:" + escapeIcal(location.trim()))
         if (description.isNotBlank()) lines.add("DESCRIPTION:" + escapeIcal(description.trim()))
         lines.add("END:VEVENT")
         return lines.joinToString("\r\n")
+    }
+
+    /** The day after [stamp] (yyyyMMdd), over the end of a month or a year. */
+    private fun dayAfter(stamp: String): String {
+        var year = stamp.substring(0, 4).toInt()
+        var month = stamp.substring(4, 6).toInt()
+        var day = stamp.substring(6, 8).toInt() + 1
+        if (day > daysIn(year, month)) { day = 1; month++ }
+        if (month > 12) { month = 1; year++ }
+        return "%04d%02d%02d".format(Locale.ROOT, year, month, day)
     }
 
     /** True when the end typed for an event is before its start (both valid); for the form's error. */

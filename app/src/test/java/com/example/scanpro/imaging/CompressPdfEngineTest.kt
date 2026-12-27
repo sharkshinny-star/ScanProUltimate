@@ -16,6 +16,7 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -121,5 +122,60 @@ class CompressPdfEngineTest {
             assertEquals("A. Writer", rebuilt.documentInformation.author)
         }
         file.delete()
+    }
+
+    private fun compressTo(input: File, target: Long): Pair<CompressionResult, File> {
+        val output = File(context.cacheDir, "exports/target_${System.nanoTime()}.pdf")
+        FakePdfRenderer.pageSizes = listOf(612 to 792)
+        return runBlocking { CompressPdfEngine.compressPdf(context, Uri.fromFile(input), CompressionPreset.BALANCED, output, customTargetBytes = target) } to output
+    }
+
+    /**
+     * F929: a PDF with text whose photos alone cannot shrink to the typed size stopped at "as small as it gets", although
+     * pages saved as pictures (which the page warns about) do fit.
+     */
+    @Test
+    @Config(shadows = [FakePdfRenderer::class, FakePdfRendererPage::class])
+    fun `a custom size the photos cannot reach is reached with page pictures`() {
+        val input = textHeavy()
+        val target = input.length() / 3
+        val (result, output) = compressTo(input, target)
+        assertTrue("${output.length()} for $target", output.length() <= target)
+        assertFalse(result.missedTarget)
+        assertFalse("the result says that the text went", result.isSearchablePreserved)
+    }
+
+    /** F929: when not even the pictures fit, the copy that kept its text is the one returned. */
+    @Test
+    @Config(shadows = [FakePdfRenderer::class, FakePdfRendererPage::class])
+    fun `a size nothing can reach keeps the text`() {
+        val (result, output) = compressTo(textHeavy(), 300L)
+        assertTrue(result.missedTarget)
+        assertTrue(result.isSearchablePreserved)
+        assertEquals(output.length(), result.compressedSizeBytes)
+        PDDocument.load(output).use { assertTrue(PDFTextStripper().getText(it).contains("Line 7")) }
+    }
+
+    /** A small photo that shrinks, and a large amount of text (never the same twice) that does not. */
+    private fun textHeavy(): File {
+        val file = source()
+        PDDocument.load(file).use { doc ->
+            val random = java.util.Random(11)
+            PDPageContentStream(doc, doc.getPage(0), PDPageContentStream.AppendMode.APPEND, true).use { content ->
+                content.beginText(); content.setFont(PDType1Font.HELVETICA, 2f); content.setLeading(2f); content.newLineAtOffset(72f, 180f)
+                repeat(6_000) { line ->
+                    content.showText("Line $line " + (1..40).joinToString("") { ('!' + random.nextInt(90)).toString() })
+                    content.newLine()
+                }
+                content.endText()
+            }
+            doc.getPage(0).resources.xObjectNames.toList().forEach { name ->
+                val small = Bitmap.createBitmap(200, 150, Bitmap.Config.ARGB_8888)
+                for (y in 0 until 150) for (x in 0 until 200) small.setPixel(x, y, android.graphics.Color.rgb(random.nextInt(256), random.nextInt(256), random.nextInt(256)))
+                doc.getPage(0).resources.put(name, LosslessFactory.createFromImage(doc, small))
+            }
+            doc.save(File(file.path + "x"))
+        }
+        return File(file.path + "x")
     }
 }

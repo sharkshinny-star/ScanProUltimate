@@ -439,4 +439,20 @@ class KeptAndRemovedContentTest {
         )
         assertTrue(kept.message, kept.message.endsWith(note))
     }
+
+    /** F927: the video of a motion photo (it carries the place) followed the picture into the "clean" copy. */
+    @Test
+    fun removingDetailsFromAPhotoAlsoRemovesWhatFollowsThePicture() = runBlocking {
+        val bitmap = android.graphics.Bitmap.createBitmap(64, 48, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF884422.toInt()) }
+        val picture = java.io.ByteArrayOutputStream().also { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+        val source = File(dir, "motion.jpg").apply { writeBytes(picture + "ftypmp42 +12.9716+077.5946/".toByteArray()) }
+        val meta = FileMetadataEngine.read(context, Uri.fromFile(source))
+        for (stage in listOf(PrivacyStage(all = true), PrivacyStage(location = true))) {
+            val out = File(dir, "clean_$stage.jpg")
+            val result = FileMetadataEngine.write(context, Uri.fromFile(source), meta, stagedEdit(emptyMap(), stage), out)
+            assertFalse(String(out.readBytes(), Charsets.ISO_8859_1).contains("+12.9716"))
+            assertTrue(result.message, result.message.contains(context.getString(R.string.meta_tail_removed)))
+            assertEquals(64, android.graphics.BitmapFactory.decodeFile(out.path).width)
+        }
+    }
 }

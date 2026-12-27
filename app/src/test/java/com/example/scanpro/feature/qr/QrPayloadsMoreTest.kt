@@ -77,7 +77,12 @@ class QrPayloadsMoreTest {
     fun `an event without a time is all day`() {
         val payload = QrPayloads.event("Holiday", "2026-12-25", "", "2026-12-26", "", "", "")!!
         assertTrue(payload.contains("DTSTART;VALUE=DATE:20261225"))
-        assertTrue(payload.contains("DTEND;VALUE=DATE:20261226"))
+        // F932: a calendar ends an all-day event before DTEND, so the last day typed (26 December) needs the day after.
+        assertTrue(payload, payload.contains("DTEND;VALUE=DATE:20261227"))
+        fun end(day: String) = QrPayloads.event("X", day, "", day, "", "", "")!!.substringAfter("DTEND;VALUE=DATE:").substringBefore("\r\n")
+        assertEquals("20270101", end("2026-12-31"))
+        assertEquals("20280229", end("2028-02-28"))
+        assertEquals("20270301", end("2027-02-28"))
         assertTrue(parseScannedCode(payload, Barcode.FORMAT_QR_CODE).event!!.allDay)
     }
 

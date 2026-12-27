@@ -807,8 +807,9 @@ class PdfToolsViewModel @Inject constructor(
                 _mergePassword.value = MergePasswordRequest(uris, locked.index, name, locked.wrongPassword, ++mergeQuestions, options)
                 asking = true
                 endedWithQuestion = true
-                // Instead of "Done", for a user who switched to another app while the files were read.
-                notifications.taskFailed(context.getString(R.string.tools_merge_password_prompt, name))
+                // Instead of "Done", for a user who switched to another app while the files were read. F934: without the
+                // file's name, as a notice never names a document.
+                notifications.taskFailed(context.getString(R.string.notify_password_needed))
                 null
             } finally {
                 if (!asking) mergePasswords = emptyMap()
@@ -966,8 +967,8 @@ class PdfToolsViewModel @Inject constructor(
         sourcePasswordRetry = retry
         _sourcePassword.value = SourcePasswordRequest(name, locked.wrongPassword, ++sourcePasswordQuestions, purpose)
         endedWithQuestion = true
-        // Instead of "Done", for a user who switched to another app while the file was read.
-        notifications.taskFailed(context.getString(purpose.prompt, name))
+        // Instead of "Done", for a user who switched to another app while the file was read (F934: never its name).
+        notifications.taskFailed(context.getString(R.string.notify_password_needed))
     }
 
     /** The password for the file [sourcePassword] asked about: the tool runs again with it. It is kept in memory only. */

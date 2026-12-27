@@ -110,4 +110,6 @@
     <string name="meta_sig_password_label">PDF கடவுச்சொல்</string>
     <string name="meta_sig_check_action">கையொப்பங்களைச் சரிபார்</string>
     <string name="meta_sig_wrong_password">அந்தக் கடவுச்சொல் PDF-ஐத் திறக்கவில்லை. மீண்டும் முயலுங்கள்.</string>
+    <string name="meta_tail_removed">படத்திற்குப் பின் இருந்த கூடுதல் தரவும் (மோஷன் ஃபோட்டோவின் வீடியோ போன்றது) நீக்கப்பட்டது.</string>
+    <string name="meta_tail_stays">படத்திற்குப் பின் கூடுதல் தரவு இருக்கலாம். அதைப் பாதுகாப்பாக நீக்க முடியவில்லை, எனவே அதில் விவரங்கள் மீதமிருக்கலாம்.</string>
 </resources>

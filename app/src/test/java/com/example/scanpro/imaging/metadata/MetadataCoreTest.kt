@@ -207,4 +207,36 @@ class MetadataCoreTest {
             ok(z.getInputStream(e).readBytes().contentEquals(big), "bytes identical")
         }
     }
+
+    /** F927: a motion photo's video, or a second picture with its own EXIF, sits after the picture and used to stay. */
+    @Test
+    fun jpegLosesWhatFollowsItsPictureButNotAByteOfIt() {
+    fun seg(marker: Int, payload: ByteArray) = bytes(0xFF, marker, (payload.size + 2) shr 8, (payload.size + 2) and 0xFF) + payload
+    // Three scans as in a progressive picture, with tables and a comment between them, stuffed bytes and a restart mark.
+    fun scan(vararg data: Int) = seg(0xDA, ByteArray(6)) + bytes(*data)
+    val first = scan(0x11, 0xFF, 0x00, 0xFF, 0xD3, 0x22)
+    val second = seg(0xC4, ByteArray(20) { 3 }) + scan(0x33, 0xFF, 0x00, 0xD9)
+    val third = scan(0x44) + bytes(0xFF, 0xD9)
+    val head = bytes(0xFF, 0xD8) + seg(0xDB, ByteArray(65) { 1 }) + seg(0xC2, ByteArray(15) { 2 })
+    val picture = head + first + second + third
+    val tail = ascii("\u0000\u0000\u0000\u0018ftypmp42 +12.9716+077.5946/") + bytes(0xFF, 0xD9)
+    val mpf = seg(0xE2, ascii("MPF\u0000list"))
+    val file = bytes(0xFF, 0xD8) + mpf + head.copyOfRange(2, head.size) + first + seg(0xFE, ascii("by Bob")) + second + third + tail
+
+    for (clean in listOf<(ByteArray, (Boolean) -> Unit) -> ByteArray>(MetadataStrip::jpeg, MetadataStrip::withoutXmpAndIptc)) {
+        val said = ArrayList<Boolean>()
+        ok(clean(file) { said += it }.contentEquals(picture), "exactly the picture is left")
+        eq(listOf(true), said, "the caller is told that something was left out")
+        said.clear()
+        ok(clean(picture) { said += it }.contentEquals(picture), "a picture with nothing after it is untouched")
+        eq(emptyList<Boolean>(), said, "and nothing is said")
+        // Cut short, or with something unknown between the scans: copied as before, and the caller can say so.
+        val odd = head + first + bytes(0xFF, 0x02, 0x00, 0x04, 1, 1) + third + tail
+        for (unsafe in listOf(odd, picture.copyOf(picture.size - 2))) {
+            said.clear()
+            ok(clean(unsafe) { said += it }.contentEquals(unsafe), "left whole when its end is not certain")
+            eq(listOf(false), said, "the caller is told that something may stay")
+        }
+    }
+    }
 }

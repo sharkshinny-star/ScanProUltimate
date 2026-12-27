@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
 import android.net.Uri
 import android.os.Looper
 import com.example.scanpro.core.concurrent.BackgroundWork
@@ -11,6 +13,8 @@ import com.example.scanpro.data.RecentPdfStore
 import com.example.scanpro.data.RepositoryTestBase
 import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.data.ToolResultsStore
+import com.example.scanpro.imaging.PageInsertion
+import com.example.scanpro.imaging.PageSpec
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.PdfToolsEngine
@@ -229,5 +233,34 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         vm.openForm(Uri.fromFile(File(context.cacheDir, "missing_${System.nanoTime()}.pdf")))
         waitFor("the second run to fail") { vm.progress.value == null && vm.failure.value != null }
         assertNull(vm.form.value)
+    }
+
+    /** F934: a notice never names a document, also when a locked PDF stops a run while another app is open. */
+    @Test fun theNoticeForALockedPdfDoesNotNameIt() {
+        shadowOf(context as android.app.Application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        val dir = File(context.cacheDir, "locked_${System.nanoTime()}").apply { mkdirs() }
+        fun pdf(name: String, locked: Boolean) = File(dir, name).also { file ->
+            PDDocument().use { doc ->
+                doc.addPage(PDPage())
+                if (locked) doc.protect(StandardProtectionPolicy(password, password, AccessPermission()).apply { encryptionKeyLength = 128 })
+                doc.save(file)
+            }
+        }.let { Uri.fromFile(it) }
+        val open = pdf("letter.pdf", locked = false)
+        val secret = pdf("Divorce papers.pdf", locked = true)
+        val manager = shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+        fun notice(run: (PdfToolsViewModel) -> Unit): String {
+            manager.setNotificationsEnabled(true)
+            context.getSystemService(android.app.NotificationManager::class.java).cancelAll()
+            run(viewModel())
+            waitFor("the notice") { manager.allNotifications.isNotEmpty() }
+            val extras = manager.allNotifications.single().extras
+            return listOf("android.title", "android.text", "android.bigText").joinToString(" ") { extras.getCharSequence(it)?.toString().orEmpty() }
+        }
+        val asked = context.getString(com.example.scanpro.R.string.notify_password_needed)
+        val merged = notice { it.merge(listOf(open, secret)) }
+        assertTrue(merged, asked in merged && "Divorce" !in merged)
+        val inserted = notice { it.insertPages(open, listOf(PageSpec(0)), PageInsertion(secret, null, 1)) }
+        assertTrue(inserted, asked in inserted && "Divorce" !in inserted)
     }
 }

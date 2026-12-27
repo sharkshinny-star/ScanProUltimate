@@ -13,12 +13,15 @@ import org.w3c.dom.Element
 import org.xml.sax.Attributes
 import org.xml.sax.InputSource
 import org.xml.sax.helpers.DefaultHandler
+import java.math.BigInteger
 import java.math.MathContext
+import java.math.RoundingMode
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import java.util.TreeMap
+import java.util.TreeSet
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -471,7 +474,8 @@ object OfficeToHtml {
         fun convert(input: InputStream, title: String): String {
             val zip = readZip(input, "PowerPoint") {
                 it == "ppt/presentation.xml" || it == "ppt/_rels/presentation.xml.rels" ||
-                    it.startsWith("ppt/slides/") || it.startsWith("ppt/media/")
+                    it.startsWith("ppt/slides/") || it.startsWith("ppt/media/") ||
+                    ((it.startsWith("ppt/slideLayouts/") || it.startsWith("ppt/slideMasters/")) && (it.endsWith(".xml") || it.endsWith(".rels")))
             }
             val presentation = zip["ppt/presentation.xml"] ?: throw OfficeConversionException("This is not a valid PowerPoint file")
             val rels = readRels(zip["ppt/_rels/presentation.xml.rels"], "ppt/")
@@ -489,12 +493,15 @@ object OfficeToHtml {
 
             val sb = StringBuilder()
             val media = MediaSheet()
+            val layouts = HashMap<String, Placeholders>()
             slides.forEachIndexed { index, path ->
                 if (index > 0) sb.append("<div class=\"pb\"></div>\n")
                 sb.append("<section class=\"slide\">\n<p class=\"slide-no\">").append(index + 1).append(" / ").append(slides.size).append("</p>\n")
                 val slideRels = readRels(zip["ppt/slides/_rels/${path.substringAfterLast('/')}.rels"], "ppt/slides/")
                 val tree = zip[path]?.let { newDom(it).documentElement.firstDescendant("spTree") }
-                if (tree != null) items(tree).sortedWith(compareBy({ it.y }, { it.x })).forEach { item ->
+                val layout = slideRels.values.firstOrNull { it.first.startsWith("ppt/slideLayouts/") }?.first
+                    ?.let { layouts.getOrPut(it) { layoutPlaceholders(zip, it) } }
+                if (tree != null) items(tree, layout).sortedWith(compareBy({ it.y }, { it.x })).forEach { item ->
                     when (item) {
                         is Item.Text -> item.paragraphs.forEach { para ->
                             if (item.title) sb.append("<h2 class=\"slide-title\">").append(esc(para)).append("</h2>\n")
@@ -533,12 +540,55 @@ object OfficeToHtml {
             class Table(x: Long, y: Long, val rows: List<List<String>>) : Item(x, y)
         }
 
+        /** Where a layout, and the master behind it, put their placeholders: by number and by kind (F930). */
+        private class Placeholders(val byIdx: Map<String, Pair<Long, Long>>, val byType: Map<String, Pair<Long, Long>>)
+
+        private fun kind(type: String?): String = when (type) {
+            "ctrTitle" -> "title"
+            null, "obj", "subTitle" -> "body"
+            else -> type
+        }
+
+        private fun ownPosition(shape: Element): Pair<Long, Long>? {
+            val off = shape.firstDescendant("off") ?: return null
+            return (off.attr("x")?.toLongOrNull() ?: 0L) to (off.attr("y")?.toLongOrNull() ?: 0L)
+        }
+
+        private fun layoutPlaceholders(zip: Map<String, ByteArray>, path: String): Placeholders {
+            fun placeholders(part: String): List<Element> = zip[part]?.let { bytes ->
+                runCatching { newDom(bytes).documentElement.firstDescendant("spTree")?.children() }.getOrNull()
+            }.orEmpty().filter { it.local == "sp" && it.firstDescendant("ph") != null }
+            val rels = zip["ppt/slideLayouts/_rels/${path.substringAfterLast('/')}.rels"]
+            val master = runCatching { readRels(rels, "ppt/slideLayouts/") }.getOrDefault(emptyMap())
+                .values.firstOrNull { it.first.startsWith("ppt/slideMasters/") }?.first
+            val byType = HashMap<String, Pair<Long, Long>>()
+            val byIdx = HashMap<String, Pair<Long, Long>>()
+            if (master != null) for (shape in placeholders(master)) {
+                byType[kind(shape.firstDescendant("ph")?.attr("type"))] = ownPosition(shape) ?: continue
+            }
+            for (shape in placeholders(path)) {
+                val ph = shape.firstDescendant("ph") ?: continue
+                val type = kind(ph.attr("type"))
+                val at = ownPosition(shape) ?: byType[type] ?: continue
+                ph.attr("idx")?.let { byIdx[it] = at }
+                if (type != "body") byType[type] = at
+            }
+            return Placeholders(byIdx, byType)
+        }
+
         /** Text boxes and pictures anywhere in the shape tree, groups included. */
-        private fun items(tree: Element): List<Item> {
+        private fun items(tree: Element, layout: Placeholders?): List<Item> {
             val out = ArrayList<Item>()
+            // F930: a placeholder without a position of its own sits where its layout puts it; it used to count as the
+            // top-left corner, so the body came before the title. When the layout does not say either, a title goes first
+            // and anything else stays after what comes before it in the file.
             fun position(shape: Element): Pair<Long, Long> {
-                val off = shape.firstDescendant("off")
-                return (off?.attr("x")?.toLongOrNull() ?: 0L) to (off?.attr("y")?.toLongOrNull() ?: 0L)
+                ownPosition(shape)?.let { return it }
+                val ph = shape.firstDescendant("ph")
+                val type = ph?.let { kind(it.attr("type")) }
+                return ph?.attr("idx")?.let { layout?.byIdx?.get(it) }
+                    ?: type?.let { layout?.byType?.get(it) }
+                    ?: if (type == "title") 0L to Long.MIN_VALUE else out.lastOrNull()?.let { it.x to it.y } ?: (0L to 0L)
             }
             fun walk(parent: Element) {
                 for (child in parent.children()) when (child.local) {
@@ -556,6 +606,12 @@ object OfficeToHtml {
                         out += Item.Picture(x, y, rel)
                     }
                     "grpSp" -> walk(child)
+                    // F930: newer content sits in a choice, with an older form (often a picture) as the fallback.
+                    "AlternateContent" -> {
+                        val before = out.size
+                        child.child("Choice")?.let { walk(it) }
+                        if (out.size == before) child.child("Fallback")?.let { walk(it) }
+                    }
                     "graphicFrame" -> {
                         val tbl = child.firstDescendant("tbl") ?: continue
                         val rows = tbl.children().filter { it.local == "tr" }.map { tr ->
@@ -598,6 +654,7 @@ object OfficeToHtml {
                 rels = readRels(zip["word/_rels/document.xml.rels"], "word/"),
                 styles = readStyles(zip["word/styles.xml"]),
                 numbering = readNumbering(zip["word/numbering.xml"]),
+                styleNumbers = readStyleNumbers(zip["word/styles.xml"]),
             )
             val body = newDom(docBytes).documentElement.child("body")
                 ?: throw OfficeConversionException("The Word document has no body")
@@ -630,42 +687,141 @@ object OfficeToHtml {
             return minOf(6, m.groupValues[1].toInt())
         }
 
-        /** numId → (ilvl → ordered?). */
-        private fun readNumbering(bytes: ByteArray?): Map<String, Map<Int, Boolean>> {
+        /** One level of a list: how its number is written ([format]), the text round it ("%1.%2)") and where it starts. */
+        private class ListLevel(val format: String, val text: String?, val start: Int, val style: String?) {
+            val ordered: Boolean get() = format != "bullet" && format != "none"
+        }
+
+        /** A list in use: lists made from the same [family] count on together, unless [restarts] says otherwise. */
+        private class ListNumbers(val family: String, val levels: Map<Int, ListLevel>, val restarts: Map<Int, Int>)
+
+        private fun readLevel(l: Element) = ListLevel(
+            format = l.child("numFmt")?.attr("val") ?: "bullet",
+            text = l.child("lvlText")?.attr("val"),
+            start = l.child("start")?.attr("val")?.toIntOrNull() ?: 1,
+            style = l.child("pStyle")?.attr("val"),
+        )
+
+        private fun readNumbering(bytes: ByteArray?): Map<String, ListNumbers> {
             if (bytes == null) return emptyMap()
             val root = newDom(bytes).documentElement
-            val abstract = HashMap<String, Map<Int, Boolean>>()
-            val nums = HashMap<String, String>()
-            for (e in root.children()) when (e.local) {
-                "abstractNum" -> {
-                    val levels = HashMap<Int, Boolean>()
-                    for (l in e.children()) if (l.local == "lvl") {
-                        val ilvl = l.attr("ilvl")?.toIntOrNull() ?: continue
-                        val fmt = l.child("numFmt")?.attr("val") ?: "bullet"
-                        levels[ilvl] = fmt != "bullet" && fmt != "none"
-                    }
-                    abstract[e.attr("abstractNumId") ?: continue] = levels
-                }
-                "num" -> nums[e.attr("numId") ?: continue] = e.child("abstractNumId")?.attr("val") ?: continue
+            val abstract = HashMap<String, Map<Int, ListLevel>>()
+            val out = HashMap<String, ListNumbers>()
+            for (e in root.children()) if (e.local == "abstractNum") {
+                val levels = HashMap<Int, ListLevel>()
+                for (l in e.children()) if (l.local == "lvl") levels[l.attr("ilvl")?.toIntOrNull() ?: continue] = readLevel(l)
+                abstract[e.attr("abstractNumId") ?: continue] = levels
             }
-            return nums.mapValues { abstract[it.value].orEmpty() }
+            for (e in root.children()) if (e.local == "num") {
+                val id = e.attr("numId") ?: continue
+                val family = e.child("abstractNumId")?.attr("val") ?: continue
+                val levels = HashMap(abstract[family].orEmpty())
+                val restarts = HashMap<Int, Int>()
+                for (o in e.children()) if (o.local == "lvlOverride") {
+                    val ilvl = o.attr("ilvl")?.toIntOrNull() ?: continue
+                    o.child("lvl")?.let { levels[ilvl] = readLevel(it) }
+                    o.child("startOverride")?.attr("val")?.toIntOrNull()?.let { restarts[ilvl] = it }
+                }
+                out[id] = ListNumbers(family, levels, restarts)
+            }
+            return out
         }
+
+        /** Paragraph style id → its list and, when it says, the level in it; a style takes both from the one it is based on. */
+        private fun readStyleNumbers(bytes: ByteArray?): Map<String, Pair<String, Int?>> {
+            if (bytes == null) return emptyMap()
+            val own = HashMap<String, Pair<String?, Int?>>()
+            val basedOn = HashMap<String, String>()
+            for (s in newDom(bytes).documentElement.children()) {
+                if (s.local != "style" || s.attr("type") != "paragraph") continue
+                val id = s.attr("styleId") ?: continue
+                s.child("basedOn")?.attr("val")?.let { basedOn[id] = it }
+                val numPr = s.child("pPr")?.child("numPr") ?: continue
+                own[id] = numPr.child("numId")?.attr("val") to numPr.child("ilvl")?.attr("val")?.toIntOrNull()
+            }
+            val out = HashMap<String, Pair<String, Int?>>()
+            for (id in own.keys + basedOn.keys) {
+                var at: String? = id
+                var ilvl: Int? = null
+                val seen = HashSet<String>()
+                while (at != null && seen.add(at)) {
+                    val (num, level) = own[at] ?: (null to null)
+                    ilvl = ilvl ?: level
+                    if (num != null) { out[id] = num to ilvl; break }
+                    at = basedOn[at]
+                }
+            }
+            return out
+        }
+
+        /** [value] written in a Word number format; a format not known here is written in plain digits. */
+        private fun numberText(value: Int, format: String): String = when (format) {
+            "none" -> ""
+            "decimalZero" -> value.toString().padStart(2, '0')
+            "lowerLetter", "upperLetter" -> if (value !in 1..780) value.toString() else {
+                // After z come aa, bb, cc, as Word counts.
+                val letters = ('a' + (value - 1) % 26).toString().repeat((value - 1) / 26 + 1)
+                if (format == "upperLetter") letters.uppercase(Locale.ROOT) else letters
+            }
+            "lowerRoman", "upperRoman" -> if (value !in 1..3999) value.toString() else {
+                var rest = value
+                val roman = buildString {
+                    for ((worth, sign) in ROMAN) while (rest >= worth) { append(sign); rest -= worth }
+                }
+                if (format == "lowerRoman") roman.lowercase(Locale.ROOT) else roman
+            }
+            else -> value.toString()
+        }
+
+        private val ROMAN = listOf(
+            1000 to "M", 900 to "CM", 500 to "D", 400 to "CD", 100 to "C", 90 to "XC", 50 to "L", 40 to "XL",
+            10 to "X", 9 to "IX", 5 to "V", 4 to "IV", 1 to "I"
+        )
 
         private class Ctx(
             val media: MediaSheet,
             val zip: Map<String, ByteArray>,
             val rels: Map<String, Pair<String, Boolean>>,
             val styles: Map<String, Int>,
-            val numbering: Map<String, Map<Int, Boolean>>,
+            val numbering: Map<String, ListNumbers>,
+            val styleNumbers: Map<String, Pair<String, Int?>>,
         ) {
+            /** The last number used at each level of a list family; null where it has not started (F926). */
+            private val counters = HashMap<String, Array<Int?>>()
+            private val restarted = HashSet<String>()
+
+            /** Counts [level] of the list [numId] on by one and returns its new number. */
+            private fun nextNumber(numId: String, list: ListNumbers, level: Int): Int {
+                val counts = counters.getOrPut(list.family) { arrayOfNulls(9) }
+                // A list told to start again does so once, at its first paragraph.
+                if (list.restarts.isNotEmpty() && restarted.add(numId)) list.restarts.keys.forEach { if (it in 0..8) counts[it] = null }
+                val value = counts[level]?.plus(1) ?: list.restarts[level] ?: list.levels[level]?.start ?: 1
+                counts[level] = value
+                for (deeper in level + 1..8) counts[deeper] = null
+                return value
+            }
+
+            /** What Word prints before the paragraph, such as "2.1." or "(b)". */
+            private fun label(list: ListNumbers, level: Int): String {
+                val counts = counters[list.family] ?: return ""
+                val text = list.levels[level]?.text ?: "%${level + 1}."
+                return LEVEL_MARK.replace(text) { mark ->
+                    val at = mark.groupValues[1].toInt() - 1
+                    val part = list.levels[at]
+                    numberText(counts[at] ?: list.restarts[at] ?: part?.start ?: 1, part?.format ?: "decimal")
+                }.trim()
+            }
+
             fun blocks(container: Element, out: StringBuilder) {
                 val lists = ArrayList<String>()
+                // The number the page would give the next item of the list open at each depth.
+                val expected = IntArray(10)
                 fun closeTo(depth: Int) {
                     while (lists.size > depth) out.append("</li></").append(lists.removeAt(lists.size - 1)).append(">\n")
                 }
                 fun walk(parent: Element) {
                     for (e in parent.children()) when (e.local) {
-                        "p" -> paragraph(e, out, lists, ::closeTo)
+                        "p" -> paragraph(e, out, lists, expected, ::closeTo)
                         "tbl" -> { closeTo(0); table(e, out) }
                         "sdt" -> e.child("sdtContent")?.let { walk(it) }
                         "customXml", "ins", "smartTag" -> walk(e)
@@ -677,7 +833,7 @@ object OfficeToHtml {
                 closeTo(0)
             }
 
-            private fun paragraph(p: Element, out: StringBuilder, lists: ArrayList<String>, closeTo: (Int) -> Unit) {
+            private fun paragraph(p: Element, out: StringBuilder, lists: ArrayList<String>, expected: IntArray, closeTo: (Int) -> Unit) {
                 val pPr = p.child("pPr")
                 val styleId = pPr?.child("pStyle")?.attr("val")
                 val level = styleId?.let { styles[it] ?: headingLevel(it) } ?: 0
@@ -688,9 +844,20 @@ object OfficeToHtml {
                     else -> null
                 }
                 val numPr = pPr?.child("numPr")
-                val numId = numPr?.child("numId")?.attr("val")
-                val ilvl = (numPr?.child("ilvl")?.attr("val")?.toIntOrNull() ?: 0).coerceIn(0, 8)
-                val isList = level == 0 && numId != null && numId != "0"
+                // F926: the numbers were lost on numbered headings and on lists kept in a style, and every list started at 1
+                // again after an ordinary paragraph, so "see clause 7" pointed at nothing.
+                val fromStyle = styleId?.let { styleNumbers[it] }
+                val numId = (numPr?.child("numId")?.attr("val") ?: fromStyle?.first)?.takeIf { it != "0" }
+                val list = numId?.let { numbering[it] }
+                val ilvl = (
+                    numPr?.child("ilvl")?.attr("val")?.toIntOrNull() ?: fromStyle?.second
+                        ?: list?.levels?.entries?.firstOrNull { styleId != null && it.value.style == styleId }?.key ?: 0
+                ).coerceIn(0, 8)
+                val ordered = list?.levels?.get(ilvl)?.ordered == true
+                // A bullet counts too: numbers below it start again.
+                val number = if (numId != null && list != null) nextNumber(numId, list, ilvl) else 0
+                val label = if (list != null && ordered) label(list, ilvl) else ""
+                val isList = level == 0 && numId != null
                 val tag = if (level > 0) "h$level" else if (isList) "li" else "p"
                 val attrs = if (align != null) " style=\"text-align:$align\"" else ""
 
@@ -701,7 +868,6 @@ object OfficeToHtml {
                 inline(p, pieces)
 
                 if (isList) {
-                    val ordered = numbering[numId]?.get(ilvl) ?: false
                     val lt = if (ordered) "ol" else "ul"
                     closeTo(ilvl + 1)
                     if (lists.size == ilvl + 1 && lists[ilvl] != lt) closeTo(ilvl)
@@ -709,9 +875,18 @@ object OfficeToHtml {
                     while (lists.size < ilvl + 1) {
                         out.append('<').append(lt).append(">\n")
                         lists.add(lt)
+                        expected[lists.size - 1] = 1
                         if (lists.size < ilvl + 1) out.append("<li style=\"list-style:none\">")
                     }
-                    out.append("<li").append(attrs).append('>')
+                    // "1.", "2." are the page's own numbers; any other label ("2.1", "(b)", "iv.") is written out.
+                    val plain = !ordered || label == "$number."
+                    val styles = listOfNotNull("text-align:$align".takeIf { align != null }, "list-style:none".takeIf { !plain })
+                    out.append("<li")
+                    if (ordered && plain && number != expected[ilvl]) out.append(" value=\"").append(number).append('"')
+                    if (ordered) expected[ilvl] = number + 1
+                    if (styles.isNotEmpty()) out.append(" style=\"").append(styles.joinToString(";")).append('"')
+                    out.append('>')
+                    if (!plain && label.isNotEmpty()) out.append(esc(label)).append(' ')
                     pieces.forEachIndexed { i, s ->
                         if (i > 0) out.append("<div class=\"pb\"></div>")
                         out.append(s)
@@ -723,6 +898,7 @@ object OfficeToHtml {
                     if (i > 0) out.append("<div class=\"pb\"></div>\n")
                     if (s.isEmpty() && i > 0) return@forEachIndexed
                     out.append('<').append(tag).append(attrs).append('>')
+                    if (i == 0 && label.isNotEmpty()) out.append(esc(label)).append(' ')
                     if (s.isBlank()) out.append("&nbsp;") else out.append(s)
                     out.append("</").append(tag).append(">\n")
                 }
@@ -818,6 +994,10 @@ object OfficeToHtml {
                 return media.img(part, mime, bytes, style)
             }
 
+            private companion object {
+                val LEVEL_MARK = Regex("%([1-9])")
+            }
+
             private class Cell(val html: String, val colspan: Int, var rowspan: Int, val col: Int)
 
             private fun table(tbl: Element, out: StringBuilder) {
@@ -881,7 +1061,7 @@ object OfficeToHtml {
             val rels = readRels(zip["xl/_rels/workbook.xml.rels"], "xl/")
             val shared = sharedStrings(zip["xl/sharedStrings.xml"])
             // Which cell styles show a date or a time (R94: dates printed as day numbers such as 45292).
-            val dates = runCatching { dateStyles(zip["xl/styles.xml"]) }.getOrDefault(emptyMap())
+            val formats = runCatching { cellFormats(zip["xl/styles.xml"]) }.getOrDefault(Formats(emptyMap(), emptyMap()))
             val wbDom = newDom(wb).documentElement
             val date1904 = wbDom.child("workbookPr")?.attr("date1904")?.let { it == "1" || it == "true" } == true
             val sb = StringBuilder()
@@ -894,7 +1074,7 @@ object OfficeToHtml {
                 val part = rels[s.attr("id") ?: continue]?.first ?: continue
                 val bytes = zip[part] ?: continue
                 if (budget <= 0) { truncated = true; break }
-                val sheet = readSheet(bytes, shared, budget, dates, date1904)
+                val sheet = readSheet(bytes, shared, budget, formats, date1904)
                 if (sheet.cells.isEmpty()) { truncated = truncated || sheet.truncated; continue }
                 val used = render(s.attr("name") ?: "Sheet", sheet, budget, sb)
                 budget -= used.first
@@ -951,7 +1131,7 @@ object OfficeToHtml {
 
         private fun rowIndex(ref: String): Int = ref.dropWhile { it.isLetter() }.toIntOrNull()?.minus(1) ?: -1
 
-        private fun readSheet(bytes: ByteArray, shared: List<String>, budget: Int, dates: Map<Int, DateKind>, date1904: Boolean): Sheet {
+        private fun readSheet(bytes: ByteArray, shared: List<String>, budget: Int, formats: Formats, date1904: Boolean): Sheet {
             val cells = TreeMap<Int, TreeMap<Int, String>>()
             val merges = ArrayList<IntArray>()
             var count = 0
@@ -1002,7 +1182,9 @@ object OfficeToHtml {
                                 "b" -> when (value?.trim()) { "1" -> "TRUE"; "0" -> "FALSE"; else -> value }
                                 "str", "e", "d" -> value
                                 else -> value?.trim()?.let { raw ->
-                                    dates[style]?.let { kind -> excelDate(raw, kind, date1904) } ?: plainNumber(raw)
+                                    formats.dates[style]?.let { kind -> excelDate(raw, kind, date1904) }
+                                        ?: formats.percents[style]?.let { decimals -> percent(raw, decimals) }
+                                        ?: plainNumber(raw)
                                 }
                             }
                             if (!shown.isNullOrEmpty() && row >= 0 && col >= 0) {
@@ -1033,9 +1215,12 @@ object OfficeToHtml {
 
         enum class DateKind { DATE, TIME, DATE_TIME }
 
-        /** Cell style index → what kind of date it shows, from the number formats in styles.xml. */
-        private fun dateStyles(bytes: ByteArray?): Map<Int, DateKind> {
-            if (bytes == null) return emptyMap()
+        /** Cell style index → what kind of date it shows, and → the decimals of a per cent (fewest to most). */
+        private class Formats(val dates: Map<Int, DateKind>, val percents: Map<Int, IntRange>)
+
+        /** Reads the number formats of the cell styles in styles.xml. */
+        private fun cellFormats(bytes: ByteArray?): Formats {
+            if (bytes == null) return Formats(emptyMap(), emptyMap())
             val custom = HashMap<Int, String>()
             val xfs = ArrayList<Int>()
             sax(bytes, object : DefaultHandler() {
@@ -1052,8 +1237,34 @@ object OfficeToHtml {
                 }
             })
             val out = HashMap<Int, DateKind>()
-            xfs.forEachIndexed { index, fmt -> dateKind(fmt, custom[fmt])?.let { out[index] = it } }
-            return out
+            val percents = HashMap<Int, IntRange>()
+            xfs.forEachIndexed { index, fmt ->
+                dateKind(fmt, custom[fmt])?.let { out[index] = it } ?: percentDecimals(fmt, custom[fmt])?.let { percents[index] = it }
+            }
+            return Formats(out, percents)
+        }
+
+        /** The format's codes alone: without quoted text, escaped characters and [colour] or [$-locale] parts. */
+        private fun bareCode(code: String): String = code.replace(Regex("\"[^\"]*\""), "").replace(Regex("\\\\."), "")
+            .replace(Regex("\\[(?![hms]+\\])[^\\]]*\\]", RegexOption.IGNORE_CASE), "").lowercase()
+
+        /** F931: the fewest and most decimals a per cent format shows ("0.0#%" is 1 to 2); null for any other format. */
+        internal fun percentDecimals(numFmtId: Int, code: String?): IntRange? {
+            val bare = when (numFmtId) {
+                9 -> "0%"
+                10 -> "0.00%"
+                else -> bareCode(code ?: return null).substringBefore(';')
+            }
+            if ('%' !in bare) return null
+            val decimals = bare.substringAfter('.', "").takeWhile { it == '0' || it == '#' || it == '?' }
+            return decimals.count { it == '0' }..decimals.length
+        }
+
+        /** 0.256 as "25.6%": the stored share times a hundred, rounded as the cell shows it. */
+        internal fun percent(raw: String, decimals: IntRange): String? {
+            var number = raw.toBigDecimalOrNull()?.movePointRight(2)?.setScale(decimals.last, RoundingMode.HALF_UP) ?: return null
+            while (number.scale() > decimals.first && number.unscaledValue().mod(BigInteger.TEN).signum() == 0) number = number.setScale(number.scale() - 1)
+            return number.toPlainString() + "%"
         }
 
         /** Built-in formats 14 to 22 and 45 to 47 are dates and times; a custom one is when it has y, d, h or s codes. */
@@ -1064,9 +1275,7 @@ object OfficeToHtml {
                 22 -> return DateKind.DATE_TIME
             }
             if (code == null) return null
-            // Quoted text, escaped characters and [colour] or [$-locale] parts are not codes.
-            val bare = code.replace(Regex("\"[^\"]*\""), "").replace(Regex("\\\\."), "")
-                .replace(Regex("\\[(?![hms]+\\])[^\\]]*\\]", RegexOption.IGNORE_CASE), "").lowercase()
+            val bare = bareCode(code)
             val date = bare.any { it == 'y' || it == 'd' }
             val time = bare.any { it == 'h' || it == 's' }
             return when {
@@ -1108,7 +1317,13 @@ object OfficeToHtml {
             val maxRow = rows.last()
             val minCol = sheet.cells.values.minOf { it.keys.first() }
             val maxCol = sheet.cells.values.maxOf { it.keys.last() }
-            val width = maxCol - minCol + 1
+            // F931: one stray value far to the right or far down made every row that wide, and the empty cells used up the
+            // limit, so real rows were dropped. When the whole block is too big, only the rows and columns that hold
+            // something are drawn; a sheet that fits keeps its empty ones.
+            val sparse = (maxRow - minRow + 1L) * (maxCol - minCol + 1L) > budget
+            val rowList = TreeSet<Int>().apply { if (sparse) addAll(rows) else addAll(minRow..maxRow) }
+            val colList = TreeSet<Int>().apply { if (sparse) sheet.cells.values.forEach { addAll(it.keys) } else addAll(minCol..maxCol) }
+            val width = colList.size
             val covered = HashSet<Long>()
             val spans = HashMap<Long, IntArray>()
             fun key(r: Int, c: Int) = r.toLong() shl 32 or c.toLong()
@@ -1117,7 +1332,8 @@ object OfficeToHtml {
                 val r1 = minOf(m[2], maxRow); val c1 = minOf(m[3], maxCol)
                 if (r0 != m[0] || c0 != m[1] || r1 < r0 || c1 < c0) continue
                 if ((r1 - r0 + 1).toLong() * (c1 - c0 + 1) > MAX_CELLS) continue
-                spans[key(r0, c0)] = intArrayOf(r1 - r0 + 1, c1 - c0 + 1)
+                if (r0 !in rowList || c0 !in colList) continue
+                spans[key(r0, c0)] = intArrayOf(rowList.subSet(r0, r1 + 1).size, colList.subSet(c0, c1 + 1).size)
                 for (r in r0..r1) for (c in c0..c1) if (r != r0 || c != c0) covered.add(key(r, c))
                 // Each merge was capped, their number was not: thousands of merges over a sparse sheet filled memory.
                 if (covered.size > MAX_CELLS) break
@@ -1125,11 +1341,11 @@ object OfficeToHtml {
             sb.append("<h2>").append(esc(name)).append("</h2>\n<table class=\"grid\">\n")
             var used = 0
             var truncated = false
-            for (r in minRow..maxRow) {
+            for (r in rowList) {
                 if (used + width > budget) { truncated = true; break }
                 val row = sheet.cells[r]
                 sb.append("<tr>")
-                for (c in minCol..maxCol) {
+                for (c in colList) {
                     if (key(r, c) in covered) continue
                     sb.append("<td")
                     spans[key(r, c)]?.let {

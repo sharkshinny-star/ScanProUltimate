@@ -650,4 +650,9 @@
         <item quantity="one">On %1$d page a picture or background covers everything, so a mark behind it can\'t be seen there.</item>
         <item quantity="other">On %1$d pages a picture or background covers everything, so a mark behind it can\'t be seen there.</item>
     </plurals>
+    <string name="tools_compare_same_read">The words that could be read are the same in both PDFs.</string>
+    <plurals name="tools_compare_unread_pages">
+        <item quantity="one">Page %2$s of “%1$s” is a picture without readable text, so it was not compared.</item>
+        <item quantity="other">Pages %2$s of “%1$s” are pictures without readable text, so they were not compared.</item>
+    </plurals>
 </resources>

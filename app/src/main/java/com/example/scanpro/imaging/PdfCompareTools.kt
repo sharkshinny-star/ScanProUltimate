@@ -63,7 +63,13 @@ object PdfCompareTools {
     internal class Word(val text: String, val key: Int, val page: Int, val line: Int, val quad: FloatArray)
 
     /** A document's words in reading order, and where each line starts in [words] (one extra entry at the end). */
-    internal class Extracted(val words: List<Word>, val lineStarts: IntArray, val pageCount: Int) {
+    internal class Extracted(
+        val words: List<Word>,
+        val lineStarts: IntArray,
+        val pageCount: Int,
+        /** F925: pages (counted from 1) that are pictures without readable text, so nothing on them is compared. */
+        val unreadPages: List<Int> = emptyList()
+    ) {
         val lineCount: Int get() = lineStarts.size - 1
     }
 
@@ -126,12 +132,13 @@ object PdfCompareTools {
                         if (changed.isEncrypted) changed.isAllSecurityToBeRemoved = true
                         outputFile.deleteIfFails { changed.save(outputFile) }
                         val pages = comparison.changedPages.size
-                        val message = if (comparison.hunks.isEmpty()) AppStrings.get(R.string.tools_compare_same)
+                        val unread = unreadNotes(comparison, originalName, changedName)
+                        val message = if (comparison.hunks.isEmpty()) (listOf(sameText(comparison)) + unread).joinToString(" ")
                         else AppStrings.get(
                             R.string.tools_compare_done,
                             AppStrings.plural(R.plurals.tools_compare_done_changes, comparison.hunks.size, comparison.hunks.size),
                             AppStrings.plural(R.plurals.tools_compare_done_pages, pages, pages)
-                        )
+                        ) + unread.joinToString("") { ". " + it.trimEnd('.', '।') }
                         PdfToolResult(
                             outputFile = outputFile,
                             pageCount = changed.numberOfPages,
@@ -156,6 +163,18 @@ object PdfCompareTools {
      * Opens [file], the copy of [uri], with [password] ("" when none was given). A protected file with no password, or a
      * wrong one, stops the run with [PdfPasswordNeededException] so the screen can ask for it and run the tool again.
      */
+    /** F925: "the same text" only when every page was read; otherwise it is said of the words that could be read. */
+    private fun sameText(comparison: Comparison): String = AppStrings.get(
+        if (comparison.original.unreadPages.isEmpty() && comparison.changed.unreadPages.isEmpty()) R.string.tools_compare_same
+        else R.string.tools_compare_same_read
+    )
+
+    /** F925: one sentence per file that has picture pages without text, naming the pages that were not compared. */
+    private fun unreadNotes(comparison: Comparison, originalName: String, changedName: String): List<String> =
+        listOf(originalName to comparison.original.unreadPages, changedName to comparison.changed.unreadPages)
+            .filter { it.second.isNotEmpty() }
+            .map { (name, pages) -> AppStrings.plural(R.plurals.tools_compare_unread_pages, pages.size, name, PdfToTextEngine.pageList(pages)) }
+
     private fun open(file: File, uri: Uri, password: String?): PDDocument =
         try {
             PdfToolsEngine.openPdf(file, password.orEmpty())
@@ -182,7 +201,10 @@ object PdfCompareTools {
         val starts = IntArray(stripper.lineStarts.size + 1)
         stripper.lineStarts.forEachIndexed { i, s -> starts[i] = s }
         starts[starts.size - 1] = stripper.words.size
-        return Extracted(stripper.words, starts, doc.numberOfPages)
+        val visible = IntArray(doc.numberOfPages)
+        stripper.words.forEach { if (it.page in visible.indices) visible[it.page] += it.text.length }
+        val unread = visible.indices.filter { PageTextRules.needsOcr(visible[it], hasImage = true) && PageTextRules.pageHasImage(doc.getPage(it)) }
+        return Extracted(stripper.words, starts, doc.numberOfPages, unread.map { it + 1 })
     }
 
     private class WordStripper(
@@ -578,13 +600,15 @@ object PdfCompareTools {
         body(AppStrings.get(R.string.tools_compare_report_original, originalName), 10f)
         body(AppStrings.get(R.string.tools_compare_report_changed, changedName))
         if (comparison.hunks.isEmpty()) {
-            paragraphs += Paragraph(AppStrings.get(R.string.tools_compare_same), 12f, true, 14f)
+            paragraphs += Paragraph(sameText(comparison), 12f, true, 14f)
+            unreadNotes(comparison, originalName, changedName).forEach { body(it, 8f) }
         } else {
             body(AppStrings.get(R.string.tools_compare_report_added, comparison.wordsAdded), 10f)
             body(AppStrings.get(R.string.tools_compare_report_removed, comparison.wordsRemoved))
             val pages = comparison.changedPages.map { it + 1 }
             val pageList = pages.take(LISTED_PAGES).joinToString(", ") + if (pages.size > LISTED_PAGES) ", …" else ""
             body(AppStrings.get(R.string.tools_compare_report_pages, pageList))
+            unreadNotes(comparison, originalName, changedName).forEach { body(it, 8f) }
             if (comparison.coarse) body(AppStrings.get(R.string.tools_compare_report_coarse), 8f)
             paragraphs += Paragraph(AppStrings.get(R.string.tools_compare_report_key), 9.5f, false, 8f, 0xFF555555.toInt())
             paragraphs += Paragraph(AppStrings.get(R.string.tools_compare_report_changes), 12.5f, true, 14f)

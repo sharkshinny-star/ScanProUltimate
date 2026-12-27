@@ -104,6 +104,7 @@ import com.example.scanpro.imaging.CropFraction
 import com.example.scanpro.imaging.CropPlan
 import com.example.scanpro.imaging.PdfCropTools
 import com.example.scanpro.imaging.PdfRedactTools
+import com.example.scanpro.imaging.PdfToTextEngine
 import androidx.compose.runtime.saveable.listSaver
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
@@ -455,7 +456,16 @@ internal fun RedactDialog(
         // comes and goes with every key and moves the page below it).
         if (load == null) ToolHint(stringResource(R.string.edit_redact_reading))
         // E21: a scan has no words to find until Make searchable has read them; offer it here rather than a dead end.
-        if (index != null && !index.hasText && onRunOcr != null) {
+        // F924: in a file that mixes typed and scanned pages, a word on a scanned page stays readable: said before it
+        // runs, with the pages named.
+        val unreadPages = remember(index) { index?.takeIf { it.hasText }?.unreadPages.orEmpty() }
+        if (unreadPages.isNotEmpty()) Text(
+            pluralStringResource(R.plurals.tools_redact_unread_pages, unreadPages.size, PdfToTextEngine.pageList(unreadPages)),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.fillMaxWidth().testTag("redact_unread_pages").semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        if (index != null && (!index.hasText || unreadPages.isNotEmpty()) && onRunOcr != null) {
             OutlinedButton(onClick = onRunOcr, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("redact_run_ocr")) {
                 Text(stringResource(R.string.tools_redact_run_ocr_first))
             }
