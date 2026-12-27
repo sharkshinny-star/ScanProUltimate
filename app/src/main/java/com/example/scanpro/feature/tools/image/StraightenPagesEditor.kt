@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.ui.text.style.TextAlign
+import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
+import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -438,8 +441,10 @@ private fun StraightenDetail(
     onUseText: () -> Unit,
     onClose: () -> Unit
 ) {
+    var pictureFailed by remember(images, page) { mutableStateOf(false) }
     val picture by produceState<Bitmap?>(null, images, page) {
         value = if (images == null) null else try { images.render(page, 600) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Throwable) { null }
+        pictureFailed = images != null && value == null
     }
     val locale = LocalConfiguration.current.locales[0]
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -459,6 +464,14 @@ private fun StraightenDetail(
                                             bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit,
                                             modifier = Modifier.fillMaxSize().rotate(if (i == 1) -turn else 0f)
                                         )
+                                    } ?: if (pictureFailed) {
+                                        // The box is white paper in both themes, so the words are ink (F945: two empty boxes).
+                                        Text(
+                                            stringResource(R.string.orgp_page_not_shown), style = MaterialTheme.typography.bodyMedium,
+                                            color = ScanProTheme.colors.ink, textAlign = TextAlign.Center, modifier = Modifier.padding(8.dp)
+                                        )
+                                    } else {
+                                        PageOutlineArea()
                                     }
                                 }
                                 Text(stringResource(label), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 4.dp))

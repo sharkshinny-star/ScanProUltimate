@@ -27,6 +27,7 @@ import com.example.scanpro.imaging.ImageLook
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import androidx.compose.ui.test.performSemanticsAction
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -110,6 +111,12 @@ class EnhanceImagePageSmallScreenTest {
             // out as 43.99997, so the check allows for the arithmetic, as the chip's 47.9 above does.
             assertTrue("$tag $b has a touch height", b.height >= 43.9.dp)
             assertTrue("$tag $b starts inside the width", b.left >= 0.dp && b.left < 360.dp)
+        }
+        // F942: a screen reader cannot hold, so its double tap switches the original on and off.
+        val on = androidx.compose.ui.test.hasStateDescription(context.getString(com.example.scanpro.R.string.scan_review_state_on))
+        for (expected in listOf(1, 0)) {
+            rule.onNodeWithTag("enhance-compare").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            assertEquals(expected, rule.onAllNodes(on).fetchSemanticsNodes().size)
         }
         // On a phone with ordinary text the picture stays put while the options scroll.
         if (context.resources.configuration.fontScale <= 1.3f) {

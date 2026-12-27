@@ -37,12 +37,6 @@ internal val MORE_TOOL_SCENES: Map<String, DemoScene> by lazy {
 
 private val WARN_RED = Color(0xFFE5484D)
 
-/** The whole scene fades to the background at the end of the loop, so it starts again cleanly. */
-private fun DrawScope.loopFade(t: Float, c: DemoColours) {
-    val fade = seg(t, 0.93f, 0.99f)
-    if (fade > 0f) drawRect(c.surface.copy(alpha = fade), Offset.Zero, size)
-}
-
 /** A small page of a document with its [number] near the foot. */
 private fun DrawScope.numberedPage(page: Rect, number: String, f: DemoFrame, tint: Color, lift: Float = 0f, alpha: Float = 1f) {
     if (alpha <= 0f) return
@@ -57,7 +51,7 @@ private fun DrawScope.numberedPage(page: Rect, number: String, f: DemoFrame, tin
  * Add scan: a PDF of two pages on the left, a paper sheet on the desk on the right. A phone comes over the sheet, its
  * frame locks on and the scan line passes; the sheet lifts, flies over and becomes page 3.
  */
-val AddScanScene = DemoScene(5_800) { f ->
+val AddScanScene = DemoScene(5_800, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.5f
@@ -96,11 +90,10 @@ val AddScanScene = DemoScene(5_800) { f ->
         }
     }
     drawDoneBadge(Offset(slot.right, slot.top), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.85f))
-    loopFade(t, c)
 }
 
 /** Delete pages: a finger marks page 3 of four, it tips off the desk, and the pages left close up and are numbered again. */
-val DeletePagesScene = DemoScene(5_200) { f ->
+val DeletePagesScene = DemoScene(5_200, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.46f
@@ -133,11 +126,10 @@ val DeletePagesScene = DemoScene(5_200) { f ->
     val finger = window(t, 0.08f, 0.36f)
     drawFinger(Offset(size.width * 0.61f, mixf(size.height * 0.86f, y, seg(t, 0.08f, 0.2f))), c, finger, pressed = marked > 0f)
     drawDoneBadge(Offset(size.width * 0.88f, size.height * 0.16f), size.minDimension * 0.07f, c, seg(t, 0.78f, 0.83f))
-    loopFade(t, c)
 }
 
 /** Edit PDF: a tap opens a line of the page, the old words go letter by letter, the new ones are typed in, then the done badge. */
-val EditPdfScene = DemoScene(6_000) { f ->
+val EditPdfScene = DemoScene(6_000, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val page = mainPage(scale = 0.86f)
@@ -172,11 +164,10 @@ val EditPdfScene = DemoScene(6_000) { f ->
     val tap = Offset(left + page.width * 0.34f, mixf(page.bottom, y, seg(t, 0.06f, 0.16f)))
     drawFinger(tap, c, window(t, 0.06f, 0.26f), pressed = t > 0.16f)
     drawDoneBadge(Offset(page.right - page.width * 0.06f, page.bottom - page.height * 0.08f), page.width * 0.08f, c, seg(t, 0.8f, 0.85f))
-    loopFade(t, c)
 }
 
 /** Stamp or watermark: a "PAID" stamp comes down on the first page, then one pale word crosses every page of the file. */
-val StampWatermarkScene = DemoScene(5_800) { f ->
+val StampWatermarkScene = DemoScene(5_800, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.62f
@@ -202,7 +193,6 @@ val StampWatermarkScene = DemoScene(5_800) { f ->
         }
     }
     drawDoneBadge(Offset(size.width * 0.93f, size.height * 0.14f), size.minDimension * 0.07f, c, seg(t, 0.76f, 0.81f))
-    loopFade(t, c)
 }
 
 /** [text] in bold capitals [tall] pixels high, centred on [at]. */
@@ -212,8 +202,17 @@ private fun DrawScope.word(text: String, at: Offset, tall: Float, colour: Color,
     drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
 }
 
+/** "Hello", "Thank you", "Welcome" and "Good day" in the app's language, Hindi for English and any other (F939). */
+internal fun translateDemoWords(language: String): List<String> = when (language) {
+    "te" -> listOf("నమస్తే", "ధన్యవాదాలు", "స్వాగతం", "శుభ దినం")
+    "ta" -> listOf("வணக்கம்", "நன்றி", "வரவேற்பு", "இனிய நாள்")
+    "kn" -> listOf("ನಮಸ್ಕಾರ", "ಧನ್ಯವಾದ", "ಸ್ವಾಗತ", "ಶುಭ ದಿನ")
+    "ml" -> listOf("നമസ്കാരം", "നന്ദി", "സ്വാഗതം", "ശുഭദിനം")
+    else -> listOf("नमस्ते", "धन्यवाद", "स्वागत है", "शुभ दिन")
+}
+
 /** Translate: the page on the left keeps its words; a copy slides out to the right and its lines turn into another language one by one. */
-val TranslateScene = DemoScene(5_800) { f ->
+val TranslateScene = DemoScene(5_800, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.76f
@@ -222,7 +221,7 @@ val TranslateScene = DemoScene(5_800) { f ->
     val from = pageAt(Offset(mixf(centre.x, size.width * 0.28f, out), centre.y), h)
     val to = pageAt(Offset(mixf(centre.x, size.width * 0.72f, out), centre.y), h)
     val original = listOf("Hello", "Thank you", "Welcome", "Good day")
-    val translated = listOf("नमस्ते", "धन्यवाद", "स्वागत है", "शुभ दिन")
+    val translated = translateDemoWords(f.language)
     val tall = h * 0.085f
     fun lines(page: Rect, words: List<String>, colour: Color, shown: (Int) -> Float) = words.forEachIndexed { i, text ->
         val a = shown(i)
@@ -249,11 +248,10 @@ val TranslateScene = DemoScene(5_800) { f ->
         drawPath(path, c.accent.copy(alpha = arrow), style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
     drawDoneBadge(Offset(to.right, to.bottom - h * 0.06f), size.minDimension * 0.07f, c, seg(t, 0.76f, 0.81f))
-    loopFade(t, c)
 }
 
 /** Enhance photo: a dull grey photo; a bright line crosses it and leaves it clear and in full colour behind. */
-val EnhanceImageScene = DemoScene(5_000) { f ->
+val EnhanceImageScene = DemoScene(5_000, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.74f
@@ -277,11 +275,10 @@ val EnhanceImageScene = DemoScene(5_000) { f ->
         }
     }
     drawDoneBadge(Offset(card.right, card.top), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.85f))
-    loopFade(t, c)
 }
 
 /** Image to text: the scan line reads a photo of a page, and its lines come out as words on a sheet beside it. */
-val ImageToTextScene = DemoScene(5_600) { f ->
+val ImageToTextScene = DemoScene(5_600, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.76f
@@ -309,5 +306,4 @@ val ImageToTextScene = DemoScene(5_600) { f ->
         }
     }
     drawDoneBadge(Offset(sheet.right, sheet.bottom - h * 0.06f), size.minDimension * 0.07f, c, seg(t, 0.72f, 0.77f))
-    loopFade(t, c)
 }

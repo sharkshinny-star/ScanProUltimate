@@ -78,27 +78,32 @@ fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, langu
     val pager = rememberPagerState { 3 }
     val scope = rememberCoroutineScope()
     val last = pager.currentPage == 2
+    val motion = rememberMotionEnabled()
+    // How far each page's title and line have glided up. Kept here, not in the page, so a page arrives once: a swipe
+    // that turned back half-way, or a return to a page already seen, played it again over words in view (F941).
+    val arrivals = remember { List(3) { Animatable(if (motion) 0f else 1f) to Animatable(if (motion) 0f else 1f) } }
     BoxWithConstraints(Modifier.fillMaxSize().background(background).pointerInput(Unit) { detectTapGestures { } }) {
         val artHeight = maxHeight * (if (maxHeight < 620.dp) 0.36f else 0.46f)
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
-                // The picture slides a little slower than the text: a light parallax.
-                val offset = ((pager.currentPage - page) + pager.currentPageOffsetFraction).absoluteValue.coerceIn(0f, 1f)
-                // The title and then the line glide up when the page settles (still with animations off).
-                val motion = rememberMotionEnabled()
-                val titleIn = remember { Animatable(if (motion) 0f else 1f) }
-                val bodyIn = remember { Animatable(if (motion) 0f else 1f) }
+                // Pages from the middle, to the right positive. Read only while a layer is drawn, so a swipe does not recompose the page.
+                fun offset() = pager.getOffsetDistanceInPages(page).coerceIn(-1f, 1f)
+                // The title and then the line glide up when the page first settles (still with animations off).
+                val (titleIn, bodyIn) = arrivals[page]
                 val settled = pager.currentPage == page
                 LaunchedEffect(settled, motion) {
-                    if (motion && settled) {
-                        titleIn.snapTo(0f); bodyIn.snapTo(0f)
+                    if (!motion) {
+                        titleIn.snapTo(1f); bodyIn.snapTo(1f)
+                    } else if (settled && bodyIn.value < 1f) {
                         launch { titleIn.animateTo(1f, spring(0.8f, 260f)) }
                         delay(110)
                         bodyIn.animateTo(1f, spring(0.85f, 240f))
                     }
                 }
                 Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxWidth().requiredHeight(artHeight).graphicsLayer { alpha = 1f - offset * 0.6f; translationX = -offset * 40f }) {
+                    Box(Modifier.fillMaxWidth().requiredHeight(artHeight)
+                        // The picture slides a little slower than the text, either way: a light parallax.
+                        .graphicsLayer { alpha = 1f - offset().absoluteValue * 0.6f; translationX = -offset() * 16.dp.toPx() }) {
                         when (page) {
                             0 -> ScanIntroArt(dark = dark)
                             1 -> FilesIntroArt(dark = dark)
@@ -111,7 +116,7 @@ fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, langu
                         1 -> Triple(R.string.intro_welcome_files_title, R.string.intro_welcome_files_body, R.string.intro_welcome_files_keyword)
                         else -> Triple(R.string.intro_welcome_tools_title, R.string.intro_welcome_tools_body, R.string.intro_welcome_tools_keyword)
                     }
-                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).graphicsLayer { alpha = 1f - offset }) {
+                    Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp).graphicsLayer { alpha = 1f - offset().absoluteValue }) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             stringResource(title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,

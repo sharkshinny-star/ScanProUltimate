@@ -325,7 +325,8 @@ fun HintSteps(steps: List<String>, entered: Boolean) {
                 ) {
                     Text(
                         "${index + 1}",
-                        style = MaterialTheme.typography.labelMedium,
+                        // Not grown with the font size: the circle is not, and it cut the figure (F944).
+                        style = MaterialTheme.typography.labelMedium.cappedFontScale(1f),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )

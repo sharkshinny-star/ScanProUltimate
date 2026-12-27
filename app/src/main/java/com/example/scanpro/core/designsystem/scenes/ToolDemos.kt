@@ -36,6 +36,15 @@ import kotlin.math.sin
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Constraints
 
@@ -64,11 +73,21 @@ class DemoColours(
     val onSurface: Color,
 )
 
-/** What a scene draws with: where it is in its loop ([t], 0 to 1), the colours and a text measurer. */
-class DemoFrame(val t: Float, val c: DemoColours, val text: TextMeasurer, val still: Boolean)
+/** What a scene draws with: where it is in its loop ([t], 0 to 1), the colours, a text measurer and the app's [language]. */
+class DemoFrame(val t: Float, val c: DemoColours, val text: TextMeasurer, val still: Boolean, val language: String)
 
-/** One tool's scene. [tilt] puts it on the 3D desk; flat scenes (a dialog-like picture) leave it off. */
-class DemoScene(val periodMillis: Long, val tilt: Boolean = true, val draw: DrawScope.(DemoFrame) -> Unit)
+/**
+ * One tool's scene. [tilt] puts it on the 3D desk; flat scenes (a dialog-like picture) leave it off. [fadesOut] is for
+ * a scene that does not end as it began: all of it fades out at the end of the loop and in again at the start. It
+ * fades by its own alpha (F935): a rectangle painted over it showed as a tilted slab on a card of another colour.
+ */
+class DemoScene(val periodMillis: Long, val tilt: Boolean = true, val fadesOut: Boolean = false, val draw: DrawScope.(DemoFrame) -> Unit) {
+    /** How much of the scene is seen [t] of the way through its loop. */
+    internal fun alphaAt(t: Float): Float = if (fadesOut) seg(t, 0f, 0.04f) * (1f - seg(t, 0.93f, 0.99f)) else 1f
+}
+
+/** How many times a demonstration plays before it rests on its still frame. */
+private const val DEMO_LOOPS = 3
 
 /** The scene for a tool id, or null when the tool has none yet (its introduction then shows the general picture). */
 fun toolDemoScene(toolId: String): DemoScene? = DEMO_SCENES[toolId]
@@ -87,54 +106,69 @@ private val DEMO_SCENES: Map<String, DemoScene> by lazy {
 }
 
 /**
- * Plays [scene] in a loop. The desk tilts back a little and sways slowly, so the page reads as a sheet lying on a
- * table rather than a flat icon. With animations off it shows the frame at [stillAt].
+ * Plays [scene] [DEMO_LOOPS] times once at least half of it can be seen, then rests on the frame at [stillAt] until it
+ * is tapped (F940: it played for ever, also below the fold). The desk tilts back a little and sways slowly, so the page
+ * reads as a sheet lying on a table rather than a flat icon. With animations off, or in Battery Saver, it only shows
+ * the frame at [stillAt].
  */
 @Composable
 fun ToolDemo(scene: DemoScene, modifier: Modifier = Modifier, stillAt: Float = 0.62f) {
-    val motion = rememberMotionEnabled()
-    val inspection = LocalInspectionMode.current
-    val clock = remember { mutableLongStateOf(-1L) }
+    val moves = rememberMotionEnabled() && !rememberPowerSaveMode() && !LocalInspectionMode.current
+    val language = LocalConfiguration.current.locales[0].language
+    val clock = remember(scene) { mutableLongStateOf(-1L) }
+    var seen by remember(scene) { mutableStateOf(false) }
+    var plays by remember(scene) { mutableIntStateOf(0) }
+    val lastFrame = ((DEMO_LOOPS - 1 + stillAt) * scene.periodMillis).toLong()
     // The stage flips up into place when it first appears, like a sheet laid down on a desk.
-    val entrance = remember(scene) { Animatable(if (motion && !inspection) 0f else 1f) }
-    if (motion && !inspection) {
+    val entrance = remember(scene) { Animatable(if (moves) 0f else 1f) }
+    if (!moves) {
+        LaunchedEffect(scene) {
+            clock.longValue = -1L
+            entrance.snapTo(1f)
+        }
+    } else if (seen) {
         LaunchedEffect(scene) {
             entrance.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 170f))
         }
-        LaunchedEffect(scene) {
+        LaunchedEffect(scene, plays) {
             var start = -1L
-            while (true) withInfiniteAnimationFrameMillis { now ->
+            var elapsed = 0L
+            while (elapsed < lastFrame) withInfiniteAnimationFrameMillis { now ->
                 if (start < 0) start = now
-                clock.longValue = now - start
+                elapsed = (now - start).coerceAtMost(lastFrame)
+                clock.longValue = elapsed
             }
         }
     }
     val colours = rememberDemoColours()
     val measurer = rememberTextMeasurer()
+    fun timeAt(elapsed: Long) = if (elapsed < 0 || elapsed >= lastFrame) stillAt else (elapsed % scene.periodMillis).toFloat() / scene.periodMillis
     Canvas(
-        modifier.graphicsLayer {
-            val e = entrance.value
-            alpha = e.coerceIn(0f, 1f)
-            if (scene.tilt) {
-                val elapsed = clock.longValue
-                val sway = if (elapsed < 0) 0f else sin(elapsed / 2600.0 * 2 * PI).toFloat()
-                // A slow camera: a little orbit around the desk and a gentle push in and out.
-                val dolly = if (elapsed < 0) 0f else sin(elapsed / 4100.0 * 2 * PI).toFloat()
-                rotationX = 16f + 46f * (1f - e)
-                rotationY = -8f + 5f * sway
-                scaleX = (0.9f + 0.1f * e) * (1f + 0.015f * dolly)
-                scaleY = scaleX
-                cameraDistance = 14f * density
-            } else {
-                scaleX = 0.94f + 0.06f * e
-                scaleY = scaleX
+        modifier
+            .onGloballyPositioned { if (!seen && it.boundsInWindow().height >= it.size.height / 2f && it.size.height > 0) seen = true }
+            .pointerInput(scene) { detectTapGestures { plays++ } }
+            .graphicsLayer {
+                val e = entrance.value
+                val now = clock.longValue
+                alpha = e.coerceIn(0f, 1f) * if (now < 0 || now >= lastFrame) 1f else scene.alphaAt(timeAt(now))
+                if (scene.tilt) {
+                    val sway = if (now < 0) 0f else sin(now / 2600.0 * 2 * PI).toFloat()
+                    // A slow camera: a little orbit around the desk and a gentle push in and out.
+                    val dolly = if (now < 0) 0f else sin(now / 4100.0 * 2 * PI).toFloat()
+                    rotationX = 16f + 46f * (1f - e)
+                    rotationY = -8f + 5f * sway
+                    scaleX = (0.9f + 0.1f * e) * (1f + 0.015f * dolly)
+                    scaleY = scaleX
+                    cameraDistance = 14f * density
+                } else {
+                    scaleX = 0.94f + 0.06f * e
+                    scaleY = scaleX
+                }
             }
-        }
     ) {
         val elapsed = clock.longValue
-        val t = if (elapsed < 0) stillAt else (elapsed % scene.periodMillis).toFloat() / scene.periodMillis
         if (scene.tilt) drawStage(colours)
-        scene.draw(this, DemoFrame(t, colours, measurer, still = elapsed < 0))
+        scene.draw(this, DemoFrame(timeAt(elapsed), colours, measurer, still = elapsed < 0 || elapsed >= lastFrame, language = language))
     }
 }
 
@@ -394,7 +428,7 @@ val RedactTextScene = DemoScene(5_200) { f ->
 /**
  * Redact areas: a finger drags a box over a block of text, the box fills black, then a second box over the photo.
  */
-val RedactAreasScene = DemoScene(5_000) { f ->
+val RedactAreasScene = DemoScene(5_000, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val page = mainPage()
@@ -441,9 +475,6 @@ val RedactAreasScene = DemoScene(5_000) { f ->
             pressed = drag in 0.01f..0.99f
         }
     }
-    // Fades out together before the loop starts again, so the page "resets".
-    val reset = 1f - seg(t, 0.9f, 0.97f)
-    if (reset < 1f) drawRect(c.surface.copy(alpha = 1f - reset), page.inflate(page.width * 0.1f).topLeft, page.inflate(page.width * 0.1f).size)
     finger?.let { drawFinger(it, c, fingerAlpha, pressed) }
 }
 

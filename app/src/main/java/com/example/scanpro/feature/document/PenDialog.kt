@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.Button
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -107,8 +107,10 @@ fun PenDialog(
     onDismiss: () -> Unit,
     onApply: (List<PageAnnotation>) -> Unit
 ) {
+    var decodeFailed by remember(imagePath) { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(initialValue = null, imagePath) {
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(imagePath, 1600) }
+        decodeFailed = value == null
     }
     // Saved across rotation and theme changes; Back asks before throwing a drawing away.
     val strokes = rememberSaveable(saver = InkStrokesSaver) { mutableStateListOf<InkStroke>() }
@@ -155,7 +157,7 @@ fun PenDialog(
                 ) {
                     val image = bitmap
                     if (image == null) {
-                        FileLoadingAnimation()
+                        PagePictureWait(decodeFailed)
                     } else {
                         Canvas(
                             Modifier

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.core.designsystem.cappedFontScale
 import android.graphics.Bitmap
 import android.text.format.Formatter
 import androidx.compose.foundation.Image
@@ -234,7 +235,7 @@ private fun PagePicker(
                         contentAlignment = Alignment.Center
                     ) {
                         if (on) Icon(Icons.Default.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
-                        else Text(page.toString(), style = MaterialTheme.typography.labelSmall)
+                        else Text(page.toString(), style = MaterialTheme.typography.labelSmall.cappedFontScale(1f)) // The circle does not grow with the font size (F944).
                     }
                 }
             }

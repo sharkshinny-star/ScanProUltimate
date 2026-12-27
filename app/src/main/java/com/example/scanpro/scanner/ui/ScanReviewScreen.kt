@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.AddMoreThumb
 import androidx.compose.foundation.layout.displayCutoutPadding
 import com.example.scanpro.core.designsystem.MotionTokens
@@ -416,9 +417,11 @@ fun ScanReviewScreen(
     }
     BackHandler(enabled = !blocked && step == STEP_MAIN && panel == PANEL_MAIN) { onBack() }
 
+    var decodeFailed by remember(key, rotationTick) { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(initialValue = null, key, rotationTick) {
         value = null
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(uri.path.orEmpty(), 1800) }
+        decodeFailed = value == null
     }
 
     // R153: pages are fingerprinted in the background (each once, see PageFingerprintCache); a page that looks like an earlier one gets
@@ -1091,7 +1094,7 @@ fun ScanReviewScreen(
             val image = bitmap
             val quad = quads[key]
             if (image == null || quad == null) {
-                FileLoadingAnimation()
+                PagePictureWait(decodeFailed)
             } else if (panel == PANEL_CROP) {
                 CropCanvas(
                     image = image,

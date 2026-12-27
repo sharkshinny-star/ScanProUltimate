@@ -1,5 +1,7 @@
 package com.example.scanpro.core.designsystem.scenes
 
+import androidx.compose.ui.res.stringResource
+import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
@@ -291,6 +293,22 @@ fun FileLoadingAnimation(modifier: Modifier = Modifier, size: Dp = 72.dp, onDark
         val page = Rect(Offset((this.size.width - width) / 2f, (this.size.height - height) / 2f), Size(width, height))
         drawPageOutline(page, colours, if (motion) outlineProgress(clock.longValue) else -1f, s * 0.06f, if (onDark) 0f else s * 0.02f, small = true)
     }
+}
+
+/**
+ * In place of a page's picture: [FileLoadingAnimation] while it is read, and once it could not be read ([failed]) the
+ * [words] that say so (F937: the animation played for ever over a missing or damaged picture).
+ */
+@Composable
+fun PagePictureWait(failed: Boolean, modifier: Modifier = Modifier, onDark: Boolean = false, words: Int = R.string.err_could_not_decode_page) {
+    if (!failed) return FileLoadingAnimation(modifier, onDark = onDark)
+    Text(
+        stringResource(words),
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (onDark) DarkChrome.text else MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = modifier.padding(16.dp)
+    )
 }
 
 /**

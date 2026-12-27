@@ -1,5 +1,6 @@
 package com.example.scanpro.core.designsystem
 
+import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -13,6 +14,10 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun onPaperAccent(): Color = MaterialTheme.colorScheme.let { if (isDarkTheme()) it.inversePrimary else it.primary }
+
+/** The selection and its handles in a text field on the white of a page (F936). */
+@Composable
+fun onPaperSelectionColours(): TextSelectionColors = onPaperAccent().let { TextSelectionColors(handleColor = it, backgroundColor = it.copy(alpha = 0.4f)) }
 
 /** A second accent on the white of a page (the word that was tapped, beside [onPaperAccent] for the others). */
 @Composable

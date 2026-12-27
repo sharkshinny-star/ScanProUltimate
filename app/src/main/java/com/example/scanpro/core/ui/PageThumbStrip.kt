@@ -1,5 +1,6 @@
 package com.example.scanpro.core.ui
 
+import com.example.scanpro.core.designsystem.cappedFontScale
 import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -232,7 +233,7 @@ internal fun PageThumbCell(
                     .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                if (badge) Text("\u2713", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall)
+                if (badge) Text("\u2713", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall.cappedFontScale(1f)) // The circle does not grow with the font size (F944).
             }
         }
     }

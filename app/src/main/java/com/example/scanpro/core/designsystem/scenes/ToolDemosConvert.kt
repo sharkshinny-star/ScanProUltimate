@@ -398,15 +398,13 @@ val PdfToSlidesScene = textScene(TextTarget.SLIDES)
  * turn into crisp text, and a finger presses a line, which highlights with selection handles: it can now be selected
  * and searched.
  */
-val OcrScene = DemoScene(5_800) { f ->
+val OcrScene = DemoScene(5_800, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val page = mainPage(dy = size.height * 0.03f)
     drawPaper(page, c, paper = Color(0xFFF4F1EA))
-    // The page turns back into a picture of text under a veil at the end, so the loop has no visible jump.
-    val reset = 1f - seg(t, 0.93f, 0.95f)
     val scanY = mixf(page.top, page.bottom, seg(t, 0.12f, 0.5f))
-    val read = seg(t, 0.12f, 0.5f) * reset
+    val read = seg(t, 0.12f, 0.5f)
     val count = DEMO_LINES.size
     val stroke = page.height * 0.024f
     for (i in 0 until count) {
@@ -427,9 +425,9 @@ val OcrScene = DemoScene(5_800) { f ->
             }
         }
     }
-    drawScanPass(page, scanY, c, window(t, 0.1f, 0.52f, 0.03f) * reset)
+    drawScanPass(page, scanY, c, window(t, 0.1f, 0.52f, 0.03f))
     // Selecting a line: press, highlight, handles, and the "Copy" pill.
-    val press = seg(t, 0.56f, 0.62f) * reset
+    val press = seg(t, 0.56f, 0.62f)
     val line = 2
     val y = lineY(page, line)
     val (l, r) = lineSpan(page, line)
@@ -441,8 +439,6 @@ val OcrScene = DemoScene(5_800) { f ->
         drawCopyChip(Offset((l + r) / 2f, y - page.height * 0.09f), page.width * 0.09f, c, seg(t, 0.68f, 0.72f) * (1f - seg(t, 0.88f, 0.92f)))
     }
     drawFinger(Offset(mixf(page.right, (l + r) / 2f, seg(t, 0.5f, 0.56f)), y + stroke * 2.5f), c, window(t, 0.5f, 0.74f), pressed = press > 0.5f && t < 0.7f)
-    val veil = seg(t, 0.88f, 0.93f) * (1f - seg(t, 0.95f, 1f))
-    if (veil > 0f) drawRect(c.surface.copy(alpha = veil), page.inflate(page.width * 0.12f).topLeft, page.inflate(page.width * 0.12f).size)
 }
 
 /** The "copy" chip of a text selection, drawn as its icon (two overlapping sheets) so it needs no words. */

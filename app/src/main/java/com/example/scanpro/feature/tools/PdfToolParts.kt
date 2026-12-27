@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.platform.testTag
 import com.example.scanpro.feature.tools.image.OutcomePair
 import com.example.scanpro.core.ui.awaitOpened
@@ -223,13 +224,15 @@ internal fun PdfResultPreview(
     // Opened for a PDF that can be swiped or is being viewed large, and closed with the preview.
     var sessionFailed by remember(uri) { mutableStateOf(false) }
     val session by rememberPdfPreviewSession(if (swipeable || viewing) uri else null) { sessionFailed = true }
+    // Read, but its first page could not be drawn: a line of words, not an empty panel (F945).
+    val unreadable = facts != null && facts.firstPage == null
     val shownHeight = height ?: (LocalConfiguration.current.screenHeightDp * 0.45f).dp
     // Tap opens the shared large preview with pinch zoom (T2); a caller's own [onOpen] wins.
     val openLarge: (() -> Unit)? = onOpen ?: if (facts?.firstPage != null) ({ viewing = true }) else null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val frame = Modifier
             .fillMaxWidth()
-            .height(shownHeight)
+            .then(if (unreadable) Modifier.heightIn(min = 48.dp) else Modifier.height(shownHeight))
             .clip(RoundedCornerShape(20.dp))
             .then(if (openLarge != null) Modifier.clickable(onClickLabel = stringResource(R.string.orgp_view_preview), onClick = openLarge) else Modifier)
             .padding(4.dp)
@@ -271,6 +274,13 @@ internal fun PdfResultPreview(
                 val bitmap = facts?.firstPage
                 if (bitmap == null) {
                     if (facts == null) FileLoadingAnimation(size = 88.dp)
+                    else Text(
+                        stringResource(R.string.orgp_page_not_shown),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(12.dp)
+                    )
                 } else {
                     PreviewPageCanvas(
                         bitmap,
