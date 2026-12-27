@@ -36,10 +36,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -225,6 +223,8 @@ internal fun EnhanceImagePage(
     val previewBlock: @Composable () -> Unit = {
         EnhancePreview(
             shown = if (comparing) original ?: preview else preview,
+            shape = preview ?: original,
+            seeThrough = image?.transparent == true,
             unreadable = unreadable,
             zoom = zoom,
             pan = pan,
@@ -297,7 +297,7 @@ internal fun EnhanceImagePage(
                             Modifier
                                 .requiredSize(76.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .then(if (small?.hasAlpha() == true) Modifier.chequerboard() else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                                .then(if (image?.transparent == true) Modifier.chequerboard() else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
                                 .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -393,6 +393,9 @@ internal fun EnhanceImagePage(
 @Composable
 private fun EnhancePreview(
     shown: Bitmap?,
+    /** The picture whose shape the frame takes: the result's also while the original is compared, so nothing jumps. */
+    shape: Bitmap?,
+    seeThrough: Boolean,
     unreadable: Boolean,
     zoom: Float,
     pan: Offset,
@@ -404,18 +407,10 @@ private fun EnhancePreview(
     val nowZoom by rememberUpdatedState(zoom)
     val nowPan by rememberUpdatedState(pan)
     val report by rememberUpdatedState(onZoom)
-    // A fixed height: the picture inside fits it, whatever its shape (CLAUDE.md layout rule).
+    // Never higher than this; in the picture's own shape below it.
     val previewHeight = (LocalConfiguration.current.screenHeightDp * PREVIEW_HEIGHT_SHARE).dp
     Column(Modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .requiredHeight(previewHeight)
-                .clip(RoundedCornerShape(20.dp))
-                .then(if (shown?.hasAlpha() == true) Modifier.chequerboard() else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
-                .testTag("enhance-preview"),
-            contentAlignment = Alignment.Center,
-        ) {
+        PictureFrame(shape, previewHeight, seeThrough, Modifier.testTag("enhance-preview")) {
             when {
                 shown != null -> Image(
                     shown.asImageBitmap(),

@@ -36,7 +36,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Enhance photo (P3-1): the real page on a phone. The preview keeps its fixed 40 % of the screen (320 dp of 800) whatever the picture's shape,
+ * Enhance photo (P3-1): the real page on a phone. The preview is at most 36 % of the screen (288 dp of 800) high and has the picture's shape below that,
  * every look, Remove shadows, Rotate and Mirror is a 48 dp target, and Save hands over what was chosen.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -104,7 +104,7 @@ class EnhanceImagePageSmallScreenTest {
         val preview = rule.onNodeWithTag("enhance-preview").getUnclippedBoundsInRoot()
         assertTrue("preview $preview inside the width", preview.left >= 0.dp && preview.right <= 360.dp + 0.5.dp)
         val chip = rule.onNodeWithTag("enhance-compare").getUnclippedBoundsInRoot()
-        assertTrue("compare $chip below the picture $preview, not over it", chip.top >= preview.bottom - 0.5.dp && chip.right <= preview.right + 0.5.dp && chip.left >= preview.left && chip.height >= 47.9.dp)
+        assertTrue("compare $chip below the picture $preview, not over it", chip.top >= preview.bottom - 0.5.dp && chip.right <= 344.5.dp && chip.left >= 15.5.dp && chip.height >= 47.9.dp)
         for (tag in ImageLook.entries.map { "enhance-look-${it.name}" } + listOf("enhance-brightness", "enhance-contrast", "enhance-size-4", "enhance-reset", "enhance-rotate")) {
             val b = rule.onNodeWithTag(tag).performScrollTo().getUnclippedBoundsInRoot()
             // A slider is 132 px (44 dp) high; where its top falls on a third of a dp the difference of the two edges comes

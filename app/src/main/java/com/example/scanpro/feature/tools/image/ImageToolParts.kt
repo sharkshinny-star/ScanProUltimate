@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.core.ui.rememberLivePicture
+import androidx.compose.ui.platform.testTag
 import com.example.scanpro.core.designsystem.isDarkTheme
 import com.example.scanpro.core.designsystem.ScanProTheme
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -13,7 +16,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +72,6 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import android.util.Log
 import androidx.compose.ui.text.style.TextAlign
@@ -181,16 +182,13 @@ private fun hasSeeThroughPixels(bitmap: Bitmap): Boolean {
 internal class ImageEstimate(val bytes: Long, val width: Int, val height: Int, val preview: Bitmap?, val approximate: Boolean)
 
 /**
- * Re-runs [compute] a moment after its inputs ([keys]) stop changing, off the main thread, so the screen shows what the
- * tool will really produce while the person is still choosing.
+ * What the tool will really produce with the choices in [keys] (the picture first), kept up with them while they change: the
+ * result follows a quality or size slider ([rememberLivePicture]). The last one stays until the next is there; it used to
+ * go at every step, and the untouched picture stood in its place until the finger rested.
  */
 @Composable
 internal fun rememberEstimate(vararg keys: Any?, compute: () -> ImageEstimate?): State<ImageEstimate?> =
-    produceState<ImageEstimate?>(null, *keys) {
-        value = null
-        delay(250)
-        value = withContext(Dispatchers.Default) { runCatching(compute).getOrNull() }
-    }
+    rememberLivePicture(keys.firstOrNull(), keys.toList()) { withContext(BackgroundWork.livePreview) { runCatching(compute).getOrNull() } }
 
 /**
  * Encodes [image]'s preview made into a [outWidth] × [outHeight] picture by [shape] (resize and fit), as [format] at
@@ -278,7 +276,7 @@ internal fun formatLabel(format: ImageExportFormat?): String = when (format) {
 }
 
 /**
- * The picture large, on a chequerboard so transparency shows, with Crop in the corner. When there is a [result], a
+ * The picture large, in its own shape ([PictureFrame]), with Crop in the corner. When there is a [result], a
  * switch underneath shows Original or Result: the result is the real output of the chosen settings (on a sample), so
  * compression blur, a crop from Fill or a white background is seen before the tool runs.
  */
@@ -293,23 +291,17 @@ internal fun ImagePreviewCard(
 ) {
     var showOriginal by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .clip(RoundedCornerShape(20.dp))
-                .chequerboard()
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            val resultPreview = result?.preview
-            val shown = if (showOriginal || resultPreview == null) image?.preview else resultPreview
+        val resultPreview = result?.preview
+        val shown = if (showOriginal || resultPreview == null) image?.preview else resultPreview
+        val seeThrough = image?.transparent == true && shown?.hasAlpha() == true
+        // The result's shape also while the original shows, so the switch below does not move under the finger.
+        PictureFrame(resultPreview ?: image?.preview, 260.dp, seeThrough, Modifier.testTag("image-preview")) {
             if (shown != null) {
                 Image(
                     shown.asImageBitmap(),
                     contentDescription = stringResource(if (shown === image?.preview) R.string.img_tool_original else R.string.img_tool_result),
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(10.dp)
+                    modifier = Modifier.fillMaxSize()
                 )
             } else if (failed) {
                 Column(
