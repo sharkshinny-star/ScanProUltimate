@@ -11,7 +11,6 @@ import com.example.scanpro.R
 import com.example.scanpro.core.text.AppStrings
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.rendering.PDFRenderer
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
@@ -233,7 +232,7 @@ internal object RenderedBackground : PdfTextEditor.Background {
         if (boxes.isEmpty()) return emptyList()
         val crop = doc.getPage(pageIndex).cropBox
         val scale = (SIDE_PX / maxOf(crop.width, crop.height, 1f)).coerceAtMost(2f)
-        val bitmap = PDFRenderer(doc).renderImage(pageIndex, scale)
+        val bitmap = PdfPageDrawer(doc).renderImage(pageIndex, scale)
         return try { boxes.map { backgroundAround(bitmap, it, scale) } } finally { bitmap.recycle() }
     }
 }

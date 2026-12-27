@@ -399,6 +399,43 @@ class EditBarsLayoutTest {
     @Test @Config(qualifiers = "ml-w360dp-h640dp-xxhdpi") fun barsInMalayalamLarge() = checkBars(2f)
     @Test @Config(qualifiers = "te-w360dp-h640dp-xxhdpi") fun barsInTeluguLarge() = checkBars(2f)
 
+    // The widest spread of makes: a small phone or a large "display size" (320 dp), a folded and an open foldable, tablets.
+    @Test @Config(qualifiers = "w320dp-h569dp-xhdpi") fun barsOnASmallPhone() = checkBars(1f)
+    @Test @Config(qualifiers = "w320dp-h569dp-xhdpi") fun barsOnASmallPhoneLarge() = checkBars(2f)
+    @Test @Config(qualifiers = "ta-w320dp-h569dp-xhdpi") fun barsOnASmallPhoneTamilLarge() = checkBars(2f)
+    @Test @Config(qualifiers = "w344dp-h882dp-420dpi") fun barsOnAFoldedPhone() = checkBars(1f)
+    @Test @Config(qualifiers = "w673dp-h841dp-420dpi") fun barsOnAnOpenFoldable() = checkBars(1f)
+    @Test @Config(qualifiers = "w673dp-h841dp-420dpi") fun barsOnAnOpenFoldableLarge() = checkBars(2f)
+    @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun barsOnATablet() = checkBars(1f)
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi") fun barsOnATabletOnItsSide() = checkBars(1f)
+
+    /** While typing, on each make's size and keyboard: the format bar whole on the keyboard, and the line typed in seen. */
+    private fun checkTyping(ime: Int, fontScale: Float = 1f, status: Int = 24, nav: Int = 16) {
+        show(fontScale)
+        val height = context.resources.configuration.screenHeightDp.toFloat()
+        val width = context.resources.configuration.screenWidthDp.toFloat()
+        rule.runOnIdle { vm.focusBlock(0, 6) }
+        insets(status = status, nav = nav, ime = ime)
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        val bar = bounds(DOC_FORMAT_BAR_TAG)
+        val label = "at $width x $height dp, keyboard $ime, x$fontScale"
+        assertEquals("format bar on the keyboard $label", height - ime, bar.bottom, 0.6f)
+        assertWhole(DOC_DONE_TAG, width, label)
+        val page = bounds(DOC_LIST_TAG)
+        assertTrue("page has ${page.height} dp $label", page.height >= 96f)
+        val field = bounds(DOC_FIELD_TAG)
+        assertTrue("the line typed in (${field.top}..${field.bottom}) is within ${page.top}..${page.bottom} $label", field.top >= page.top - 1f && field.bottom <= page.bottom + 1f)
+    }
+
+    @Test @Config(qualifiers = "w320dp-h569dp-xhdpi") fun typingOnASmallPhone() = checkTyping(ime = 250)
+    @Test @Config(qualifiers = "w320dp-h569dp-xhdpi") fun typingOnASmallPhoneLarge() = checkTyping(ime = 270, fontScale = 2f)
+    @Test @Config(qualifiers = "w360dp-h780dp-xxhdpi") fun typingWithATallKeyboardAndItsToolbar() = checkTyping(ime = 380)
+    @Test @Config(qualifiers = "w344dp-h882dp-420dpi") fun typingOnAFoldedPhone() = checkTyping(ime = 320)
+    @Test @Config(qualifiers = "w673dp-h841dp-420dpi") fun typingOnAnOpenFoldable() = checkTyping(ime = 330)
+    @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun typingOnATablet() = checkTyping(ime = 360)
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi") fun typingOnATabletOnItsSide() = checkTyping(ime = 380)
+
     /** On its side the page would have about 30 dp beside a keyboard: the top bar gives way too while typing. */
     @Test @Config(qualifiers = "w804dp-h360dp-land-xxhdpi") fun inLandscapeTheTopBarGivesWayToo() {
         show()

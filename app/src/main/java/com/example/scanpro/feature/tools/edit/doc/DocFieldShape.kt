@@ -114,21 +114,24 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
     /** The room between the end of paragraph line [i] and the next line, shown as a line of its own: 0 for none. */
     private fun roomAfter(i: Int): Int = if (i >= lines.lastIndex) 0 else (edges[i + 1].first - edges[i].second).coerceAtLeast(0)
 
-    private val letters: List<Letters> = lines.flatMap { line ->
+    private val letters: List<Letters> = lines.flatMapIndexed { i, line ->
+        val high = edges[i].second - edges[i].first
         line.pieces.filter { it.text.isNotEmpty() }.flatMap { piece ->
             val from = line.base + piece.start
+            // The letters are clear, so a line too low for them has them smaller and set wider.
+            val size = screen.fieldSize(piece.text, piece.style, pixels(piece.style.size), high)
             if (piece.text == "\t") {
                 // Shown as a space as wide as the tab.
-                val (family, wide) = screen.fieldFace(" ", piece.style, pixels(piece.style.size))
+                val (family, wide) = screen.fieldFace(" ", piece.style, size)
                 val style = plain.run {
                     SpanStyle(
-                        color = Color.Transparent, fontSize = pixels(piece.style.size).toSp(), fontFamily = family,
+                        color = Color.Transparent, fontSize = size.toSp(), fontFamily = family,
                         letterSpacing = (piece.width * scale - wide).coerceAtLeast(0f).toSp()
                     )
                 }
                 return@flatMap listOf(Letters(from, from + 1, style))
             }
-            val (family, wide) = screen.fieldFace(piece.text, piece.style, pixels(piece.style.size))
+            val (family, wide) = screen.fieldFace(piece.text, piece.style, size)
             val spaces = piece.text.indices.filter { piece.text[it] == ' ' && line.wordSpacing != 0f }
             val room = piece.width - spaces.size * line.wordSpacing
             // A hair narrower than the page, so rounding never pushes a line's last word onto another line.
@@ -137,7 +140,7 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
                 Letters(
                     from, from + piece.text.length,
                     SpanStyle(
-                        color = Color.Transparent, fontSize = plain.run { pixels(piece.style.size).toSp() }, fontFamily = family,
+                        color = Color.Transparent, fontSize = plain.run { size.toSp() }, fontFamily = family,
                         fontWeight = FontWeight.Normal, fontStyle = FontStyle.Normal, textGeometricTransform = TextGeometricTransform(factor, 0f)
                     )
                 )
@@ -200,7 +203,7 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
             if (to > from) {
                 addStyle(paragraphStyle(line, high), from, to)
                 // The break and the space at a line's end are as large as its letters, not as the block's first ones: they would push it down.
-                line.pieces.firstOrNull()?.let { addStyle(SpanStyle(fontSize = plain.run { pixels(it.style.size).toSp() }), from, to) }
+                line.pieces.firstOrNull()?.let { addStyle(SpanStyle(fontSize = plain.run { minOf(pixels(it.style.size), (high - 1) / 1.4f).toSp() }), from, to) }
             }
             if (room > 0 && next - 1 >= from) {
                 addStyle(ParagraphStyle(lineHeight = lineHeight(room), lineHeightStyle = EXACT, platformStyle = PLATFORM), next - 1, next)

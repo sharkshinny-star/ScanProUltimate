@@ -1,26 +1,31 @@
 package com.example.scanpro.imaging.doc
 
+import com.example.scanpro.imaging.PdfOwnLetters
 import com.example.scanpro.imaging.PdfTextEditor
-import com.tom_roush.fontbox.ttf.CmapSubtable
 import com.tom_roush.fontbox.ttf.OTFParser
 import com.tom_roush.fontbox.ttf.TTFParser
+import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.font.PDFont
 import com.tom_roush.pdfbox.pdmodel.font.PDFontDescriptor
 import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType3Font
+import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.security.MessageDigest
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * A font program a PDF embeds, written out as a TrueType or OpenType file the phone can load as a `Typeface` (R5), with
  * the letters it can draw: only those its Unicode cmap maps to a glyph. A subset holds just the letters the PDF used, so
- * a letter typed that it lacks goes down the [DocFontChain] instead of showing as an empty box.
+ * a letter typed that it lacks goes down the [DocFontChain] instead of showing as an empty box. [has] says which it draws.
  */
-internal class EmbeddedFont(val fontRef: String, val file: File, private val cmap: CmapSubtable) {
+internal class EmbeddedFont(val fontRef: String, val file: File, private val has: (Int) -> Boolean) {
     /** True when every letter of [text] (spaces and line breaks aside) has a glyph in this font. */
     fun covers(text: String): Boolean {
         var i = 0
@@ -28,7 +33,7 @@ internal class EmbeddedFont(val fontRef: String, val file: File, private val cma
             val cp = text.codePointAt(i)
             i += Character.charCount(cp)
             if (cp == '\n'.code || cp == '\r'.code) continue
-            if (cmap.getGlyphId(cp) <= 0 && cp != ' '.code) return false
+            if (cp != ' '.code && !has(cp)) return false
         }
         return true
     }
@@ -36,10 +41,11 @@ internal class EmbeddedFont(val fontRef: String, val file: File, private val cma
 
 /**
  * The PDF's embedded fonts written to [dir] (`cache/pdfedit_doc/fonts/`) for the screen. One file per distinct font
- * program, named by its digest; [clear] deletes them all when the editing session ends. Fonts that cannot be used come
- * back null, and the chain falls back: Type 3 (drawn by PDF operators), bare CFF (`FontFile3` of Type1C or CIDFontType0C,
- * which Android cannot load), Type 1 (`FontFile`), a font that is not embedded, and a TrueType program with no Unicode
- * cmap (a subset keyed by its own codes).
+ * program, named by its digest; [clear] deletes them all when the editing session ends. A program Android cannot load is
+ * made into one it can ([OutlineFont], F949): a TrueType subset with no Unicode cmap, as most programs embed, or with one
+ * that names other letters than the PDF does (F957), bare CFF
+ * (`FontFile3` of Type1C or CIDFontType0C) and Type 1 (`FontFile`); so are several subsets of one font, their letters put
+ * together. Type 3 (drawn by PDF operators) and a font that is not embedded come back null, and the chain falls back.
  */
 internal class DocFontCache(val dir: File) {
     private val found = HashMap<Pair<Int, String>, EmbeddedFont?>()
@@ -50,10 +56,9 @@ internal class DocFontCache(val dir: File) {
         if (fontRef.isEmpty() || page !in 0 until doc.numberOfPages) return null
         return found.getOrPut(page to fontRef) {
             runCatching {
-                val resources = doc.getPage(page).resources ?: return@runCatching null
-                val font = resources.fontNames.asSequence().mapNotNull { runCatching { resources.getFont(it) }.getOrNull() }
-                    .firstOrNull { PdfTextEditor.baseName(it.name) == fontRef } ?: return@runCatching null
-                write(fontRef, font)
+                val fonts = fontsOf(doc.getPage(page).resources, fontRef)
+                // One font whose own file Android can load is used as it is; anything else is made from the letters' outlines.
+                fonts.singleOrNull()?.let { runCatching { write(fontRef, it) }.getOrNull() } ?: outlined(fontRef, fonts)
             }.getOrNull()
         }
     }
@@ -65,6 +70,44 @@ internal class DocFontCache(val dir: File) {
         dir.deleteRecursively()
     }
 
+    /** The fonts named [fontRef] of [resources] and of the drawings inside them, each once. */
+    private fun fontsOf(resources: PDResources?, fontRef: String, depth: Int = 0, seen: MutableSet<COSBase> = Collections.newSetFromMap(IdentityHashMap())): List<PDFont> {
+        if (resources == null || depth > 4 || !seen.add(resources.cosObject)) return emptyList()
+        val own = resources.fontNames.mapNotNull { runCatching { resources.getFont(it) }.getOrNull() }.filter { PdfTextEditor.baseName(it.name) == fontRef && seen.add(it.cosObject) }
+        return own + resources.xObjectNames.flatMap { name ->
+            val form = runCatching { if (resources.isImageXObject(name)) null else resources.getXObject(name) as? PDFormXObject }.getOrNull()
+            fontsOf(form?.resources, fontRef, depth + 1, seen)
+        }
+    }
+
+    /** [fonts] made into one file by their letters' outlines; the first font that has a letter draws it. */
+    private fun outlined(fontRef: String, fonts: List<PDFont>): EmbeddedFont? {
+        val letters = HashMap<Int, OutlineFont.Glyph>()
+        val key = MessageDigest.getInstance("SHA-256")
+        for (font in fonts) {
+            if (font is PDType3Font || !font.isEmbedded) continue
+            val unit = PdfOwnLetters.unit(font)
+            for ((letter, code) in PdfOwnLetters.codes(font)) {
+                if (letter in letters || letters.size >= MOST) continue
+                val path = PdfOwnLetters.outline(font, code) ?: continue
+                if (path.isEmpty && !Character.isWhitespace(letter) && !Character.isSpaceChar(letter)) continue
+                val contours = PdfOwnLetters.contours(path, FLAT / unit).onEach { c -> for (i in c.indices) c[i] *= unit }
+                letters[letter] = OutlineFont.Glyph(contours, runCatching { font.getWidth(code) / 1000f }.getOrDefault(0f))
+            }
+        }
+        if (letters.keys.none { !Character.isWhitespace(it) }) return null
+        val first = fonts.first()
+        val descriptor = first.fontDescriptor
+        val bytes = OutlineFont.build(
+            letters, PdfTextEditor.isBold(first), PdfTextEditor.isItalic(first),
+            descriptor?.ascent?.takeIf { it in 500f..1600f }?.div(1000f) ?: 0.93f, descriptor?.descent?.takeIf { it in -800f..-50f }?.div(1000f) ?: -0.25f
+        ) ?: return null
+        dir.mkdirs()
+        val file = File(dir, key.digest(bytes).take(12).joinToString("") { "%02x".format(it) } + ".ttf")
+        if (!file.exists() || file.length() != bytes.size.toLong()) file.writeBytes(bytes)
+        return EmbeddedFont(fontRef, file, letters.keys.filterTo(HashSet()) { it in 0x20..0xFFFE }::contains)
+    }
+
     private fun write(fontRef: String, font: PDFont): EmbeddedFont? {
         if (font is PDType3Font) return null
         val descriptor: PDFontDescriptor = (if (font is PDType0Font) font.descendantFont?.fontDescriptor else font.fontDescriptor) ?: return null
@@ -73,8 +116,13 @@ internal class DocFontCache(val dir: File) {
             ?: return null
         if (bytes.isEmpty()) return null
         val parsed = if (open) OTFParser(true).parse(ByteArrayInputStream(bytes)) else TTFParser(true).parse(ByteArrayInputStream(bytes))
+        // A cut-down copy may still list letters whose shapes were taken out: those are not its letters.
+        val cut = font.name.orEmpty().getOrNull(6) == '+'
+        val empty = HashSet<Int>()
         val cmap = try {
-            if (parsed.numberOfGlyphs < 2) null else parsed.getUnicodeCmap(true)
+            if (parsed.numberOfGlyphs < 2) null else parsed.getUnicodeCmap(true)?.takeIf { PdfOwnLetters.agrees(font, it::getGlyphId) }?.also { map ->
+                if (cut && !open) for (letter in TYPED) map.getGlyphId(letter).let { g -> if (g > 0 && parsed.glyph.getGlyph(g)?.path?.isEmpty != false) empty += letter }
+            }
         } finally {
             parsed.close()
         }
@@ -83,10 +131,17 @@ internal class DocFontCache(val dir: File) {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes).take(12).joinToString("") { "%02x".format(it) }
         val file = File(dir, digest + if (open) ".otf" else ".ttf")
         if (!file.exists() || file.length() != bytes.size.toLong()) file.writeBytes(bytes)
-        return EmbeddedFont(fontRef, file, cmap)
+        return EmbeddedFont(fontRef, file) { it !in empty && cmap.getGlyphId(it) > 0 }
     }
 
     companion object {
+        /** How far, in letter sizes, an outline's straight pieces may be from its curves: too little to see at any zoom here. */
+        private const val FLAT = 0.0005f
+        /** The most letters one made font holds: a page of Chinese has a few hundred different ones; the rest fall back. */
+        private const val MOST = 3000
+        /** The letters looked at one by one in a cut-down font: Latin with its accents, and common punctuation and signs. */
+        private val TYPED = (0x21..0x7E) + (0xA1..0x24F) + (0x370..0x4FF) + (0x2010..0x2122)
+
         /** The folder under the app's cache the screen's fonts go in. */
         fun dirIn(cacheDir: File) = File(cacheDir, "pdfedit_doc/fonts")
     }

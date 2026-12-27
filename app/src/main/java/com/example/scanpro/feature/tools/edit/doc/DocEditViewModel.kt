@@ -245,6 +245,17 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val s = stack ?: return
         val block = s.current.textBlock(page, blockId) ?: return
         val f = focus?.takeIf { it.page == page && it.blockId == blockId }
+        // Where the cursor is in this very text: it tells apart two places where the same key gives the same text.
+        val cursor = f?.field?.takeIf { it.text.contentEquals(text) && it.selection.collapsed }?.selection?.end ?: -1
+        // Enter in an empty item ends its list: the item becomes plain text and the new line is taken out of the field again.
+        RichFormat.endedItem(block.paragraphs, text, cursor)?.let { item ->
+            val at = RichFormat.startOf(block.paragraphs, item)
+            stack = s.push(s.current.withBlock(page, block.edited(RichFormat.endList(block.paragraphs, item))))
+            typingBlock = -1 to -1
+            f?.field?.edit { if (toString() == text) { replace(at, at + 1, ""); selection = TextRange(at) } }
+            persist()
+            return
+        }
         val grown = text.length - block.text.length
         val at = commonStart(block.text, text)
         // A style chosen with nothing selected belongs to the letters typed where the cursor was then.
@@ -255,7 +266,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
                 listOf(p.copy(runs = listOf(DocRun("", (p.runs.firstOrNull { it.text.isNotBlank() } ?: p.runs.firstOrNull())?.style ?: RunStyle.PLAIN))))
             }.orEmpty()
         }
-        val paragraphs = RichText.edit(from, text, chosen)
+        val paragraphs = RichText.edit(from, text, chosen, cursor)
         if (chosen != null) f.setPending(null, -1)
         if (paragraphs == block.paragraphs) return
         val next = s.current.withBlock(page, block.edited(paragraphs))
@@ -407,7 +418,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val first = a.edited(head).copy(region = a.region.copy(bottom = cutAt), band = band, baseline = starts, lastBaseline = ends)
         val second = TextBlock(
             id, a.region.copy(top = cutAt), a.column, a.order, tail, a.kind, a.atTop, dirty = true, band = band,
-            baseline = ends + step, lastBaseline = a.lastBaseline
+            baseline = ends + step, lastBaseline = a.lastBaseline, roomRight = a.roomRight
         )
         val model = s.current.withBlock(page, first).withNewBlock(page, second)
         stack = s.push(model)

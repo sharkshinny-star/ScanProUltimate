@@ -6,7 +6,6 @@ import com.example.scanpro.imaging.doc.DocEditTool
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocSaver
 import com.tom_roush.pdfbox.pdmodel.PDDocument
-import com.tom_roush.pdfbox.rendering.PDFRenderer
 import java.io.File
 
 /** A real PDF for the screen tests: pages drawn by PDFBox, edited pages through the save's own code, the PDF's own fonts. */
@@ -28,7 +27,7 @@ internal class DocRenderedPages(private val context: Context, val file: File, pr
     companion object {
         fun render(file: File, page: Int, widthPx: Int): Bitmap = PDDocument.load(file).use { doc ->
             val w = doc.getPage(page).cropBox.width
-            PDFRenderer(doc).renderImage(page, widthPx / w).copy(Bitmap.Config.ARGB_8888, false)
+            com.example.scanpro.imaging.PdfPageDrawer(doc).renderImage(page, widthPx / w).copy(Bitmap.Config.ARGB_8888, false)
         }
     }
 }

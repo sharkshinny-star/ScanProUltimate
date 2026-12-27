@@ -26,6 +26,10 @@ Gradle needs `JAVA_HOME` set to Android Studio's bundled JDK:
   `gradle/wrapper/gradle-wrapper.properties` (and drops `distributionSha256Sum`). Never commit those edits; an AGP or Gradle
   upgrade is its own task with the checksum kept. Pull with `git pull --rebase` so a local board commit does not block it.
 
+- **Leave the phone's settings as they were.** Tests that turn the screen (`accelerometer_rotation`, `user_rotation`, UiAutomator's
+  `unfreezeRotation`, which switches auto-rotate on) must note the value before and put it back, also when they fail: the
+  owner found auto-rotate switched on after an install (2026-12-27).
+
 ## Performance and smoothness: what an agent in the cloud cannot know
 
 - **Frames cannot be measured in the cloud container.** There is no phone or emulator there, so an agent cannot see

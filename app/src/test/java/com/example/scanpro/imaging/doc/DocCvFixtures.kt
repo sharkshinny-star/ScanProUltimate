@@ -27,7 +27,9 @@ internal object DocCvFixtures {
     data class Spec(
         val name: String, val rule: Rule, val bullet: Bullet, val embedded: Boolean = false, val twoColumns: Boolean = false, val justified: Boolean = false,
         /** Rules reach this far past the text on both sides (Word draws a paragraph border so). */
-        val overhang: Float = 1.5f, val size: Float = 10f, val pitch: Float = 13f, val itemGap: Float = 13f
+        val overhang: Float = 1.5f, val size: Float = 10f, val pitch: Float = 13f, val itemGap: Float = 13f,
+        /** The fonts number their letters in their own way, in a table marked as one of ordinary letters (F957). */
+        val mislabelled: Boolean = false
     ) { override fun toString() = name }
 
     val ALL = listOf(
@@ -35,7 +37,8 @@ internal object DocCvFixtures {
         Spec("docs", Rule.STROKE, Bullet.SEPARATE, embedded = true, overhang = 0f, pitch = 15f, itemGap = 15f),
         Spec("latex", Rule.FILL, Bullet.LARGE, justified = true, overhang = 0f, pitch = 12f, itemGap = 15f),
         Spec("canva", Rule.BORDER, Bullet.CIRCLE, twoColumns = true, embedded = true, overhang = 0f, pitch = 14f, itemGap = 18f),
-        Spec("plain", Rule.STROKE, Bullet.INLINE, itemGap = 13f)
+        Spec("plain", Rule.STROKE, Bullet.INLINE, itemGap = 13f),
+        Spec("office", Rule.FILL, Bullet.SYMBOL, embedded = true, size = 9.96f, itemGap = 14f, mislabelled = true)
     )
 
     /** One line as drawn: [baseline] down from the top, [left] where its words start. */
@@ -53,8 +56,14 @@ internal object DocCvFixtures {
     )
     val SIDE = listOf("Chess club", "Bell ringing", "Fell walking")
 
+    /** The order the letters of the "office" fonts are numbered in, from 1: a space, 32 elsewhere, is another letter here. */
+    private val NUMBERED = (listOf(' ', '•') + ('!'..'~').shuffled(java.util.Random(7))).joinToString("")
+
     private fun font(doc: PDDocument, spec: Spec, name: String, standard: PDFont): PDFont = if (!spec.embedded) standard else
-        listOf("src/main/res/font/roboto_$name.ttf", "app/src/main/res/font/roboto_$name.ttf").map(::File).first { it.exists() }.let { f -> f.inputStream().use { PDType0Font.load(doc, it) } }
+        if (spec.mislabelled) OwnFontPdfs.mislabelled(ttf("inter_$name").readBytes(), doc, NUMBERED, 1, "Inter-" + name.replaceFirstChar { it.uppercase() }) else
+        ttf("roboto_$name").let { f -> f.inputStream().use { PDType0Font.load(doc, it) } }
+
+    private fun ttf(name: String): File = listOf("src/main/res/font/$name.ttf", "app/src/main/res/font/$name.ttf").map(::File).first { it.exists() }
 
     fun build(dir: File, spec: Spec): Cv {
         val doc = PDDocument()
@@ -65,17 +74,22 @@ internal object DocCvFixtures {
         val italic = font(doc, spec, "italic", PDType1Font.HELVETICA_OBLIQUE)
         val lines = ArrayList<Line>(); val rules = ArrayList<DocRect>(); val bullets = ArrayList<Pair<Float, Float>>()
         var item = 0
-        fun width(s: String, f: PDFont, size: Float) = f.getStringWidth(s) / 1000f * size
+        fun numbered(f: PDFont) = spec.mislabelled && !f.isStandard14
+        fun width(s: String, f: PDFont, size: Float) = (if (numbered(f)) s.sumOf { f.getWidth(NUMBERED.indexOf(it) + 1).toDouble() }.toFloat() else f.getStringWidth(s)) / 1000f * size
         PDPageContentStream(doc, page).use { cs ->
             fun colour(rgb: Int) = cs.setNonStrokingColor(((rgb shr 16) and 255) / 255f, ((rgb shr 8) and 255) / 255f, (rgb and 255) / 255f)
+            fun words(s: String, f: PDFont) {
+                @Suppress("DEPRECATION")
+                if (numbered(f)) cs.appendRawCommands("<" + s.map { "%02X".format(NUMBERED.indexOf(it) + 1) }.joinToString("") + "> Tj\n") else cs.showText(s)
+            }
             fun show(x: Float, y: Float, s: String, f: PDFont, size: Float, ws: Float = 0f) {
                 if (ws != 0f) {
                     // Word by word, as justified text in a two-byte font comes.
                     var at = x
-                    for (w in s.split(' ')) { cs.beginText(); cs.setFont(f, size); cs.newLineAtOffset(at, H - y); cs.showText(w); cs.endText(); at += width("$w ", f, size) + ws }
+                    for (w in s.split(' ')) { cs.beginText(); cs.setFont(f, size); cs.newLineAtOffset(at, H - y); words(w, f); cs.endText(); at += width("$w ", f, size) + ws }
                     return
                 }
-                cs.beginText(); cs.setFont(f, size); cs.newLineAtOffset(x, H - y); cs.showText(s); cs.endText()
+                cs.beginText(); cs.setFont(f, size); cs.newLineAtOffset(x, H - y); words(s, f); cs.endText()
             }
             fun note(s: String, x: Float, y: Float, r: Float, kind: Kind) { lines += Line(s, x, y, r, item, kind) }
             fun rule(l: Float, r: Float, y: Float) {

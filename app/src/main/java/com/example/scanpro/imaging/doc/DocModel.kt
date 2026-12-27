@@ -87,7 +87,12 @@ internal data class TextBlock(
     val band: DocRect? = null,
     /** Its first and last baselines as extracted (NaN for a new block): where a re-laid block starts, and how far it grew. */
     val baseline: Float = Float.NaN,
-    val lastBaseline: Float = Float.NaN
+    val lastBaseline: Float = Float.NaN,
+    /**
+     * How far right a line of it may grow while typing where that is past [band]: in a column none of whose lines wraps, the
+     * band is only as wide as its longest line, not as wide as the page allows (F955). NaN: the band's right edge.
+     */
+    val roomRight: Float = Float.NaN
 ) : DocBlock {
     val text: String get() = paragraphs.joinToString("\n") { it.text }
 }

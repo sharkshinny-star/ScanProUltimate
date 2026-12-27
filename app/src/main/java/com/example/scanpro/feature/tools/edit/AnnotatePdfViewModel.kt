@@ -177,7 +177,7 @@ class AnnotatePdfViewModel @Inject constructor(
                 floatArrayOf(minOf(c1.first, c2.first) - padX, minOf(c1.second, c2.second) - padY, maxOf(c1.first, c2.first) + padX, maxOf(c1.second, c2.second) + padY)
             }
             val objects = skip.map { it.cosObject }
-            val renderer = com.tom_roush.pdfbox.rendering.PDFRenderer(doc)
+            val renderer = com.example.scanpro.imaging.PdfPageDrawer(doc)
             renderer.annotationsFilter = com.tom_roush.pdfbox.pdmodel.interactive.annotation.AnnotationFilter { a -> objects.none { it === a.cosObject } }
             val clean = renderer.renderImage(page, base.width / shape.displayWidth)
             return try { AnnotateBackdrop.patch(base, clean, rects) } finally { clean.recycle() }

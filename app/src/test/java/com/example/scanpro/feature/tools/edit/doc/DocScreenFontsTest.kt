@@ -60,6 +60,19 @@ class DocScreenFontsTest {
         return try { fonts.layout(m.pages[0], original.pages[0]) } finally { fonts.close() }
     }
 
+    /** F954: each make of phone has a "sans" of its own; a standard PDF font is shown in one the app carries. */
+    @Test fun aStandardFontLooksTheSameOnEveryPhone() {
+        val asked = ArrayList<com.example.scanpro.imaging.PdfTextEditor.Family>()
+        val own = android.graphics.Typeface.create("casual", android.graphics.Typeface.NORMAL)
+        val carried = { s: com.example.scanpro.imaging.doc.RunStyle -> asked += s.family; if (s.family == com.example.scanpro.imaging.PdfTextEditor.Family.ROBOTO || s.family == com.example.scanpro.imaging.PdfTextEditor.Family.GELASIO) own else null }
+        fun face(f: com.example.scanpro.imaging.PdfTextEditor.Family) = DocScreenFonts.standardFace(f, com.example.scanpro.imaging.doc.RunStyle.PLAIN.copy(family = f), carried)
+        org.junit.Assert.assertSame(own, face(com.example.scanpro.imaging.PdfTextEditor.Family.SANS))
+        org.junit.Assert.assertSame(own, face(com.example.scanpro.imaging.PdfTextEditor.Family.SERIF))
+        org.junit.Assert.assertTrue(com.example.scanpro.imaging.PdfTextEditor.Family.ROBOTO in asked && com.example.scanpro.imaging.PdfTextEditor.Family.GELASIO in asked)
+        // Fixed-width letters: the phone's own, as the app carries none.
+        org.junit.Assert.assertNotSame(own, face(com.example.scanpro.imaging.PdfTextEditor.Family.MONO))
+    }
+
     @Test
     fun screenAndSaveBreakLatinTextOnTheSameLines() {
         val input = DocR2Fixtures.article(dir)

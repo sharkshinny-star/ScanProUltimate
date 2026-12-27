@@ -11,6 +11,7 @@ import com.example.scanpro.imaging.doc.EmbeddedFont
 import com.example.scanpro.imaging.doc.FontLink
 import com.example.scanpro.imaging.doc.RunStyle
 import java.io.File
+import kotlin.math.floor
 
 /**
  * Measures and draws one page's text on the main thread, so what is typed shows at once where the save will put it. The
@@ -43,7 +44,7 @@ internal class DocScreenText(
 
     private fun face(link: FontLink, style: RunStyle): Typeface = when (link) {
         is FontLink.Pdf -> faces[link.font.file]?.let { Typeface.create(it, DocScreenFonts.styleOf(style)) } ?: DocScreenFonts.systemTypeface(style.family, style.bold, style.italic)
-        is FontLink.Standard -> carried(style) ?: DocScreenFonts.systemTypeface(link.family, style.bold, style.italic)
+        is FontLink.Standard -> DocScreenFonts.standardFace(link.family, style, carried)
         is FontLink.System -> DocScreenFonts.systemTypeface(link.family, style.bold, style.italic)
         is FontLink.Script -> DocScreenFonts.systemTypeface(style.family, style.bold, style.italic)
     }
@@ -74,6 +75,20 @@ internal class DocScreenText(
         paint.typeface = face
         paint.textSize = size
         return families.getOrPut(face) { FontFamily(face) } to paint.measureText(text)
+    }
+
+    /**
+     * The largest whole size up to [size] at which letters of [text] in [style] are no taller than [high] pixels. A text field
+     * makes no line lower than its letters: over fonts taller than the page's lines, each paragraph pushed the next ones, and
+     * the cursor with them, further down than the words on the page (F956).
+     */
+    fun fieldSize(text: String, style: RunStyle, size: Float, high: Int): Float {
+        paint.typeface = face(runs(text, style).maxByOrNull { (range, _) -> range.last - range.first }?.second ?: FontLink.System(style.family), style)
+        paint.textSize = EM
+        val m = paint.fontMetrics
+        // Letters of other scripts can come from another font of the phone's, some of them nearly twice as tall as their size.
+        val tall = maxOf((m.descent - m.ascent) / EM, if (text.all { it.code < 0x250 }) 1.4f else 2f)
+        return minOf(size, floor((high - 1) / tall)).coerceAtLeast(1f)
     }
 
     /** Draws [piece] on [baseline] in points, each letter in its own font, all of it as wide as the layout says, with its underline or line through. */

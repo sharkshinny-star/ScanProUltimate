@@ -134,7 +134,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
         private fun encodeBlock(page: Int, b: TextBlock) = JSONObject()
             .put("page", page).put("id", b.id).put("region", rect(b.region)).put("column", b.column).put("order", b.order)
             .put("kind", b.kind.name).put("atTop", b.atTop).put("dirty", b.dirty).putF("shiftY", b.shiftY)
-            .put("spans", JSONArray(b.sourceSpans)).apply { b.band?.let { put("band", rect(it)) } }
+            .put("spans", JSONArray(b.sourceSpans)).apply { b.band?.let { put("band", rect(it)) }; if (b.roomRight.isFinite()) put("room", b.roomRight.toDouble()) }
             .putF("baseline", b.baseline).putF("lastBaseline", b.lastBaseline)
             .put("paragraphs", JSONArray().also { arr -> b.paragraphs.forEach { arr.put(encodeParagraph(it)) } })
 
@@ -163,7 +163,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                 id = o.getInt("id"), region = rect(o.getJSONArray("region")), column = o.getInt("column"), order = o.getInt("order"),
                 paragraphs = paragraphs, kind = BlockKind.valueOf(o.getString("kind")), atTop = o.getBoolean("atTop"),
                 dirty = o.getBoolean("dirty"), shiftY = o.getF("shiftY", 0f), sourceSpans = spans,
-                band = if (o.has("band")) rect(o.getJSONArray("band")) else null,
+                band = if (o.has("band")) rect(o.getJSONArray("band")) else null, roomRight = o.optDouble("room", Double.NaN).toFloat(),
                 baseline = o.getF("baseline"), lastBaseline = o.getF("lastBaseline")
             )
         }
