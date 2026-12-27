@@ -52,6 +52,9 @@ import com.example.scanpro.feature.tools.edit.PasswordPurpose
 import com.example.scanpro.feature.tools.edit.SourcePasswordDialog
 import com.example.scanpro.feature.tools.edit.SourcePasswordRequest
 import com.example.scanpro.feature.tools.pages.PageRangePicker
+import com.example.scanpro.feature.viewer.PdfPermissionDialog
+import com.example.scanpro.feature.viewer.PdfRight
+import com.example.scanpro.feature.viewer.rememberPdfPermissionGate
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfToolsEngine
 import java.io.File
@@ -105,7 +108,8 @@ private sealed interface PickedPdf {
 
 /**
  * Pages from a PDF for Images to PDF: asks for the password of a protected file, then shows its pages (all chosen) so
- * only the wanted ones are added; a file of one page is added at once. [onPages] gets pictures drawn in the folder [dirFor]
+ * only the wanted ones are added; a file of one page is added at once. A PDF that forbids copying asks for its permissions
+ * password before any page is shown (R413): the new PDF would hold its pages without the limits. [onPages] gets pictures drawn in the folder [dirFor]
  * gives, which is told whether the PDF is a protected one: its pages and its unlocked copy never go where work is kept.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,12 +119,18 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean)
     val scope = rememberCoroutineScope()
     var state by remember(uri) { mutableStateOf<PickedPdf>(PickedPdf.Opening) }
     var attempt by remember(uri) { mutableIntStateOf(0) }
+    /** The password that opened the PDF, in memory only. */
+    var openedWith by remember(uri) { mutableStateOf<String?>(null) }
     LaunchedEffect(uri) {
         if (state == PickedPdf.Opening) state = if (PdfToolsEngine.needsOpenPassword(context, uri)) PickedPdf.Locked(false) else PickedPdf.Open(uri)
     }
     val now = state
     DisposableEffect(now) { onDispose { (now as? PickedPdf.Open)?.copy?.let { copy -> BackgroundWork.closeInBackground { copy.delete() } } } }
-    val session by rememberPdfPreviewSession((now as? PickedPdf.Open)?.uri) { state = PickedPdf.Unreadable }
+    // Read from the PDF as it came: the unlocked copy has lost its limits.
+    val limits = rememberPdfPermissionGate(uri, openedWith)
+    var mayCopy by remember(uri) { mutableStateOf(false) }
+    LaunchedEffect(now, limits) { if (now is PickedPdf.Open && !mayCopy) limits.run(PdfRight.COPY) { mayCopy = true } }
+    val session by rememberPdfPreviewSession((now as? PickedPdf.Open)?.uri?.takeIf { mayCopy }) { state = PickedPdf.Unreadable }
     val pages = session?.pageCount ?: 0
     // Every page until the person chooses.
     var chosen by rememberSaveable(uri, stateSaver = PageSetSaver) { mutableStateOf<Set<Int>>(emptySet()) }
@@ -146,7 +156,8 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean)
     }
     LaunchedEffect(session) { if (pages == 1) add(listOf(0)) }
 
-    when (now) {
+    if (limits.question != null) PdfPermissionDialog(limits, onCancel = onDismiss)
+    else when (now) {
         is PickedPdf.Locked -> SourcePasswordDialog(
             request = SourcePasswordRequest(name, now.wrong, attempt, PasswordPurpose.INSERT),
             onDismiss = onDismiss,
@@ -158,7 +169,10 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean)
                     val copy = File(File(context.cacheDir, WORKING_COPY_DIR), "unlocked_${UUID.randomUUID()}.pdf")
                     state = try {
                         withContext(Dispatchers.IO) { copy.parentFile?.mkdirs() }
-                        if (PdfToolsEngine.decryptCopy(context, uri, password, copy)) PickedPdf.Open(Uri.fromFile(copy), copy) else PickedPdf.Locked(true)
+                        if (PdfToolsEngine.decryptCopy(context, uri, password, copy)) {
+                            openedWith = password
+                            PickedPdf.Open(Uri.fromFile(copy), copy)
+                        } else PickedPdf.Locked(true)
                     } catch (cancelled: CancellationException) {
                         copy.delete()
                         throw cancelled

@@ -134,9 +134,9 @@ internal fun rememberPdfPermissionGate(uri: Uri, password: String? = null, known
 internal const val PDF_PERMISSION_DIALOG_TAG = "pdf_permission_dialog"
 internal const val PDF_PERMISSION_CONFIRM_TAG = "pdf_permission_confirm"
 
-/** The question of [gate], while it has one: what the PDF is protected against, and its permissions password. */
+/** The question of [gate], while it has one: what the PDF is protected against, and its permissions password. [onCancel] for a page that ends with it. */
 @Composable
-internal fun PdfPermissionDialog(gate: PdfPermissionGate) {
+internal fun PdfPermissionDialog(gate: PdfPermissionGate, onCancel: () -> Unit = gate::cancel) {
     val question = gate.question ?: return
     val scope = rememberCoroutineScope()
     var typed by remember(question) { mutableStateOf("") }
@@ -159,7 +159,7 @@ internal fun PdfPermissionDialog(gate: PdfPermissionGate) {
         }
     }
     AlertDialog(
-        onDismissRequest = gate::cancel,
+        onDismissRequest = onCancel,
         modifier = Modifier.testTag(PDF_PERMISSION_DIALOG_TAG),
         title = { Text(stringResource(question.right.title)) },
         text = {
@@ -170,7 +170,7 @@ internal fun PdfPermissionDialog(gate: PdfPermissionGate) {
                 Text(stringResource(R.string.common_continue))
             }
         },
-        dismissButton = { TextButton(onClick = gate::cancel) { Text(stringResource(R.string.common_cancel)) } }
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } }
     )
 }
 
