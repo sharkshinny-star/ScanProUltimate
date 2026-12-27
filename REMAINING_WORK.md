@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-254 open items: 1 P0, 78 P1, 114 P2, 61 P3.
+255 open items: 1 P0, 78 P1, 114 P2, 62 P3.
 
 ### P0
 
@@ -462,6 +462,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Owner: if a tool still shows no animation, name it. Have the strings read.
 - **R420** (Edit text: joined letters come apart on a changed line; F949). In fonts that join "ti" or "tt" (Calibri, Carlito) a changed paragraph is written with the two letters side by side; all other lines keep theirs.
   - Next: Write a joined shape again where the PDF has one for the same letters, on the screen and in the file alike.
+- **R422** (`EditTextDialogSwitchLineTest`: the first test of the class now and then never sees the page picture; F862). Seen since before run 15, in about half of the runs with other tests in the same JVM; passes alone. Ruled out on 2026-12-27: a slow start (30 s did not help), a decode error (nothing thrown, the same file decodes at once afterwards), a missed snapshot notification… (more in the row)
+  - Next: Log in `EditTextDialog`'s `produceState` whether the decode returns and the value is set. On a phone: open Edit text on a scan 20 times; the page must always come.
 - **R319** (Device check (F623: auto-capture); `scanner/AutoCaptureGate.kt`, `scanner/PageTurnDetector.kt`). Unit tests only.
   - Next: On the phone with auto-capture on: take a sheet with the shutter and lift it off the stack straight away: the next sheet is auto-captured (no "same page" hint). In Book mode, hold still on a captured spread while the light changes slowly: no second capture of the same spread.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
