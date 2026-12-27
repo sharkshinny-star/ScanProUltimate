@@ -34,8 +34,8 @@
 <main>
 
 <h1>ScanAnyTime Privacy Policy</h1>
-<p class="meta"><strong>Version:</strong> 2.4 (see the change log in section 17)<br>
-<strong>Effective:</strong> 24 December 2026<br>
+<p class="meta"><strong>Version:</strong> 2.5 (see the change log in section 17)<br>
+<strong>Effective:</strong> 27 December 2026<br>
 <strong>Developer and data controller:</strong> SharkShinny <mark class="fill">[OWNER TO CONFIRM: legal name of the individual or business that publishes ScanAnyTime, and a postal address if one is to be shown]</mark><br>
 <strong>Contact:</strong> <a href="mailto:sharkshinny@gmail.com">sharkshinny@gmail.com</a><br>
 <strong>This page:</strong> <a href="https://sharkshinny-star.github.io/scanpro-privacy/">https://sharkshinny-star.github.io/scanpro-privacy/</a></p>
@@ -47,9 +47,21 @@
   <li><strong>We receive nothing from the app.</strong> The only messages we ever get are emails you choose to send us (section 12).</li>
   <li><strong>Google's components may send Google small diagnostic reports</strong> (device model, Android version, app version, an installation identifier, timings and error codes; never your images or text). They come from Google's ML Kit and Play services libraries, which ScanAnyTime uses for text recognition, barcode scanning, translation and Google's document scanner, and the app has no switch for them (section 5).</li>
   <li><strong>The internet permission is used only</strong> so that Google's components can download models and language packs, and for Google Play's rating card. Your documents are never uploaded by the app.</li>
+  <li><strong>Your documents are never used to train AI</strong> or to build a profile of you, by us or for anyone else.</li>
   <li><strong>You are in control.</strong> A file leaves your phone only when you share, export, print or back it up yourself. Uninstalling the app erases its data.</li>
 </ul>
 </div>
+
+<h2 id="glance">Your data at a glance</h2>
+<table>
+  <tr><th>Data</th><th>Where it is</th><th>Who else gets it</th><th>How you delete it</th></tr>
+  <tr><td>Scans, photos, PDFs, recognised text, notes, signatures</td><td>On your phone</td><td>Nobody, unless you share, print or back it up</td><td>Delete it in the app and empty the Recycle bin, or uninstall</td></tr>
+  <tr><td>Settings, recent searches, QR history</td><td>On your phone (QR history encrypted)</td><td>Nobody</td><td>Clear it in Settings, or uninstall</td></tr>
+  <tr><td>Backups</td><td>In the folder you choose, encrypted with your password</td><td>Nobody from us; a cloud folder's own app may sync it</td><td>Delete the file or folder yourself</td></tr>
+  <tr><td>Location, only for a location QR code you ask for</td><td>On your phone, if you keep the code</td><td>Whoever you give the code to</td><td>Clear the QR history</td></tr>
+  <tr><td>Diagnostics from Google's components</td><td>Google</td><td>Google (section 5)</td><td>Google's own privacy controls</td></tr>
+  <tr><td>Emails you send us</td><td>Our mailbox</td><td>The email providers that carry them</td><td>Ask us (section 18)</td></tr>
+</table>
 
 <nav aria-label="Contents">
 <ol class="toc">
@@ -85,6 +97,7 @@
   <li>text recognised in your scans, kept so you can search, correct, copy and export it;</li>
   <li>the history of QR codes and barcodes you scan or create (encrypted, section 7; you can turn it off or clear it);</li>
   <li>signatures you save to use again, until you delete them;</li>
+  <li>pages you have scanned or picked but not saved yet, so that they are not lost; they go when you save or discard them;</li>
   <li>your recent searches in the app (you can turn this off or clear them);</li>
   <li>unfinished work in the tools, such as a PDF you are editing, so that it is not lost; it goes when you save it, leave without saving or remove it;</li>
   <li>your settings, including the app lock choice, language and theme;</li>
@@ -94,6 +107,8 @@
   <li>the contents of the Recycle bin until it is emptied or the retention period ends.</li>
 </ul>
 <p>Camera pictures and imported files are processed on the device. File info can read details hidden inside a file you choose (for example the author of a PDF, or the location stored in a photo) and shows them to you; you can remove them in a new copy. That information is read on the phone and is not sent anywhere.</p>
+<p><strong>Sensitive documents.</strong> Papers you scan may hold sensitive details, such as identity numbers, health or bank information. ScanAnyTime treats every document the same way: it stays on your phone, and we never see it. For papers like these we suggest the app lock, a locked folder, and hiding numbers before you share a copy.</p>
+<p><strong>No AI training, profiling or automated decisions.</strong> The app's recognition features only read a page to give you its result. Your documents and text are not used to train AI or machine-learning models, not used to build a profile of you, and no decision about you is made from them.</p>
 <p><strong>Data Google's components send, outside our control:</strong> see section 5.</p>
 
 <h2 id="permissions">3. Permissions</h2>
@@ -124,7 +139,7 @@
   <tr><td>Events and errors</td><td>That a model loaded, ran or failed, with an error code</td></tr>
   <tr><td>Translation only</td><td>The languages you chose to translate from and to</td></tr>
 </table>
-<p>This does not include your images, scans or recognised text. ScanAnyTime has no setting that turns it off. We do not receive this data. Google decides how it is used under its own privacy policy, which applies to what Google receives. We declare it in ScanAnyTime's Google Play Data safety form as Diagnostics, Other app performance data, and Device or other IDs, collected for analytics, and we also mark it as shared with Google, because the data goes to Google through its component.</p>
+<p>This does not include your images, scans or recognised text. ScanAnyTime has no setting that turns it off. We do not receive this data. Google decides how it is used under its own <a href="https://policies.google.com/privacy">privacy policy</a>, which applies to what Google receives. We declare it in ScanAnyTime's Google Play Data safety form as Diagnostics, Other app performance data, and Device or other IDs, collected for analytics, and we also mark it as shared with Google, because the data goes to Google through its component.</p>
 
 <h2 id="network">6. Network use and translation</h2>
 <p>If you use translation, ML Kit downloads the language model it needs, and Google Play may download ScanAnyTime's translation module the first time. The text is then translated on your device and is not sent anywhere.</p>
@@ -147,6 +162,7 @@
   <li>ScanAnyTime's data is excluded from Google's cloud backup, so it is not copied to a server that way. When you set up a new phone with Android's phone-to-phone transfer from a phone on Android 12 or later, your library, saved signatures and settings can move across (from an older phone, use an exported backup), protected in transit by Android. The QR history, unfinished scanner sessions, unfinished work in the tools and queued edits do not transfer.</li>
 </ul>
 <p>No software is perfectly secure. Keep Android up to date and protect your phone with a strong screen lock.</p>
+<p><strong>If something goes wrong.</strong> We hold no copy of your documents, so a security incident on our side cannot expose them. If we learn of a weakness in the app that could put your data at risk, we will fix it in an update and describe it in the release notes. If it ever affected personal data we hold (such as an email you sent us), we would tell you and the authorities as the law requires. To report a weakness, write to the address in section 18 with "Security" in the subject.</p>
 
 <h2 id="backups">8. Encrypted backups and protected PDFs</h2>
 <p>You can export a backup file, or a copy of a document, protected with a password you choose. Backups are encrypted with a key derived from that password. We cannot recover the password: if you forget it, that backup cannot be opened. You can also switch on an automatic backup: ScanAnyTime then writes encrypted backups on a schedule, on the device, into a folder you choose with Android's folder picker (if that folder belongs to a cloud drive app, that app syncs it under its own terms). ScanAnyTime deletes only its own older "ScanAnyTime backup yyyy-MM-dd" folders in that folder, keeping the newest three; it never touches other files there. A password-protected PDF is only as strong as its password and the program that opens it.</p>
@@ -164,7 +180,7 @@
 </ul>
 
 <h2 id="notifications">11. Notifications and background work</h2>
-<p>Saving a large scan or import, and long PDF tools, can continue in the background; Android shows a notification while they do, and a notification when a task has finished or failed, when a scan could not be saved, or when a Recycle bin item is about to expire. ScanAnyTime can also remind you of a date in a document if you set a reminder for it, to make a backup if you switched that reminder on, and to drink water if that reminder is on. You can turn ScanAnyTime's reminders off in its Settings, and all notifications off in Android settings.</p>
+<p>Saving a large scan or import, and long PDF tools, can continue in the background; Android shows a notification while they do, and a notification when a task has finished or failed, when a scan could not be saved, or when a Recycle bin item is about to expire. ScanAnyTime can also remind you of a date in a document if you set a reminder for it, to make a backup if you switched that reminder on, and to drink water if that reminder is on. The drink-water reminder is only a friendly nudge: it gives no health advice, and the app does not record what you answer or how much you drink. You can turn ScanAnyTime's reminders off in its Settings, and all notifications off in Android settings.</p>
 
 <h2 id="messages">12. Messages you send us</h2>
 <p>"Send feedback" and "Report an issue" open your email app with a message already filled in. An issue report includes your app version, phone model, Android version, screen and memory details, recent app events, and the last crash if there was one. The app takes folder paths, links to other apps' files and exported file names out of it first, and says what it contains. Nothing is sent until you press Send in your email app, and you can read and edit it before then. We use what you send only to answer you and to fix the problem. Your email provider handles the message under its own terms.</p>
@@ -178,15 +194,16 @@
 <p>ScanAnyTime is a general-purpose tool and is not directed at children under 13 (or under the higher age that applies in your country, for example 16 in some EU states and 18 under India's DPDP Act, for which verifiable parental consent is required). We do not knowingly collect personal information from children, and the app has no account or tracking that could. If you believe a child has sent us personal information, write to us and we will delete it. ScanAnyTime’s Google Play target audience is set to adults (18 and over).</p>
 
 <h2 id="international">15. International users</h2>
-<p>ScanAnyTime stores your data on your phone, in whatever country you are in, and we do not transfer it. Google's diagnostics (section 5) may be processed by Google in countries other than yours, under Google's policy and its transfer safeguards. The Google Play listing and this policy apply to all users; local law may give you additional rights that this policy does not take away.</p>
+<p>ScanAnyTime stores your data on your phone, in whatever country you are in, and we do not transfer it. Google's diagnostics (section 5) may be processed by Google in countries other than yours, under Google's policy and its transfer safeguards. The Google Play listing and this policy apply to all users; local law may give you additional rights that this policy does not take away. If this policy is ever offered in another language and the two differ, the English text applies, unless your local law says otherwise.</p>
 
 <h2 id="grievance">16. Grievance and complaints</h2>
-<p>Write to <a href="mailto:sharkshinny@gmail.com">sharkshinny@gmail.com</a> with "Privacy" in the subject. <strong>Grievance Officer (India, DPDP Act 2023 and IT Rules):</strong> <mark class="fill">[OWNER TO CONFIRM: name, designation and contact details of the Grievance Officer or Data Protection contact; not supplied, so none is stated]</mark>. If we do not resolve your concern you may complain to your data protection authority, for example the Data Protection Board of India, the Information Commissioner's Office in the UK, your EU supervisory authority, or the California Attorney General.</p>
+<p>Write to <a href="mailto:sharkshinny@gmail.com">sharkshinny@gmail.com</a> with "Privacy" in the subject. We answer complaints within 30 days, and sooner where your local law asks for it. <strong>Grievance Officer (India, DPDP Act 2023 and IT Rules):</strong> <mark class="fill">[OWNER TO CONFIRM: name, designation and contact details of the Grievance Officer or Data Protection contact; not supplied, so none is stated]</mark>. If we do not resolve your concern you may complain to your data protection authority, for example the Data Protection Board of India, the Information Commissioner's Office in the UK, your EU supervisory authority, or the California Attorney General.</p>
 
 <h2 id="changes">17. Changes to this policy</h2>
 <p>We may update this policy when the app or the law changes. The current version and its effective date are always on this page, and we will describe significant changes in the app's release notes. If a change would let the app collect your data in a way it does not today, we will say so in the app before it takes effect, and ask for your consent where the law requires it.</p>
 <p><strong>Change log</strong></p>
 <ul>
+  <li><strong>2.5, 27 December 2026:</strong> easier to read and more complete: a table of your data at a glance; plain statements on sensitive documents, AI training, profiling and automated decisions; what we do if there is a security problem and how to report one; unsaved pages (section 2) and the drink-water reminder (section 11) described more exactly. No change to what the app sends or shares.</li>
   <li><strong>2.4, 24 December 2026:</strong> corrected and completed the description of what the app already does: a location code you share, save or copy is kept in the QR history (section 3); saved signatures, recent searches and unfinished work are listed (sections 2 and 7); the date and backup reminders, the background service and the rating card are described more exactly (sections 3, 6 and 11). No change to what the app does.</li>
   <li><strong>2.3, 24 December 2026:</strong> said more exactly that Android's phone-to-phone transfer moves the library only from a phone on Android 12 or later (section 7). No change to what the app does.</li>
   <li><strong>2.2, 24 December 2026:</strong> the app now keeps small preview pictures of listed PDFs in its private cache on the phone (section 2). Nothing new leaves the phone.</li>

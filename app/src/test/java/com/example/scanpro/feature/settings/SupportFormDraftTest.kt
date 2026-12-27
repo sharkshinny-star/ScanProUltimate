@@ -67,6 +67,10 @@ class SupportFormDraftTest {
         }
     }
 
+    /** The unsent reports are kept as long as the app runs (F912), so also from one test to the next. */
+    @org.junit.After
+    fun forgetTheUnsentReports() = com.example.scanpro.feature.feedback.FeedbackFormKind.entries.forEach { FeedbackDraft.of(it).clear() }
+
     /** A photo picker that hands back one picture at once. */
     private val photoPicker = object : ActivityResultRegistryOwner {
         override val activityResultRegistry = object : ActivityResultRegistry() {

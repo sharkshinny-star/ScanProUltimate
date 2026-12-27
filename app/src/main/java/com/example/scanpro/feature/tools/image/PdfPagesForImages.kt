@@ -97,7 +97,7 @@ internal suspend fun drawPdfPages(session: PdfPreviewSession, pages: List<Int>, 
     }
 
 /** What opening the chosen PDF came to. */
-private sealed interface PickedPdf {
+internal sealed interface PickedPdf {
     data object Opening : PickedPdf
     data class Locked(val wrong: Boolean) : PickedPdf
     data object Unreadable : PickedPdf
@@ -108,7 +108,7 @@ private sealed interface PickedPdf {
 }
 
 /** [open] when the PDF at [uri], opened with [password], lets its pages be copied; else the question for its permissions password. */
-private suspend fun allowed(context: Context, uri: Uri, open: PickedPdf.Open, password: String?): PickedPdf =
+internal suspend fun allowed(context: Context, uri: Uri, open: PickedPdf.Open, password: String?): PickedPdf =
     if (withContext(Dispatchers.IO) { PdfSecurity.limits(context, uri, password) }.canCopy) open else PickedPdf.Limited(open, wrong = false)
 
 /**

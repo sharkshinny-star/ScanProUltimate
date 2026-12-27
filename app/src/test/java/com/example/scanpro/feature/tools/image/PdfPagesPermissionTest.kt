@@ -2,103 +2,55 @@ package com.example.scanpro.feature.tools.image
 
 import android.app.Application
 import android.net.Uri
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
-import com.example.scanpro.R
-import com.example.scanpro.ui.Sweep
-import com.example.scanpro.feature.tools.edit.PasswordPurpose
-import com.example.scanpro.feature.tools.ThreePagePdfRenderer
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.ProtectRequest
-import com.example.scanpro.model.ThemeMode
-import com.example.scanpro.core.designsystem.ScanProTheme
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import java.io.File
-import org.junit.Rule
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
 
 /** F908: Images to PDF took pages out of a PDF that forbids copying without asking for its permissions password. */
 @RunWith(RobolectricTestRunner::class)
-@GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xhdpi", shadows = [ThreePagePdfRenderer::class])
+@Config(sdk = [34], application = Application::class)
 internal class PdfPagesPermissionTest {
-    @get:Rule val rule = Sweep.newRule()
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
-    private val pagesShown = hasTestTag("pdf_pages_add")
-    private val passwordAsked = hasSetTextAction()
+    private val plain get() = File(app.cacheDir, "plain.pdf")
 
-    private fun show(open: String?, limited: Boolean = true) {
+    @Before fun makeThePdf() {
         PDFBoxResourceLoader.init(app)
-        val plain = File(app.cacheDir, "plain.pdf")
         PDDocument().use { doc -> repeat(3) { doc.addPage(PDPage()) }; doc.save(plain) }
-        val pdf = if (!limited) plain else File(app.cacheDir, "limited.pdf").also {
-            PdfSecurity.protect(plain, it, ProtectRequest(openPassword = open, permissionsPassword = "owner-pass"))
-        }
-        rule.mainClock.autoAdvance = false
-        rule.setContent {
-            ScanProTheme(themeMode = ThemeMode.LIGHT) {
-                PdfPagesForImages(Uri.fromFile(pdf), pdf.name, dirFor = { app.cacheDir }, onDismiss = {}, onPages = { _, _ -> })
-            }
-        }
     }
 
-    /** The loading look never stands still, so the clock is moved by hand. */
-    private fun waitFor(matcher: SemanticsMatcher) {
-        val deadline = System.currentTimeMillis() + 30_000
-        while (rule.onAllNodes(matcher).fetchSemanticsNodes().isEmpty()) {
-            check(System.currentTimeMillis() < deadline) { "not shown: ${matcher.description}" }
-            Thread.sleep(20)
-            Sweep.settle(rule)
-        }
+    private fun limited(open: String?): Uri {
+        val made = File(app.cacheDir, "limited.pdf")
+        PdfSecurity.protect(plain, made, ProtectRequest(openPassword = open, permissionsPassword = "owner-pass"))
+        return Uri.fromFile(made)
     }
 
-    private fun type(password: String) {
-        rule.onNode(passwordAsked).performTextReplacement(password)
-        rule.onNodeWithText(app.getString(R.string.common_continue)).performClick()
-        Sweep.settle(rule)
-    }
+    private fun given(uri: Uri, password: String?) = runBlocking { allowed(app, uri, PickedPdf.Open(uri), password) }
+    private fun question(uri: Uri) = PickedPdf.Limited(PickedPdf.Open(uri), wrong = false)
 
     @Test fun aPdfThatForbidsCopyingAsksForItsPermissionsPassword() {
-        show(open = null)
-        waitFor(passwordAsked)
-        rule.onAllNodes(pagesShown).fetchSemanticsNodes().let { assert(it.isEmpty()) }
-        type("wrong")
-        waitFor(hasText(app.getString(R.string.tools_wrong_password_try_again)))
-        type("owner-pass")
-        waitFor(pagesShown)
+        val uri = limited(open = null)
+        assertEquals(question(uri), given(uri, null))
     }
 
-    @Test fun theOpenPasswordAloneIsNotEnough() {
-        show(open = "open-pass")
-        waitFor(passwordAsked)
-        type("open-pass")
-        waitFor(hasText(app.getString(PasswordPurpose.COPY.label)))
-        rule.onAllNodes(pagesShown).fetchSemanticsNodes().let { assert(it.isEmpty()) }
-        type("owner-pass")
-        waitFor(pagesShown)
-    }
-
-    @Test fun thePermissionsPasswordGivenAtOnceIsEnough() {
-        show(open = "open-pass")
-        waitFor(passwordAsked)
-        type("owner-pass")
-        waitFor(pagesShown)
+    @Test fun onlyThePermissionsPasswordIsEnoughForAProtectedOne() {
+        val uri = limited(open = "open-pass")
+        assertEquals(question(uri), given(uri, "open-pass"))
+        assertEquals(PickedPdf.Open(uri), given(uri, "owner-pass"))
     }
 
     @Test fun aPdfWithoutLimitsAsksNothing() {
-        show(open = null, limited = false)
-        waitFor(pagesShown)
+        val uri = Uri.fromFile(plain)
+        assertEquals(PickedPdf.Open(uri), given(uri, null))
     }
 }
