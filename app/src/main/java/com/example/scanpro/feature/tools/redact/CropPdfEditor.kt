@@ -185,35 +185,37 @@ internal fun ManualCropSection(
     var landscape by rememberSaveable { mutableStateOf(false) }
     val ratio = shape.fractionRatio(landscape, widthPt.toFloat(), heightPt.toFloat())
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onPageChange(index - 1) }, enabled = index > 0) {
-            Icon(Icons.AutoMirrored.Filled.NavigateBefore, stringResource(R.string.scan_review_previous_page))
+    // The page row stands close to its page: with the usual gap the page got less than 55 % of a small phone (F945).
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onPageChange(index - 1) }, enabled = index > 0) {
+                Icon(Icons.AutoMirrored.Filled.NavigateBefore, stringResource(R.string.scan_review_previous_page))
+            }
+            Text(
+                stringResource(R.string.viewer_page_of, index + 1, pageCount),
+                style = MaterialTheme.typography.titleSmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = { onPageChange(index + 1) }, enabled = index < pageCount - 1) {
+                Icon(Icons.AutoMirrored.Filled.NavigateNext, stringResource(R.string.scan_review_next_page))
+            }
         }
-        Text(
-            stringResource(R.string.viewer_page_of, index + 1, pageCount),
-            style = MaterialTheme.typography.titleSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f)
-        )
-        IconButton(onClick = { onPageChange(index + 1) }, enabled = index < pageCount - 1) {
-            Icon(Icons.AutoMirrored.Filled.NavigateNext, stringResource(R.string.scan_review_next_page))
+        // As tall as the page needs, so the page fills the width of the frame (it was drawn at about half in a fixed 380 dp box).
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            PageCropBox(
+                bitmap = page,
+                crop = shown,
+                minWidth = minWidth,
+                minHeight = minHeight,
+                ratio = ratio,
+                previewing = previewing,
+                onChange = ::edit,
+                failed = pageFailed,
+                onRetry = { attempt++ },
+                modifier = Modifier.fillMaxWidth().height(cropBoxHeight(maxWidth, widthPt.toFloat() / heightPt.coerceAtLeast(1))).testTag(CROP_PAGE_AREA_TAG)
+            )
         }
-    }
-
-    // As tall as the page needs, so the page fills the width of the frame (it was drawn at about half in a fixed 380 dp box).
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        PageCropBox(
-            bitmap = page,
-            crop = shown,
-            minWidth = minWidth,
-            minHeight = minHeight,
-            ratio = ratio,
-            previewing = previewing,
-            onChange = ::edit,
-            failed = pageFailed,
-            onRetry = { attempt++ },
-            modifier = Modifier.fillMaxWidth().height(cropBoxHeight(maxWidth, widthPt.toFloat() / heightPt.coerceAtLeast(1))).testTag(CROP_PAGE_AREA_TAG)
-        )
     }
     SegmentedChoice(
         options = listOf(false to stringResource(R.string.edit_crop_adjust), true to stringResource(R.string.edit_crop_preview)),
