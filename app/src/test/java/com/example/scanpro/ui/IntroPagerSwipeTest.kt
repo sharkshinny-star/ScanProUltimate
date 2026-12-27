@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -39,6 +40,7 @@ class IntroPagerSwipeTest {
         rule.mainClock.advanceTimeBy(2_000)
         rule.waitForIdle()
         val title = ApplicationProvider.getApplicationContext<Application>().getString(R.string.intro_welcome_scan_title)
+        val next = ApplicationProvider.getApplicationContext<Application>().getString(R.string.intro_welcome_files_title)
         fun ink(): Int {
             val b = rule.onNodeWithText(title).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
             val all = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
@@ -48,14 +50,17 @@ class IntroPagerSwipeTest {
         assertTrue("the title is drawn", settled > 200)
         rule.mainClock.autoAdvance = false
         val root = rule.onRoot()
-        fun drag(dx: Float) = repeat(20) {
-            root.performTouchInput { moveBy(Offset(dx / 20f, 0f), 16) }
+        fun drag(dx: Float, steps: Int) = repeat(steps) {
+            root.performTouchInput { moveBy(Offset(dx / steps, 0f), 16) }
+            rule.waitForIdle()
             rule.mainClock.advanceTimeByFrame()
         }
         root.performTouchInput { down(Offset(width * 0.95f, height * 0.5f)) }
         val far = 360f * 0.75f * rule.density.density
-        drag(-far)
-        drag(far)
+        drag(-far, 20)
+        assertTrue("the next page has come in", rule.onAllNodes(hasText(next)).fetchSemanticsNodes().isNotEmpty())
+        // Back quickly: a title that started again is still faint when the page is home.
+        drag(far, 3)
         rule.mainClock.advanceTimeByFrame()
         val back = ink()
         root.performTouchInput { up() }
