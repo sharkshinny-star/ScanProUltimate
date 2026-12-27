@@ -76,4 +76,5 @@
         <item quantity="one">%d ಗಂಟೆ</item>
         <item quantity="other">%d ಗಂಟೆ</item>
     </plurals>
+    <string name="notify_password_needed">ಒಂದು PDF ಗೆ ಅದರ ಪಾಸ್‌ವರ್ಡ್ ಬೇಕು. ನಮೂದಿಸಲು ScanAnyTime ತೆರೆಯಿರಿ.</string>
 </resources>

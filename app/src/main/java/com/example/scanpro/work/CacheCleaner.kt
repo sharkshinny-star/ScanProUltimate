@@ -45,7 +45,9 @@ object CacheCleaner {
         // What a file being replaced by Save to device held, when the app was killed during the save.
         com.example.scanpro.core.ui.REPLACED_FILE_PREFIX,
         // F787: the copy Crop reads its printing marks from.
-        "crop_marks_"
+        "crop_marks_",
+        // F928: the copies Page numbers and the covered-pages check read.
+        "num_plan_", "page_cover_"
     )
     private const val SESSION_MAX_AGE_MS = 24L * 60 * 60 * 1000
     // A scan whose import never finished is kept this long, so it can still be saved from "Unsaved scans".

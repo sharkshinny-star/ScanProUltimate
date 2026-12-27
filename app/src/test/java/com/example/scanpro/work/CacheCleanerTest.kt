@@ -266,4 +266,17 @@ class CacheCleanerTest {
         CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
         assertFalse(copy.exists())
     }
+
+    /** F928: every named copy a tool makes of the user's file must be swept once a killed run leaves it behind. */
+    @Test
+    fun `every working copy the tools make has a sweep`() {
+        val name = Regex("""copyUriToTemp\([^"\n]*"([a-zA-Z0-9_-]+)""")
+        val made = File("src/main/java").walkTopDown().filter { it.extension == "kt" }
+            .flatMap { file -> name.findAll(file.readText()).map { it.groupValues[1] } }.toSortedSet()
+        assertTrue("found $made", "num_plan_" in made && "page_cover_" in made && made.size > 30)
+        val cache = temp.newFolder("cache")
+        val left = made.map { File(cache, it + "1.pdf").apply { writeText("x"); setLastModified(now - 2 * 60 * 60 * 1000) } }
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
+        assertEquals(emptyList<String>(), left.filter { it.exists() }.map { it.name })
+    }
 }

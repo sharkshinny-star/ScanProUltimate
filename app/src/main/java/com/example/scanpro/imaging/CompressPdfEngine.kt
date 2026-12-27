@@ -139,10 +139,11 @@ object CompressPdfEngine {
             // One pass at a given scale and quality; the custom-target loop below runs it again, tighter, if the result is too big.
             // [rasterTextPages]: whether a PDF with text may be rebuilt from pictures of its pages when shrinking its
             // images did not help. Only for a custom target, which asks for a size above all else.
-            suspend fun attempt(scale: Float, quality: Int, rasterTextPages: Boolean): CompressionResult {
+            // [picturesOnly]: skip the text-keeping way and go straight to page pictures (F929).
+            suspend fun attempt(scale: Float, quality: Int, rasterTextPages: Boolean, picturesOnly: Boolean = false): CompressionResult {
                 // A preset keeps a scan's own resolution up to the preset's ceiling; a custom size is steered by [scale] alone.
                 val scanPxPerPt = if (customTargetBytes == null) preset.scanPxPerPt else scale * 2f
-                if (hasSearchableText) {
+                if (hasSearchableText && !picturesOnly) {
                     // Strategy A: Preserve vector text/OCR layers while recompressing embedded images
                     // Cancelling is not a failure to shrink: it was caught here and the original copied out as a
                     // finished result (a full copy left behind). Running out of memory on a huge picture still falls
@@ -207,16 +208,18 @@ object CompressPdfEngine {
                 val maxQuality = 92
                 fun scaleAt(u: Float) = MIN_TARGET_SCALE + (maxScale - MIN_TARGET_SCALE) * u
                 fun qualityAt(u: Float) = MIN_TARGET_QUALITY + ((maxQuality - MIN_TARGET_QUALITY) * u).toInt()
-                var u = ((effectiveScale - MIN_TARGET_SCALE) / (maxScale - MIN_TARGET_SCALE)).coerceIn(0f, 1f)
-                var lo = 0f
-                var hi = 1f
-                var best: CompressionResult? = null
                 var last: CompressionResult? = null
                 val bestFile = File(outputDir, "best_${UUID.randomUUID()}.pdf")
-                try {
+                val textFile = File(outputDir, "best_${UUID.randomUUID()}.pdf")
+                /** The largest result that fits the target, left in [bestFile]; null when no pass fits. */
+                suspend fun search(picturesOnly: Boolean): CompressionResult? {
+                    var u = ((effectiveScale - MIN_TARGET_SCALE) / (maxScale - MIN_TARGET_SCALE)).coerceIn(0f, 1f)
+                    var lo = 0f
+                    var hi = 1f
+                    var best: CompressionResult? = null
                     for (pass in 0 until MAX_TARGET_PASSES) {
                         outputFile.delete()
-                        val tried = attempt(scaleAt(u), qualityAt(u), rasterTextPages = true)
+                        val tried = attempt(scaleAt(u), qualityAt(u), rasterTextPages = true, picturesOnly = picturesOnly)
                         last = tried
                         if (tried.compressedSizeBytes <= customTargetBytes) {
                             if (best == null || tried.compressedSizeBytes > best.compressedSizeBytes) {
@@ -232,14 +235,28 @@ object CompressPdfEngine {
                             u = (lo + u) / 2f
                         }
                     }
+                    return best
+                }
+                try {
+                    var best = search(picturesOnly = false)
+                    val missed = last!!
+                    if (best == null && hasSearchableText && missed.isSearchablePreserved) {
+                        // F929: shrinking only the photos cannot reach the target. A custom size asks for a size above all
+                        // else, and the page warned that the text may go, so the pages are tried as pictures; when even
+                        // those are too big, the copy that kept its text is the better one to return.
+                        outputFile.copyTo(textFile, overwrite = true)
+                        best = search(picturesOnly = true)
+                        if (best == null) textFile.copyTo(outputFile, overwrite = true)
+                    }
                     result = if (best != null) {
                         bestFile.copyTo(outputFile, overwrite = true)
                         best
                     } else {
-                        last!!.copy(missedTarget = true)
+                        missed.copy(missedTarget = true)
                     }
                 } finally {
                     bestFile.delete()
+                    textFile.delete()
                 }
             } else {
                 result = attempt(effectiveScale, effectiveQuality, rasterTextPages = false)

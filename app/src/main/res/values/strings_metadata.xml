@@ -116,4 +116,6 @@
     <string name="meta_sig_password_label">PDF password</string>
     <string name="meta_sig_check_action">Check signatures</string>
     <string name="meta_sig_wrong_password">That password did not open the PDF. Try again.</string>
+    <string name="meta_tail_removed">Extra data stored after the picture, such as a motion photo\'s video, was left out too.</string>
+    <string name="meta_tail_stays">Extra data may be stored after the picture. It could not be removed safely, so details in it may remain.</string>
 </resources>

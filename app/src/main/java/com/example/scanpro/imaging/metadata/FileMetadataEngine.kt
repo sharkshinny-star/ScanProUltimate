@@ -430,11 +430,13 @@ object FileMetadataEngine {
     suspend fun write(context: Context, uri: Uri, meta: FileMetadata, edit: MetadataEdit, output: File): PdfToolResult = withContext(BackgroundWork.tools) {
         userRequire(!edit.isEmpty, R.string.meta_err_nothing_to_save)
         val picked = pick(context, uri)
+        // F927: what became of data after a JPEG's picture (a motion photo's video, say): true removed, false still there.
+        var tailRemoved: Boolean? = null
         try {
             output.parentFile?.mkdirs()
             when {
                 meta.format.family == FileFamily.PDF -> writePdf(picked.file, output, edit)
-                meta.format.family == FileFamily.IMAGE && meta.format.name in EXIF_WRITABLE -> writeImage(picked.file, output, meta.format, edit)
+                meta.format.family == FileFamily.IMAGE && meta.format.name in EXIF_WRITABLE -> writeImage(picked.file, output, meta.format, edit) { tailRemoved = it }
                 meta.format.family == FileFamily.OFFICE -> OfficeMetadata.writeOoxml(picked.file, output, edit)
                 else -> error("Read only")
             }
@@ -450,7 +452,11 @@ object FileMetadataEngine {
                         edit.removePersonal -> R.string.meta_done_removed_personal
                         else -> R.string.meta_done_saved
                     }
-                )
+                ) + when (tailRemoved) {
+                    true -> " " + AppStrings.get(R.string.meta_tail_removed)
+                    false -> " " + AppStrings.get(R.string.meta_tail_stays)
+                    null -> ""
+                }
             )
         } catch (error: Throwable) {
             output.delete()
@@ -487,7 +493,7 @@ object FileMetadataEngine {
         }
     }
 
-    private fun writeImage(source: File, output: File, format: DetectedFormat, edit: MetadataEdit) {
+    private fun writeImage(source: File, output: File, format: DetectedFormat, edit: MetadataEdit, onTail: (removed: Boolean) -> Unit) {
         // The whole picture is held in memory below: refuse one no phone could hold.
         userRequire(source.length() <= MAX_IMAGE_BYTES, R.string.err_file_too_large_to_open, (MAX_IMAGE_BYTES / (1024 * 1024)).toInt())
         val original = source.readBytes()
@@ -495,7 +501,7 @@ object FileMetadataEngine {
             .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
         if (edit.removeAll) {
             val clean = when (format.name) {
-                "JPEG" -> MetadataStrip.jpeg(original)
+                "JPEG" -> MetadataStrip.jpeg(original, onTail)
                 "PNG" -> MetadataStrip.png(original)
                 else -> MetadataStrip.webp(original)
             }
@@ -506,7 +512,7 @@ object FileMetadataEngine {
             }
             return
         }
-        output.writeBytes(if (edit.removeLocation || edit.removePersonal) MetadataStrip.withoutXmpAndIptc(original) else original)
+        output.writeBytes(if (edit.removeLocation || edit.removePersonal) MetadataStrip.withoutXmpAndIptc(original, onTail) else original)
         val exif = ExifInterface(output)
         EXIF_FIELDS.forEach { f ->
             if (f.id in edit.values) exif.setAttribute(f.tag, edit.values[f.id]?.trim()?.ifEmpty { null })

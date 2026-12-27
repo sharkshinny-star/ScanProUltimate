@@ -637,4 +637,9 @@
         <item quantity="one">%1$d पेज पर तस्वीर या बैकग्राउंड पूरे पेज को ढकता है, इसलिए उसके पीछे का निशान वहाँ नहीं दिखेगा।</item>
         <item quantity="other">%1$d पेजों पर तस्वीर या बैकग्राउंड पूरे पेज को ढकता है, इसलिए उसके पीछे का निशान वहाँ नहीं दिखेगा।</item>
     </plurals>
+    <string name="tools_compare_same_read">जो शब्द पढ़े जा सके, वे दोनों PDF में एक जैसे हैं।</string>
+    <plurals name="tools_compare_unread_pages">
+        <item quantity="one">“%1$s” का पेज %2$s बिना पढ़ने लायक टेक्स्ट वाली तस्वीर है, इसलिए उसकी तुलना नहीं हुई।</item>
+        <item quantity="other">“%1$s” के पेज %2$s बिना पढ़ने लायक टेक्स्ट वाली तस्वीरें हैं, इसलिए उनकी तुलना नहीं हुई।</item>
+    </plurals>
 </resources>

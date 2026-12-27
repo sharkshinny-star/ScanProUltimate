@@ -71,7 +71,7 @@ object WhatsAppLink {
 
     /**
      * [typed] as a WhatsApp number: spaces and symbols go; "+44…" or "0044…" sets the country by itself; one leading 0
-     * (dialled only inside the country) goes, except in Italy, San Marino and the Vatican, where it belongs to the
+     * (dialled only inside the country) goes, except in the [KEEPS_ZERO] countries (Italy and others), where it belongs to the
      * number; a calling code typed again in front goes. Null when no number of 7 to 15 digits is left.
      */
     fun number(typed: String, country: DialCountry): WhatsAppNumber? {
@@ -128,7 +128,8 @@ object WhatsAppLink {
         return Triple(before + mark + inside + mark + after, start + mark.length, end + mark.length)
     }
 
-    private val KEEPS_ZERO = setOf("IT", "SM", "VA")
+    // F933: Ivory Coast (since 2021), Congo-Brazzaville and Benin (since 2024) numbers also start with a 0 that belongs to them.
+    private val KEEPS_ZERO = setOf("IT", "SM", "VA", "CI", "CG", "BJ")
 }
 
 /** Reads coordinates out of pasted text, for the Location code. */

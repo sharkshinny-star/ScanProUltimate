@@ -110,4 +110,6 @@
     <string name="meta_sig_password_label">PDF పాస్‌వర్డ్</string>
     <string name="meta_sig_check_action">సంతకాలను తనిఖీ చేయి</string>
     <string name="meta_sig_wrong_password">ఆ పాస్‌వర్డ్ PDFని తెరవలేదు. మళ్లీ ప్రయత్నించండి.</string>
+    <string name="meta_tail_removed">చిత్రం తర్వాత ఉన్న అదనపు డేటా (మోషన్ ఫోటో వీడియో వంటిది) కూడా తీసివేయబడింది.</string>
+    <string name="meta_tail_stays">చిత్రం తర్వాత అదనపు డేటా ఉండవచ్చు. దాన్ని సురక్షితంగా తీసివేయలేకపోయాం, కాబట్టి అందులో వివరాలు మిగిలి ఉండవచ్చు.</string>
 </resources>

@@ -111,4 +111,12 @@ class WhatsAppLinkTest {
         }
         assertNull(QrEncoder.svg("", CodeFormat.QR))
     }
+
+    /** F933: in these countries the 0 is part of the number since their renumbering, abroad too. */
+    @Test fun ivoryCoastCongoAndBeninKeepTheirZero() {
+        assertEquals("2250701234567", digits("07 01 23 45 67", DialCountries.of("CI")!!))
+        assertEquals("242061234567", digits("06 123 4567", DialCountries.of("CG")!!))
+        assertEquals("2290197123456", digits("01 97 12 34 56", DialCountries.of("BJ")!!))
+        assertEquals("2250701234567", digits("+225 07 01 23 45 67"))
+    }
 }

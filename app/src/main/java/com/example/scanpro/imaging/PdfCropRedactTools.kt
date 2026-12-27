@@ -470,6 +470,8 @@ object PdfRedactTools {
         /** The page's size as shown (after /Rotate), in points. */
         val widthPt: Float = 0f,
         val heightPt: Float = 0f,
+        /** F924: the page is a picture (or holds unreadable codes), so words on it cannot be found by a search. */
+        val unread: Boolean = false,
     )
 
     /** The words in one comment or form field, and where it sits on the page (display points). */
@@ -481,6 +483,9 @@ object PdfRedactTools {
 
         /** False for a scan without a text layer: nothing can be found until Make searchable has run. */
         val hasText: Boolean get() = pages.any { it.exact.isNotBlank() || it.annotations.isNotEmpty() }
+
+        /** F924: the pages (counted from 1) whose words cannot be searched, such as scanned pages in a typed PDF. */
+        val unreadPages: List<Int> get() = pages.indices.filter { pages[it].unread }.map { it + 1 }
 
         /** Page [page]'s size as shown (after /Rotate), in points; A4 when it could not be read. */
         fun pageSize(page: Int): Pair<Float, Float> = pages.getOrNull(page)
@@ -568,7 +573,11 @@ object PdfRedactTools {
         val h = crop?.height ?: 0f
         return PageText(
             boxes, lineOf.toIntArray(), exact, exactMap, folded, foldedMap, annotationTexts(page),
-            widthPt = if (turned) h else w, heightPt = if (turned) w else h
+            widthPt = if (turned) h else w, heightPt = if (turned) w else h,
+            // A blank page is not flagged: it has neither letters nor a picture.
+            unread = PageTextRules.usableVisible(exact).let { visible ->
+                if (visible == 0 && exact.isNotBlank()) true else PageTextRules.needsOcr(visible, hasImage = true) && PageTextRules.pageHasImage(page)
+            }
         )
     }
 
@@ -1268,6 +1277,10 @@ object PdfRedactTools {
         return if (lost) ". " + AppStrings.get(R.string.tools_redact_marks_lost) else ""
     }
 
+    /** F924: the sentence naming the pages the words could not be looked for on; empty when every page was read. */
+    internal fun unreadPagesNote(unread: List<Int>): String =
+        if (unread.isEmpty()) "" else ". " + AppStrings.plural(R.plurals.tools_redact_unread_done, unread.size, PdfToTextEngine.pageList(unread))
+
     /** Redact by drawn boxes (F174): the same black-out-and-rasterise as [redact], with hand-drawn areas. */
     suspend fun redactBoxes(
         context: Context,
@@ -1350,7 +1363,8 @@ object PdfRedactTools {
                 userRequire(total > 0, R.string.tools_err_no_pages)
                 onProgress(0, total, AppStrings.get(R.string.tools_redact_progress_searching))
                 val job = coroutineContext[Job]
-                val found = search(buildIndex(doc) { job?.ensureActive() }, terms, matchCase, wholeWords)
+                val index = buildIndex(doc) { job?.ensureActive() }
+                val found = search(index, terms, matchCase, wholeWords)
                 if (found.matches.isEmpty()) userError(R.string.tools_redact_err_no_matches)
                 val keptHere = kept.filter { it in 0 until found.occurrences }.toSet()
                 if (keptHere.size >= found.occurrences) userError(R.string.tools_redact_err_no_matches)
@@ -1391,7 +1405,7 @@ object PdfRedactTools {
                         R.string.tools_redact_done,
                         AppStrings.plural(R.plurals.tools_redact_matches, found.occurrences - keptHere.size, found.occurrences - keptHere.size),
                         AppStrings.plural(R.plurals.tools_redact_pages, pages, pages)
-                    ) + lostMarksNote(doc, flatCopy, pictures)
+                    ) + unreadPagesNote(index.unreadPages) + lostMarksNote(doc, flatCopy, pictures)
                 )
             }
         } finally {

@@ -110,4 +110,6 @@
     <string name="meta_sig_password_label">PDF पासवर्ड</string>
     <string name="meta_sig_check_action">हस्ताक्षर जाँचें</string>
     <string name="meta_sig_wrong_password">यह पासवर्ड PDF नहीं खोल सका। फिर कोशिश करें।</string>
+    <string name="meta_tail_removed">तस्वीर के बाद रखा अतिरिक्त डेटा, जैसे मोशन फ़ोटो का वीडियो, भी हटा दिया गया।</string>
+    <string name="meta_tail_stays">तस्वीर के बाद अतिरिक्त डेटा हो सकता है। उसे सुरक्षित रूप से हटाया नहीं जा सका, इसलिए उसमें जानकारी रह सकती है।</string>
 </resources>
