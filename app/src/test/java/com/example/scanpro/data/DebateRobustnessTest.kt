@@ -149,7 +149,7 @@ class DebateRobustnessTest : RepositoryTestBase() {
 
     @Test fun aRestoreThatCannotFitIsRefusedBeforeAnythingIsCopied() = runBlocking {
         val doc = newDocument(1)
-        val backup = Uri.fromFile(repository.exportEncryptedBackup(doc.id, "correct horse"))
+        val backup = Uri.fromFile(repository.exportEncryptedBackup(doc.id, "correct horse").first)
         val foldersBefore = root.list().orEmpty().toSet()
         StorageSpace.availableBytes = { 1024L }
         try {

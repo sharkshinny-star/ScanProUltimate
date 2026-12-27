@@ -161,8 +161,13 @@ internal class LayoutAudit(private val rule: ComposeTestRule, private val maySho
     /** Scrolls every page on screen to its end and checks that its last line stands clear of what is below. */
     fun endDefects(): List<String> {
         fun pages() = roots().flatMap { it.flat() }.filter { it.config.getOrNull(MoreBelowKey) != null }
-        pages().forEach { page -> rule.runOnUiThread { page.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 100_000f) } }
-        rule.waitForIdle()
+        // Again while there is more: pictures read in the background can make a page longer after it was scrolled.
+        for (round in 0 until 20) {
+            pages().forEach { page -> rule.runOnUiThread { page.config.getOrNull(SemanticsActions.ScrollBy)?.action?.invoke(0f, 100_000f) } }
+            rule.waitForIdle()
+            if (pages().none { it.config.getOrNull(MoreBelowKey) == true }) break
+            Thread.sleep(50)
+        }
         return pages().mapNotNull { page ->
             // A list keeps what it has scrolled away among its nodes, where it last stood: for a list only the sign counts.
             val list = page.config.getOrNull(SemanticsActions.ScrollToIndex) != null

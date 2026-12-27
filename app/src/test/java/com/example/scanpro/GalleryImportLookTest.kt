@@ -215,4 +215,26 @@ class GalleryImportLookTest : RepositoryTestBase() {
             runBlocking { settings.setAppLock(false) }
         }
     }
+
+    /** F909: photos picked with the app's own picker were only in memory behind the lock; the look is the camera's, as after the unlock. */
+    @Test
+    fun `picked photos behind the lock are kept on the phone until the unlock`() {
+        runBlocking { settings.setAppLock(true) }
+        try {
+            waitUntil("the lock was not read") { appViewModel.appLockEnabled.value == true }
+            appViewModel.submitPickedPhotos(photos("p1.jpg", "p2.jpg"))
+            val root = scannerSessionRoot(context)
+            fun kept() = root.listFiles().orEmpty().firstOrNull { sessionPhotos(it).size == 2 && ScanSessionClaims.isHeld(it.name) }
+            waitUntil("the photos were not copied") { kept() != null }
+            val session = kept()!!
+            assertTrue(session.name, session.name.startsWith(com.example.scanpro.work.GoogleScanStaging.GALLERY_PREFIX))
+            assertEquals(listOf("photo p1.jpg", "photo p2.jpg"), sessionPhotos(session).map { it.readText() })
+            assertNull("not taken for Google's pages", readSessionReviewState(session))
+
+            appViewModel.markUnlocked()
+            waitUntil("the copy was left behind") { !session.exists() && !ScanSessionClaims.isHeld(session.name) }
+        } finally {
+            runBlocking { settings.setAppLock(false) }
+        }
+    }
 }

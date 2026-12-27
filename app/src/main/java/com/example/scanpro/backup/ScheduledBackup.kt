@@ -128,7 +128,9 @@ data class ScheduledBackupState(
     val lastRunAt: Long = 0L,
     val status: ScheduledBackupStatus = ScheduledBackupStatus.NEVER,
     /** The last complete run that held documents; a run can hold only files the tools made. */
-    val lastDocumentsRunAt: Long = lastRunAt
+    val lastDocumentsRunAt: Long = lastRunAt,
+    /** Documents the last finished run backed up without their original photos, which made them too large (F911). */
+    val withoutOriginals: Int = 0
 ) {
     companion object {
         const val DEFAULT_DAYS = 7
@@ -149,7 +151,8 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
             .getOrDefault(ScheduledBackupStatus.NEVER)
             // F634: "paused, will carry on" is only true while the run can still be taken up; after that it did not finish.
             .let { if (it == ScheduledBackupStatus.PAUSED && !runCanGoOn(now)) ScheduledBackupStatus.FAILED else it },
-        lastDocumentsRunAt = lastDocumentsRunAt()
+        lastDocumentsRunAt = lastDocumentsRunAt(),
+        withoutOriginals = prefs.getInt(KEY_NO_ORIGINALS, 0)
     )
 
     // Runs from before this was stored always held documents.
@@ -182,8 +185,8 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
     fun password(): String? = prefs.getString(KEY_PASSWORD, null)?.let(box::open)
 
     /** [withDocuments] is false for a complete run that held only files the tools made. */
-    fun record(status: ScheduledBackupStatus, now: Long = System.currentTimeMillis(), withDocuments: Boolean = true) {
-        prefs.edit().putString(KEY_STATUS, status.name).apply {
+    fun record(status: ScheduledBackupStatus, now: Long = System.currentTimeMillis(), withDocuments: Boolean = true, withoutOriginals: Int = 0) {
+        prefs.edit().putString(KEY_STATUS, status.name).putInt(KEY_NO_ORIGINALS, withoutOriginals).apply {
             if (status == ScheduledBackupStatus.OK) {
                 putLong(KEY_LAST_DOCUMENTS_AT, if (withDocuments) now else lastDocumentsRunAt())
                 putLong(KEY_LAST_AT, now)
@@ -201,7 +204,7 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
         return RunProgress(now)
     }
 
-    fun clearRun() { prefs.edit().remove(KEY_RUN_FOLDER).remove(KEY_RUN_DONE).remove(KEY_RUN_AT).remove(KEY_RUN_WRITING).apply() }
+    fun clearRun() { prefs.edit().remove(KEY_RUN_FOLDER).remove(KEY_RUN_DONE).remove(KEY_RUN_AT).remove(KEY_RUN_WRITING).remove(KEY_RUN_NO_ORIGINALS).apply() }
 
     inner class RunProgress(private val now: Long) : com.example.scanpro.data.BackupResume {
         override val folder: Uri? get() = prefs.getString(KEY_RUN_FOLDER, null)?.let(Uri::parse)
@@ -209,8 +212,11 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
         /** When this run began: now for a new run, the saved time for one that goes on. */
         val startedAt: Long get() = prefs.getLong(KEY_RUN_AT, 0L).takeIf { it > 0L } ?: now
         override val writing: Uri? get() = prefs.getString(KEY_RUN_WRITING, null)?.let(Uri::parse)
+        /** Of the whole run, also what was written before it was stopped and went on. */
+        val withoutOriginals: Int get() = prefs.getInt(KEY_RUN_NO_ORIGINALS, 0)
+        override fun leftOutOriginals() { prefs.edit().putInt(KEY_RUN_NO_ORIGINALS, withoutOriginals + 1).apply() }
         override fun started(folder: Uri) {
-            prefs.edit().putString(KEY_RUN_FOLDER, folder.toString()).remove(KEY_RUN_DONE).remove(KEY_RUN_WRITING).putLong(KEY_RUN_AT, now).apply()
+            prefs.edit().putString(KEY_RUN_FOLDER, folder.toString()).remove(KEY_RUN_DONE).remove(KEY_RUN_WRITING).remove(KEY_RUN_NO_ORIGINALS).putLong(KEY_RUN_AT, now).apply()
         }
         // commit, not apply: this must be on disk before the first byte of the file is, or a kill could leave the file unknown.
         override fun writing(file: Uri?) {
@@ -225,6 +231,8 @@ class ScheduledBackupStore(context: Context, private val box: SecretBox = Keysto
     private companion object {
         const val KEY_RUN_FOLDER = "run_folder"; const val KEY_RUN_DONE = "run_done"; const val KEY_RUN_AT = "run_at"
         const val KEY_RUN_WRITING = "run_writing"
+        const val KEY_RUN_NO_ORIGINALS = "run_no_originals"
+        const val KEY_NO_ORIGINALS = "no_originals"
         const val RESUME_WINDOW_MS = 24L * 60 * 60 * 1000
         const val KEY_ENABLED = "enabled"; const val KEY_FOLDER = "folder"; const val KEY_PASSWORD = "sealed_password"
         const val KEY_DAYS = "every_days"; const val KEY_LAST_AT = "last_at"; const val KEY_STATUS = "status"

@@ -35,11 +35,36 @@
     <string name="settings_notify_water_body">ದಿನವಿಡೀ ಒಂದು ಲೋಟ ನೀರು ಕುಡಿಯಲು ಮೃದುವಾದ ನೆನಪು</string>
     <string name="notify_channel_water">ನೀರು ಕುಡಿಯಿರಿ</string>
     <string name="notify_channel_water_description">ನೀವು ಆನ್ ಇಟ್ಟರೆ, ದಿನವಿಡೀ ನೀರು ಕುಡಿಯುವ ಜ್ಞಾಪನೆ</string>
-    <string name="notify_water_title">ಒಂದು ಲೋಟ ನೀರಿನ ಸಮಯ</string>
-    <string name="notify_water_body_morning">ಈಗ ಒಂದು ಗುಟುಕು ಬೆಳಗ್ಗೆಯನ್ನು ಚುರುಕಾಗಿಡುತ್ತದೆ. 💧</string>
-    <string name="notify_water_body_midday">ಮಧ್ಯಾಹ್ನವಾಯಿತು — ವಿರಾಮದ ಜೊತೆ ಒಂದು ಲೋಟ ನೀರು ಕುಡಿಯಿರಿ.</string>
-    <string name="notify_water_body_later">ಸಮಯ ಸರಿಯುತ್ತಿದೆ — ಈಗ ಒಂದು ಲೋಟ ನೀರು ನಿಮ್ಮನ್ನು ತಾಜಾ ಆಗಿಡುತ್ತದೆ.</string>
-    <string name="notify_water_body_last">ಇಂದಿನ ಕೊನೆಯ ನೆನಪು: ಇನ್ನೊಂದು ಲೋಟ ನಿಮ್ಮನ್ನು ಚೈತನ್ಯದಿಂದ ಇಡುತ್ತದೆ.</string>
+    <string name="notify_water_title_first">ಶುಭೋದಯ ☀️</string>
+    <string name="notify_water_title_morning">ನೀರಿನ ವಿರಾಮ 💧</string>
+    <string name="notify_water_title_midday">ಮಧ್ಯಾಹ್ನದ ನೀರು 💧</string>
+    <string name="notify_water_title_later">ನೀರು ಕುಡಿಯುವ ಸಮಯ 💧</string>
+    <string name="notify_water_title_last">ಇಂದಿನ ಕೊನೆಯ ಲೋಟ 🌙</string>
+    <string-array name="notify_water_first">
+        <item>ಒಂದು ಲೋಟ ಬೆಚ್ಚಗಿನ ನೀರಿನೊಂದಿಗೆ ದಿನವನ್ನು ಆರಂಭಿಸಿ.</item>
+        <item>ಚಹಾ, ಕಾಫಿಗೆ ಮೊದಲು ಒಂದು ಲೋಟ ಬೆಚ್ಚಗಿನ ನೀರು ಕುಡಿಯಿರಿ.</item>
+        <item>ಹೊಸ ದಿನ! ಮೊದಲು ಬೆಚ್ಚಗಿನ ನೀರು, ಆಮೇಲೆ ಉಳಿದ ಕೆಲಸ.</item>
+    </string-array>
+    <string-array name="notify_water_morning">
+        <item>ಸ್ವಲ್ಪ ನೀರು ಕುಡಿದು ಮತ್ತೆ ಕೆಲಸಕ್ಕೆ ಮರಳಿ.</item>
+        <item>ಲೋಟ ಖಾಲಿಯಾಗಿದೆಯೇ? ತುಂಬಿಸಲು ಇದೇ ಒಳ್ಳೆಯ ಸಮಯ.</item>
+        <item>ಎದ್ದು, ಮೈಮುರಿದು, ಸ್ವಲ್ಪ ನೀರು ಕುಡಿಯಿರಿ.</item>
+    </string-array>
+    <string-array name="notify_water_midday">
+        <item>ಮಧ್ಯಾಹ್ನವಾಯಿತು. ವಿರಾಮದಲ್ಲಿ ಒಂದು ಲೋಟ ನೀರು ಕುಡಿಯಿರಿ.</item>
+        <item>ಊಟದ ಸಮಯವೇ? ಪಕ್ಕದಲ್ಲಿ ನೀರನ್ನೂ ಇಟ್ಟುಕೊಳ್ಳಿ.</item>
+        <item>ಅರ್ಧ ದಿನ ಕಳೆಯಿತು. ಒಂದು ಲೋಟ ನೀರಿನ ಸಮಯ.</item>
+    </string-array>
+    <string-array name="notify_water_later">
+        <item>ಸಮಯ ಓಡುತ್ತಿದೆ. ಈಗ ಒಂದು ಲೋಟ ನೀರು?</item>
+        <item>ಚಿಕ್ಕ ವಿರಾಮ: ಕಣ್ಣು ಪರದೆಯಿಂದ ದೂರ, ಕೈಯಲ್ಲಿ ನೀರು.</item>
+        <item>ಸಂಜೆಯಾಗುತ್ತಿದೆ. ಒಂದು ಲೋಟ ನೀರು ಪಕ್ಕದಲ್ಲಿರಲಿ.</item>
+    </string-array>
+    <string-array name="notify_water_last">
+        <item>ಇಂದಿನ ಕೊನೆಯ ನೆನಪು: ಇನ್ನೊಂದು ಲೋಟ, ನಂತರ ವಿಶ್ರಾಂತಿ.</item>
+        <item>ಇಂದಿಗೆ ಇಷ್ಟೇ. ಕೊನೆಯದಾಗಿ ಒಂದು ಲೋಟ ನೀರು?</item>
+        <item>ದಿನ ಮುಗಿಯುತ್ತಿದೆ. ಸ್ವಲ್ಪ ನೀರು ಕುಡಿಯಿರಿ, ನಾಳೆ ಭೇಟಿಯಾಗೋಣ.</item>
+    </string-array>
     <string name="notify_water_drank">ಕುಡಿದೆ</string>
     <string name="notify_water_skip">ಬಿಟ್ಟುಬಿಡಿ</string>
     <string name="notify_water_snooze">30 ನಿಮಿಷದ ನಂತರ</string>

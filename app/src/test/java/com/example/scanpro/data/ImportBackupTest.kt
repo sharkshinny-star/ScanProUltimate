@@ -20,7 +20,7 @@ class ImportBackupTest : RepositoryTestBase() {
     private fun documentFolders() = File(context.filesDir, "documents").list().orEmpty().toSet()
 
     private fun backupOf(doc: ScanDocument): Uri =
-        Uri.fromFile(runBlocking { repository.exportEncryptedBackup(doc.id, password) })
+        Uri.fromFile(runBlocking { repository.exportEncryptedBackup(doc.id, password).first })
 
     @Test fun aBackupRestoresAsANewDocumentWithTitleTextAndPagesInOrder() = runBlocking {
         val original = newDocument(3, title = "Tax 2025")

@@ -158,15 +158,15 @@ internal class DocumentExporter(
         file
     }
 
-    suspend fun exportEncryptedBackup(id: String, password: String): File = withContext(Dispatchers.IO) {
+    /** The backup file, and whether the original photos are in it: they are left out when they make it too large. */
+    suspend fun exportEncryptedBackup(id: String, password: String): Pair<File, Boolean> = withContext(Dispatchers.IO) {
         userRequire(
             password.length >= EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH,
             R.string.err_backup_password_too_short, EncryptedDocumentPackage.MIN_NEW_PASSWORD_LENGTH
         )
         val doc = requireDocument(id)
         val file = freshExportFile("${safeName(doc.title)}_backup", "scanpro")
-        encryptedPackages.export(doc, password.toCharArray(), file)
-        file
+        file to encryptedPackages.export(doc, password.toCharArray(), file)
     }
 
     /**
@@ -257,7 +257,7 @@ internal class DocumentExporter(
                 }
                 copyIntoFolder(temp, parent, "${safeName(doc.title)}_$stamp.scanpro", resume)
                 written++
-                if (!withOriginals) withoutOriginals++
+                if (!withOriginals) { withoutOriginals++; resume?.leftOutOriginals() }
                 inBackup += EncryptedDocumentPackage.BackupIndexEntry(doc.title, doc.createdAt, doc.pages.size)
                 // Only once the package is whole in the folder: a document that was being written at a stop is written again.
                 resume?.finished(id)
@@ -395,6 +395,8 @@ internal class DocumentExporter(
  * no run is in progress; [done] the ids of the documents already written into it.
  */
 interface BackupResume {
+    /** One document of this run was written without its original photos. */
+    fun leftOutOriginals() {}
     val folder: Uri?
     val done: Set<String>
     /** F633: the package file being written when the run stopped, if any: it may be cut off and is removed before going on. */

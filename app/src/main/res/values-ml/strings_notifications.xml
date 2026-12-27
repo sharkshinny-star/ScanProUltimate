@@ -35,11 +35,36 @@
     <string name="settings_notify_water_body">ഒരു ഗ്ലാസ് വെള്ളം കുടിക്കാൻ ദിവസം മുഴുവൻ മൃദുവായ ഓർമ്മ</string>
     <string name="notify_channel_water">വെള്ളം കുടിക്കൂ</string>
     <string name="notify_channel_water_description">ഓൺ ആക്കി വെച്ചാൽ, ദിവസം മുഴുവൻ വെള്ളം കുടിക്കാനുള്ള ഓർമ്മപ്പെടുത്തൽ</string>
-    <string name="notify_water_title">ഒരു ഗ്ലാസ് വെള്ളത്തിനുള്ള സമയം</string>
-    <string name="notify_water_body_morning">ഇപ്പോൾ ഒരു കവിൾ വെള്ളം രാവിലെ ഉന്മേഷം നിലനിർത്തും. 💧</string>
-    <string name="notify_water_body_midday">ഉച്ചയായി — ഇടവേളയ്ക്കൊപ്പം ഒരു ഗ്ലാസ് വെള്ളം കുടിക്കൂ.</string>
-    <string name="notify_water_body_later">സമയം പോകുന്നു — ഇപ്പോൾ ഒരു ഗ്ലാസ് വെള്ളം നിങ്ങളെ ഉന്മേഷത്തോടെ നിർത്തും.</string>
-    <string name="notify_water_body_last">ഇന്നത്തെ അവസാന ഓർമ്മ: ഒരു ഗ്ലാസ് കൂടി നിങ്ങളെ ഉഷാറാക്കും.</string>
+    <string name="notify_water_title_first">സുപ്രഭാതം ☀️</string>
+    <string name="notify_water_title_morning">വെള്ളത്തിനുള്ള ഇടവേള 💧</string>
+    <string name="notify_water_title_midday">ഉച്ചയ്ക്ക് വെള്ളം 💧</string>
+    <string name="notify_water_title_later">വെള്ളം കുടിക്കാൻ സമയമായി 💧</string>
+    <string name="notify_water_title_last">ഇന്നത്തെ അവസാന ഗ്ലാസ് 🌙</string>
+    <string-array name="notify_water_first">
+        <item>ഒരു ഗ്ലാസ് ചെറുചൂടുവെള്ളത്തോടെ ദിവസം തുടങ്ങൂ.</item>
+        <item>ചായയ്ക്കും കാപ്പിക്കും മുമ്പ് ഒരു ഗ്ലാസ് ചെറുചൂടുവെള്ളം കുടിക്കൂ.</item>
+        <item>പുതിയ ദിവസം! ആദ്യം ചെറുചൂടുവെള്ളം, പിന്നെ ബാക്കിയെല്ലാം.</item>
+    </string-array>
+    <string-array name="notify_water_morning">
+        <item>കുറച്ച് വെള്ളം കുടിച്ച് ജോലിയിലേക്ക് മടങ്ങൂ.</item>
+        <item>ഗ്ലാസ് കാലിയായോ? നിറയ്ക്കാൻ ഇതാണ് നല്ല സമയം.</item>
+        <item>ഒന്ന് എഴുന്നേറ്റ്, നിവർന്ന്, കുറച്ച് വെള്ളം കുടിക്കൂ.</item>
+    </string-array>
+    <string-array name="notify_water_midday">
+        <item>ഉച്ചയായി. ഇടവേളയിൽ ഒരു ഗ്ലാസ് വെള്ളം കുടിക്കൂ.</item>
+        <item>ഊണിന് സമയമായോ? വെള്ളവും അരികിൽ വയ്ക്കൂ.</item>
+        <item>പകുതി ദിവസം കഴിഞ്ഞു. ഒരു ഗ്ലാസ് വെള്ളത്തിന് സമയമായി.</item>
+    </string-array>
+    <string-array name="notify_water_later">
+        <item>സമയം പറക്കുന്നു. ഇപ്പോൾ ഒരു ഗ്ലാസ് വെള്ളം?</item>
+        <item>ചെറിയ ഇടവേള: കണ്ണുകൾ സ്ക്രീനിൽ നിന്ന് മാറ്റൂ, കയ്യിൽ വെള്ളം.</item>
+        <item>വൈകുന്നേരമാകുന്നു. ഒരു ഗ്ലാസ് വെള്ളം അരികിൽ വയ്ക്കൂ.</item>
+    </string-array>
+    <string-array name="notify_water_last">
+        <item>ഇന്നത്തെ അവസാന ഓർമ്മ: ഒരു ഗ്ലാസ് കൂടി, പിന്നെ വിശ്രമം.</item>
+        <item>ഇന്നത്തേക്ക് ഇത്രമാത്രം. അവസാനമായി ഒരു ഗ്ലാസ് വെള്ളം?</item>
+        <item>ദിവസം തീരുന്നു. കുറച്ച് വെള്ളം കുടിക്കൂ, നാളെ കാണാം.</item>
+    </string-array>
     <string name="notify_water_drank">കുടിച്ചു</string>
     <string name="notify_water_skip">ഒഴിവാക്കുക</string>
     <string name="notify_water_snooze">30 മിനിറ്റിന് ശേഷം</string>

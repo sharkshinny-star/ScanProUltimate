@@ -38,4 +38,30 @@ class DrinkWaterNoticeTest {
         assertNotNull("a small picture", posted.getLargeIcon())
         assertTrue("water blue accent", posted.color != 0)
     }
+
+    private fun posted(wording: HydrationSchedule.Wording, turn: Int): Pair<String, String> = runBlocking {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val settings = SettingsStore(context)
+        settings.setHydrationReminders(true)
+        AppNotifications(context, settings).drinkWater(wording, turn)
+        val extras = shadowOf(context.getSystemService(NotificationManager::class.java)).allNotifications.single().extras
+        extras.getCharSequence(NotificationCompat.EXTRA_TITLE).toString() to extras.getCharSequence(NotificationCompat.EXTRA_TEXT).toString()
+    }
+
+    @Test fun theDayStartsWithWarmWaterAndTheTextsTakeTurns() {
+        val texts = (0..2).map { posted(HydrationSchedule.Wording.FIRST, it).second }
+        assertEquals(3, texts.distinct().size)
+        texts.forEach { assertTrue(it, it.contains("warm water", ignoreCase = true)) }
+        assertEquals("the first again", texts[0], posted(HydrationSchedule.Wording.FIRST, 3).second)
+    }
+
+    @Test @Config(qualifiers = "te") fun theReminderIsInTelugu() {
+        val telugu = Regex("[\\u0C00-\\u0C7F]")
+        for (wording in HydrationSchedule.Wording.entries) for (turn in 0..2) {
+            val (title, text) = posted(wording, turn)
+            assertTrue(title, telugu.containsMatchIn(title))
+            assertTrue(text, telugu.containsMatchIn(text) && !Regex("[A-Za-z]").containsMatchIn(text))
+        }
+        assertTrue(posted(HydrationSchedule.Wording.FIRST, 0).second.contains("గోరువెచ్చని"))
+    }
 }

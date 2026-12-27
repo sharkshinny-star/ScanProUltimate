@@ -39,8 +39,8 @@ internal fun SupportPage(snackbarHostState: SnackbarHostState) = SettingsPageCol
     var rateOpen by rememberSaveable { mutableStateOf(false) }
     var form by rememberSaveable { mutableStateOf<FeedbackFormKind?>(null) }
     // Held here, not in the sheet, so closing a form by accident does not lose what was typed.
-    val issueDraft = rememberFeedbackDraft()
-    val featureDraft = rememberFeedbackDraft()
+    val issueDraft = rememberFeedbackDraft(FeedbackFormKind.ISSUE)
+    val featureDraft = rememberFeedbackDraft(FeedbackFormKind.FEATURE)
     if (rateOpen) RateExperienceSheet(onClose = { rateOpen = false })
     form?.let { kind ->
         FeedbackFormSheet(

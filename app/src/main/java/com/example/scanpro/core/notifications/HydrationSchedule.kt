@@ -46,8 +46,8 @@ object HydrationSchedule {
 
     data class Reminder(val atMs: Long, val minute: Int)
 
-    /** Which of the notice's wordings suits a reminder. */
-    enum class Wording { MORNING, MIDDAY, LATER, LAST }
+    /** Which of the notice's wordings suits a reminder. [FIRST] is a morning's first one: a glass of warm water. */
+    enum class Wording { FIRST, MORNING, MIDDAY, LATER, LAST }
 
     /** The first reminder strictly after [nowMs], today or tomorrow. */
     fun next(nowMs: Long, timing: Timing = Timing(), zone: TimeZone = TimeZone.getDefault()): Reminder {
@@ -85,12 +85,19 @@ object HydrationSchedule {
             get(Calendar.HOUR_OF_DAY) * 60 + get(Calendar.MINUTE)
         }
 
+    /** Which of a wording's texts is next: another one each day, and another one for the next reminder of a day. */
+    fun turn(atMs: Long, zone: TimeZone = TimeZone.getDefault()): Int =
+        Calendar.getInstance(zone).run {
+            timeInMillis = atMs
+            get(Calendar.DAY_OF_YEAR) + get(Calendar.HOUR_OF_DAY)
+        }
+
     /** The day's final reminder says so (when there is more than one); the others go by the time of day. */
     fun wording(minute: Int, timing: Timing): Wording {
         val slots = timing.slotMinutes
         return when {
             slots.size > 1 && minute >= slots.last() -> Wording.LAST
-            minute < 11 * 60 -> Wording.MORNING
+            minute < 11 * 60 -> if (minute <= slots.first()) Wording.FIRST else Wording.MORNING
             minute < 14 * 60 -> Wording.MIDDAY
             else -> Wording.LATER
         }

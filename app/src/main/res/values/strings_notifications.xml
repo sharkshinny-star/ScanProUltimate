@@ -38,11 +38,38 @@
     <string name="settings_notify_water_body">Gentle nudges through the day to have a glass of water</string>
     <string name="notify_channel_water">Drink water</string>
     <string name="notify_channel_water_description">Reminders through the day to have a glass of water, if you keep them on</string>
-    <string name="notify_water_title">Time for a glass of water</string>
-    <string name="notify_water_body_morning">A sip now keeps the morning sharp. 💧</string>
-    <string name="notify_water_body_midday">Midday already — have a glass of water with your break.</string>
-    <string name="notify_water_body_later">Time flies — a glass of water now keeps you fresh.</string>
-    <string name="notify_water_body_last">Last call of the day: one more glass keeps you going.</string>
+    <!-- The drink-water notice by time of day; the three texts of each take turns. "first" is the day's first reminder when it is in
+         the morning. A plain friendly nudge: no promise of a benefit to health. -->
+    <string name="notify_water_title_first">Good morning ☀️</string>
+    <string name="notify_water_title_morning">Water break 💧</string>
+    <string name="notify_water_title_midday">Midday water 💧</string>
+    <string name="notify_water_title_later">Time for a sip 💧</string>
+    <string name="notify_water_title_last">Last glass of the day 🌙</string>
+    <string-array name="notify_water_first">
+        <item>Start the day with a glass of warm water.</item>
+        <item>Before the tea or coffee: a glass of warm water.</item>
+        <item>A new day. Warm water first, then everything else.</item>
+    </string-array>
+    <string-array name="notify_water_morning">
+        <item>A few sips now, then back to it.</item>
+        <item>Is your glass empty? A good moment to fill it.</item>
+        <item>Stand up, stretch and have some water.</item>
+    </string-array>
+    <string-array name="notify_water_midday">
+        <item>Midday already. Have a glass of water with your break.</item>
+        <item>Lunch time? Take your water along.</item>
+        <item>Half the day is done. Time for a glass of water.</item>
+    </string-array>
+    <string-array name="notify_water_later">
+        <item>Time flies. A glass of water now?</item>
+        <item>A small break: eyes off the screen, water in hand.</item>
+        <item>Afternoon break: keep a glass of water by your side.</item>
+    </string-array>
+    <string-array name="notify_water_last">
+        <item>Last reminder for today: one more glass, then rest.</item>
+        <item>That is all for today. A last glass of water?</item>
+        <item>The day is winding down. Have some water, and see you tomorrow.</item>
+    </string-array>
     <string name="notify_water_drank">I drank</string>
     <string name="notify_water_skip">Skip</string>
     <string name="notify_water_snooze">In 30 min</string>

@@ -151,21 +151,23 @@ class AppNotifications @Inject constructor(
     }
 
     /**
-     * One of the day's drink-water reminders ([HydrationSchedule]); [wording] picks the text and the photo of a glass of
-     * water for the time of day. Nothing private in it, so it reads the same on the lock screen. "I drank" and "Skip"
+     * One of the day's drink-water reminders ([HydrationSchedule]); [wording] picks the texts and the photo of a glass of
+     * water for the time of day, [turn] which of the texts, so two days running do not read the same. Nothing private in it, so it reads the same on the lock screen. "I drank" and "Skip"
      * both only put it away and neither answer is kept (a plain reminder, not a tracker: see `PLAY_STORE_CHECKLIST.md`
      * section 3); "In 30 min" brings it back once, half an hour later.
      */
-    suspend fun drinkWater(wording: HydrationSchedule.Wording) {
+    suspend fun drinkWater(wording: HydrationSchedule.Wording, turn: Int = 0) {
         if (!settings.hydrationReminders.first()) return
-        val body = when (wording) {
-            HydrationSchedule.Wording.MORNING -> R.string.notify_water_body_morning
-            HydrationSchedule.Wording.MIDDAY -> R.string.notify_water_body_midday
-            HydrationSchedule.Wording.LATER -> R.string.notify_water_body_later
-            HydrationSchedule.Wording.LAST -> R.string.notify_water_body_last
+        val (title, texts) = when (wording) {
+            HydrationSchedule.Wording.FIRST -> R.string.notify_water_title_first to R.array.notify_water_first
+            HydrationSchedule.Wording.MORNING -> R.string.notify_water_title_morning to R.array.notify_water_morning
+            HydrationSchedule.Wording.MIDDAY -> R.string.notify_water_title_midday to R.array.notify_water_midday
+            HydrationSchedule.Wording.LATER -> R.string.notify_water_title_later to R.array.notify_water_later
+            HydrationSchedule.Wording.LAST -> R.string.notify_water_title_last to R.array.notify_water_last
         }
+        val body = context.resources.getStringArray(texts).let { it[turn.mod(it.size)] }
         val (icon, banner) = when (wording) {
-            HydrationSchedule.Wording.MORNING -> R.drawable.notify_water_morning to R.drawable.notify_water_banner_morning
+            HydrationSchedule.Wording.FIRST, HydrationSchedule.Wording.MORNING -> R.drawable.notify_water_morning to R.drawable.notify_water_banner_morning
             HydrationSchedule.Wording.MIDDAY -> R.drawable.notify_water_midday to R.drawable.notify_water_banner_midday
             HydrationSchedule.Wording.LATER -> R.drawable.notify_water_later to R.drawable.notify_water_banner_later
             HydrationSchedule.Wording.LAST -> R.drawable.notify_water_last to R.drawable.notify_water_banner_last
@@ -173,8 +175,8 @@ class AppNotifications @Inject constructor(
         post(
             id = ID_WATER,
             channel = CHANNEL_WATER,
-            title = context.getString(R.string.notify_water_title),
-            detail = context.getString(body),
+            title = context.getString(title),
+            detail = body,
             tap = openAppIntent(),
             neutralWhenLocked = false,
             actions = listOf(

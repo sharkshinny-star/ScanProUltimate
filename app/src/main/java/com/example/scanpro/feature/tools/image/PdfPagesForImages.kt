@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
 import com.example.scanpro.core.designsystem.barTonalElevation
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import com.example.scanpro.feature.tools.edit.SourcePasswordDialog
 import com.example.scanpro.feature.tools.edit.SourcePasswordRequest
 import com.example.scanpro.feature.tools.pages.PageRangePicker
 import com.example.scanpro.imaging.PdfPreviewSession
+import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.PdfToolsEngine
 import java.io.File
 import java.util.UUID
@@ -101,10 +103,17 @@ private sealed interface PickedPdf {
     data object Unreadable : PickedPdf
     /** [copy] is the unlocked copy of a protected file; it is deleted when the page closes. */
     data class Open(val uri: Uri, val copy: File? = null) : PickedPdf
+    /** [open] can be read, but the PDF forbids copying: its permissions password is asked for first, as the converting tools do (F908). */
+    data class Limited(val open: Open, val wrong: Boolean) : PickedPdf
 }
 
+/** [open] when the PDF at [uri], opened with [password], lets its pages be copied; else the question for its permissions password. */
+private suspend fun allowed(context: Context, uri: Uri, open: PickedPdf.Open, password: String?): PickedPdf =
+    if (withContext(Dispatchers.IO) { PdfSecurity.limits(context, uri, password) }.canCopy) open else PickedPdf.Limited(open, wrong = false)
+
 /**
- * Pages from a PDF for Images to PDF: asks for the password of a protected file, then shows its pages (all chosen) so
+ * Pages from a PDF for Images to PDF: asks for the password of a protected file, and for the permissions password of one that
+ * forbids copying its pages, then shows its pages (all chosen) so
  * only the wanted ones are added; a file of one page is added at once. [onPages] gets pictures drawn in the folder [dirFor]
  * gives, which is told whether the PDF is a protected one: its pages and its unlocked copy never go where work is kept.
  */
@@ -116,10 +125,11 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean)
     var state by remember(uri) { mutableStateOf<PickedPdf>(PickedPdf.Opening) }
     var attempt by remember(uri) { mutableIntStateOf(0) }
     LaunchedEffect(uri) {
-        if (state == PickedPdf.Opening) state = if (PdfToolsEngine.needsOpenPassword(context, uri)) PickedPdf.Locked(false) else PickedPdf.Open(uri)
+        if (state == PickedPdf.Opening) state = if (PdfToolsEngine.needsOpenPassword(context, uri)) PickedPdf.Locked(false) else allowed(context, uri, PickedPdf.Open(uri), null)
     }
     val now = state
-    DisposableEffect(now) { onDispose { (now as? PickedPdf.Open)?.copy?.let { copy -> BackgroundWork.closeInBackground { copy.delete() } } } }
+    val held = ((now as? PickedPdf.Limited)?.open ?: now as? PickedPdf.Open)?.copy
+    DisposableEffect(held) { onDispose { held?.let { copy -> BackgroundWork.closeInBackground { copy.delete() } } } }
     val session by rememberPdfPreviewSession((now as? PickedPdf.Open)?.uri) { state = PickedPdf.Unreadable }
     val pages = session?.pageCount ?: 0
     // Every page until the person chooses.
@@ -158,13 +168,24 @@ internal fun PdfPagesForImages(uri: Uri, name: String, dirFor: (locked: Boolean)
                     val copy = File(File(context.cacheDir, WORKING_COPY_DIR), "unlocked_${UUID.randomUUID()}.pdf")
                     state = try {
                         withContext(Dispatchers.IO) { copy.parentFile?.mkdirs() }
-                        if (PdfToolsEngine.decryptCopy(context, uri, password, copy)) PickedPdf.Open(Uri.fromFile(copy), copy) else PickedPdf.Locked(true)
+                        if (PdfToolsEngine.decryptCopy(context, uri, password, copy)) allowed(context, uri, PickedPdf.Open(Uri.fromFile(copy), copy), password) else PickedPdf.Locked(true)
                     } catch (cancelled: CancellationException) {
                         copy.delete()
                         throw cancelled
                     } catch (_: Throwable) {
                         PickedPdf.Unreadable
                     }
+                }
+            }
+        )
+        is PickedPdf.Limited -> SourcePasswordDialog(
+            request = SourcePasswordRequest(name, now.wrong, attempt, PasswordPurpose.COPY),
+            onDismiss = onDismiss,
+            onConfirm = { password ->
+                attempt++
+                scope.launch {
+                    val right = withContext(Dispatchers.IO) { PdfSecurity.isPermissionsPassword(context, uri, password) }
+                    state = if (right) now.open else PickedPdf.Limited(now.open, wrong = true)
                 }
             }
         )

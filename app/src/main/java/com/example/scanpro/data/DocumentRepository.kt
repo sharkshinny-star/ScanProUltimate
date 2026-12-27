@@ -396,7 +396,7 @@ class DocumentRepository @Inject constructor(
 
     suspend fun exportPasswordProtectedPdf(id: String, password: String): File = exporter.exportPasswordProtectedPdf(id, password)
 
-    suspend fun exportEncryptedBackup(id: String, password: String): File = exporter.exportEncryptedBackup(id, password)
+    suspend fun exportEncryptedBackup(id: String, password: String): Pair<File, Boolean> = exporter.exportEncryptedBackup(id, password)
 
     suspend fun backupAll(
         treeUri: Uri, password: String, subfolder: String? = null, resume: BackupResume? = null,

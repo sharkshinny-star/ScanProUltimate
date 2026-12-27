@@ -57,4 +57,12 @@ class ScheduledBackupLayoutTest {
         assertTrue("width $w", w / d <= 411f)
         assertTrue("height ${h / d}", h / d in 80f..320f)
     }
+
+    @Test fun documentsWithoutTheirOriginalPhotosAreNamedUnderTheStatus() {
+        val (w, h) = render(ScheduledBackupState(enabled = true, lastRunAt = 1L, status = ScheduledBackupStatus.OK, withoutOriginals = 2))
+        val d = rule.density.density
+        rule.onNodeWithText("2 documents were backed up without their original photos", substring = true).assertExists()
+        assertTrue("width $w", w / d <= 411f)
+        assertTrue("height ${h / d}", h / d in 80f..360f)
+    }
 }

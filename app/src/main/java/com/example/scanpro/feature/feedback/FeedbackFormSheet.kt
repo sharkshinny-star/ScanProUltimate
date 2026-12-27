@@ -100,8 +100,8 @@ class FeedbackAttachment(val uri: Uri, val thumbnail: ImageBitmap?) {
 
 /**
  * What has been filled in on one form. The caller of [FeedbackFormSheet] holds it, so a swipe down, a tap outside or
- * Back does not lose the report: opening the form again shows it. The text and the categories are saved with the
- * screen; the screenshots are kept in memory only.
+ * Back does not lose the report: opening the form again shows it, also after leaving the Support page (F912, [of]). The
+ * text and the categories are saved with the screen; the screenshots are kept in memory only.
  */
 internal class FeedbackDraft(categories: List<IssueCategory> = emptyList(), text: String = "") {
     var categories by mutableStateOf(categories)
@@ -115,7 +115,24 @@ internal class FeedbackDraft(categories: List<IssueCategory> = emptyList(), text
         attachments = emptyList()
     }
 
+    private val empty get() = categories.isEmpty() && text.isEmpty() && attachments.isEmpty()
+
     companion object {
+        /** The unsent report of each form, as long as the app runs. */
+        private val unsent = mutableMapOf<FeedbackFormKind, FeedbackDraft>()
+
+        fun of(kind: FeedbackFormKind): FeedbackDraft = unsent.getOrPut(kind) { FeedbackDraft() }
+
+        /** Like [Saver], for the report of [kind]: one still in memory has its screenshots too, so it is used as it is. */
+        fun saver(kind: FeedbackFormKind): Saver<FeedbackDraft, Any> = Saver(
+            save = { with(Saver) { save(it) } },
+            restore = { saved ->
+                of(kind).also { draft ->
+                    if (draft.empty) Saver.restore(saved)?.let { draft.categories = it.categories; draft.text = it.text }
+                }
+            }
+        )
+
         val Saver: Saver<FeedbackDraft, Any> = listSaver(
             save = { draft -> listOf(draft.text) + draft.categories.map { it.name } },
             restore = { saved -> FeedbackDraft(IssueCategory.entries.filter { it.name in saved.drop(1) }, saved.first()) }
@@ -125,6 +142,10 @@ internal class FeedbackDraft(categories: List<IssueCategory> = emptyList(), text
 
 @Composable
 internal fun rememberFeedbackDraft(): FeedbackDraft = rememberSaveable(saver = FeedbackDraft.Saver) { FeedbackDraft() }
+
+@Composable
+internal fun rememberFeedbackDraft(kind: FeedbackFormKind): FeedbackDraft =
+    rememberSaveable(saver = remember(kind) { FeedbackDraft.saver(kind) }) { FeedbackDraft.of(kind) }
 
 /** Where picked screenshots are copied. */
 private fun attachmentDir(context: Context) = File(context.cacheDir, "exports/${FeedbackAttachment.DIR}")

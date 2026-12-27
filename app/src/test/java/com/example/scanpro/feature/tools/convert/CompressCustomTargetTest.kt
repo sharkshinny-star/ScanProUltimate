@@ -50,6 +50,8 @@ class CompressCustomTargetTest {
         PDDocument().use { it.addPage(PDPage()); it.save(file) }
         rule.setContent { MaterialTheme { CompressPdfDialog(app, Uri.fromFile(file), onDismiss = {}, onConfirm = { _, _ -> }) } }
         rule.onNodeWithText(app.getString(R.string.tools_compress_preset_custom)).performScrollTo().performClick()
+        // The PDF is read in the background meanwhile, which can redraw the choices: the field may come a moment later.
+        rule.waitUntil(10_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         listOf("1", ",", "5").forEach { rule.onNode(hasSetTextAction()).performTextInput(it) }
         rule.onNode(hasSetTextAction()).assertTextContains("1,5")
     }

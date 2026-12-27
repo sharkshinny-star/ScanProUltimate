@@ -132,9 +132,9 @@ class EncryptedDocumentPackage(private val context: Context) {
         }
     }
 
-    fun export(document: ScanDocument, password: CharArray, destination: File) {
+    fun export(document: ScanDocument, password: CharArray, destination: File): Boolean {
         val existedBefore = destination.exists()
-        try {
+        return try {
             write(document, password, destination)
         } catch (error: Throwable) {
             if (!existedBefore) {
@@ -263,8 +263,8 @@ class EncryptedDocumentPackage(private val context: Context) {
          * Writes [document] as an encrypted package at [destination]; wipes [password] afterwards. [maxBytes] is only
          * lowered by tests.
          */
-        internal fun write(document: ScanDocument, password: CharArray, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES) {
-            try {
+        internal fun write(document: ScanDocument, password: CharArray, destination: File, maxBytes: Long = MAX_DOCUMENT_BYTES): Boolean {
+            return try {
                 writePackage(document, prepareKey(password), destination, maxBytes)
             } finally {
                 password.fill('\u0000')

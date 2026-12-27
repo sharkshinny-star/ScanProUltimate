@@ -35,11 +35,36 @@
     <string name="settings_notify_water_body">ஒரு டம்ளர் தண்ணீர் குடிக்க நாள் முழுவதும் மெல்லிய நினைவூட்டல்</string>
     <string name="notify_channel_water">தண்ணீர் குடியுங்கள்</string>
     <string name="notify_channel_water_description">நீங்கள் இயக்கி வைத்தால், நாள் முழுவதும் தண்ணீர் குடிக்க நினைவூட்டல்</string>
-    <string name="notify_water_title">ஒரு டம்ளர் தண்ணீருக்கான நேரம்</string>
-    <string name="notify_water_body_morning">இப்போது ஒரு மிடறு காலையை சுறுசுறுப்பாக வைக்கும். 💧</string>
-    <string name="notify_water_body_midday">மதியம் ஆகிவிட்டது — இடைவேளையுடன் ஒரு டம்ளர் தண்ணீர் குடியுங்கள்.</string>
-    <string name="notify_water_body_later">நேரம் ஓடுகிறது — இப்போது ஒரு டம்ளர் தண்ணீர் உங்களை புத்துணர்வாக வைக்கும்.</string>
-    <string name="notify_water_body_last">இன்றின் கடைசி நினைவூட்டல்: இன்னொரு டம்ளர் உங்களை உற்சாகமாக வைக்கும்.</string>
+    <string name="notify_water_title_first">காலை வணக்கம் ☀️</string>
+    <string name="notify_water_title_morning">தண்ணீர் இடைவேளை 💧</string>
+    <string name="notify_water_title_midday">மதியத் தண்ணீர் 💧</string>
+    <string name="notify_water_title_later">தண்ணீர் குடிக்கும் நேரம் 💧</string>
+    <string name="notify_water_title_last">இன்றின் கடைசி டம்ளர் 🌙</string>
+    <string-array name="notify_water_first">
+        <item>ஒரு டம்ளர் வெதுவெதுப்பான தண்ணீருடன் நாளைத் தொடங்குங்கள்.</item>
+        <item>டீ, காபிக்கு முன் ஒரு டம்ளர் வெதுவெதுப்பான தண்ணீர் குடியுங்கள்.</item>
+        <item>புதிய நாள்! முதலில் வெதுவெதுப்பான தண்ணீர், பிறகு மற்ற வேலைகள்.</item>
+    </string-array>
+    <string-array name="notify_water_morning">
+        <item>கொஞ்சம் தண்ணீர் குடித்துவிட்டு வேலையைத் தொடருங்கள்.</item>
+        <item>டம்ளர் காலியா? நிரப்ப இதுவே நல்ல நேரம்.</item>
+        <item>எழுந்து, சோம்பல் முறித்து, கொஞ்சம் தண்ணீர் குடியுங்கள்.</item>
+    </string-array>
+    <string-array name="notify_water_midday">
+        <item>மதியம் ஆகிவிட்டது. இடைவேளையில் ஒரு டம்ளர் தண்ணீர் குடியுங்கள்.</item>
+        <item>சாப்பாட்டு நேரமா? தண்ணீரையும் அருகில் வையுங்கள்.</item>
+        <item>பாதி நாள் முடிந்தது. ஒரு டம்ளர் தண்ணீருக்கான நேரம்.</item>
+    </string-array>
+    <string-array name="notify_water_later">
+        <item>நேரம் ஓடுகிறது. இப்போது ஒரு டம்ளர் தண்ணீர்?</item>
+        <item>சிறிய இடைவேளை: திரையிலிருந்து கண்களை எடுங்கள், கையில் தண்ணீர்.</item>
+        <item>மாலை நெருங்குகிறது. ஒரு டம்ளர் தண்ணீரை அருகில் வையுங்கள்.</item>
+    </string-array>
+    <string-array name="notify_water_last">
+        <item>இன்றின் கடைசி நினைவூட்டல்: இன்னொரு டம்ளர், பிறகு ஓய்வு.</item>
+        <item>இன்றைக்கு இவ்வளவுதான். கடைசியாக ஒரு டம்ளர் தண்ணீர்?</item>
+        <item>நாள் முடிகிறது. கொஞ்சம் தண்ணீர் குடியுங்கள், நாளை சந்திப்போம்.</item>
+    </string-array>
     <string name="notify_water_drank">குடித்துவிட்டேன்</string>
     <string name="notify_water_skip">தவிர்</string>
     <string name="notify_water_snooze">30 நிமிடத்தில்</string>

@@ -64,15 +64,16 @@ class ScheduledBackupWorker @AssistedInject constructor(
             val run = store.run()
             val now = run.startedAt
             val outcome = repository.backupAll(folder, password, subfolder = ScheduledBackupFolders.nameFor(now), resume = run, listedFolders = settings.listedFolders.first().toList())
+            val withoutOriginals = run.withoutOriginals
             store.clearRun()
             // Skipped documents: keep the last complete run's folder, it may hold the only good copy (BUG-data-1),
             // but still prune the rest so a document that never reads does not grow the folder without limit.
             runCatching { prune(folder, protect = ScheduledBackupFolders.toProtect(outcome, state), current = ScheduledBackupFolders.nameFor(now)) }
             if (ScheduledBackupFolders.shouldPrune(outcome)) {
-                store.record(ScheduledBackupStatus.OK, now, withDocuments = outcome.written > 0)
+                store.record(ScheduledBackupStatus.OK, now, withDocuments = outcome.written > 0, withoutOriginals = withoutOriginals)
                 notifications.clearScheduledBackupProblem()
             } else {
-                store.record(ScheduledBackupStatus.PARTIAL, now)
+                store.record(ScheduledBackupStatus.PARTIAL, now, withoutOriginals = withoutOriginals)
             }
             if (outcome.items > 0) settings.recordBackup(now)
             Result.success()

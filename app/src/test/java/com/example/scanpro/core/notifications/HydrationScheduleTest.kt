@@ -89,11 +89,12 @@ class HydrationScheduleTest {
     @Test
     fun `the wording follows the time of day and marks the last reminder`() {
         val timing = Timing()
-        assertEquals(Wording.MORNING, HydrationSchedule.wording(9 * 60, timing))
+        assertEquals("the day starts with warm water", Wording.FIRST, HydrationSchedule.wording(9 * 60, timing))
+        assertEquals(Wording.MORNING, HydrationSchedule.wording(10 * 60, Timing(8 * 60, 18 * 60, 120)))
         assertEquals(Wording.MIDDAY, HydrationSchedule.wording(12 * 60, timing))
         assertEquals(Wording.LATER, HydrationSchedule.wording(15 * 60, timing))
         assertEquals(Wording.LAST, HydrationSchedule.wording(18 * 60, timing))
         // A single reminder a day is not a "last call".
-        assertEquals(Wording.MORNING, HydrationSchedule.wording(7 * 60, Timing(7 * 60, 7 * 60, 60)))
+        assertEquals(Wording.FIRST, HydrationSchedule.wording(7 * 60, Timing(7 * 60, 7 * 60, 60)))
     }
 }

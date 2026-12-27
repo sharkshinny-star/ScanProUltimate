@@ -102,7 +102,7 @@ class HydrationWorker @AssistedInject constructor(
         // Not shown when late, nor when queued for a time that is no longer one of the day's reminders (a snoozed
         // notice is outside the timetable by design).
         if (HydrationSchedule.isDue(dueAt, now) && (snoozed || HydrationSchedule.isSlot(dueAt, timing))) {
-            runCatching { notifications.drinkWater(HydrationSchedule.wording(HydrationSchedule.minuteOfDay(dueAt), timing)) }
+            runCatching { notifications.drinkWater(HydrationSchedule.wording(HydrationSchedule.minuteOfDay(dueAt), timing), HydrationSchedule.turn(dueAt)) }
         }
         // A snoozed notice is a one-off: the day's timetable runs on in its own queue.
         if (snoozed) return Result.success()

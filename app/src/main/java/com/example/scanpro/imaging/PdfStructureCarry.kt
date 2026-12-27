@@ -40,6 +40,9 @@ import java.util.IdentityHashMap
  * are moved across as the same page objects, so a source's bookmarks and widgets still point at the right pages.
  */
 internal object PdfStructureCarry {
+    private val PANEL_LISTS = listOf(COSName.ORDER, COSName.getPDFName("RBGroups"), COSName.getPDFName("Locked"))
+    private const val MAX_PANEL_DEPTH = 32
+
 
     /**
      * Copies [source]'s Title, Author, Subject and Keywords into [target], which Merge, Split, Extract, Organise,
@@ -236,9 +239,11 @@ internal object PdfStructureCarry {
     /**
      * Carries only the layers [target]'s own pages use from [source]'s list, with whether they are off, and nothing else
      * of the list: a redacted copy must stay without the names of layers that only its removed pages had. Call it once
-     * [target] holds its final pages. Best effort, a damaged list never stops the tool.
+     * [target] holds its final pages. [panel]: also what a reader's layer panel shows of those layers, for a part of a PDF
+     * that is still the same plan (F910: a part used to list the layers of the pages left out by name). Best effort, a
+     * damaged list never stops the tool.
      */
-    fun carryUsedLayers(target: PDDocument, source: PDDocument) {
+    fun carryUsedLayers(target: PDDocument, source: PDDocument, panel: Boolean = false) {
         runCatching {
             val from = source.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES) ?: return
             val config = from.getCOSDictionary(COSName.D)
@@ -259,11 +264,32 @@ internal object PdfStructureCarry {
                 if (layers.size() > 0) rules.add(COSDictionary(asked).apply { setItem(COSName.OCGS, layers) })
             }
             if (rules.size() > 0) keptConfig.setItem(COSName.AS, rules)
+            if (panel) for (key in PANEL_LISTS) {
+                (config?.getDictionaryObject(key) as? COSArray)?.let { list -> usedPart(list, used, 0) }?.let { keptConfig.setItem(key, it) }
+            }
             target.documentCatalog.cosObject.setItem(COSName.OCPROPERTIES, COSDictionary().apply {
                 setItem(COSName.OCGS, groups)
                 setItem(COSName.D, keptConfig)
             })
         }
+    }
+
+    /**
+     * [list] (the panel's order, with its headings and nesting; the groups of which one shows at a time; the locked ones)
+     * with only the [used] layers, or null when none of them is in it: a heading goes with the last layer under it.
+     */
+    private fun usedPart(list: COSArray, used: Set<COSBase?>, depth: Int): COSArray? {
+        if (depth > MAX_PANEL_DEPTH) return null
+        val part = COSArray()
+        var layers = false
+        for (i in 0 until list.size()) {
+            when (val item = list.getObject(i)) {
+                is COSArray -> usedPart(item, used, depth + 1)?.let { part.add(it); layers = true }
+                is COSString -> if (i == 0) part.add(item)
+                else -> if (item in used) { part.add(list.get(i)); layers = true }
+            }
+        }
+        return part.takeIf { layers }
     }
 
     /** The layers named anywhere under [root]. */

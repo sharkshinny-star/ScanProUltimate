@@ -35,11 +35,36 @@
     <string name="settings_notify_water_body">ఒక గ్లాసు నీళ్లు తాగమని రోజంతా మృదువైన గుర్తు</string>
     <string name="notify_channel_water">నీళ్లు తాగండి</string>
     <string name="notify_channel_water_description">మీరు ఆన్ లో ఉంచితే, రోజంతా నీళ్లు తాగే రిమైండర్</string>
-    <string name="notify_water_title">ఒక గ్లాసు నీళ్ల సమయం</string>
-    <string name="notify_water_body_morning">ఇప్పుడు ఒక గుక్క ఉదయాన్ని చురుగ్గా ఉంచుతుంది. 💧</string>
-    <string name="notify_water_body_midday">మధ్యాహ్నం అయింది — విరామంతో పాటు ఒక గ్లాసు నీళ్లు తాగండి.</string>
-    <string name="notify_water_body_later">సమయం గడుస్తోంది — ఇప్పుడు ఒక గ్లాసు నీళ్లు మిమ్మల్ని తాజాగా ఉంచుతాయి.</string>
-    <string name="notify_water_body_last">ఈ రోజు చివరి గుర్తు: మరో గ్లాసు మిమ్మల్ని ఉత్సాహంగా ఉంచుతుంది.</string>
+    <string name="notify_water_title_first">శుభోదయం ☀️</string>
+    <string name="notify_water_title_morning">నీళ్ల విరామం 💧</string>
+    <string name="notify_water_title_midday">మధ్యాహ్నం నీళ్లు 💧</string>
+    <string name="notify_water_title_later">నీళ్లు తాగే సమయం 💧</string>
+    <string name="notify_water_title_last">ఈ రోజు చివరి గ్లాసు 🌙</string>
+    <string-array name="notify_water_first">
+        <item>ఒక గ్లాసు గోరువెచ్చని నీళ్లతో రోజు మొదలుపెట్టండి.</item>
+        <item>టీ, కాఫీ కంటే ముందు ఒక గ్లాసు గోరువెచ్చని నీళ్లు తాగండి.</item>
+        <item>కొత్త రోజు! ముందు గోరువెచ్చని నీళ్లు, తర్వాతే మిగతా పనులు.</item>
+    </string-array>
+    <string-array name="notify_water_morning">
+        <item>రెండు గుక్కలు నీళ్లు తాగి, మళ్లీ పనిలోకి వెళ్లండి.</item>
+        <item>గ్లాసు ఖాళీ అయిందా? నింపుకోవడానికి ఇదే మంచి సమయం.</item>
+        <item>ఒకసారి లేచి, ఒళ్లు విరుచుకుని, కొంచెం నీళ్లు తాగండి.</item>
+    </string-array>
+    <string-array name="notify_water_midday">
+        <item>అప్పుడే మధ్యాహ్నం అయింది. విరామంలో ఒక గ్లాసు నీళ్లు తాగండి.</item>
+        <item>భోజనం వేళ అయిందా? పక్కనే నీళ్లు పెట్టుకోండి.</item>
+        <item>సగం రోజు గడిచింది. ఒక గ్లాసు నీళ్లు తాగే సమయం.</item>
+    </string-array>
+    <string-array name="notify_water_later">
+        <item>సమయం ఇట్టే గడిచిపోతోంది. ఒక గ్లాసు నీళ్లు తాగుదామా?</item>
+        <item>చిన్న విరామం: కళ్లు స్క్రీన్ నుంచి పక్కకు, చేతిలో నీళ్ల గ్లాసు.</item>
+        <item>సాయంత్రం అవుతోంది. ఒక గ్లాసు నీళ్లు పక్కనే ఉంచుకోండి.</item>
+    </string-array>
+    <string-array name="notify_water_last">
+        <item>ఈ రోజుకు ఇదే చివరి గుర్తు: ఇంకో గ్లాసు తాగి విశ్రాంతి తీసుకోండి.</item>
+        <item>ఈ రోజుకు ఇంతే. చివరిగా ఒక గ్లాసు నీళ్లు తాగుతారా?</item>
+        <item>రోజు ముగుస్తోంది. కొంచెం నీళ్లు తాగండి, రేపు కలుద్దాం.</item>
+    </string-array>
     <string name="notify_water_drank">తాగాను</string>
     <string name="notify_water_skip">దాటవేయి</string>
     <string name="notify_water_snooze">30 నిమిషాల్లో</string>

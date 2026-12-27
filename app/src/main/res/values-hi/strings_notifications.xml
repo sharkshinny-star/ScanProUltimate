@@ -35,11 +35,36 @@
     <string name="settings_notify_water_body">दिन भर में एक गिलास पानी पीने की हल्की याद</string>
     <string name="notify_channel_water">पानी पिएँ</string>
     <string name="notify_channel_water_description">दिन भर पानी पीने की याद, अगर आप इन्हें चालू रखें</string>
-    <string name="notify_water_title">एक गिलास पानी का समय</string>
-    <string name="notify_water_body_morning">अभी एक घूँट सुबह को तरोताज़ा रखता है। 💧</string>
-    <string name="notify_water_body_midday">दोपहर हो गई — ब्रेक के साथ एक गिलास पानी पी लें।</string>
-    <string name="notify_water_body_later">समय निकल रहा है — अभी एक गिलास पानी आपको तरोताज़ा रखेगा।</string>
-    <string name="notify_water_body_last">आज की आख़िरी याद: एक और गिलास आपको चलाए रखेगा।</string>
+    <string name="notify_water_title_first">सुप्रभात ☀️</string>
+    <string name="notify_water_title_morning">पानी का ब्रेक 💧</string>
+    <string name="notify_water_title_midday">दोपहर का पानी 💧</string>
+    <string name="notify_water_title_later">एक घूँट का समय 💧</string>
+    <string name="notify_water_title_last">आज का आख़िरी गिलास 🌙</string>
+    <string-array name="notify_water_first">
+        <item>दिन की शुरुआत एक गिलास गुनगुने पानी से करें।</item>
+        <item>चाय या कॉफ़ी से पहले एक गिलास गुनगुना पानी पिएँ।</item>
+        <item>नया दिन! पहले गुनगुना पानी, फिर बाकी सब काम।</item>
+    </string-array>
+    <string-array name="notify_water_morning">
+        <item>दो घूँट पानी पिएँ, फिर काम पर लौटें।</item>
+        <item>गिलास खाली है? भरने का यही सही समय है।</item>
+        <item>ज़रा उठें, अंगड़ाई लें और थोड़ा पानी पिएँ।</item>
+    </string-array>
+    <string-array name="notify_water_midday">
+        <item>दोपहर हो गई। ब्रेक के साथ एक गिलास पानी पिएँ।</item>
+        <item>खाने का समय? पानी भी साथ रखें।</item>
+        <item>आधा दिन बीत गया। एक गिलास पानी का समय।</item>
+    </string-array>
+    <string-array name="notify_water_later">
+        <item>समय उड़ रहा है। अभी एक गिलास पानी?</item>
+        <item>छोटा सा ब्रेक: नज़र स्क्रीन से दूर, हाथ में पानी।</item>
+        <item>शाम होने को है। पानी का गिलास पास रखें।</item>
+    </string-array>
+    <string-array name="notify_water_last">
+        <item>आज की आख़िरी याद: एक गिलास और, फिर आराम।</item>
+        <item>आज के लिए बस इतना। आख़िर में एक गिलास पानी?</item>
+        <item>दिन ढल रहा है। थोड़ा पानी पिएँ, कल मिलते हैं।</item>
+    </string-array>
     <string name="notify_water_drank">पी लिया</string>
     <string name="notify_water_skip">छोड़ें</string>
     <string name="notify_water_snooze">30 मिनट बाद</string>

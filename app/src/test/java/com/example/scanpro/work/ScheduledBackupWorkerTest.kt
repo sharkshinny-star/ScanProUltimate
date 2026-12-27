@@ -74,4 +74,18 @@ class ScheduledBackupWorkerTest : RepositoryTestBase() {
         assertEquals(Result.success(), run(0))
         assertEquals(ScheduledBackupStatus.PASSWORD_LOST, store.state().status)
     }
+
+    /** F911: said in the settings row, also for a run that was stopped and went on; the next run starts from none. */
+    @Test fun documentsWithoutTheirOriginalPhotosAreCountedOverTheWholeRun() {
+        store.run().apply { started(this@ScheduledBackupWorkerTest.folder); leftOutOriginals() }
+        store.run().leftOutOriginals()
+        val count = store.run().withoutOriginals
+        store.clearRun()
+        store.record(ScheduledBackupStatus.OK, 5L, withoutOriginals = count)
+        assertEquals(2, store.state().withoutOriginals)
+        store.run().started(folder)
+        assertEquals(0, store.run().withoutOriginals)
+        store.record(ScheduledBackupStatus.OK, 6L)
+        assertEquals(0, store.state().withoutOriginals)
+    }
 }

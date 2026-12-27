@@ -500,39 +500,58 @@ class AppViewModel @Inject constructor(
      * "Unsaved scans" (itself behind the lock) with Continue; after an unlock it is deleted, as the scan goes on.
      */
     fun submitGoogleScan(pages: List<Uri>, folder: String?) {
-        if (isLibraryOpen()) return receiveGoogleScan(pages, folder)
-        val copy = viewModelScope.async(Dispatchers.IO) { keepBehindTheLock(pages, folder) }
+        keptUntilUnlocked({ keepBehindTheLock(pages, folder, google = true) }) { receiveGoogleScan(pages, folder) }
+    }
+
+    /**
+     * Photos picked with the app's own photo picker, saved now or after the unlock. Kept on disk meanwhile as Google's pages
+     * are (F909): the picker's read grants end with the app, so the choice was lost if Android closed it before the unlock.
+     */
+    fun submitPickedPhotos(photos: List<Uri>) {
+        // Too many is only said, in importImages: nothing to keep.
+        if (photos.size > MAX_IMPORT_IMAGES) return submitExternalImport { importImages(photos) }
+        keptUntilUnlocked({ keepBehindTheLock(photos, null, google = false) }) { importImages(photos) }
+    }
+
+    /** Runs [goOn] now, or behind the lock [keep]s a copy at once and runs [goOn] after the unlock, which lets go of the copy. */
+    private fun keptUntilUnlocked(keep: suspend () -> File?, goOn: () -> Unit) {
+        if (isLibraryOpen()) return goOn()
+        val copy = viewModelScope.async(Dispatchers.IO) { keep() }
         submitExternalImport {
-            receiveGoogleScan(pages, folder)
+            goOn()
             viewModelScope.launch(Dispatchers.IO) {
                 val session = copy.await() ?: return@launch
                 session.deleteRecursively()
                 ScanSessionClaims.release(session.name, ScanSessionClaims.STAGING)
-                lockedGoogleScans -= session.name
+                lockedScans -= session.name
             }
         }
     }
 
-    /** The sessions [submitGoogleScan] holds; let go of when this goes away, so "Unsaved scans" lists them. */
-    private val lockedGoogleScans: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
+    /** The sessions [keptUntilUnlocked] holds; let go of when this goes away, so "Unsaved scans" lists them. */
+    private val lockedScans: MutableSet<String> = java.util.Collections.synchronizedSet(mutableSetOf())
 
-    private suspend fun keepBehindTheLock(pages: List<Uri>, folder: String?): File? = try {
-        val look = settings.newPageAdjustments().copy(enhance = false)
+    private suspend fun keepBehindTheLock(pages: List<Uri>, folder: String?, google: Boolean): File? = try {
+        // Google's pages are cleaned already; picked photos start with the look camera pages get (see importImages).
+        val filter = if (google) com.example.scanpro.scanner.GOOGLE_PAGE_FILTER else settings.newPageFilter()
+        val look = settings.newPageAdjustments().let { if (google) it.copy(enhance = false) else it }
         val staged = GoogleScanStaging.stage(
-            scannerSessionRoot(context), pages, com.example.scanpro.scanner.GOOGLE_PAGE_FILTER, look, folder
+            scannerSessionRoot(context), pages, filter, look, folder,
+            if (google) GoogleScanStaging.GOOGLE_PREFIX else GoogleScanStaging.GALLERY_PREFIX, skipUnreadable = !google
         ) { uri, file -> GoogleScanStaging.copyWithRoomCheck(context.contentResolver.openInputStream(uri), file) }
         if (staged.copied == 0) null else staged.sessionDir.also { session ->
             val names = sessionPhotos(session).map { it.name }.sorted()
             writeSessionPageOrder(session, names)
             // Continue then opens them as Google's pages: whole, already cleaned, with Add page and Retake going back there.
-            writeSessionReviewState(
+            // Picked photos need no such note: the review looks for the page in each, as in any photo.
+            if (google) writeSessionReviewState(
                 session,
                 SessionReviewState(
-                    pages = names.associateWith { SessionPageReview(CropQuad.DEFAULT, com.example.scanpro.scanner.GOOGLE_PAGE_FILTER, look) },
+                    pages = names.associateWith { SessionPageReview(CropQuad.DEFAULT, filter, look) },
                     folder = folder, googlePages = names
                 )
             )
-            lockedGoogleScans += session.name
+            lockedScans += session.name
         }
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -542,7 +561,7 @@ class AppViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        synchronized(lockedGoogleScans) { lockedGoogleScans.toList() }.forEach { ScanSessionClaims.release(it, ScanSessionClaims.STAGING) }
+        synchronized(lockedScans) { lockedScans.toList() }.forEach { ScanSessionClaims.release(it, ScanSessionClaims.STAGING) }
         super.onCleared()
     }
 

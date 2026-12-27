@@ -238,6 +238,28 @@ class PdfStructureCarryTest {
         PDDocument.load(splits[2][1]).use { assertLayerStillHidden(it, 0) }
     }
 
+    /** F910: a part of a PDF named the layers of the pages left out, which can say what was on them. */
+    @Test fun aPartDoesNotNameTheLayersOfPagesLeftOut() = runBlocking {
+        val both = File(folder.root, "both.pdf")
+        PdfToolsEngine.mergePdfs(context, listOf(layered("one.pdf", "Prices"), layered("two.pdf", "Drafts")).map(Uri::fromFile), both)
+        val src = Uri.fromFile(both)
+        fun names(doc: PDDocument): String {
+            val properties = doc.documentCatalog.cosObject.getCOSDictionary(COSName.OCPROPERTIES)
+            fun of(list: COSArray?) = (0 until (list?.size() ?: 0)).map { (list!!.getObject(it) as COSDictionary).getString(COSName.NAME) }
+            return "${of(properties.getCOSArray(COSName.OCGS))} ${of(properties.getCOSDictionary(COSName.D).getCOSArray(COSName.ORDER))}"
+        }
+        val extracted = File(folder.root, "part.pdf")
+        PdfToolsEngine.extractPages(context, src, listOf(0), extracted)
+        val organised = File(folder.root, "organised-part.pdf")
+        PdfToolsEngine.organizePages(context, src, listOf(PageSpec(0)), organised)
+        val split = PdfToolsEngine.splitPdf(context, src, SplitMode.SINGLE_PAGES, outputDir = folder.newFolder("parts"))
+        for (part in listOf(extracted, organised, split.first())) PDDocument.load(part).use { doc ->
+            assertEquals("[Prices, Prices shown] [Prices, Prices shown]", names(doc))
+            assertLayerStillHidden(doc, 0)
+        }
+        assertFalse("a page without layers names none", split[1].readBytes().decodeToString().contains("OCProperties"))
+    }
+
     @Test fun mergeKeepsEachFilesHiddenLayerHidden() = runBlocking {
         // Each pair: does the file say "all layers off" instead of naming the hidden one?
         for ((first, second) in listOf(false to false, false to true, true to false, true to true)) {

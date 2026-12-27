@@ -179,7 +179,7 @@ class MainActivity : FragmentActivity() {
     ) { uris ->
         // Through the same queue as every other outside import, so with app lock on nothing is added to the library
         // until it is unlocked (F293: the widget's Import saved photos straight in).
-        if (uris.isNotEmpty()) viewModel.submitExternalImport { viewModel.importImages(uris) }
+        if (uris.isNotEmpty()) viewModel.submitPickedPhotos(uris)
     }
 
     override fun attachBaseContext(newBase: Context) {

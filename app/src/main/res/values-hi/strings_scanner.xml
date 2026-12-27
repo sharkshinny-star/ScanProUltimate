@@ -289,7 +289,6 @@
     <string name="scan_quality_not_checked">इस पेज की क्वालिटी जांची नहीं जा सकी: सेव करने से पहले इसे देख लें</string>
     <string name="scan_quality_check_edges">पेज के किनारे जाँचें</string>
     <string name="scan_quality_adjust_crop">क्रॉप ठीक करें</string>
-    <string name="scan_quality_retake">फिर से लें</string>
     <string name="scan_quality_page_flagged">पेज %1$d, शायद फिर से लेना पड़े</string>
     <string name="scan_strip_delete_hint">हटाने के लिए देर तक दबाएं</string>
     <string name="scan_review_action_delete">हटाएँ</string>

@@ -386,7 +386,8 @@ class DocumentViewModel @Inject constructor(
     }
 
     fun exportEncryptedBackup(password: String) = run(R.string.msg_encrypting_backup, null) {
-        val file = repository.exportEncryptedBackup(id, password)
+        val (file, withOriginals) = repository.exportEncryptedBackup(id, password)
+        if (!withOriginals) operations.showMessage(context.resources.getQuantityString(R.plurals.settings_backup_without_originals, 1, 1))
         operations.publishExport(ExportArtifact(file.absolutePath, "application/octet-stream", context.getString(R.string.msg_share_encrypted_backup)))
     }
 

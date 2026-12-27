@@ -267,7 +267,7 @@ object PdfToolsEngine {
                                 // Bookmarks only: one form's fields are shared by every part, and each part's clean-up
                                 // would trim them for the next.
                                 runCatching { PdfStructureCarry.appendOutline(singleDoc, doc) }
-                                PdfStructureCarry.appendLayers(singleDoc, doc)
+                                PdfStructureCarry.carryUsedLayers(singleDoc, doc, panel = true)
                                 singleDoc.dropLinksToMissingPages()
                                 PdfStructureCarry.copyInformation(singleDoc, doc)
                                 singleDoc.save(outFile)
@@ -287,7 +287,7 @@ object PdfToolsEngine {
                             PDDocument().use { chunkDoc ->
                                 for (i in pageIndex until end) chunkDoc.addImportedPage(doc.getPage(i))
                                 runCatching { PdfStructureCarry.appendOutline(chunkDoc, doc) }
-                                PdfStructureCarry.appendLayers(chunkDoc, doc)
+                                PdfStructureCarry.carryUsedLayers(chunkDoc, doc, panel = true)
                                 chunkDoc.dropLinksToMissingPages()
                                 PdfStructureCarry.copyInformation(chunkDoc, doc)
                                 chunkDoc.save(outFile)
@@ -356,7 +356,7 @@ object PdfToolsEngine {
                                         if ((pageNum in 1..totalPages)) rangeDoc.addImportedPage(source.getPage(pageNum - 1))
                                     }
                                     runCatching { PdfStructureCarry.appendOutline(rangeDoc, source) }
-                                    PdfStructureCarry.appendLayers(rangeDoc, source)
+                                    PdfStructureCarry.carryUsedLayers(rangeDoc, source, panel = true)
                                     rangeDoc.dropLinksToMissingPages()
                                     PdfStructureCarry.copyInformation(rangeDoc, source)
                                     rangeDoc.save(outFile)
@@ -383,7 +383,7 @@ object PdfToolsEngine {
         PDDocument().use { partDoc ->
             for (pageNum in pages) partDoc.addImportedPage(doc.getPage(pageNum - 1))
             runCatching { PdfStructureCarry.appendOutline(partDoc, doc) }
-            PdfStructureCarry.appendLayers(partDoc, doc)
+            PdfStructureCarry.carryUsedLayers(partDoc, doc, panel = true)
             partDoc.dropLinksToMissingPages()
             PdfStructureCarry.copyInformation(partDoc, doc)
             partDoc.save(outFile)
@@ -427,8 +427,8 @@ object PdfToolsEngine {
                 // Pages chosen from a different file (or one that changed) must not produce an empty PDF.
                 userRequire(added > 0, R.string.tools_err_extract_none)
                 runCatching { PdfStructureCarry.appendOutline(extractedDoc, doc) }
-                PdfStructureCarry.appendLayers(extractedDoc, doc)
                 runCatching { PdfStructureCarry.appendForm(extractedDoc, doc) }
+                PdfStructureCarry.carryUsedLayers(extractedDoc, doc, panel = true) // after the form: a field can be in a layer too
                 extractedDoc.dropLinksToMissingPages()
                 PdfStructureCarry.copyInformation(extractedDoc, doc)
                 outputFile.deleteIfFails { extractedDoc.save(outputFile) }
@@ -517,8 +517,8 @@ object PdfToolsEngine {
                 }
                 userRequire(added > 0, R.string.tools_err_keep_one_page)
                 runCatching { PdfStructureCarry.appendOutline(newDoc, doc) }
-                PdfStructureCarry.appendLayers(newDoc, doc)
                 runCatching { PdfStructureCarry.appendForm(newDoc, doc) }
+                PdfStructureCarry.carryUsedLayers(newDoc, doc, panel = true) // after the form: a field can be in a layer too
                 PdfStructureCarry.appendAttachments(newDoc, doc)
                 newDoc.dropLinksToMissingPages()
                 PdfStructureCarry.copyInformation(newDoc, doc)

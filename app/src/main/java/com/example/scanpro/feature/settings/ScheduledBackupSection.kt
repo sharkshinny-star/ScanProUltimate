@@ -17,6 +17,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.example.scanpro.R
 import com.example.scanpro.backup.EncryptedDocumentPackage
@@ -132,7 +133,7 @@ internal fun ScheduledBackupGroup(
                     ScheduledBackupStatus.FAILED -> stringResource(R.string.settings_backup_auto_status_failed)
                     ScheduledBackupStatus.PARTIAL -> stringResource(R.string.settings_backup_auto_status_partial)
                     ScheduledBackupStatus.PAUSED -> stringResource(R.string.settings_backup_auto_status_paused)
-                },
+                } + if (state.withoutOriginals > 0) "\n" + pluralStringResource(R.plurals.settings_backup_without_originals, state.withoutOriginals, state.withoutOriginals) else "",
                 onClick = onTurnOff
             )
         }
