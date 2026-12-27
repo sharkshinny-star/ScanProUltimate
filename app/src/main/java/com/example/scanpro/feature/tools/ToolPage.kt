@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.cappedFontScale
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import com.example.scanpro.core.ui.ThemedDialogBars
 import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.rememberLeaveGuard
@@ -230,6 +233,20 @@ internal fun ToolPage(
         }
       }
     }
+}
+
+/**
+ * A tool's name in its bar, beside the way out: one line that gets smaller, down to 14 sp, before it is cut. A plain
+ * one-line title lost its last letters where Undo, Redo or Help leave it little room on a 360 dp phone.
+ */
+@Composable
+internal fun ToolBarTitle(text: String, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.titleLarge.cappedFontScale()
+    Text(
+        text, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = style.fontSize),
+        modifier = modifier.semantics { heading() }
+    )
 }
 
 /** True on a scrolling page while [moreBelowFade] shows that it goes on below the bar; read by the layout tests. */

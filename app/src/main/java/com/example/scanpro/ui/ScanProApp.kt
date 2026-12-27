@@ -228,11 +228,12 @@ fun ScanProApp(
         // First launch: the language comes before the welcome, so the welcome is already in the chosen language.
         // Also before the navigation effects below: they need the NavHost, which isn't composed while the picker is
         // up (a "Scan" shortcut or notification opened before a language was chosen crashed the app).
-        // First-run steps (H14, 2026-12-18): 0 intro pages (the language is a button on them), 1 language list, 2 "Allow
-        // access" (the camera), 3 the app. At most two screens before the camera: the intro and the camera permission; its last
-        // page, "Scan your first page" (H22), opens the camera at once. The welcome, What's new and the Home tour no longer
-        // come first: the tour waits for the first saved scan, the notification ask too, the files ask for Files > Phone.
-        var introStep by rememberSaveable { mutableIntStateOf(if (AppLocale.needsPicker(context)) 0 else 3) }
+        // First-run steps ([FirstRunStep]): the language on a screen of its own (owner's request, 2026-12-27: someone who does
+        // not read English met the intro in English, with the language a small button on its picture), the intro pages in
+        // that language, "Allow access" (the camera), the app. The intro's last page, "Scan your first page" (H22), opens the
+        // camera at once. The welcome, What's new and the Home tour do not come first: the tour waits for the first saved
+        // scan, the notification ask too, the files ask for Files > Phone.
+        var introStep by rememberSaveable { mutableIntStateOf(if (AppLocale.needsPicker(context)) FirstRunStep.LANGUAGE else FirstRunStep.APP) }
         var scanAfterIntro by rememberSaveable { mutableStateOf(false) }
         var firstRunDone by rememberSaveable { mutableStateOf(false) }
         // Back on "Allow access", or the app swiped away there, leaves the language chosen but the welcome flag unset. A
@@ -250,19 +251,13 @@ fun ScanProApp(
             label = "languagePickerCrossfade"
         ) { step ->
             if (step == 0) {
-                val shownLanguage = AppLocale.current(context) ?: AppLocale.suggested()
+                // Back returns to the language, to choose another one.
+                BackHandler { introStep = FirstRunStep.LANGUAGE }
                 fun leaveIntro(scan: Boolean) {
                     scanAfterIntro = scan
                     introStep = FirstRunStep.next(FirstRunStep.INTRO)
-                    // Nobody picked a language: keep the phone's, and count it as chosen so this flow never returns.
-                    if (!AppLocale.isChosen(context)) context.findActivity()?.let { AppLocale.apply(it, shownLanguage) }
                 }
-                IntroPagerScreen(
-                    onDone = { leaveIntro(false) },
-                    onScanFirst = { leaveIntro(true) },
-                    languageName = AppLocale.SUPPORTED.firstOrNull { it.first == shownLanguage }?.second,
-                    onPickLanguage = { introStep = 1 }
-                )
+                IntroPagerScreen(onDone = { leaveIntro(false) }, onScanFirst = { leaveIntro(true) })
             } else if (step == 2) {
                 // Back returns to the intro instead of closing the app partway through the first run (lifecycle-1).
                 BackHandler { introStep = FirstRunStep.INTRO }
@@ -273,13 +268,11 @@ fun ScanProApp(
                     introStep = FirstRunStep.next(FirstRunStep.PERMISSIONS)
                 })
             } else if (step == 1) {
-                // The language list is a side trip from the intro: Back goes back there, not out of the app.
-                BackHandler { introStep = FirstRunStep.INTRO }
                 LanguagePickerScreen(
                     initial = AppLocale.current(context)
                         ?: AppLocale.suggested()
                 ) { tag ->
-                    introStep = 0
+                    introStep = FirstRunStep.next(FirstRunStep.LANGUAGE)
                     context.findActivity()?.let { AppLocale.apply(it, tag) }
                 }
             } else {
@@ -684,27 +677,28 @@ fun ScanProApp(
     }
 }
 
-/** First-run steps (H14): the intro, the optional language list, the camera permission, then the app (and the camera). */
+/** First-run steps: the language, the intro in that language, the camera permission, then the app (and the camera). */
 internal object FirstRunStep {
     const val INTRO = 0
     const val LANGUAGE = 1
     const val PERMISSIONS = 2
     const val APP = 3
 
-    /** The step after finishing [step] without detours: the intro, then the camera permission, then the app. */
+    /** The step after finishing [step]. */
     fun next(step: Int): Int = when (step) {
+        LANGUAGE -> INTRO
         INTRO -> PERMISSIONS
         PERMISSIONS -> APP
         else -> step
     }
 
     /**
-     * The step a cold start opens on (lifecycle-1): the intro until a language is chosen; "Allow access" while the welcome
+     * The step a cold start opens on (lifecycle-1): the language until one is chosen; "Allow access" while the welcome
      * flag is still unset and the camera explainer unseen (Back or a swipe away left the first run there); otherwise the
      * app. [welcomeSeen] is null until the setting has loaded, and then counts as not owed yet.
      */
     fun start(needsPicker: Boolean, welcomeSeen: Boolean?, cameraHintSeen: Boolean): Int = when {
-        needsPicker -> INTRO
+        needsPicker -> LANGUAGE
         welcomeSeen == false && !cameraHintSeen -> PERMISSIONS
         else -> APP
     }

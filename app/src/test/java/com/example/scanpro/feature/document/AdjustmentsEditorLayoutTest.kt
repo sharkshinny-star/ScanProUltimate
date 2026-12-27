@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -100,5 +103,38 @@ class AdjustmentsEditorLayoutTest {
         rule.onAllNodes(on).assertCountEquals(1)
         chip.performSemanticsAction(SemanticsActions.OnClick)
         rule.onAllNodes(on).assertCountEquals(0)
+    }
+
+    /** The owner's report, 2026-12-27: each step of a slider reaches the picture; it used to wait for the finger to stop. */
+    @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test fun thePageFollowsTheSliderWhileItMoves() {
+        val drawn = java.util.Collections.synchronizedList(mutableListOf<Float>())
+        rule.setContent {
+            MaterialTheme { AdjustmentsEditor(page, 1, base, { b, a -> drawn += a.contrast; b.copy(Bitmap.Config.ARGB_8888, true) }, {}, { _, _ -> }) }
+        }
+        rule.waitUntil(5_000) { drawn.isNotEmpty() }
+        val slider = rule.onNodeWithContentDescription(ApplicationProvider.getApplicationContext<Application>().getString(R.string.doc_contrast))
+        rule.mainClock.autoAdvance = false
+        slider.performTouchInput { down(center) }
+        val before = drawn.size
+        // Two thirds of a second of dragging with a step in every frame and no pause.
+        repeat(40) {
+            slider.performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(width / 90f, 0f), 16) }
+            rule.mainClock.advanceTimeByFrame()
+            Thread.sleep(5)
+            rule.waitForIdle()
+        }
+        val during = drawn.drop(before)
+        assertTrue("pictures while the finger moves: $during", during.size >= 5)
+        assertTrue("each with more contrast: $during", during.zipWithNext().all { (a, b) -> b >= a })
+        slider.performTouchInput { up() }
+    }
+
+    /** The owner's report, 2026-12-27: the text under Remove pen ink was too long. Two lines at 360 dp, three at most. */
+    @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test fun thePenInkTextIsShort() {
+        show()
+        val hint = rule.onNodeWithText(ApplicationProvider.getApplicationContext<Application>().getString(R.string.r5_ink_hint)).performScrollTo()
+        assertTrue("hint ${hint.getUnclippedBoundsInRoot().height}", hint.getUnclippedBoundsInRoot().height <= 50.dp)
     }
 }

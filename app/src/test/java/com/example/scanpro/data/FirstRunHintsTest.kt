@@ -110,6 +110,13 @@ class FirstRunHintsTest {
         assertEquals(emptyList<String>(), missing)
     }
 
+    /** The owner's report on Edit PDF, 2026-12-27: six lines under the animation. About three at 360 dp is enough for any tool. */
+    @Test
+    fun everyIntroductionIsShort() {
+        val long = TOOL_SECTIONS.flatMap { it.tools }.mapNotNull { toolIntro(it.id) }.map { context.getString(it.description) }.filter { it.length > 130 }
+        assertEquals(emptyList<String>(), long)
+    }
+
     @Test
     fun theIntroductionAsksForWhatThePickerOpens() {
         // The first step names what the picker that follows will ask for.

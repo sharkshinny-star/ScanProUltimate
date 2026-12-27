@@ -87,7 +87,7 @@ private fun DrawScope.drawLines(page: Rect, c: DemoColours, alpha: Float = 1f, c
 }
 
 /** A landscape photo: sky, sun and hills, clipped to [area]. */
-private fun DrawScope.drawPhoto(area: Rect, c: DemoColours, alpha: Float = 1f, tint: Color = c.accent) {
+internal fun DrawScope.drawPhoto(area: Rect, c: DemoColours, alpha: Float = 1f, tint: Color = c.accent) {
     if (alpha <= 0f) return
     clipRect(area.left, area.top, area.right, area.bottom) {
         drawRect(c.accentSoft.copy(alpha = 0.6f * alpha), area.topLeft, area.size)

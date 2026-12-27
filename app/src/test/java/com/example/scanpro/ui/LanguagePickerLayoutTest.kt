@@ -1,5 +1,7 @@
 package com.example.scanpro.ui
 
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
@@ -67,5 +69,21 @@ class LanguagePickerLayoutTest {
         render(1f)
         val title = ApplicationProvider.getApplicationContext<Application>().getString(R.string.language_picker_title)
         compose.onNodeWithText(title).assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+    }
+
+    /** Owner's request, 2026-12-27: the language comes first, and a tap answers in the language tapped. */
+    @Test fun aTapOnALanguageSaysTheTitleAndContinueInIt() {
+        render(1f)
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        for ((tag, name) in com.example.scanpro.core.text.AppLocale.SUPPORTED) {
+            compose.onNodeWithText(name).performScrollTo().performClick()
+            compose.waitForIdle()
+            val words = app.createConfigurationContext(
+                android.content.res.Configuration(app.resources.configuration).apply { setLocale(java.util.Locale.forLanguageTag(tag)) }
+            )
+            compose.onNodeWithText(words.getString(R.string.language_picker_title)).assertExists()
+            val button = compose.onNodeWithText(words.getString(R.string.common_continue)).fetchSemanticsNode().boundsInRoot
+            assertTrue("$tag: Continue $button on the screen", button.bottom <= 800f * compose.density.density + 1)
+        }
     }
 }

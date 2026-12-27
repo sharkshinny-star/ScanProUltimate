@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.feature.tools.ToolBarTitle
 import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.LocalUnsavedWork
 import com.example.scanpro.core.ui.rememberLeaveGuard
@@ -312,7 +313,7 @@ internal fun RedactBoxesEditor(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.tools_card_redact_box), style = MaterialTheme.typography.titleLarge, maxLines = 1) },
+                        title = { ToolBarTitle(stringResource(R.string.tools_card_redact_box)) },
                         navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = { ToolDemoHelpButton("redact_box") }
                     )
@@ -457,7 +458,7 @@ internal fun RedactPreviewStep(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tools_redact_preview_title), style = MaterialTheme.typography.titleLarge, maxLines = 1) },
+                title = { ToolBarTitle(stringResource(R.string.tools_redact_preview_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.tools_redact_preview_back))

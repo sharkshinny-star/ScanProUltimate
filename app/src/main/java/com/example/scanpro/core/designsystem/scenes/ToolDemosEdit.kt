@@ -54,12 +54,12 @@ internal val EDIT_TOOL_SCENES: Map<String, DemoScene> by lazy {
 private fun lerpRect(a: Rect, b: Rect, f: Float): Rect =
     Rect(mixf(a.left, b.left, f), mixf(a.top, b.top, f), mixf(a.right, b.right, f), mixf(a.bottom, b.bottom, f))
 
-private fun greyOf(colour: Color): Color {
+internal fun greyOf(colour: Color): Color {
     val l = 0.299f * colour.red + 0.587f * colour.green + 0.114f * colour.blue
     return Color(l, l, l, colour.alpha)
 }
 
-private fun invertOf(colour: Color): Color = Color(1f - colour.red, 1f - colour.green, 1f - colour.blue, colour.alpha)
+internal fun invertOf(colour: Color): Color = Color(1f - colour.red, 1f - colour.green, 1f - colour.blue, colour.alpha)
 
 /** A padlock centred on [centre], [h] tall; [open] lifts and swings the shackle free (0 shut, 1 open). */
 private fun DrawScope.drawPadlock(centre: Offset, h: Float, c: DemoColours, alpha: Float, open: Float = 0f, body: Color = c.accent) {
@@ -220,7 +220,7 @@ val WatermarkScene = DemoScene(8_000) { f ->
 }
 
 /** The colourful page the Greyscale and Invert scenes recolour: [tint] maps every colour (identity, grey, inverted). */
-private fun DrawScope.drawColourPage(page: Rect, c: DemoColours, tint: (Color) -> Color) {
+internal fun DrawScope.drawColourPage(page: Rect, c: DemoColours, tint: (Color) -> Color) {
     drawPaper(page, c, paper = tint(c.paper))
     val headingY = page.top + page.height * 0.12f
     drawLine(tint(Color(0xFF3949AB)), Offset(page.left + page.width * 0.14f, headingY), Offset(page.left + page.width * 0.6f, headingY), page.height * 0.032f, StrokeCap.Round)

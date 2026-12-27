@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings, Translation languages: the packs Translate has downloaded, and deleting them. -->
+    <string name="settings_section_language_packs">Translation languages</string>
+    <string name="packs_summary">Language packs on this phone</string>
+    <string name="packs_on_phone">On this phone</string>
+    <string name="packs_none_title">No language packs</string>
+    <string name="packs_none_body">They appear here after you translate a document.</string>
+    <string name="packs_size">About 30 MB</string>
+    <string name="packs_deleting">Deleting…</string>
+    <string name="packs_delete_named">Delete %1$s</string>
+    <string name="packs_note">Delete the languages you no longer need. A pack is downloaded again the next time you translate with it.</string>
+    <string name="packs_in_use">A translation is running. You can delete packs when it has finished.</string>
+    <string name="packs_failed">The pack could not be deleted. Try again.</string>
+    <string name="packs_ask_title">Delete %1$s?</string>
+    <string name="packs_ask_body">This frees about 30 MB. The next translation with this language downloads the pack again.</string>
+    <string name="packs_search_title">Delete language packs</string>
+    <string name="packs_search_body">Free the space used by translation languages</string>
+    <string name="err_translation_pack_stuck">The language pack is not downloading. Check your internet connection and try again.</string>
+</resources>

@@ -485,7 +485,7 @@
     <string name="tools_compress_img_target_missed">इसे पढ़ने लायक रखते हुए %1$s से कम नहीं किया जा सका। सबसे छोटा वर्ज़न %2$s है (%3$d%% छोटा)।</string>
     <string name="tools_card_edit_pdf">PDF टेक्स्ट बदलें</string>
     <string name="tools_desc_edit_pdf">शब्द, फ़ॉन्ट, बोल्ड और आकार बदलें</string>
-    <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें। आपके लिखे अक्षर PDF के अपने फ़ॉन्ट में हों तो वही फ़ॉन्ट रहता है। कॉपी सेव करें या मूल फ़ाइल बदलें (बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में रहता है)।</string>
+    <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें।</string>
     <string name="tools_edit_save">PDF सेव करें</string>
     <string name="tools_edit_no_text">इस पेज पर कोई टेक्स्ट नहीं है। स्कैन किया पेज एक तस्वीर होता है: पहले \"खोजने योग्य बनाएँ\" इस्तेमाल करें।</string>
     <string name="tools_edit_hidden_text">यह टेक्स्ट स्कैन किए पेज की छिपी OCR परत है। दिखने वाले शब्द तस्वीर का हिस्सा हैं, इसलिए उन्हें यहाँ संपादित नहीं किया जा सकता। उन्हें “क्षेत्र रिडैक्ट करें” से ढकें, फिर “टेक्स्ट जोड़ें” इस्तेमाल करें।</string>
@@ -677,7 +677,7 @@
     <string name="tools_card_add_scan">PDF में स्कैन जोड़ें</string>
     <string name="tools_tile_add_scan">स्कैन जोड़ें</string>
     <string name="tools_desc_add_scan">कैमरे से पेज स्कैन करें और उन्हें PDF के अंत में जोड़ें</string>
-    <string name="hint_tool_add_scan">एक PDF चुनें, फिर कैमरे से पेज स्कैन करें। उन्हें किसी भी स्कैन की तरह क्रॉप और साफ़ किया जाता है और PDF के आख़िरी पेज के बाद नई PDF के रूप में जोड़ा जाता है।</string>
+    <string name="hint_tool_add_scan">एक PDF चुनें, फिर कैमरे से पेज स्कैन करें। वे आख़िरी पेज के बाद जुड़ते हैं और नई PDF के रूप में सेव होते हैं।</string>
     <string name="msg_tools_adding_scan">स्कैन किए गए पेज जोड़े जा रहे हैं…</string>
     <string name="msg_tools_add_scan_failed">स्कैन किए गए पेज नहीं जोड़े जा सके। वे बिना सेव हुए स्कैन में रखे गए हैं।</string>
     <string name="msg_tools_scan_kept">PDF अब खुली नहीं थी, इसलिए स्कैन किए गए पेज बिना सेव हुए स्कैन में रखे गए हैं।</string>

@@ -492,6 +492,7 @@ fun SettingsScreen(
                                 onTrashRetentionChange = onTrashRetentionChange,
                                 onOpenRecycleBin = onOpenRecycleBin
                             )
+                            SettingsPage.LANGUAGE_PACKS -> LanguagePacksPage()
                             SettingsPage.PRIVACY -> PrivacyPage(
                                 appLock = appLock,
                                 onAppLockChange = onAppLockChange,

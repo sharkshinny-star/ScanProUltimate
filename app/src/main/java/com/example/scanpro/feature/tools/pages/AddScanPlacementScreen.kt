@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.pages
 
+import com.example.scanpro.feature.tools.ToolBarTitle
 import androidx.compose.foundation.layout.consumeWindowInsets
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -237,7 +238,7 @@ internal fun AddScanPlacementScreen(
                 snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = with(LocalDensity.current) { saveHeight.toDp() })) },
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.orgp_place_title), maxLines = 1) },
+                        title = { ToolBarTitle(stringResource(R.string.orgp_place_title)) },
                         navigationIcon = {
                             IconButton(onClick = onCancel) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close)) }
                         },

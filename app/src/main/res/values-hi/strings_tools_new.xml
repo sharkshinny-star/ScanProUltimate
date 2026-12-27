@@ -81,7 +81,7 @@
 
     <string name="hint_tool_blank_pages">स्कैन किए गए PDF के खाली पेज ढूँढें और सूची जाँचने के बाद उन्हें हटाएँ।</string>
     <string name="hint_tool_greyscale">सस्ती छपाई या छोटी फ़ाइल के लिए रंगीन PDF को ग्रे रंगों में बदलें।</string>
-    <string name="hint_tool_flatten">फ़ॉर्म के जवाब, टिप्पणियाँ और स्टैम्प पेजों में बना दें, ताकि उन्हें फ़ील्ड या टिप्पणी के रूप में बदला न जा सके। PDF एडिटर से पेज खुद अब भी बदला जा सकता है।</string>
+    <string name="hint_tool_flatten">फ़ॉर्म के जवाब, टिप्पणियाँ और स्टैम्प पेजों में बना दें, ताकि उन्हें फ़ील्ड या टिप्पणी के रूप में बदला न जा सके।</string>
     <string name="hint_tool_extract_images">PDF के अंदर की हर तस्वीर को अलग इमेज फ़ाइल के रूप में सहेजें।</string>
     <string name="hint_tool_pdf_info">PDF की छिपी जानकारी देखें, शीर्षक या लेखक बदलें, या निजता के लिए सब हटा दें।</string>
 
@@ -365,7 +365,7 @@
     <!-- F297 Annotate PDF -->
     <string name="tools_card_annotate">PDF पर टिप्पणी करें</string>
     <string name="tools_desc_annotate">हाइलाइट करें, ड्रॉ करें और नोट जोड़ें</string>
-    <string name="hint_tool_annotate">टेक्स्ट को हाइलाइट, अंडरलाइन या काटें, पेन से ड्रॉ करें, और बॉक्स, तीर और स्टिकी नोट जोड़ें। ये असली PDF टिप्पणियों के रूप में सेव होते हैं, जिन्हें दूसरे रीडर बदल या हटा सकते हैं।</string>
+    <string name="hint_tool_annotate">टेक्स्ट को हाइलाइट, अंडरलाइन या काटें, पेन से ड्रॉ करें, और बॉक्स, तीर और स्टिकी नोट जोड़ें।</string>
     <string name="annotate_progress">टिप्पणियाँ जोड़ी जा रही हैं…</string>
     <string name="annotate_err_none">पहले कम से कम एक टिप्पणी जोड़ें</string>
     <string name="annotate_err_preview">इस PDF के पेज नहीं दिखाए जा सके</string>
@@ -403,7 +403,7 @@
     <string name="tools_card_straighten">पेज सीधे करें</string>
     <string name="tools_tile_straighten">सीधा करें</string>
     <string name="tools_desc_straighten">टेढ़े स्कैन किए पेज ठीक करें</string>
-    <string name="hint_tool_straighten">हर स्कैन किया पेज कितना टेढ़ा है, यह मापकर उसे सीधा करता है। असली टेक्स्ट वाले पेज पहले से सीधे होते हैं और वैसे ही रहते हैं। स्कैन को दोबारा कंप्रेस नहीं किया जाता।</string>
+    <string name="hint_tool_straighten">हर स्कैन किया पेज कितना टेढ़ा है, यह मापकर उसे सीधा करता है। असली टेक्स्ट वाले पेज पहले से सीधे होते हैं और वैसे ही रहते हैं।</string>
     <string name="straighten_progress">पेज सीधे किए जा रहे हैं…</string>
     <string name="straighten_err_failed">यह PDF सीधा नहीं किया जा सका</string>
     <string name="straighten_err_none">सीधा करने के लिए कम से कम एक पेज चुनें</string>
@@ -466,7 +466,7 @@
     <string name="tools_card_sanitise">छिपा डेटा हटाएँ</string>
     <string name="tools_tile_sanitise">छिपा डेटा</string>
     <string name="tools_desc_sanitise">मेटाडेटा, स्क्रिप्ट, अटैचमेंट और बहुत कुछ हटाएँ</string>
-    <string name="hint_tool_sanitise">PDF में पेजों के अलावा जो कुछ है उसे खोजें और हटाएँ: दस्तावेज़ विवरण, संलग्न फ़ाइलें, स्क्रिप्ट, छिपी परतें, टिप्पणियाँ, फ़ॉर्म के उत्तर और पुराने संस्करण। कुछ भी हटाने से पहले आप देखते हैं कि क्या मिला।</string>
+    <string name="hint_tool_sanitise">PDF में पेजों के अलावा जो कुछ है उसे खोजें और हटाएँ: दस्तावेज़ विवरण, संलग्न फ़ाइलें, स्क्रिप्ट, छिपी परतें, टिप्पणियाँ, फ़ॉर्म के उत्तर और पुराने संस्करण।</string>
     <string name="sanitise_body">परिणाम एक नई प्रति है; आपकी मूल फ़ाइल नहीं बदलती। पासवर्ड से सुरक्षित PDF पहले अनलॉक होती है और परिणाम उसी पासवर्ड से फिर लॉक किया जाता है।</string>
     <string name="sanitise_progress">छिपा डेटा हटाया जा रहा है…</string>
     <string name="sanitise_err_failed">इस PDF को साफ़ नहीं किया जा सका</string>
@@ -518,7 +518,7 @@
     <string name="tools_card_bookmarks">बुकमार्क संपादित करें</string>
     <string name="tools_tile_bookmarks">बुकमार्क</string>
     <string name="tools_desc_bookmarks">बुकमार्क जोड़ें, नाम बदलें, क्रम बदलें और नेस्ट करें, या शीर्षकों से बनाएँ</string>
-    <string name="hint_tool_bookmarks">PDF के बुकमार्क एक सूची में देखें और बदलें: जोड़ें, नाम बदलें, खिसकाएँ, नेस्ट करें या हटाएँ, या टेक्स्ट के शीर्षकों से विषय-सूची बनाएँ। नए बुकमार्क के साथ एक कॉपी सहेजी जाती है; बाकी कुछ नहीं बदलता।</string>
+    <string name="hint_tool_bookmarks">PDF के बुकमार्क एक सूची में देखें और बदलें: जोड़ें, नाम बदलें, खिसकाएँ, नेस्ट करें या हटाएँ, या टेक्स्ट के शीर्षकों से विषय-सूची बनाएँ।</string>
     <string name="bookmarks_save">बुकमार्क सहेजें</string>
     <string name="bookmarks_no_changes">कॉपी सहेजने के लिए बुकमार्क बदलें।</string>
     <string name="bookmarks_loading">बुकमार्क पढ़े जा रहे हैं…</string>
@@ -559,7 +559,7 @@
     <string name="tools_card_pdfa">संग्रह के लिए PDF/A</string>
     <string name="tools_tile_pdfa">PDF/A</string>
     <string name="tools_desc_pdfa">लंबे समय तक संग्रह के लिए कॉपी बनाएँ (PDF/A-2b के लिए बनाई गई)</string>
-    <string name="hint_tool_pdfa">ऐसी कॉपी बनाता है जो वर्षों बाद भी वैसी ही दिखे: फ़ॉन्ट एम्बेड, रंग प्रोफ़ाइल और संग्रह मेटाडेटा जोड़े जाते हैं, स्क्रिप्ट और अटैचमेंट हटाए जाते हैं। यह PDF/A-2b के लिए बनाई जाती है, पर यह ऐप इसे वैलिडेटर से जाँच नहीं सकता।</string>
+    <string name="hint_tool_pdfa">ऐसी कॉपी बनाता है जो वर्षों बाद भी वैसी ही दिखे (PDF/A-2b)।</string>
     <string name="pdfa_action">PDF/A कॉपी बनाएँ</string>
     <string name="pdfa_changes_title">कॉपी में क्या बदलता है</string>
     <string name="pdfa_change_fonts">फ़ॉन्ट एम्बेड किए जाते हैं। एम्बेड न किए गए Helvetica या Arial की जगह Liberation Sans आता है, जिसके अक्षरों की चौड़ाई वही है।</string>
@@ -589,7 +589,7 @@
     <string name="tools_card_fill_scan">स्कैन किया फ़ॉर्म भरें</string>
     <string name="tools_tile_fill_scan">स्कैन भरें</string>
     <string name="tools_desc_fill_scan">कागज़ी फ़ॉर्म की लाइनों और बॉक्स में टाइप करें</string>
-    <string name="hint_tool_fill_scan">स्कैन किए या सपाट छपे फ़ॉर्म के लिए: हर पेज पर लाइनें, बॉक्स और टिक बॉक्स ढूँढता है। टाइप या टिक करने के लिए उस पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें। टेक्स्ट पेज में लिखा जाता है और खोजा जा सकता है।</string>
+    <string name="hint_tool_fill_scan">स्कैन किए या सपाट छपे फ़ॉर्म के लिए: टाइप या टिक करने के लिए लाइन या बॉक्स पर टैप करें, या कहीं भी टैप करके टेक्स्ट जोड़ें।</string>
     <string name="fill_scan_progress">फ़ॉर्म भरा जा रहा है…</string>
     <string name="fill_scan_err_failed">यह PDF भरा नहीं जा सका</string>
     <string name="fill_scan_err_none">पहले कुछ टाइप या टिक करें</string>

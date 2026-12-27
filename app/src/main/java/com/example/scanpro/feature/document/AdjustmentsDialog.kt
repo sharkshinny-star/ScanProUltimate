@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.ui.rememberLivePicture
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.onClick
@@ -77,8 +78,6 @@ import com.example.scanpro.model.PenInk
 import com.example.scanpro.model.ScanPage
 import java.io.File
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.milliseconds
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -176,17 +175,9 @@ internal fun AdjustmentsEditor(
     }
     val adjustments = PageAdjustments(brightness, contrast, saturation, removeShadows, removeFingers, penInk = penInk).normalized()
 
-    val preview by produceState<Bitmap?>(
-        initialValue = null,
-        base,
-        page.filter,
-        adjustments,
-        page.annotations
-    ) {
-        val prepared = base ?: return@produceState
-        // Avoid spawning look work for every tiny slider movement while keeping discrete switch taps responsive.
-        if (value != null) delay(40.milliseconds)
-        value = withContext(BackgroundWork.previews) { render(prepared, adjustments) }
+    val preview by rememberLivePicture(base, Triple(page.filter, adjustments, page.annotations)) { (_, wanted, _) ->
+        // The review's live-preview thread: the filter strip's renders never hold a slider's next picture back.
+        base?.let { prepared -> withContext(BackgroundWork.livePreview) { render(prepared, wanted) } }
     }
 
     val guard = rememberLeaveGuard({ adjustments != page.adjustments.normalized() }, onDismiss, onSave = { onConfirm(adjustments, allPages) })

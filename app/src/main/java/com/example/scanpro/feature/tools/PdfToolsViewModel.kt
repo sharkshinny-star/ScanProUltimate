@@ -1396,7 +1396,12 @@ class PdfToolsViewModel @Inject constructor(
                             )
                         }
                     }
-                    val opened = translator.open(sample, targetTag) { pack(context.getString(R.string.tools_translate_downloading_pack)) }
+                    val opened = translator.open(sample, targetTag) { percent ->
+                        pack(
+                            if (percent == null) context.getString(R.string.tools_translate_downloading_pack)
+                            else context.getString(R.string.doc_downloading_translation, percent)
+                        )
+                    }
                     session = opened
                     if (opened.sourceTag == targetTag) {
                         userError(R.string.tools_translate_same_language, TranslationEngine.labelFor(targetTag, context.resources.configuration.locales[0]))

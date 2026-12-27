@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_language_packs">மொழிபெயர்ப்பு மொழிகள்</string>
+    <string name="packs_summary">இந்தப் போனில் உள்ள மொழித் தொகுப்புகள்</string>
+    <string name="packs_on_phone">இந்தப் போனில்</string>
+    <string name="packs_none_title">மொழித் தொகுப்புகள் இல்லை</string>
+    <string name="packs_none_body">ஆவணத்தை மொழிபெயர்த்த பிறகு அவை இங்கே தோன்றும்.</string>
+    <string name="packs_size">சுமார் 30 MB</string>
+    <string name="packs_deleting">நீக்குகிறது…</string>
+    <string name="packs_delete_named">%1$s நீக்கு</string>
+    <string name="packs_note">இனி தேவையில்லாத மொழிகளை நீக்குங்கள். அடுத்த முறை அந்த மொழியில் மொழிபெயர்க்கும்போது தொகுப்பு மீண்டும் பதிவிறக்கப்படும்.</string>
+    <string name="packs_in_use">மொழிபெயர்ப்பு நடக்கிறது. அது முடிந்ததும் தொகுப்புகளை நீக்கலாம்.</string>
+    <string name="packs_failed">தொகுப்பை நீக்க முடியவில்லை. மீண்டும் முயலுங்கள்.</string>
+    <string name="packs_ask_title">%1$s நீக்கவா?</string>
+    <string name="packs_ask_body">இது சுமார் 30 MB இடத்தை விடுவிக்கும். இந்த மொழியில் அடுத்த மொழிபெயர்ப்பின்போது தொகுப்பு மீண்டும் பதிவிறக்கப்படும்.</string>
+    <string name="packs_search_title">மொழித் தொகுப்புகளை நீக்கு</string>
+    <string name="packs_search_body">மொழிபெயர்ப்பு மொழிகள் எடுக்கும் இடத்தை விடுவிக்கவும்</string>
+    <string name="err_translation_pack_stuck">மொழித் தொகுப்பு பதிவிறங்கவில்லை. இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயலுங்கள்.</string>
+</resources>

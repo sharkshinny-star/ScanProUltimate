@@ -47,7 +47,7 @@ class FirstRunBackTest {
     }
 
     @Test fun theStartStepRule() {
-        assertEquals(FirstRunStep.INTRO, FirstRunStep.start(needsPicker = true, welcomeSeen = false, cameraHintSeen = false))
+        assertEquals(FirstRunStep.LANGUAGE, FirstRunStep.start(needsPicker = true, welcomeSeen = false, cameraHintSeen = false))
         assertEquals("left on Allow access", FirstRunStep.PERMISSIONS, FirstRunStep.start(false, welcomeSeen = false, cameraHintSeen = false))
         assertEquals("still loading", FirstRunStep.APP, FirstRunStep.start(false, welcomeSeen = null, cameraHintSeen = false))
         assertEquals(FirstRunStep.APP, FirstRunStep.start(false, welcomeSeen = true, cameraHintSeen = false))
@@ -77,15 +77,19 @@ class FirstRunBackTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.moveToState(Lifecycle.State.RESUMED)
             settle()
-            assertTrue("the intro", shown(R.string.intro_welcome_scan_title))
-
-            // The language list, from the intro's language button, then Back.
-            val language = AppLocale.SUPPORTED.first { it.first == (AppLocale.current(app) ?: AppLocale.suggested()) }.second
-            compose.onNodeWithText(language).performClick()
+            assertTrue("the language comes first, on its own", shown(R.string.language_picker_title))
+            assertFalse(shown(R.string.intro_welcome_scan_title))
+            compose.onNodeWithText(text(R.string.common_continue)).performClick()
             settle()
-            assertTrue("the language list", shown(R.string.language_picker_title))
+            assertTrue("then the intro", shown(R.string.intro_welcome_scan_title))
+            assertFalse("the intro no longer carries the language", compose.onAllNodes(hasText("English")).fetchSemanticsNodes().isNotEmpty())
+            assertTrue("the language counts as chosen", AppLocale.isChosen(app))
+
+            // Back from the intro: the language, to choose another one.
             back(scenario)
-            assertTrue("back on the intro from the language list", shown(R.string.intro_welcome_scan_title))
+            assertTrue("back on the language from the intro", shown(R.string.language_picker_title))
+            compose.onNodeWithText(text(R.string.common_continue)).performClick()
+            settle()
 
             // Allow access, then Back.
             compose.onNodeWithText(text(R.string.hint_skip)).performClick()
@@ -99,8 +103,6 @@ class FirstRunBackTest {
             settle()
             assertTrue(shown(R.string.ui_permission_camera_title))
         }
-        assertTrue("leaving the intro counted the language as chosen", AppLocale.isChosen(app))
-
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.moveToState(Lifecycle.State.RESUMED)
             settle()

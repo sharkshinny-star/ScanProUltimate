@@ -1,5 +1,8 @@
 package com.example.scanpro.ui
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -29,7 +32,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -65,14 +67,15 @@ import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import kotlinx.coroutines.delay
 import com.example.scanpro.core.designsystem.MainButton
 
+/** The strip at the top that belongs to Skip: the pictures start below it, and below the status bar. */
+internal val INTRO_TOP_STRIP = 56.dp
+
 /**
- * The first screens a new user sees, before the language picker (owner's request 2026-12-11, bringing back the three
- * pages of the original first run with new pictures): Scan, Files and PDF tools. "Skip" calls [onDone]; the last page ends
- * with "Scan your first page" ([onScanFirst], H22). The language is a small button at the top ([onPickLanguage], H14: the
- * picker is no longer a screen of its own before the camera). Nothing is asked for here.
+ * The pages a new user sees after choosing the language: Scan, Files and PDF tools. "Skip" calls [onDone]; the last page
+ * ends with "Scan your first page" ([onScanFirst], H22). Nothing is asked for here.
  */
 @Composable
-fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, languageName: String? = null, onPickLanguage: (() -> Unit)? = null) {
+fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone) {
     val background = MaterialTheme.colorScheme.background
     val dark = background.luminance() < 0.5f
     val pager = rememberPagerState { 3 }
@@ -83,7 +86,9 @@ fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, langu
     // that turned back half-way, or a return to a page already seen, played it again over words in view (F941).
     val arrivals = remember { List(3) { Animatable(if (motion) 0f else 1f) to Animatable(if (motion) 0f else 1f) } }
     BoxWithConstraints(Modifier.fillMaxSize().background(background).pointerInput(Unit) { detectTapGestures { } }) {
-        val artHeight = maxHeight * (if (maxHeight < 620.dp) 0.36f else 0.46f)
+        // Skip lay over the pictures, and the status bar too: the search bar of the Files page ran into both.
+        val clear = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + INTRO_TOP_STRIP
+        val artHeight = clear + maxHeight * (if (maxHeight < 620.dp) 0.29f else if (maxHeight < 720.dp) 0.35f else 0.41f)
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(pager, Modifier.fillMaxWidth().weight(1f)) { page ->
                 // Pages from the middle, to the right positive. Read only while a layer is drawn, so a swipe does not recompose the page.
@@ -105,9 +110,9 @@ fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, langu
                         // The picture slides a little slower than the text, either way: a light parallax.
                         .graphicsLayer { alpha = 1f - offset().absoluteValue * 0.6f; translationX = -offset() * 16.dp.toPx() }) {
                         when (page) {
-                            0 -> ScanIntroArt(dark = dark)
-                            1 -> FilesIntroArt(dark = dark)
-                            else -> PrivateToolsIntroArt(dark = dark)
+                            0 -> ScanIntroArt(dark = dark, clear = clear)
+                            1 -> FilesIntroArt(dark = dark, clear = clear)
+                            else -> PrivateToolsIntroArt(dark = dark, clear = clear)
                         }
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(48.dp).background(Brush.verticalGradient(listOf(Color.Transparent, background))))
                     }
@@ -166,13 +171,6 @@ fun IntroPagerScreen(onDone: () -> Unit, onScanFirst: () -> Unit = onDone, langu
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
                     }
                 }
-            }
-        }
-        if (onPickLanguage != null && languageName != null) {
-            TextButton(onClick = onPickLanguage, modifier = Modifier.align(Alignment.TopStart).statusBarsPadding().padding(start = 12.dp, top = 4.dp).heightIn(min = 48.dp)) {
-                Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(languageName, fontWeight = FontWeight.SemiBold)
             }
         }
         if (!last) {

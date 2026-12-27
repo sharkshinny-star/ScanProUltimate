@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.redact
 
+import com.example.scanpro.feature.tools.ToolBarTitle
 import com.example.scanpro.core.designsystem.onPaperAccent
 import androidx.compose.foundation.layout.displayCutoutPadding
 import com.example.scanpro.core.ui.rememberPdfPageRender
@@ -607,7 +608,7 @@ internal fun CropReviewDialog(
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()) {
                 Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onDismiss) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.common_close)) }
-                    Text(stringResource(R.string.tools_card_crop_pdf), style = MaterialTheme.typography.titleLarge, maxLines = 1)
+                    ToolBarTitle(stringResource(R.string.tools_card_crop_pdf))
                 }
                 OrganizerPreviewPane(
                     mode = "crop", pages = pages, render = render,

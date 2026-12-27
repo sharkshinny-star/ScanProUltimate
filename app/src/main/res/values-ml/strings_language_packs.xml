@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_language_packs">വിവർത്തന ഭാഷകൾ</string>
+    <string name="packs_summary">ഈ ഫോണിലുള്ള ഭാഷാ പാക്കുകൾ</string>
+    <string name="packs_on_phone">ഈ ഫോണിൽ</string>
+    <string name="packs_none_title">ഭാഷാ പാക്കുകളില്ല</string>
+    <string name="packs_none_body">ഒരു രേഖ വിവർത്തനം ചെയ്ത ശേഷം അവ ഇവിടെ കാണാം.</string>
+    <string name="packs_size">ഏകദേശം 30 MB</string>
+    <string name="packs_deleting">ഇല്ലാതാക്കുന്നു…</string>
+    <string name="packs_delete_named">%1$s ഇല്ലാതാക്കുക</string>
+    <string name="packs_note">ഇനി ആവശ്യമില്ലാത്ത ഭാഷകൾ ഇല്ലാതാക്കുക. അടുത്ത തവണ ആ ഭാഷയിൽ വിവർത്തനം ചെയ്യുമ്പോൾ പാക്ക് വീണ്ടും ഡൗൺലോഡ് ചെയ്യും.</string>
+    <string name="packs_in_use">വിവർത്തനം നടക്കുന്നു. അത് കഴിഞ്ഞാൽ പാക്കുകൾ ഇല്ലാതാക്കാം.</string>
+    <string name="packs_failed">പാക്ക് ഇല്ലാതാക്കാനായില്ല. വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="packs_ask_title">%1$s ഇല്ലാതാക്കണോ?</string>
+    <string name="packs_ask_body">ഇത് ഏകദേശം 30 MB ഇടം ഒഴിവാക്കും. ഈ ഭാഷയിലെ അടുത്ത വിവർത്തനത്തിന് പാക്ക് വീണ്ടും ഡൗൺലോഡ് ചെയ്യും.</string>
+    <string name="packs_search_title">ഭാഷാ പാക്കുകൾ ഇല്ലാതാക്കുക</string>
+    <string name="packs_search_body">വിവർത്തന ഭാഷകൾ ഉപയോഗിക്കുന്ന ഇടം ഒഴിവാക്കുക</string>
+    <string name="err_translation_pack_stuck">ഭാഷാ പാക്ക് ഡൗൺലോഡ് ആകുന്നില്ല. ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
+</resources>

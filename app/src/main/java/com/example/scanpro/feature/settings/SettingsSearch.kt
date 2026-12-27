@@ -111,6 +111,7 @@ private val SETTING_ENTRIES = listOf(
     SettingEntry(R.string.settings_ocr_language_title, null, R.string.settings_section_scanning),
     SettingEntry(R.string.settings_recycle_bin_open, null, R.string.settings_section_recycle_bin),
     SettingEntry(R.string.settings_trash_retention_title, R.string.settings_trash_retention_subtitle, R.string.settings_section_recycle_bin),
+    SettingEntry(R.string.packs_search_title, R.string.packs_search_body, R.string.settings_section_language_packs),
     SettingEntry(R.string.settings_open_by_default_title, R.string.settings_open_by_default_subtitle, R.string.settings_section_shortcuts),
     SettingEntry(R.string.settings_widget_title, R.string.settings_widget_subtitle, R.string.settings_section_shortcuts) { HomeScreenPins.canPinWidget(it) },
     SettingEntry(R.string.settings_scan_shortcut_title, R.string.settings_scan_shortcut_subtitle, R.string.settings_section_shortcuts) { HomeScreenPins.canPinShortcut(it) },

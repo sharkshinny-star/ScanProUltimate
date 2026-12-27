@@ -92,9 +92,9 @@
     <!-- First-use introductions of the new tools. -->
     <string name="hint_tool_blank_pages">Find the empty pages in a scanned PDF and remove them, after you check the list.</string>
     <string name="hint_tool_greyscale">Turn a colour PDF into shades of grey, for cheaper printing or a smaller file.</string>
-    <string name="hint_tool_flatten">Draw form answers, comments and stamps into the pages, so they can no longer be edited as fields or comments. A PDF editor can still change the page itself.</string>
+    <string name="hint_tool_flatten">Draw form answers, comments and stamps into the pages, so they can no longer be edited as fields or comments.</string>
     <string name="hint_tool_extract_images">Save every picture inside a PDF as its own image file.</string>
-    <string name="hint_tool_pdf_info">See the hidden details of any file (photos, documents, music, videos, archives), edit them where the format allows, or remove them for privacy.</string>
+    <string name="hint_tool_pdf_info">See a file\'s hidden details, edit them where the format allows, or remove them for privacy.</string>
     <!-- Crop PDF pages and Redact text (F172). -->
     <string name="tools_card_crop_pdf">Crop PDF pages</string>
     <string name="tools_tile_crop_pdf">Crop PDF</string>
@@ -117,7 +117,7 @@
     <string name="tools_card_redact">Redact text</string>
     <string name="tools_tile_redact">Redact</string>
     <string name="tools_desc_redact">Black out words for good</string>
-    <string name="hint_tool_redact">Black out names, numbers or any words wherever they appear. Pages with a match become pictures, so the words are really gone, not just covered.</string>
+    <string name="hint_tool_redact">Black out names, numbers or any words. Pages with a match become pictures, so the words are really gone.</string>
     <string name="tools_redact_body">Every match is painted black and each page with a match is redrawn as a picture, so the text cannot be recovered. Pages without a match keep their text. Use Make searchable afterwards if you need the text back.</string>
     <string name="tools_redact_terms_label">Words to black out</string>
     <string name="tools_redact_terms_hint">One per line, or separated by commas</string>
@@ -378,7 +378,7 @@
     <!-- F297 Annotate PDF -->
     <string name="tools_card_annotate">Annotate PDF</string>
     <string name="tools_desc_annotate">Highlight, draw and add notes</string>
-    <string name="hint_tool_annotate">Highlight, underline or strike through text, draw with a pen, and add boxes, arrows and sticky notes. They are saved as real PDF annotations that other readers can edit or remove.</string>
+    <string name="hint_tool_annotate">Highlight, underline or strike through text, draw with a pen, and add boxes, arrows and sticky notes.</string>
     <string name="annotate_progress">Adding annotations…</string>
     <string name="annotate_err_none">Add at least one annotation first</string>
     <string name="annotate_err_preview">The pages of this PDF could not be shown</string>
@@ -416,7 +416,7 @@
     <string name="tools_card_straighten">Straighten pages</string>
     <string name="tools_tile_straighten">Straighten</string>
     <string name="tools_desc_straighten">Fix tilted scanned pages</string>
-    <string name="hint_tool_straighten">Measures how far each scanned page is tilted and turns it straight. Pages with real text are already straight and are left as they are. The scan is not re-compressed.</string>
+    <string name="hint_tool_straighten">Measures how far each scanned page is tilted and turns it straight. Pages with real text are left as they are.</string>
     <string name="straighten_progress">Straightening pages…</string>
     <string name="straighten_err_failed">Could not straighten this PDF</string>
     <string name="straighten_err_none">Choose at least one page to straighten</string>
@@ -479,7 +479,7 @@
     <string name="tools_card_sanitise">Remove hidden data</string>
     <string name="tools_tile_sanitise">Hidden data</string>
     <string name="tools_desc_sanitise">Strip metadata, scripts, attachments and more</string>
-    <string name="hint_tool_sanitise">Find and remove what a PDF carries besides its pages: document details, attached files, scripts, hidden layers, comments, form answers and earlier versions. You see what was found before anything is removed.</string>
+    <string name="hint_tool_sanitise">Finds hidden details, attached files, scripts, comments and earlier versions. You see them before anything is removed.</string>
     <string name="sanitise_body">The result is a new copy; your original PDF is not changed. A password-protected PDF is unlocked first and the result is locked again with the same password.</string>
     <string name="sanitise_progress">Removing hidden data…</string>
     <string name="sanitise_err_failed">Could not clean this PDF</string>
@@ -531,7 +531,7 @@
     <string name="tools_card_bookmarks">Edit bookmarks</string>
     <string name="tools_tile_bookmarks">Bookmarks</string>
     <string name="tools_desc_bookmarks">Add, rename, nest and reorder bookmarks, or build them from headings</string>
-    <string name="hint_tool_bookmarks">See the PDF\'s bookmarks as a list you can change: add, rename, move, nest or delete them, or build a table of contents from the headings in the text. A copy is saved with the new bookmarks; nothing else changes.</string>
+    <string name="hint_tool_bookmarks">Add, rename, move or delete bookmarks, or build a table of contents from the headings in the text.</string>
     <string name="bookmarks_save">Save bookmarks</string>
     <string name="bookmarks_no_changes">Change the bookmarks to save a copy.</string>
     <string name="bookmarks_loading">Reading bookmarks…</string>
@@ -572,7 +572,7 @@
     <string name="tools_card_pdfa">PDF/A for archiving</string>
     <string name="tools_tile_pdfa">PDF/A</string>
     <string name="tools_desc_pdfa">Make a copy for long-term archiving (made for PDF/A-2b)</string>
-    <string name="hint_tool_pdfa">Makes a copy meant to look the same in years to come: fonts embedded, a colour profile and archive metadata added, scripts and attachments removed. It is made for PDF/A-2b, but this app cannot check it with a validator.</string>
+    <string name="hint_tool_pdfa">Makes a copy meant to look the same in years to come, for archives that ask for PDF/A-2b.</string>
     <string name="pdfa_action">Make PDF/A copy</string>
     <string name="pdfa_changes_title">What the copy changes</string>
     <string name="pdfa_change_fonts">Fonts are embedded. Helvetica or Arial that is not embedded gets Liberation Sans, which has the same letter widths.</string>
@@ -602,7 +602,7 @@
     <string name="tools_card_fill_scan">Fill scanned form</string>
     <string name="tools_tile_fill_scan">Fill scan</string>
     <string name="tools_desc_fill_scan">Type on the lines and boxes of a paper form</string>
-    <string name="hint_tool_fill_scan">For forms that were scanned or printed flat: finds the lines, boxes and tick boxes on each page. Tap one to type or tick, or tap anywhere to add text. The text is written into the page and stays searchable.</string>
+    <string name="hint_tool_fill_scan">For scanned or printed forms: tap a line or box to type or tick, or tap anywhere to add text.</string>
     <string name="fill_scan_progress">Filling in the form…</string>
     <string name="fill_scan_err_failed">Could not fill in this PDF</string>
     <string name="fill_scan_err_none">Type or tick something first</string>
@@ -634,7 +634,7 @@
     <string name="tools_card_stamp_watermark">Add stamp or watermark</string>
     <string name="tools_tile_stamp_watermark">Stamp &amp; watermark</string>
     <string name="tools_desc_stamp_watermark">Put a stamp, a picture or a watermark on one page or on every page</string>
-    <string name="hint_tool_stamp_watermark">Put a stamp, a picture, or words such as “Confidential” on the pages you choose, or on every page. Drag, pinch and twist the mark to place it.</string>
+    <string name="hint_tool_stamp_watermark">Put a stamp, a picture or words such as “Confidential” on the pages. Drag, pinch and twist to place it.</string>
     <string name="stamp_mode_on_page">On a page</string>
     <string name="stamp_mode_every_page">Every page</string>
     <string name="stamp_kind_text">Text</string>

@@ -75,7 +75,7 @@ class TranslationRulesTest {
 
     @Test fun plainTextKeepsItsBlankLinesListsAndCode() {
         val translator = object : Translator {
-            override suspend fun open(sample: String, targetTag: String, onDownload: () -> Unit) = Marking()
+            override suspend fun open(sample: String, targetTag: String, onDownload: (percent: Int?) -> Unit) = Marking()
         }
         val text = "This is a long line of the first paragraph\nand it goes on for a little while here.\n\n1. Open the file\n2. Read it well\nint a = 0;\n\n\nThe end."
         assertEquals(

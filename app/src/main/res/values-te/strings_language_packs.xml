@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_language_packs">అనువాద భాషలు</string>
+    <string name="packs_summary">ఈ ఫోన్‌లోని భాషా ప్యాక్‌లు</string>
+    <string name="packs_on_phone">ఈ ఫోన్‌లో</string>
+    <string name="packs_none_title">భాషా ప్యాక్‌లు లేవు</string>
+    <string name="packs_none_body">పత్రాన్ని అనువదించిన తర్వాత అవి ఇక్కడ కనిపిస్తాయి.</string>
+    <string name="packs_size">సుమారు 30 MB</string>
+    <string name="packs_deleting">తొలగిస్తోంది…</string>
+    <string name="packs_delete_named">%1$s తొలగించండి</string>
+    <string name="packs_note">ఇక అవసరం లేని భాషలను తొలగించండి. తదుపరిసారి ఆ భాషలో అనువదించినప్పుడు ప్యాక్ మళ్లీ డౌన్‌లోడ్ అవుతుంది.</string>
+    <string name="packs_in_use">అనువాదం జరుగుతోంది. అది పూర్తయ్యాక ప్యాక్‌లను తొలగించవచ్చు.</string>
+    <string name="packs_failed">ప్యాక్‌ను తొలగించలేకపోయాం. మళ్లీ ప్రయత్నించండి.</string>
+    <string name="packs_ask_title">%1$s తొలగించాలా?</string>
+    <string name="packs_ask_body">దీనితో సుమారు 30 MB ఖాళీ అవుతుంది. ఈ భాషలో తదుపరి అనువాదానికి ప్యాక్ మళ్లీ డౌన్‌లోడ్ అవుతుంది.</string>
+    <string name="packs_search_title">భాషా ప్యాక్‌లను తొలగించండి</string>
+    <string name="packs_search_body">అనువాద భాషలు వాడుతున్న స్థలాన్ని ఖాళీ చేయండి</string>
+    <string name="err_translation_pack_stuck">భాషా ప్యాక్ డౌన్‌లోడ్ కావడం లేదు. ఇంటర్నెట్ కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.</string>
+</resources>

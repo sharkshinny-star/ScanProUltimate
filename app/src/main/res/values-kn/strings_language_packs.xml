@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_language_packs">ಅನುವಾದ ಭಾಷೆಗಳು</string>
+    <string name="packs_summary">ಈ ಫೋನ್‌ನಲ್ಲಿರುವ ಭಾಷಾ ಪ್ಯಾಕ್‌ಗಳು</string>
+    <string name="packs_on_phone">ಈ ಫೋನ್‌ನಲ್ಲಿ</string>
+    <string name="packs_none_title">ಭಾಷಾ ಪ್ಯಾಕ್‌ಗಳಿಲ್ಲ</string>
+    <string name="packs_none_body">ದಾಖಲೆಯನ್ನು ಅನುವಾದಿಸಿದ ನಂತರ ಅವು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತವೆ.</string>
+    <string name="packs_size">ಸುಮಾರು 30 MB</string>
+    <string name="packs_deleting">ಅಳಿಸಲಾಗುತ್ತಿದೆ…</string>
+    <string name="packs_delete_named">%1$s ಅಳಿಸಿ</string>
+    <string name="packs_note">ಇನ್ನು ಬೇಡವಾದ ಭಾಷೆಗಳನ್ನು ಅಳಿಸಿ. ಮುಂದಿನ ಬಾರಿ ಆ ಭಾಷೆಯಲ್ಲಿ ಅನುವಾದಿಸಿದಾಗ ಪ್ಯಾಕ್ ಮತ್ತೆ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ.</string>
+    <string name="packs_in_use">ಅನುವಾದ ನಡೆಯುತ್ತಿದೆ. ಅದು ಮುಗಿದ ಮೇಲೆ ಪ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಬಹುದು.</string>
+    <string name="packs_failed">ಪ್ಯಾಕ್ ಅಳಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="packs_ask_title">%1$s ಅಳಿಸಬೇಕೇ?</string>
+    <string name="packs_ask_body">ಇದರಿಂದ ಸುಮಾರು 30 MB ಖಾಲಿಯಾಗುತ್ತದೆ. ಈ ಭಾಷೆಯ ಮುಂದಿನ ಅನುವಾದಕ್ಕೆ ಪ್ಯಾಕ್ ಮತ್ತೆ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ.</string>
+    <string name="packs_search_title">ಭಾಷಾ ಪ್ಯಾಕ್‌ಗಳನ್ನು ಅಳಿಸಿ</string>
+    <string name="packs_search_body">ಅನುವಾದ ಭಾಷೆಗಳು ಬಳಸಿದ ಜಾಗವನ್ನು ಖಾಲಿ ಮಾಡಿ</string>
+    <string name="err_translation_pack_stuck">ಭಾಷಾ ಪ್ಯಾಕ್ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+</resources>

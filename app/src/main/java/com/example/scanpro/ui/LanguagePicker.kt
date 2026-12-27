@@ -1,5 +1,10 @@
 package com.example.scanpro.ui
 
+import android.content.res.Configuration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.runtime.remember
+import java.util.Locale
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,11 +51,16 @@ import com.example.scanpro.core.designsystem.MainButton
 
 /**
  * First launch: pick the app's language before anything else. The phone's language is preselected when the app
- * has it. Every option is written in its own language, so it can be read whatever the current one is.
+ * has it. Every option is written in its own language, so it can be read whatever the current one is, and a tap on one
+ * says the title and Continue in it at once.
  */
 @Composable
 fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(initial) }
+    val context = LocalContext.current
+    val words = remember(selected, context) {
+        context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(selected)) })
+    }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
             Modifier
@@ -64,12 +74,13 @@ fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
             Spacer(Modifier.height(28.dp))
             // Bilingual on purpose: the user may not read the current language yet.
             Text(
-                stringResource(R.string.language_picker_title),
+                words.getString(R.string.language_picker_title),
+                textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() }
             )
-            if (stringResource(R.string.language_picker_title) != "Choose your language") {
+            if (words.getString(R.string.language_picker_title) != "Choose your language") {
                 Text("Choose your language", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.height(20.dp))
@@ -80,7 +91,7 @@ fun LanguagePickerScreen(initial: String, onChosen: (String) -> Unit) {
             )
             Spacer(Modifier.height(16.dp))
             MainButton(onClick = { onChosen(selected) }, modifier = Modifier.centredWidth(480.dp)) {
-                Text(stringResource(R.string.common_continue))
+                Text(words.getString(R.string.common_continue))
             }
         }
     }

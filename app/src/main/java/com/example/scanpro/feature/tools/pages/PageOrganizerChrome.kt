@@ -100,20 +100,24 @@ private val ORGANIZER_SAVE_MIN = 58.dp // Material's smallest button
 private val ORGANIZER_SAVE_MARGINS = 16.dp // 2 dp before Save, 10 dp after, 4 dp bar edge
 private val ORGANIZER_TITLE_MARGINS = 10.dp // 4 dp each side of the title, and 2 dp to spare
 
+/** How much smaller the title may get to stay in the bar, beside the back button. */
+internal const val ORGANIZER_TITLE_SMALLEST = 0.8f
+
 /**
- * Whether the organiser's title goes on a line of its own under the bar: when, at its full size, it does not fit
- * between the close button and Undo, the menu and Save. On a 360 dp phone those leave about 100 dp, and the title
- * used to shrink to about 16 sp to fit there ("Organise PDF", and far longer in Tamil or Malayalam).
+ * Whether the organiser's title goes on a line of its own under the bar: when, even at [ORGANIZER_TITLE_SMALLEST] of its
+ * size, it does not fit between the close button and Undo, the menu and Save. It used to move at the full size already,
+ * which on a 360 dp phone took "Organise pages" out of the bar for a few dp and left a gap beside the arrow (the owner's
+ * report); a title far too long (Tamil, Malayalam) still gets its own line rather than tiny letters.
  */
 internal fun organizerTitleNeedsOwnLine(barWidth: Dp, titleWidth: Dp, saveLabelWidth: Dp, showSave: Boolean = true, showRedo: Boolean = false): Boolean {
     val save = if (!showSave) 0.dp else maxOf(ORGANIZER_SAVE_MIN, saveLabelWidth + ORGANIZER_SAVE_PADDING) + ORGANIZER_SAVE_MARGINS
-    return titleWidth > barWidth - ORGANIZER_BAR_NAV - ORGANIZER_BAR_ICONS - (if (showRedo) 48.dp else 0.dp) - save - ORGANIZER_TITLE_MARGINS
+    return titleWidth * ORGANIZER_TITLE_SMALLEST > barWidth - ORGANIZER_BAR_NAV - ORGANIZER_BAR_ICONS - (if (showRedo) 48.dp else 0.dp) - save - ORGANIZER_TITLE_MARGINS
 }
 
 /**
  * The organiser's bar: close, the title, Undo, the menu and a compact Save button. The title is on one line at the
- * size of the other screens' titles; where the actions leave it too little room (a narrow phone, a long translation,
- * large text) it moves to a line of its own under them, so no action has to go and the title is not shrunk.
+ * size of the other screens' titles, or up to a fifth smaller to stay beside the back button; where the actions leave it
+ * too little room even so (a long translation, large text) it moves to a line of its own under them, at full size.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

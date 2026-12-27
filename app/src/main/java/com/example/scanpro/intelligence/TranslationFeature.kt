@@ -46,6 +46,9 @@ object TranslationFeature {
         return load() ?: userError(R.string.err_translation_could_not_start)
     }
 
+    /** The translator when it is on this phone already, else null: never installs anything. */
+    fun installed(): Translator? = load()
+
     private fun load(): Translator? = try {
         Class.forName(IMPLEMENTATION).getDeclaredConstructor().newInstance() as Translator
     } catch (_: ReflectiveOperationException) {

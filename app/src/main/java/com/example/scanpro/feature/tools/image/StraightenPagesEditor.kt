@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.feature.tools.ToolBarTitle
 import androidx.compose.ui.text.style.TextAlign
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import com.example.scanpro.core.designsystem.ScanProTheme
@@ -237,7 +238,7 @@ internal fun StraightenPagesEditor(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
                     TopAppBar(
-                        title = { Text(stringResource(R.string.tools_card_straighten), style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        title = { ToolBarTitle(stringResource(R.string.tools_card_straighten)) },
                         navigationIcon = { IconButton(onClick = close) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) } },
                         actions = { ToolDemoHelpButton("straighten") }
                     )

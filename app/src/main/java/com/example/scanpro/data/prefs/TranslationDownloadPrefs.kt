@@ -16,6 +16,9 @@ class TranslationDownloadPrefs(context: Context) {
 
     fun approve(languageTag: String) = prefs.edit { putBoolean(languageTag, true) }
 
+    /** Its pack was deleted: the next translation into it asks again before it downloads anything. */
+    fun forget(languageTag: String) = prefs.edit { remove(languageTag) }
+
     companion object {
         const val FILE = "translation_downloads"
     }

@@ -7,9 +7,16 @@ import java.util.Locale
 interface Translator {
     /**
      * Gets ready to translate a document into [targetTag]: finds its language from [sample] and downloads the language
-     * pack if it is missing ([onDownload] is called first then). Throws a message for the person when it cannot.
+     * pack if it is missing: [onDownload] is called first then, and again with how much is there, in per cent, once that
+     * is known. Throws a message for the person when it cannot, also when the download gets nowhere ([PackDownloadWatch]).
      */
-    suspend fun open(sample: String, targetTag: String, onDownload: () -> Unit = {}): TranslationSession
+    suspend fun open(sample: String, targetTag: String, onDownload: (percent: Int?) -> Unit = {}): TranslationSession
+
+    /** The languages whose pack is on this phone. English comes with the translator and is not among them. */
+    suspend fun packs(): List<String> = emptyList()
+
+    /** Deletes the pack of language [tag] from this phone; it is downloaded again when it is next needed. */
+    suspend fun deletePack(tag: String) = Unit
 
     /** Plain text, translated paragraph by paragraph (a blank line ends one); blank lines stay. */
     suspend fun translate(text: String, targetTag: String): String = open(text, targetTag).use { session ->

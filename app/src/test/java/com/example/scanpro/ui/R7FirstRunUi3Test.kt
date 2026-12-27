@@ -41,14 +41,10 @@ import org.robolectric.annotation.GraphicsMode
 class R7FirstRunUi3Test {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun aFreshInstallShowsAtMostTwoScreensBeforeTheCamera() {
-        var step = FirstRunStep.INTRO
-        var screens = 0
-        while (step != FirstRunStep.APP) {
-            screens++
-            step = FirstRunStep.next(step)
-        }
-        assertEquals("intro and camera permission only", 2, screens)
+    @Test fun aFreshInstallPicksTheLanguageThenSeesTheIntroThenAllowAccess() {
+        val seen = generateSequence(FirstRunStep.start(needsPicker = true, welcomeSeen = false, cameraHintSeen = false)) { FirstRunStep.next(it) }
+            .takeWhile { it != FirstRunStep.APP }.toList()
+        assertEquals("the language, the intro and the camera permission only", listOf(FirstRunStep.LANGUAGE, FirstRunStep.INTRO, FirstRunStep.PERMISSIONS), seen)
     }
 
     private fun withScale(scale: Float, content: @androidx.compose.runtime.Composable () -> Unit) {
@@ -63,7 +59,7 @@ class R7FirstRunUi3Test {
 
     private fun introLastPageFits(scale: Float) {
         var scanned = 0
-        withScale(scale) { IntroPagerScreen(onDone = {}, onScanFirst = { scanned++ }, languageName = "English", onPickLanguage = {}) }
+        withScale(scale) { IntroPagerScreen(onDone = {}, onScanFirst = { scanned++ }) }
         val next = compose.activity.getString(R.string.hint_next)
         repeat(2) {
             compose.onNodeWithText(next).performClick()

@@ -521,7 +521,7 @@
     </plurals>
     <string name="tools_card_edit_pdf">Edit PDF text</string>
     <string name="tools_desc_edit_pdf">Change words, font, bold and size</string>
-    <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, bold, italic, size or colour, or use Add text to write new words anywhere on the page. The PDF\'s own font is kept whenever it has the letters you type. Save a copy, or replace the original (the version before your edits is kept in Files › Made with tools).</string>
+    <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, size or colour, or add new text anywhere on the page.</string>
     <string name="tools_edit_save">Save PDF</string>
     <string name="tools_edit_no_text">No text on this page. A scanned page is a picture: use Make searchable first.</string>
     <string name="tools_edit_hidden_text">This text is the hidden OCR layer of a scanned page. The words you see are part of the photo, so they can\'t be edited here. Cover them with Redact areas, then use Add text.</string>
@@ -711,7 +711,7 @@
     <string name="tools_card_add_scan">Add scan to PDF</string>
     <string name="tools_tile_add_scan">Add scan</string>
     <string name="tools_desc_add_scan">Scan pages with the camera and add them to the end of a PDF</string>
-    <string name="hint_tool_add_scan">Pick a PDF, then scan pages with the camera. They are cropped and cleaned up as in any scan and added after the PDF\'s last page, as a new PDF.</string>
+    <string name="hint_tool_add_scan">Pick a PDF, then scan pages with the camera. They are added after its last page and saved as a new PDF.</string>
     <string name="msg_tools_adding_scan">Adding the scanned pages…</string>
     <string name="msg_tools_add_scan_failed">Could not add the scanned pages. They are kept in Unsaved scans.</string>
     <string name="msg_tools_scan_kept">The PDF was no longer open, so the scanned pages are kept in Unsaved scans.</string>

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.settings
 
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.testTag
@@ -74,6 +75,7 @@ internal enum class SettingsPage(@StringRes val title: Int, val icon: ImageVecto
     NOTIFICATIONS(R.string.settings_section_notifications, Icons.Rounded.Notifications, TileTone.Amber, 0),
     BACKUP(R.string.settings_section_backup, Icons.Rounded.Backup, TileTone.Teal, 1),
     RECYCLE_BIN(R.string.settings_section_recycle_bin, Icons.Rounded.Delete, TileTone.Slate, 1),
+    LANGUAGE_PACKS(R.string.settings_section_language_packs, Icons.Rounded.Translate, TileTone.Sky, 1),
     PRIVACY(R.string.settings_section_privacy, Icons.Rounded.Fingerprint, TileTone.Rose, 1),
     SHORTCUTS(R.string.settings_section_shortcuts, Icons.Rounded.Widgets, TileTone.Sky, MORE_GROUP),
     SUPPORT(R.string.settings_section_support, Icons.Rounded.Feedback, TileTone.Coral, MORE_GROUP),
@@ -184,6 +186,7 @@ private fun pageSummary(page: SettingsPage, overview: SettingsOverview): String 
     }
     SettingsPage.SCANNING -> scanningSummary(overview.defaultScanMode, overview.pdfQuality, overview.defaultOcrScript)
     SettingsPage.APPEARANCE -> appearanceSummary(overview)
+    SettingsPage.LANGUAGE_PACKS -> stringResource(R.string.packs_summary)
     SettingsPage.PRIVACY -> privacySummary(overview)
     SettingsPage.SHORTCUTS -> stringResource(R.string.settings_ux3_shortcuts_summary)
     SettingsPage.SUPPORT -> stringResource(R.string.settings_ux3_support_summary)

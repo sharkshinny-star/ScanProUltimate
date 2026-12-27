@@ -13,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.core.designsystem.scenes.BEFORE_AFTER_PAGE
+import com.example.scanpro.core.designsystem.scenes.hasBeforeAfter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -50,6 +52,13 @@ class ToolChooserSheetTest {
         chooserTools(tile.id).forEach { tool ->
             val b = rule.onNodeWithTag("chooser-${tool.id}").assertHeightIsAtLeast(88.dp).getUnclippedBoundsInRoot()
             assertTrue("${tool.id} leaves the window", b.left >= 0.dp && b.right <= width)
+            // The two pages keep their size and stay inside the card, whatever the text size (rule after F294).
+            for (page in listOf("before", "after")) {
+                val p = rule.onNodeWithTag("$page-${tool.id}", useUnmergedTree = true).getUnclippedBoundsInRoot()
+                assertEquals("$page ${tool.id} width", BEFORE_AFTER_PAGE.width.value, (p.right - p.left).value, 0.5f)
+                assertEquals("$page ${tool.id} height", BEFORE_AFTER_PAGE.height.value, (p.bottom - p.top).value, 0.5f)
+                assertTrue("$page ${tool.id} leaves its card", p.left >= b.left && p.right <= b.right && p.top >= b.top && p.bottom <= b.bottom)
+            }
         }
     }
 
@@ -57,7 +66,10 @@ class ToolChooserSheetTest {
         CHOOSER_TILES.forEach { tile ->
             assertTrue("${tile.id} has a question", tile.id in CHOOSER_QUESTIONS)
             assertEquals("${tile.id} offers two tools", 2, chooserTools(tile.id).size)
-            chooserTools(tile.id).forEach { assertTrue("${it.id} has an example", it.id in CHOOSER_OPTIONS) }
+            chooserTools(tile.id).forEach {
+                assertTrue("${it.id} has an example", it.id in CHOOSER_OPTIONS)
+                assertTrue("${it.id} has a before and after picture", hasBeforeAfter(it.id))
+            }
         }
         assertEquals(TOOL_CHOOSERS.keys, CHOOSER_TILES.map { it.id }.toSet())
     }

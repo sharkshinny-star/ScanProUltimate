@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_section_language_packs">अनुवाद की भाषाएँ</string>
+    <string name="packs_summary">इस फ़ोन पर मौजूद भाषा पैक</string>
+    <string name="packs_on_phone">इस फ़ोन पर</string>
+    <string name="packs_none_title">कोई भाषा पैक नहीं</string>
+    <string name="packs_none_body">दस्तावेज़ का अनुवाद करने के बाद वे यहाँ दिखेंगे।</string>
+    <string name="packs_size">लगभग 30 MB</string>
+    <string name="packs_deleting">हटाया जा रहा है…</string>
+    <string name="packs_delete_named">%1$s हटाएँ</string>
+    <string name="packs_note">जिन भाषाओं की ज़रूरत नहीं है उन्हें हटाएँ। अगली बार उस भाषा में अनुवाद करने पर पैक फिर से डाउनलोड होगा।</string>
+    <string name="packs_in_use">अनुवाद चल रहा है। पूरा होने पर आप पैक हटा सकते हैं।</string>
+    <string name="packs_failed">पैक हटाया नहीं जा सका। फिर से कोशिश करें।</string>
+    <string name="packs_ask_title">%1$s हटाएँ?</string>
+    <string name="packs_ask_body">इससे लगभग 30 MB जगह खाली होगी। इस भाषा के अगले अनुवाद पर पैक फिर से डाउनलोड होगा।</string>
+    <string name="packs_search_title">भाषा पैक हटाएँ</string>
+    <string name="packs_search_body">अनुवाद की भाषाओं से भरी जगह खाली करें</string>
+    <string name="err_translation_pack_stuck">भाषा पैक डाउनलोड नहीं हो रहा है। अपना इंटरनेट कनेक्शन देखें और फिर से कोशिश करें।</string>
+</resources>

@@ -143,7 +143,7 @@ val EditPdfScene = DemoScene(6_000, fadesOut = true) { f ->
     val typed = (seg(t, 0.46f, 0.66f) * after.length).toInt()
     val words = if (t < 0.45f) before.dropLast(erased) else after.take(typed)
     val style = TextStyle(
-        fontSize = (page.height * 0.075f).toSp(),
+        fontSize = (page.height * 0.055f).toSp(),
         fontWeight = FontWeight.SemiBold,
         color = if (t < 0.45f) c.ink else c.accent
     )

@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.core.ui.rememberLivePicture
+import com.example.scanpro.core.concurrent.BackgroundWork
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.onClick
@@ -183,11 +185,11 @@ internal fun EnhanceImagePage(
 
     // Worked out off the main thread on the preview-sized copy; the original is shown if the filters cannot run. The
     // choice it was made for is kept with it, so the page can say when the picture does not show the choice yet.
-    val made by produceState<Pair<ImageEnhanceConfig, Bitmap>?>(null, image, config) {
-        val source = image?.preview ?: return@produceState
-        if (value != null) delay(60) // A slider moves many times a second; only where it rests is worth drawing.
-        value = config to withContext(Dispatchers.Default) {
-            runCatching { ImageToolsEngine.applyEnhance(source, config, lookFn) }.getOrDefault(source)
+    val made by rememberLivePicture(image, config) { wanted ->
+        image?.preview?.let { source ->
+            wanted to withContext(BackgroundWork.livePreview) {
+                runCatching { ImageToolsEngine.applyEnhance(source, wanted, lookFn) }.getOrDefault(source)
+            }
         }
     }
     val preview = made?.second
@@ -206,6 +208,8 @@ internal fun EnhanceImagePage(
     }
     val thumbs by produceState<Map<ImageLook, Bitmap>>(emptyMap(), small, shadows, rotation, flip, brightness, contrast) {
         val source = small ?: return@produceState
+        // Seven small pictures: once the slider rests, so they never compete with the large one that follows it.
+        if (value.isNotEmpty()) delay(200)
         value = withContext(Dispatchers.Default) {
             ImageLook.entries.associateWith { option ->
                 runCatching { enhanceLookThumbnail(source, config.copy(look = option), lookFn) }.getOrDefault(source)
