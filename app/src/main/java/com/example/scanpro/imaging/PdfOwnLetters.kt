@@ -2,6 +2,7 @@ package com.example.scanpro.imaging
 
 import android.graphics.Path
 import android.graphics.PathMeasure
+import android.graphics.RectF
 import android.os.Build
 import com.tom_roush.fontbox.cmap.CMap
 import com.tom_roush.fontbox.cmap.CMapParser
@@ -19,6 +20,7 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType3Font
 import com.tom_roush.pdfbox.pdmodel.font.PDVectorFont
 import java.lang.ref.WeakReference
 import java.util.WeakHashMap
+import kotlin.math.abs
 
 /**
  * The letters a PDF's own embedded font can write, and the code each is written with (F949).
@@ -40,6 +42,11 @@ internal object PdfOwnLetters {
         val made = runCatching {
             val table = Table.of(font) ?: return font
             if (table.codes.isEmpty() || table.codes.all { (letter, code) -> encoded(font, letter)?.contentEquals(table.bytes(code)) == true }) return font
+            // The font's own table is asked for letters the PDF does not name, unless it is wrong about one it does (F957).
+            table.asksFont = table.codes.none { (letter, code) ->
+                val own = encoded(font, letter)
+                own != null && !own.contentEquals(table.bytes(code)) && !same(outline(font, numberOf(own)), outline(font, code))
+            }
             when (font) {
                 is PDTrueTypeFont -> OwnTrueType(dict, table)
                 is PDType0Font -> OwnType0(dict, table)
@@ -66,6 +73,51 @@ internal object PdfOwnLetters {
             if (letter !in out && there(font, code)) out[letter] = code
         }
         return out
+    }
+
+    /**
+     * Whether a font file's own table of letters ([place]: a letter's place in the file, 0 for none) says the same as the PDF
+     * does. Some programs put the PDF's own numbers in a table marked as one of ordinary letters; a PDF reader never looks
+     * at it, but Android does, and drew "dRupyter" for "Jupyter" (F957). One letter that differs is enough: the file is
+     * not to be used by its table. Two places with the same shape are the same letter. A cut-down copy must also list every
+     * letter the PDF has of it; a whole font may leave some out (a joined "fi").
+     */
+    fun agrees(font: PDFont, place: (Int) -> Int): Boolean {
+        val cut = font.name.orEmpty().getOrNull(6) == '+'
+        return codes(font).all { (letter, code) ->
+            if (Character.isWhitespace(letter) || Character.isSpaceChar(letter)) return@all true
+            val real = placeOf(font, code) ?: return false
+            val named = place(letter)
+            if (named == 0) !cut else named == real || same(shapeAt(font, named), shapeAt(font, real))
+        }
+    }
+
+    private fun placeOf(font: PDFont, code: Int): Int? = runCatching {
+        when (font) {
+            is PDTrueTypeFont -> font.codeToGID(code)
+            is PDType0Font -> font.codeToGID(code)
+            else -> null
+        }
+    }.getOrNull()
+
+    private fun shapeAt(font: PDFont, place: Int): Path? = runCatching {
+        val file = if (font is PDTrueTypeFont) font.trueTypeFont else ((font as? PDType0Font)?.descendantFont as? PDCIDFontType2)?.trueTypeFont
+        file?.glyph?.getGlyph(place)?.path
+    }.getOrNull()
+
+    /** Whether two outlines are alike: as large, in the same place, and as long. */
+    private fun same(a: Path?, b: Path?): Boolean {
+        if (a == null || b == null) return false
+        val p = RectF().also { a.computeBounds(it, true) }
+        val q = RectF().also { b.computeBounds(it, true) }
+        return abs(p.left - q.left) <= 1f && abs(p.top - q.top) <= 1f && abs(p.right - q.right) <= 1f && abs(p.bottom - q.bottom) <= 1f && abs(length(a) - length(b)) <= 2f
+    }
+
+    private fun length(path: Path): Float {
+        val measure = PathMeasure(path, false)
+        var total = 0f
+        do total += measure.length while (measure.nextContour())
+        return total
     }
 
     /** The outline of [code] in [font], in units of [unit] to the letter's size; null when there is none. */
@@ -139,19 +191,24 @@ internal object PdfOwnLetters {
         return out
     }
 
+    private fun numberOf(bytes: ByteArray): Int = bytes.fold(0) { n, b -> (n shl 8) or (b.toInt() and 0xFF) }
+
     private fun encoded(font: PDFont, letter: Int): ByteArray? = runCatching { font.encode(String(Character.toChars(letter))) }.getOrNull()
 
     private fun single(text: String): Int? = text.takeIf { it.isNotEmpty() && it.codePointCount(0, it.length) == 1 }?.codePointAt(0)?.takeIf { it > 0 && it != 0xFFFD }
 
     /** The PDF's ToUnicode table turned round: [codes] by letter, each [size] bytes long, and what every code reads as. */
     private class Table(private val map: CMap, val codes: Map<Int, Int>, private val size: Int) {
+        var asksFont = true
+
         fun bytes(code: Int): ByteArray = ByteArray(size) { i -> (code shr (8 * (size - 1 - i))).toByte() }
 
         /** What to write for [letter]: the PDF's code, else [other]'s when the PDF does not read that code as something else. */
         fun write(letter: Int, other: (Int) -> ByteArray): ByteArray {
             codes[letter]?.let { return bytes(it) }
+            require(asksFont) { "The font's own table is wrong" }
             val made = other(letter)
-            val reads = map.toUnicode(made.fold(0) { n, b -> (n shl 8) or (b.toInt() and 0xFF) })
+            val reads = map.toUnicode(numberOf(made))
             require(reads == null || single(reads) == letter) { "Code of another letter" }
             return made
         }

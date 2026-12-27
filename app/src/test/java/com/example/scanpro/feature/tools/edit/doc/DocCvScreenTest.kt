@@ -182,6 +182,36 @@ class DocCvScreenTest internal constructor(private val spec: DocCvFixtures.Spec)
         }
     }
 
+    /**
+     * The words that were there stay as they were around what is typed: same letters, as large, in the same places. One space
+     * was typed in a CV and its line came back in other letters, narrower labels and wider words (F957).
+     */
+    @Test fun aSpaceTypedInALineChangesNothingBeforeIt() {
+        show()
+        val before = page()
+        val line = cv.lines.first { "sourdough" in it.text }
+        val b = block("sourdough")
+        val at = b.text.indexOf("oat biscuits")
+        rule.runOnIdle { vm.focusBlock(0, b.id, at) }
+        settle()
+        rule.runOnIdle { vm.focus!!.field.edit { replace(at, at, " "); selection = TextRange(at + 1) } }
+        settle()
+        rule.runOnIdle { vm.blur() }
+        settle()
+        val out = File(dir, "space.pdf")
+        DocSaver.saveTo(cv.file, vm.model!!, out, DocSaver.Options(), model)
+        // Up to the word before the space, a line's height round the baseline.
+        val font = cv.spec.size
+        val left = (line.left * scale).toInt()
+        val wide = ((line.right - line.left) * scale * 0.62f).toInt()
+        fun cut(m: Bitmap) = Bitmap.createBitmap(m, left, ((line.baseline - font) * scale).toInt(), wide, (1.35f * font * scale).toInt())
+        val was = cut(before)
+        for ((what, now) in listOf("on the screen" to page(), "in the file" to DocRenderedPages.render(out, 0, before.width))) {
+            val (ink, gone) = stray(was, cut(now)); val (_, more) = stray(cut(now), was)
+            assertTrue("$spec, $what: $gone of $ink dots gone, $more new", gone < ink * 0.02f && more < ink * 0.02f)
+        }
+    }
+
     @Test fun whatTypingShowsIsWhatIsSaved() = assertShowsWhatIsSaved(recut = false)
     @Test fun theRecutPageIsWhatIsSaved() = assertShowsWhatIsSaved(recut = true)
 

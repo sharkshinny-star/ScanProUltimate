@@ -105,6 +105,11 @@ class OwnFontEditTest {
         assertTrue(wrapped.all { it.roomRight.isNaN() })
     }
 
+    @Test fun aLabelNarrowerThanAnyMarginIsRead() {
+        val label = OwnFontPdfs.page(File(dir, "l.pdf"), listOf(100f to "Pets"), left = 5f, width = 60f, font = { PDType1Font.HELVETICA })
+        assertEquals("Pets", PDDocument.load(label).use { DocExtractor.extract(it) }.pages[0].textBlocks.single().text)
+    }
+
     @Test fun aFontThatNumbersItsLettersIsWrittenInAgain() {
         val file = numbered(scale = 0.75f)
         PDDocument.load(file).use { doc ->
@@ -162,6 +167,41 @@ class OwnFontEditTest {
         }
         cache.clear()
     }
+
+    private fun mislabelled(name: String) =
+        OwnFontPdfs.page(File(dir, name), words, font = { OwnFontPdfs.mislabelled(OwnFontPdfs.inter(context), it, letters, 0x41) }) { _, t -> ByteArray(t.length) { (letters.indexOf(t[it]) + 0x41).toByte() } }
+
+    /** F957, the owner's report: one space typed in a CV, and "Jupyter Notebook" read "dRupyterdd%otebook". */
+    @Test fun aFontWhoseLetterTableIsWrongIsShownAndSavedRight() {
+        val file = mislabelled("m.pdf")
+        val cache = DocFontCache(File(dir, "fonts"))
+        val font = PDDocument.load(file).use { cache.extract(it, 0, "Inter-Regular") }!!
+        val real = ResourcesCompat.getFont(context, R.font.inter_regular)!!
+        val text = "Pets are not allowed"
+        assertTrue(font.covers(text))
+        assertTrue("on the screen", unlike(ink(real, text), ink(Typeface.createFromFile(font.file), text)) < 0.06f)
+        cache.clear()
+        val (saved, fonts, _) = line(typed(file, " as a pet is loud"), 130f)
+        assertEquals("Pets are not allowed as a pet is loud", saved)
+        assertEquals(setOf("Inter-Regular"), fonts)
+        // The page drawn from the saved file: the words that were there are where and as they were, pixel for pixel or nearly.
+        val before = PDDocument.load(file).use { PdfPageDrawer(it).renderImage(0, 3f) }
+        val after = PDDocument.load(File(dir, "saved_m.pdf")).use { PdfPageDrawer(it).renderImage(0, 3f) }
+        val wide = (60 * 3 + 3 * 10.5f * width(real, text)).toInt()
+        fun cut(b: Bitmap) = Bitmap.createBitmap(b, 170, 118 * 3, wide - 170, 16 * 3)
+        assertTrue("in the file: ${unlike(cut(before), cut(after))}", unlike(cut(before), cut(after)) < 0.05f)
+    }
+
+    /** A letter the page has none of must not be taken from the wrong place of such a table. */
+    @Test fun aWrongTableIsNotAskedForNewLetters() {
+        PDDocument.load(mislabelled("w.pdf")).use { doc ->
+            val own = PdfOwnLetters.writable(doc.getPage(0).resources.let { it.getFont(it.fontNames.first()) })
+            assertFalse("K", PdfTextEditor.canShow(own, "K"))
+            assertTrue(PdfTextEditor.canShow(own, "Pets"))
+        }
+    }
+
+    private fun width(face: Typeface, text: String) = paint(face).measureText(text) / 60f
 
     @Test fun aFontWithNothingToDrawStaysOut() {
         assertNull(OutlineFont.build(emptyMap(), false, false, 0.9f, -0.2f))

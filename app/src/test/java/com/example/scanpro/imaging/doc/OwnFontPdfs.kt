@@ -29,25 +29,46 @@ internal object OwnFontPdfs {
     private const val BOXES = "AQAEAQABAQELQm94TGV0dGVycwABAQET+BsC74v4iPlQBccPi/cJEs4RAAEBAQxCb3ggTGV0dGVycwAAAAABACIAIwAEAQEEBxMr+OwO+OwO+OzvFvgk+VD8JAYO+OzvFvcq+VD7Kgb3jv1QFfcq+VD7KgYO"
 
     /** Inter cut down to [letters] as LibreOffice does: letter k has code k (from 1), with no table of letters and no names; only ToUnicode says what they are. */
-    fun numbered(context: Context, doc: PDDocument, letters: String): PDFont {
-        val whole = context.resources.openRawResource(R.font.inter_regular).use { it.readBytes() }
-        val parsed = TTFParser(true).parse(ByteArrayInputStream(whole))
-        val map = parsed.getUnicodeCmap(true)
-        val glyphs = letters.map { map.getGlyphId(it.code) }
-        val widths = glyphs.map { parsed.getAdvanceWidth(it) * 1000f / parsed.unitsPerEm }
+    fun numbered(context: Context, doc: PDDocument, letters: String): PDFont = embedded(inter(context), doc, letters, 1) { glyphs ->
         // A Macintosh table (format 6): codes 1, 2, 3… to the letters' places.
-        val table = ByteBuffer.allocate(12 + 10 + 2 * (glyphs.size + 1)).apply {
+        ByteBuffer.allocate(12 + 10 + 2 * (glyphs.size + 1)).apply {
             putShort(0); putShort(1); putShort(1); putShort(0); putInt(12)
             putShort(6); putShort((10 + 2 * (glyphs.size + 1)).toShort()); putShort(0); putShort(0); putShort((glyphs.size + 1).toShort())
             putShort(0); glyphs.forEach { putShort(it.toShort()) }
         }.array()
+    }
+
+    /**
+     * The same, but the table says it is one of ordinary letters (Unicode) while it holds the PDF's own numbers from
+     * [first]: "A" in it is the letter numbered 65, whichever that is. Seen in CVs made with office programs.
+     */
+    fun mislabelled(ttf: ByteArray, doc: PDDocument, letters: String, first: Int, name: String = "Inter-Regular"): PDFont = embedded(ttf, doc, letters, first, name) { glyphs ->
+        // Format 4: one stretch of codes with a list of places, and the closing one.
+        val length = 16 + 8 * 2 + 2 * glyphs.size
+        ByteBuffer.allocate(12 + length).apply {
+            putShort(0); putShort(1); putShort(3); putShort(1); putInt(12)
+            putShort(4); putShort(length.toShort()); putShort(0); putShort(4); putShort(4); putShort(1); putShort(0)
+            putShort((first + glyphs.size - 1).toShort()); putShort(-1); putShort(0)
+            putShort(first.toShort()); putShort(-1); putShort(0); putShort(1); putShort(4); putShort(0)
+            glyphs.forEach { putShort(it.toShort()) }
+        }.array()
+    }
+
+    fun inter(context: Context): ByteArray = context.resources.openRawResource(R.font.inter_regular).use { it.readBytes() }
+
+    private fun embedded(whole: ByteArray, doc: PDDocument, letters: String, first: Int, name: String = "Inter-Regular", tableOf: (List<Int>) -> ByteArray): PDFont {
+        val parsed = TTFParser(true).parse(ByteArrayInputStream(whole))
+        val map = parsed.getUnicodeCmap(true)
+        val glyphs = letters.map { map.getGlyphId(it.code) }
+        val widths = glyphs.map { parsed.getAdvanceWidth(it) * 1000f / parsed.unitsPerEm }
+        val table = tableOf(glyphs)
         val post = ByteBuffer.allocate(32).putInt(0x00030000).array()
         val font = COSDictionary().apply {
-            setItem(COSName.TYPE, COSName.FONT); setItem(COSName.SUBTYPE, COSName.TRUE_TYPE); setName(COSName.BASE_FONT, "BAAAAA+Inter-Regular")
-            setInt(COSName.FIRST_CHAR, 0); setInt(COSName.LAST_CHAR, letters.length)
+            setItem(COSName.TYPE, COSName.FONT); setItem(COSName.SUBTYPE, COSName.TRUE_TYPE); setName(COSName.BASE_FONT, "BAAAAA+$name")
+            setInt(COSName.FIRST_CHAR, first - 1); setInt(COSName.LAST_CHAR, first - 1 + letters.length)
             setItem(COSName.WIDTHS, COSArray().apply { add(COSInteger.get(0)); widths.forEach { add(COSFloat(it)) } })
-            setItem(COSName.FONT_DESC, descriptor("BAAAAA+Inter-Regular", 4).apply { setItem(COSName.FONT_FILE2, PDStream(doc, ByteArrayInputStream(replaced(whole, mapOf("cmap" to table, "post" to post))))) })
-            setItem(COSName.TO_UNICODE, PDStream(doc, ByteArrayInputStream(toUnicode(letters).toByteArray())))
+            setItem(COSName.FONT_DESC, descriptor("BAAAAA+$name", 4).apply { setItem(COSName.FONT_FILE2, PDStream(doc, ByteArrayInputStream(replaced(whole, mapOf("cmap" to table, "post" to post))))) })
+            setItem(COSName.TO_UNICODE, PDStream(doc, ByteArrayInputStream(toUnicode(letters, first).toByteArray())))
         }
         return PDFontFactory.createFont(font)
     }
@@ -68,9 +89,9 @@ internal object OwnFontPdfs {
         setItem(COSName.FONT_BBOX, COSArray().apply { listOf(-200f, -250f, 1200f, 950f).forEach { add(COSFloat(it)) } })
     }
 
-    private fun toUnicode(letters: String) = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n" +
+    private fun toUnicode(letters: String, first: Int) = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n" +
         "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n" + letters.withIndex().chunked(90).joinToString("") { part ->
-            "${part.size} beginbfchar\n" + part.joinToString("") { (i, c) -> "<%02X> <%04X>\n".format(i + 1, c.code) } + "endbfchar\n"
+            "${part.size} beginbfchar\n" + part.joinToString("") { (i, c) -> "<%02X> <%04X>\n".format(i + first, c.code) } + "endbfchar\n"
         } + "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n"
 
     /** The font file [ttf] with some of its tables replaced. */
@@ -94,9 +115,9 @@ internal object OwnFontPdfs {
      * One A4 page: [lines], each from [left] on its baseline [top] points down, at [size] points on the page, all drawn at
      * [scale] (a browser draws its pages at 0.75 or less, so the size it writes in the file is another).
      */
-    fun page(file: File, lines: List<Pair<Float, String>>, size: Float = 10.5f, scale: Float = 1f, left: Float = 60f, font: (PDDocument) -> PDFont, write: (PDFont, String) -> ByteArray = { f, t -> f.encode(t) }): File {
+    fun page(file: File, lines: List<Pair<Float, String>>, size: Float = 10.5f, scale: Float = 1f, left: Float = 60f, width: Float = 595f, font: (PDDocument) -> PDFont, write: (PDFont, String) -> ByteArray = { f, t -> f.encode(t) }): File {
         PDDocument().use { doc ->
-            val page = PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(595f, 842f)).also { doc.addPage(it) }
+            val page = PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(width, 842f)).also { doc.addPage(it) }
             val f = font(doc)
             page.resources = PDResources().also { it.put(COSName.getPDFName("F1"), f) }
             PDPageContentStream(doc, page, PDPageContentStream.AppendMode.OVERWRITE, false).use { s ->

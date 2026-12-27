@@ -301,7 +301,7 @@ internal object DocExtractor {
      */
     private fun withRoom(blocks: List<DocBlock>, raw: Raw): List<DocBlock> {
         val wraps = blocks.filterIsInstance<TextBlock>().filter { b -> b.paragraphs.any { it.lineCount > 1 } }.map { it.band }.toSet()
-        val margin = blocks.filter { it !is TextBlock || it.kind == BlockKind.BODY }.minOfOrNull { it.region.left }?.coerceIn(18f, raw.width * 0.2f) ?: return blocks
+        val margin = blocks.filter { it !is TextBlock || it.kind == BlockKind.BODY }.minOfOrNull { it.region.left }?.let { minOf(maxOf(it, 18f), raw.width * 0.2f) } ?: return blocks
         return blocks.map { b ->
             val band = (b as? TextBlock)?.band
             if (b !is TextBlock || band == null || b.kind != BlockKind.BODY || band in wraps) return@map b

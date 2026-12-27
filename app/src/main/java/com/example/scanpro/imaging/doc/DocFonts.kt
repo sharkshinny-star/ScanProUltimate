@@ -42,7 +42,8 @@ internal class EmbeddedFont(val fontRef: String, val file: File, private val has
 /**
  * The PDF's embedded fonts written to [dir] (`cache/pdfedit_doc/fonts/`) for the screen. One file per distinct font
  * program, named by its digest; [clear] deletes them all when the editing session ends. A program Android cannot load is
- * made into one it can ([OutlineFont], F949): a TrueType subset with no Unicode cmap, as most programs embed, bare CFF
+ * made into one it can ([OutlineFont], F949): a TrueType subset with no Unicode cmap, as most programs embed, or with one
+ * that names other letters than the PDF does (F957), bare CFF
  * (`FontFile3` of Type1C or CIDFontType0C) and Type 1 (`FontFile`); so are several subsets of one font, their letters put
  * together. Type 3 (drawn by PDF operators) and a font that is not embedded come back null, and the chain falls back.
  */
@@ -119,7 +120,7 @@ internal class DocFontCache(val dir: File) {
         val cut = font.name.orEmpty().getOrNull(6) == '+'
         val empty = HashSet<Int>()
         val cmap = try {
-            if (parsed.numberOfGlyphs < 2) null else parsed.getUnicodeCmap(true)?.also { map ->
+            if (parsed.numberOfGlyphs < 2) null else parsed.getUnicodeCmap(true)?.takeIf { PdfOwnLetters.agrees(font, it::getGlyphId) }?.also { map ->
                 if (cut && !open) for (letter in TYPED) map.getGlyphId(letter).let { g -> if (g > 0 && parsed.glyph.getGlyph(g)?.path?.isEmpty != false) empty += letter }
             }
         } finally {
