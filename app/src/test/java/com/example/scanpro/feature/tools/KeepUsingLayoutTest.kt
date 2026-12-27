@@ -10,6 +10,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -116,7 +120,7 @@ class KeepUsingLayoutTest {
         val progress = MutableStateFlow<ToolProgress?>(ToolProgress(title = "Merging 11 PDFs…", subtitle = status, current = 2, total = 11))
         withScale(fontScale) {
             com.example.scanpro.feature.tools.PdfToolsScreen(
-                statusBanner = { ToolTaskBanner(progress, MutableStateFlow(true), onStop = onStop) }
+                statusBanner = { ToolTaskBanner(progress, MutableStateFlow(true), MutableStateFlow(null), onStop = onStop) }
             )
         }
     }
@@ -141,6 +145,34 @@ class KeepUsingLayoutTest {
         assertTrue("Stop inside the window: $stop", stop.right <= root.right + 0.5.dp && stop.bottom <= root.bottom)
         assertTrue("the list keeps at least a quarter of the window: $list", list.bottom - list.top >= root.bottom / 4)
         rule.onNodeWithText("Stop").performClick()
+    }
+
+    @Test fun aWaitingTranslationHasItsOwnBannerUnderTheRunningTools() {
+        val progress = MutableStateFlow<ToolProgress?>(ToolProgress(title = "Merging", subtitle = "Merging file 2 of 11", current = 2, total = 11))
+        val job = kotlinx.coroutines.Job()
+        val waiting = MutableStateFlow<WaitingTool?>(WaitingTool("Translating PDF", "The language pack is ready. Translating starts when the other tool is closed.", job))
+        withScale(2f) {
+            com.example.scanpro.feature.tools.PdfToolsScreen(statusBanner = { ToolTaskBanner(progress, MutableStateFlow(true), waiting, onStop = {}) })
+        }
+        val first = rule.onNodeWithText("Merging file 2 of 11").getBoundsInRoot()
+        val second = rule.onNodeWithTag("waiting_tool_banner").getBoundsInRoot()
+        val list = rule.onNodeWithTag("tools-list").getBoundsInRoot()
+        assertTrue("first=$first second=$second list=$list", first.bottom <= second.top && second.bottom <= list.top + 0.5.dp)
+        assertTrue("the list keeps a fifth of the window: $list", list.bottom - list.top >= rule.onRoot().getBoundsInRoot().bottom / 5)
+        rule.onAllNodesWithText("Stop")[1].performClick()
+        assertTrue(job.isCancelled)
+    }
+
+    @Test fun theStillWorkingWindowNamesTheToolAndBothButtonsFitAt200Percent() {
+        var stopped = 0
+        var closed = 0
+        withScale(2f) { StillWorkingSheet(StillWorking("Compressing PDF…", kotlinx.coroutines.Job()) { stopped++ }, onDismiss = { closed++ }) }
+        rule.onNodeWithText("“Compressing PDF” is still running", substring = true).assertExists()
+        for (tag in listOf("still_working_wait", "still_working_stop")) rule.onNodeWithTag(tag).performScrollTo().assertHeightIsAtLeast(48.dp).assertIsDisplayed()
+        rule.onNodeWithTag("still_working_stop").performClick()
+        rule.waitForIdle()
+        assertEquals(1, stopped)
+        assertEquals(1, closed)
     }
 
     @Test fun anotherTabShowsTheSameBannerUnderItsTopBar() {

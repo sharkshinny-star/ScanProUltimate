@@ -2,6 +2,10 @@ package com.example.scanpro.feature.tools
 
 import com.example.scanpro.feature.tools.kept.KeptWorkStore
 import com.example.scanpro.intelligence.TranslationSession
+import com.example.scanpro.intelligence.Translator
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import com.example.scanpro.intelligence.TranslationFeature
 import com.example.scanpro.intelligence.TranslationEngine
 import com.example.scanpro.imaging.TranslationOutput
@@ -236,8 +240,93 @@ class PdfToolsViewModel @Inject constructor(
     /** Publishes [started] as [currentJob] until it ends. */
     private fun watched(started: Job): Job {
         _currentJob.value = started
-        started.invokeOnCompletion { _currentJob.compareAndSet(started, null) }
+        started.invokeOnCompletion {
+            _currentJob.compareAndSet(started, null)
+            _stillWorking.update { said -> said?.takeIf { it.job !== started } }
+        }
         return started
+    }
+
+    private val _stillWorking = MutableStateFlow<StillWorking?>(null)
+    /** Set when a tool did not start because another one runs; it goes when that one ends. */
+    val stillWorking: StateFlow<StillWorking?> = _stillWorking.asStateFlow()
+    fun clearStillWorking() { _stillWorking.value = null }
+
+    fun sayStillWorking() {
+        val running = job?.takeIf { it.isActive } ?: return
+        _stillWorking.value = StillWorking(_progress.value?.title, running, ::cancel)
+    }
+
+    private val _waiting = MutableStateFlow<WaitingTool?>(null)
+    /** The translation in the background whose language pack is still being downloaded: other tools can be used meanwhile. */
+    val waiting: StateFlow<WaitingTool?> = _waiting.asStateFlow()
+
+    private val tabFilled = MutableStateFlow(false)
+    /** Set by the Tools screen: a page, editor or question fills it, so a [waiting] run does not take its turn yet. */
+    fun toolsTabFilled(filled: Boolean) { tabFilled.value = filled }
+
+    /**
+     * Runs [download], which only waits for the phone's download service, without keeping other tools from running: as soon as the
+     * person has chosen "Keep using the app", this [run] gives its turn away, and before this returns it takes one again, in the
+     * background. Not for a PDF that was opened with a password: the password is held for the tool at work only, and the
+     * result must be locked with it again, so such a run keeps its turn.
+     */
+    private suspend fun <T> lettingOthersRun(run: ToolRun, title: String, download: suspend (say: (String) -> Unit) -> T): T {
+        val downloading = MutableStateFlow(false)
+        val done = coroutineScope {
+            val leaving = launch(Dispatchers.Main) {
+                combine(downloading, _minimised) { busy, away -> busy && away }.first { it }
+                val own = job
+                if (own == null || workingCopy != null || permissionsPassword != null) return@launch
+                run.waiting = true
+                _waiting.value = WaitingTool(title, _progress.value?.subtitle ?: title, own)
+                job = null
+                _currentJob.value = null
+                _progress.value = null
+                _minimised.value = false
+                publishBackgroundTool()
+            }
+            try {
+                download { text ->
+                    downloading.value = true
+                    if (run.waiting) sayWaiting(text) else { _progress.update { it?.copy(subtitle = text) }; publishBackgroundTool() }
+                }
+            } finally {
+                withContext(NonCancellable) { leaving.cancelAndJoin() }
+            }
+        }
+        if (run.waiting) takeTurn(run, title)
+        return done
+    }
+
+    private fun sayWaiting(text: String) {
+        _waiting.update { it?.copy(status = text) }
+        publishBackgroundTool()
+    }
+
+    /** Waits until no tool runs, none has something to show and nothing is open in the Tools tab, then goes on in the background. */
+    private suspend fun takeTurn(run: ToolRun, title: String) = withContext(Dispatchers.Main) {
+        val others = listOf<StateFlow<Any?>>(_currentJob, _progress, _result, _failure, _toolReady, _form, _mergePassword, _sourcePassword, _passwordNeeded)
+        fun free() = !tabFilled.value && others.all { it.value == null }
+        if (!free()) sayWaiting(context.getString(R.string.tools_translate_waits))
+        while (!free()) combine(others + tabFilled) { free() }.first { it }
+        // On the main thread without a pause from here on, so no other tool can start in between.
+        job = _waiting.value?.job
+        _currentJob.value = job
+        run.waiting = false
+        repeat = null
+        _repeatTool.value = null
+        endedWithQuestion = false
+        timeLeft.reset()
+        _minimised.value = true
+        _progress.value = ToolProgress(title = title)
+        _waiting.value = null
+        publishBackgroundTool()
+    }
+
+    /** What a run that gave its turn away has to say goes where the person is: the Tools screen's failure page is about the tool opened last. */
+    private fun tellAboutWaited(text: String, isError: Boolean) {
+        if (screenShown) _message.value = text else operations.showMessage(UiMessage(text, isError = isError))
     }
 
     private val _minimised = MutableStateFlow(false)
@@ -260,10 +349,15 @@ class PdfToolsViewModel @Inject constructor(
     }
 
     private fun publishBackgroundTool() {
-        val running = _progress.value ?: return
-        if (!_minimised.value) return
-        val status = running.subtitle?.takeIf { it.isNotBlank() } ?: running.title
-        operations.setBackgroundTool(BackgroundTool(status, ::cancel))
+        val running = _progress.value?.takeIf { _minimised.value }
+        val waits = _waiting.value
+        operations.setBackgroundTool(
+            when {
+                running != null -> BackgroundTool(running.subtitle?.takeIf { it.isNotBlank() } ?: running.title, ::cancel)
+                waits != null -> BackgroundTool(waits.status, waits.job::cancel)
+                else -> null
+            }
+        )
     }
 
     /**
@@ -279,7 +373,7 @@ class PdfToolsViewModel @Inject constructor(
 
     private fun endBackgroundRun() {
         _minimised.value = false
-        operations.setBackgroundTool(null)
+        publishBackgroundTool()
     }
 
     private val _result = MutableStateFlow<PdfToolResult?>(null)
@@ -423,11 +517,11 @@ class PdfToolsViewModel @Inject constructor(
         onNotKept: (() -> Unit)? = null, limitsOf: Uri? = null,
         limits: (() -> PdfLimits)? = limitsOf?.let { { PdfSecurity.limits(context, it) } }, lockedWith: String? = null,
         signedSources: Map<Uri, String?> = limitsOf?.let { mapOf(it to null) }.orEmpty(),
-        onKept: ((PdfToolResult) -> Unit)? = null,
+        onKept: ((PdfToolResult) -> Unit)? = null, run: ToolRun = ToolRun(),
         work: suspend () -> PdfToolResult?
     ) = launchTool(
         context.getString(label), context.getString(failure), repeatWith, afterProtection, onNotKept,
-        limits = limits, lockedWith = lockedWith, signedSources = signedSources, onKept = onKept, work = work
+        limits = limits, lockedWith = lockedWith, signedSources = signedSources, onKept = onKept, run = run, work = work
     )
 
     /**
@@ -442,17 +536,18 @@ class PdfToolsViewModel @Inject constructor(
      * [lockedWith] is the password [work] itself locks the result with (Compare).
      * [signedSources] are the PDFs (each with its password, if typed) whose digital signature the result cannot keep: it
      * says so ([noteLostSignature]). The limitsOf source unless named; none for a tool that warns before it saves.
+     * [run] is for work that may give its turn away ([lettingOthersRun]).
      */
     private fun launchTool(
         label: String, failure: String, repeatWith: Repeat? = null,
         afterProtection: (suspend (PdfToolResult) -> PdfToolResult)? = null,
         onNotKept: (() -> Unit)? = null, limits: (() -> PdfLimits)? = null, lockedWith: String? = null,
         signedSources: Map<Uri, String?> = emptyMap(),
-        onKept: ((PdfToolResult) -> Unit)? = null,
+        onKept: ((PdfToolResult) -> Unit)? = null, run: ToolRun = ToolRun(),
         work: suspend () -> PdfToolResult?
     ) {
         if (job?.isActive == true) {
-            _message.value = context.getString(R.string.msg_tools_still_working)
+            sayStillWorking()
             return
         }
         // The run that started last is the one offered again (a tool that cannot be repeated clears it).
@@ -477,11 +572,11 @@ class PdfToolsViewModel @Inject constructor(
                 val result = operations.keepAlive(label) {
                     withContext(BackgroundWork.tools) {
                         // Left behind only when the process ends before the result is kept.
-                        val run = runMarker.begin(label)
+                        val marked = runMarker.begin(label)
                         try {
                             val sourceLimits = limits?.invoke() ?: PdfLimits.NONE
                             val signed = signedSources.filter { (uri, password) -> isKnownSigned(context, uri, password) }.keys
-                            val done = work()?.let { noteLostSignature(restoreProtection(it, sourceLimits, lockedWith), signed) }
+                            val done = work()?.let { noteLostSignature((if (run.waited) keepLimits(it, sourceLimits, null, null) else restoreProtection(it, sourceLimits, lockedWith)), signed) }
                                 ?: return@withContext null
                             val after = afterProtection
                                 ?: return@withContext keepAll(done).also { result -> onKept?.let { withContext(NonCancellable + Dispatchers.IO) { it(result) } } }
@@ -492,12 +587,12 @@ class PdfToolsViewModel @Inject constructor(
                                     .also { result -> onKept?.let { withContext(Dispatchers.IO) { it(result) } } }
                             }
                         } finally {
-                            runMarker.end(run)
+                            runMarker.end(marked)
                         }
                     }
                 }
                 kept = result != null
-                if (result != null) chosenOutputName = null
+                if (result != null && !run.waited) chosenOutputName = null
                 // The result is already kept; the card now plays its finish before the result screen takes over.
                 if (result != null) playFinish(shownAt)
                 _result.value = result
@@ -505,7 +600,7 @@ class PdfToolsViewModel @Inject constructor(
                     context.getString(R.string.ux3_keepusing_ready, result.outputFile.nameWithoutExtension), R.string.ux3_keepusing_open
                 ) else if (endedWithQuestion) announceAway(context.getString(R.string.ux3_keepusing_question), R.string.ux3_keepusing_open)
                 // The unlocked copy a tool read from has served its purpose once the result is kept.
-                if (result != null) releaseWorkingCopy()
+                if (result != null && !run.waited) releaseWorkingCopy()
                 if (!endedWithQuestion) notifications.taskFinished(result?.let(::finishedText))
             } catch (cancelled: CancellationException) {
                 val done = committed
@@ -516,6 +611,8 @@ class PdfToolsViewModel @Inject constructor(
                     _result.value = done
                     releaseWorkingCopy()
                     if (!endedWithQuestion) notifications.taskFinished(finishedText(done))
+                } else if (run.waiting && viewModelScope.isActive) {
+                    tellAboutWaited(context.getString(R.string.msg_tools_operation_cancelled), isError = false)
                 } else {
                     sayCancelled()
                 }
@@ -525,7 +622,10 @@ class PdfToolsViewModel @Inject constructor(
                 val cancelledMidWay = error is InterruptedException
                 val text = if (cancelledMidWay) context.getString(R.string.msg_tools_operation_cancelled) else failureText(error, failure)
                 if (cancelledMidWay) sayCancelled()
-                else {
+                else if (run.waited) {
+                    tellAboutWaited(text, isError = true)
+                    notifications.taskFailed(text)
+                } else {
                     _failure.value = text
                     notifications.taskFailed(text)
                     announceAway(text, R.string.ux3_keepusing_view, isError = true)
@@ -533,13 +633,14 @@ class PdfToolsViewModel @Inject constructor(
             } catch (_: OutOfMemoryError) {
                 // A huge page image is a failed tool run, not a reason to lose the app.
                 val text = context.getString(R.string.msg_tools_out_of_memory)
-                _failure.value = text
+                if (run.waited) tellAboutWaited(text, isError = true) else _failure.value = text
                 notifications.taskFailed(text)
-                announceAway(text, R.string.ux3_keepusing_view, isError = true)
+                if (!run.waited) announceAway(text, R.string.ux3_keepusing_view, isError = true)
             } finally {
                 if (!kept) onNotKept?.invoke()
-                _progress.value = null
-                endBackgroundRun()
+                // While it waited, the card and "in the background" were another tool's.
+                if (run.waiting) { _waiting.value = null; publishBackgroundTool() }
+                else { _progress.value = null; endBackgroundRun() }
             }
         })
     }
@@ -778,7 +879,7 @@ class PdfToolsViewModel @Inject constructor(
 
     fun merge(uris: List<Uri>, options: MergeOptions = MergeOptions()) {
         if (job?.isActive == true) {
-            _message.value = context.getString(R.string.msg_tools_still_working)
+            sayStillWorking()
             return
         }
         mergePasswords = emptyMap()
@@ -790,7 +891,7 @@ class PdfToolsViewModel @Inject constructor(
     private fun runMerge(uris: List<Uri>, options: MergeOptions) {
         if (job?.isActive == true) {
             mergePasswords = emptyMap()
-            _message.value = context.getString(R.string.msg_tools_still_working)
+            sayStillWorking()
             return
         }
         val passwords = mergePasswords
@@ -899,7 +1000,7 @@ class PdfToolsViewModel @Inject constructor(
     fun saveForm(flatten: Boolean, name: String? = null, overwrite: Uri? = null) {
         val session = _form.value ?: return
         if (job?.isActive == true) {
-            _message.value = context.getString(R.string.msg_tools_still_working)
+            sayStillWorking()
             return
         }
         if (session.changes.isEmpty() && !flatten) {
@@ -1088,10 +1189,10 @@ class PdfToolsViewModel @Inject constructor(
      * [result] with [limits], or with a note when they could not be kept or are not known; as it is when there are none.
      * [openPassword] is the one [result] is already locked with, if any.
      */
-    private fun keepLimits(result: PdfToolResult, limits: PdfLimits, openPassword: String?): PdfToolResult {
+    private fun keepLimits(result: PdfToolResult, limits: PdfLimits, openPassword: String?, permissions: String? = permissionsPassword): PdfToolResult {
         val file = result.outputFile
         if (limits == PdfLimits.NONE || result.parts.isNotEmpty() || !file.name.endsWith(".pdf", ignoreCase = true)) return result
-        val kept = limits.flags != null && file.deleteIfFails { PdfSecurity.restrictInPlace(file, limits.flags, openPassword, permissionsPassword) }
+        val kept = limits.flags != null && file.deleteIfFails { PdfSecurity.restrictInPlace(file, limits.flags, openPassword, permissions) }
         val note = context.getString(R.string.tools_limits_not_kept).takeIf { !kept || limits.unknown }
         return result.copy(
             outputSizeBytes = file.length(),
@@ -1184,7 +1285,7 @@ class PdfToolsViewModel @Inject constructor(
      * disappearing (R3-M1).
      */
     private fun announceStoppedInBackground() {
-        if (!_minimised.value || stoppedInBackgroundAnnounced) return
+        if ((!_minimised.value && _waiting.value == null) || stoppedInBackgroundAnnounced) return
         stoppedInBackgroundAnnounced = true
         val text = context.getString(R.string.r3_tool_stopped_in_background)
         operations.showMessage(text)
@@ -1194,7 +1295,8 @@ class PdfToolsViewModel @Inject constructor(
 
     override fun onCleared() {
         // The job is cancelled with the view model's scope: say so while the banner flag is still set.
-        if (_progress.value != null) announceStoppedInBackground()
+        if (_progress.value != null || _waiting.value != null) announceStoppedInBackground()
+        _waiting.value = null
         endBackgroundRun()
         releaseWorkingCopy()
     }
@@ -1207,7 +1309,7 @@ class PdfToolsViewModel @Inject constructor(
      */
     fun prepareTool(tool: String, uri: Uri) {
         if (job?.isActive == true) {
-            _message.value = context.getString(R.string.msg_tools_still_working)
+            sayStillWorking()
             return
         }
         // "Try again" after a failure runs the tool on the working copy itself: keep it then.
@@ -1265,7 +1367,7 @@ class PdfToolsViewModel @Inject constructor(
     /** Opens [tool] on [target] when [password] is the permissions password of [original]; asks again when it is not. */
     private fun checkPermissions(tool: String, target: Uri, original: Uri, password: String) {
         if (job?.isActive == true) {
-            _message.value = context.getString(R.string.msg_tools_still_working)
+            sayStillWorking()
             return
         }
         _progress.value = ToolProgress(title = context.getString(R.string.msg_tools_checking_protection))
@@ -1295,7 +1397,7 @@ class PdfToolsViewModel @Inject constructor(
     /** Writes an unlocked working copy of [uri] with [password] and opens [tool] on it; a wrong password asks again. */
     private fun unlockForTool(tool: String, uri: Uri, password: String) {
         if (job?.isActive == true) {
-            _message.value = context.getString(R.string.msg_tools_still_working)
+            sayStillWorking()
             return
         }
         _progress.value = ToolProgress(title = context.getString(R.string.msg_tools_unlocking))
@@ -1372,37 +1474,44 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
+    /** Gets the translator; tests put a stand-in here. */
+    internal var translatorSource: suspend (Context, (TranslationFeature.Progress) -> Unit) -> Translator = TranslationFeature::translator
+
     /**
      * Translate PDF: every step (reading, the language pack, each page) shows on the progress card, it can be left
-     * running in the background, and the result is a file like any other tool's.
+     * running in the background, and the result is a file like any other tool's. In the background other tools can be used
+     * while the language pack is being downloaded ([lettingOthersRun]).
      */
     fun translatePdf(uri: Uri, targetTag: String, output: TranslationOutput, script: OcrScript) {
-        launchTool(R.string.tools_translate_progress, R.string.doc_translation_failed, limitsOf = uri) {
+        // One translation at a time, also while the first one waits for its language pack.
+        _waiting.value?.let { first -> _stillWorking.value = StillWorking(first.title, first.job, first.job::cancel); return }
+        val run = ToolRun()
+        launchTool(R.string.tools_translate_progress, R.string.doc_translation_failed, limitsOf = uri, run = run) {
             val base = PdfToolsEngine.sourceBaseName(context, uri)
             var session: TranslationSession? = null
             try {
                 val done = PdfTranslateTool.translate(
                     context, uri, output, script, ocr, base, PdfToolsEngine.outputLocation(context, "${base}_$targetTag.${output.extension}"), ::report
                 ) { sample ->
-                    fun pack(text: String) = _progress.update { it?.copy(subtitle = text) }
-                    val translator = withContext(Dispatchers.Main) {
-                        TranslationFeature.translator(context) { step ->
-                            pack(
-                                when (step) {
-                                    is TranslationFeature.Progress.Preparing -> context.getString(R.string.doc_preparing_translation)
-                                    is TranslationFeature.Progress.Downloading -> context.getString(R.string.doc_downloading_translation, step.percent)
-                                    is TranslationFeature.Progress.Installing -> context.getString(R.string.doc_installing_translation)
-                                }
-                            )
+                    val opened = lettingOthersRun(run, context.getString(R.string.tools_translate_progress)) { say ->
+                        val translator = withContext(Dispatchers.Main) {
+                            translatorSource(context) { step ->
+                                say(
+                                    when (step) {
+                                        is TranslationFeature.Progress.Preparing -> context.getString(R.string.doc_preparing_translation)
+                                        is TranslationFeature.Progress.Downloading -> context.getString(R.string.doc_downloading_translation, step.percent)
+                                        is TranslationFeature.Progress.Installing -> context.getString(R.string.doc_installing_translation)
+                                    }
+                                )
+                            }
                         }
+                        translator.open(sample, targetTag) { percent ->
+                            say(
+                                if (percent == null) context.getString(R.string.tools_translate_downloading_pack)
+                                else context.getString(R.string.doc_downloading_translation, percent)
+                            )
+                        }.also { session = it } // At once: a run stopped while it waits for its turn closes it too.
                     }
-                    val opened = translator.open(sample, targetTag) { percent ->
-                        pack(
-                            if (percent == null) context.getString(R.string.tools_translate_downloading_pack)
-                            else context.getString(R.string.doc_downloading_translation, percent)
-                        )
-                    }
-                    session = opened
                     if (opened.sourceTag == targetTag) {
                         userError(R.string.tools_translate_same_language, TranslationEngine.labelFor(targetTag, context.resources.configuration.locales[0]))
                     }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_busy_body_named">“%1$s” ಇನ್ನೂ ನಡೆಯುತ್ತಿದೆ, ಒಂದು ಬಾರಿಗೆ ಒಂದೇ ಟೂಲ್ ನಡೆಯುತ್ತದೆ. ಅದು ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ, ಅಥವಾ ಅದನ್ನು ನಿಲ್ಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_busy_body">ಇನ್ನೊಂದು ಟೂಲ್ ಇನ್ನೂ ನಡೆಯುತ್ತಿದೆ, ಒಂದು ಬಾರಿಗೆ ಒಂದೇ ಟೂಲ್ ನಡೆಯುತ್ತದೆ. ಅದು ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ, ಅಥವಾ ಅದನ್ನು ನಿಲ್ಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
+    <string name="tools_busy_wait">ಮುಗಿಯಲು ಬಿಡಿ</string>
+    <string name="tools_busy_stop">ಅದನ್ನು ನಿಲ್ಲಿಸಿ</string>
+    <string name="tools_translate_waits">ಭಾಷಾ ಪ್ಯಾಕ್ ಸಿದ್ಧವಾಗಿದೆ. ಇನ್ನೊಂದು ಟೂಲ್ ಮುಚ್ಚಿದಾಗ ಅನುವಾದ ಪ್ರಾರಂಭವಾಗುತ್ತದೆ.</string>
+</resources>

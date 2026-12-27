@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_busy_body_named">“%1$s” இன்னும் நடக்கிறது, ஒரு நேரத்தில் ஒரு கருவி மட்டுமே இயங்கும். அது முடியும் வரை காத்திருங்கள், அல்லது அதை நிறுத்தி மீண்டும் முயலுங்கள்.</string>
+    <string name="tools_busy_body">வேறொரு கருவி இன்னும் இயங்குகிறது, ஒரு நேரத்தில் ஒரு கருவி மட்டுமே இயங்கும். அது முடியும் வரை காத்திருங்கள், அல்லது அதை நிறுத்தி மீண்டும் முயலுங்கள்.</string>
+    <string name="tools_busy_wait">முடியட்டும்</string>
+    <string name="tools_busy_stop">அதை நிறுத்து</string>
+    <string name="tools_translate_waits">மொழித் தொகுப்பு தயார். மற்ற கருவி மூடியதும் மொழிபெயர்ப்பு தொடங்கும்.</string>
+</resources>

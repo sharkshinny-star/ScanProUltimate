@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A tool that did not start because another one runs. %1$s: the running tool, "Compressing PDF". -->
+    <string name="tools_busy_body_named">“%1$s” is still running, and tools run one at a time. Wait for it to finish, or stop it and try again.</string>
+    <string name="tools_busy_body">Another tool is still running, and tools run one at a time. Wait for it to finish, or stop it and try again.</string>
+    <string name="tools_busy_wait">Let it finish</string>
+    <string name="tools_busy_stop">Stop it</string>
+    <string name="tools_translate_waits">The language pack is ready. Translating starts when the other tool is closed.</string>
+</resources>

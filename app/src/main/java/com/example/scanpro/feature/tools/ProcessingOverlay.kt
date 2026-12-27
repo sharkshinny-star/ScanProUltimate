@@ -353,14 +353,20 @@ internal fun ToolProgressHost(
 internal fun ToolTaskBanner(
     progress: StateFlow<ToolProgress?>,
     minimised: StateFlow<Boolean>,
+    waiting: StateFlow<WaitingTool?>,
     onStop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val waits by waiting.collectAsStateWithLifecycle()
     val running by progress.collectAsStateWithLifecycle()
     val inBackground by minimised.collectAsStateWithLifecycle()
     val job = running
-    if (inBackground && job != null && job.finishMillis == 0) {
-        TaskBanner(status = job.subtitle?.takeIf { it.isNotBlank() } ?: job.title, onStop = onStop, modifier = modifier)
+    Column(modifier) {
+        if (inBackground && job != null && job.finishMillis == 0) {
+            TaskBanner(status = job.subtitle?.takeIf { it.isNotBlank() } ?: job.title, onStop = onStop)
+        }
+        // A translation whose language pack is being downloaded, next to whatever tool runs meanwhile.
+        waits?.let { TaskBanner(status = it.status, onStop = { it.job.cancel() }, modifier = Modifier.testTag("waiting_tool_banner")) }
     }
 }
 

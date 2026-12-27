@@ -111,9 +111,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import android.widget.Toast
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.getValue
@@ -368,10 +368,9 @@ fun PdfToolsScreen(
     }
 
     /** Runs [start], the Save of [page], with the page hidden and its work kept until a result arrives. */
-    val stillWorking = stringResource(R.string.msg_tools_still_working)
     fun saveFrom(page: String, start: () -> Unit) {
-        // One job at a time: with another one running the page simply stays (its window covers the screen's snackbar).
-        if (viewModel.progress.value != null) { Toast.makeText(context, stillWorking, Toast.LENGTH_LONG).show(); return }
+        // One job at a time: with another one running the page simply stays, and a window over it names that one.
+        if (viewModel.progress.value != null) { viewModel.sayStillWorking(); return }
         ui.holdWhileSaving(page)
         start()
     }
@@ -1161,7 +1160,7 @@ fun PdfToolsScreen(
     // While this screen is up a finished job shows its result here; elsewhere it says so in a message (U30).
     DisposableEffect(viewModel) {
         viewModel.toolsScreenShown(true)
-        onDispose { viewModel.toolsScreenShown(false) }
+        onDispose { viewModel.toolsScreenShown(false); viewModel.toolsTabFilled(false) }
     }
 
     // The work of an editor that is open now, or is being saved, needs no card.
@@ -1239,6 +1238,7 @@ fun PdfToolsScreen(
     // The list, the title and the bottom bar are away for as long as either holds, so no fade between two of a tool's
     // windows can show them, and an editor drawn in the tab has the whole screen. One value for every tool.
     val tabFilled = pageUp || busy || ui.opening || ui.leaving
+    SideEffect { viewModel.toolsTabFilled(tabFilled) }
     // A hand-over ends with its page. If nothing came of it (a job already running, a file that did not open), the list is
     // back a few frames later: never a blank tab.
     LaunchedEffect(ui.opening, pageUp, busy) {
@@ -1274,7 +1274,7 @@ fun PdfToolsScreen(
     }
     PdfToolsScreen(
         onLaunchTool = { tool -> onReturnDropped(); launchTool(tool) },
-        statusBanner = { ToolTaskBanner(viewModel.progress, viewModel.minimised, onStop = viewModel::cancel) },
+        statusBanner = { ToolTaskBanner(viewModel.progress, viewModel.minimised, viewModel.waiting, onStop = viewModel::cancel) },
         bottomBar = bottomBar,
         snackbarHostState = snackbarHostState,
         editorOpen = tabFilled,
@@ -1889,8 +1889,8 @@ fun PdfToolsScreen(
                     session = session,
                     onValueChange = viewModel::updateFormValue,
                     onSave = { flatten, request, original ->
-                        // As in saveFrom: the form's window covers the snackbar, so a refused Save is said in a toast.
-                        if (viewModel.progress.value != null) Toast.makeText(context, stillWorking, Toast.LENGTH_LONG).show()
+                        // As in saveFrom: a refused Save leaves the form open.
+                        if (viewModel.progress.value != null) viewModel.sayStillWorking()
                         else {
                             viewModel.saveForm(flatten, request.fileName, original)
                             if (viewModel.form.value == null) savingForm = formKeeping?.id
@@ -2137,7 +2137,12 @@ fun PdfToolsScreen(
         }
     )
     // Registered after everything above, so it is asked first: Back with a job in the background keeps the job (R3-M1).
-    KeepBackgroundJobOnBack(minimised = minimisedJob, running = toolRunning, onBack = onBackWithBackgroundJob)
+    val waitingTool by viewModel.waiting.collectAsStateWithLifecycle()
+    KeepBackgroundJobOnBack(
+        minimised = minimisedJob || !tabFilled, running = (minimisedJob && toolRunning) || waitingTool != null, onBack = onBackWithBackgroundJob
+    )
+    val stillWorking by viewModel.stillWorking.collectAsStateWithLifecycle()
+    stillWorking?.let { StillWorkingSheet(it, onDismiss = viewModel::clearStillWorking) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

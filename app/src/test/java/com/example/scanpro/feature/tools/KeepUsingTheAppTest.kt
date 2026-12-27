@@ -65,15 +65,16 @@ class KeepUsingTheAppTest : RepositoryTestBase() {
         vm.split(pdf(), SplitMode.SINGLE_PAGES, "", 1)
         assertNotNull("the first job is running", vm.progress.value)
         vm.split(pdf(), SplitMode.SINGLE_PAGES, "", 1)
-        assertEquals(context.getString(com.example.scanpro.R.string.msg_tools_still_working), vm.message.value)
-        vm.clearMessage()
+        assertEquals("the running job is named", vm.progress.value!!.title, vm.stillWorking.value?.title)
+        vm.clearStillWorking()
 
         vm.keepUsingTheApp()
         assertTrue(vm.minimised.value)
         vm.split(pdf(), SplitMode.SINGLE_PAGES, "", 1)
-        assertEquals("still one at a time while minimised", context.getString(com.example.scanpro.R.string.msg_tools_still_working), vm.message.value)
+        assertNotNull("still one at a time while minimised", vm.stillWorking.value)
         waitFor("the one job to end") { vm.progress.value == null }
         assertNotNull("only the first job's result exists", vm.result.value)
+        assertNull("nothing left to stop", vm.stillWorking.value)
     }
 
     @Test fun minimisingShowsTheBannerEverywhereAndItEndsWithTheJob() {

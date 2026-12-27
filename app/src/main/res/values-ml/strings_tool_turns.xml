@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_busy_body_named">“%1$s” ഇപ്പോഴും നടക്കുന്നു, ഒരു സമയം ഒരു ടൂൾ മാത്രമേ പ്രവർത്തിക്കൂ. അത് തീരുന്നതുവരെ കാത്തിരിക്കുക, അല്ലെങ്കിൽ അത് നിർത്തി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="tools_busy_body">മറ്റൊരു ടൂൾ ഇപ്പോഴും നടക്കുന്നു, ഒരു സമയം ഒരു ടൂൾ മാത്രമേ പ്രവർത്തിക്കൂ. അത് തീരുന്നതുവരെ കാത്തിരിക്കുക, അല്ലെങ്കിൽ അത് നിർത്തി വീണ്ടും ശ്രമിക്കുക.</string>
+    <string name="tools_busy_wait">തീരാൻ അനുവദിക്കുക</string>
+    <string name="tools_busy_stop">അത് നിർത്തുക</string>
+    <string name="tools_translate_waits">ഭാഷാ പാക്ക് തയ്യാർ. മറ്റേ ടൂൾ അടയ്ക്കുമ്പോൾ വിവർത്തനം തുടങ്ങും.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_busy_body_named">“%1$s” अभी चल रहा है और एक बार में एक ही टूल चलता है। इसके पूरा होने का इंतज़ार करें, या इसे रोककर फिर कोशिश करें।</string>
+    <string name="tools_busy_body">दूसरा टूल अभी चल रहा है और एक बार में एक ही टूल चलता है। इसके पूरा होने का इंतज़ार करें, या इसे रोककर फिर कोशिश करें।</string>
+    <string name="tools_busy_wait">पूरा होने दें</string>
+    <string name="tools_busy_stop">इसे रोकें</string>
+    <string name="tools_translate_waits">भाषा पैक तैयार है। दूसरा टूल बंद होने पर अनुवाद शुरू होगा।</string>
+</resources>

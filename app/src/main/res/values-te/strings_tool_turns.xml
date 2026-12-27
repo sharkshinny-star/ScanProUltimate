@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tools_busy_body_named">“%1$s” ఇంకా జరుగుతోంది, ఒకేసారి ఒక టూల్ మాత్రమే నడుస్తుంది. అది పూర్తయ్యే వరకు ఆగండి, లేదా దాన్ని ఆపి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="tools_busy_body">మరో టూల్ ఇంకా నడుస్తోంది, ఒకేసారి ఒక టూల్ మాత్రమే నడుస్తుంది. అది పూర్తయ్యే వరకు ఆగండి, లేదా దాన్ని ఆపి మళ్లీ ప్రయత్నించండి.</string>
+    <string name="tools_busy_wait">పూర్తి కానివ్వండి</string>
+    <string name="tools_busy_stop">దాన్ని ఆపండి</string>
+    <string name="tools_translate_waits">భాషా ప్యాక్ సిద్ధంగా ఉంది. మరో టూల్ మూసివేశాక అనువాదం మొదలవుతుంది.</string>
+</resources>
