@@ -709,6 +709,7 @@ Cloud sync, accounts, collaboration, subscription entitlements, and server AI ar
   `PrivateNames` (F793) marks work named after a scan in a closed locked folder; the card then shows no name.
 - Edit PDF bars: `EditPdfBars.kt` (`EditHostBar`, `EditLead`, `EditToolBar`) is the one top bar; `AnnotateMarkBar.kt` the bar of a selected
   mark; `imaging/TextMarks.kt` joins highlights. Edit text draws over the page's own picture with `DocFieldShape`, `DocScreenText`, `DocPagePaint`.
+- Edit text fonts (F949, F952): `imaging/PdfOwnLetters.kt` finds an embedded font's letters and writes them with the PDF's own codes; `imaging/doc/OutlineFont.kt` makes a small font file of their outlines for the screen; `imaging/PdfPageDrawer.kt` is the `PDFRenderer` to use for any page PDFBox draws (it puts a library fault right). `feature/tools/edit/doc/ListNumbers.kt` counts printed lists on.
 - Camera Auto: `scanner/PageEvidence.kt` asks whether what is inside an outline looks like a page, once per frame.
 - ID card page: `imaging/IdShare.kt` lays the sides out (side by side, once or twice); `scanner/ui/IdCopiesDialog.kt` asks.
 - Tool pages: `moreBelowFade` (`ToolPage.kt`) goes before every `verticalScroll` that ends above a button bar; `consumeWindowInsets`

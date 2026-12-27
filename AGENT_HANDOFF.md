@@ -170,6 +170,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
+- 2026-12-27, Edit text on real PDFs (`f8efc146`, `ea924ce0`, F948-F957; owner's reports with six screenshots): a touched line keeps its size and the PDF's own font, lists count on and end, the cursor stays on its line, a line grows into free room, preview pages keep all letters, the same look on every make of phone.
 - 2026-12-27, the owner's end-to-end request (`6196749b` to `801bda6f`, F908-F947): Images to PDF respects a PDF that forbids copying; photos picked while locked survive; warm-water and other changing reminders in the app's language; Edit PDF saves changed headers and page numbers, Split, added text and Indian styles come out right, Undo and pinch keep the place; Redact and Compare name scanned pages they cannot read; Word numbering, PowerPoint order and Excel rows are kept; a motion photo's video goes with its details; tool animations play three times without a flash; unreadable pages say so; small parts fit 200 % text; privacy policy 2.5 (the owner uploads it, three blanks to fill).
 - 2026-12-27 (`bb99020b`, F867): Images to PDF asks for the permissions password before it takes pages of a PDF that forbids copying.
 - 2026-12-26, run 15 (`ce50f469`, F865, F866): Import to library asks for the permissions password of a limited PDF; markings are never saved over an original whose version before cannot be kept; scans of a failed Images to PDF are listed; cropped-off notes and hidden-layer fields stay hidden after Merge, Straighten and Flatten; no cut emojis; the bin's question survives a restart.
@@ -229,6 +230,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 3. Unresolved issues
 
+- 2026-12-27 (F948-F957): nothing on a phone (R419); joined letters come apart on a changed line (R420). Owner's question "auto-rotate turns itself on after installing": the app has no `WRITE_SETTINGS`, never asks for an orientation, and `scripts/phone-release.sh` does not touch it; only test tools run from the Mac can (`scripts/oem-smoke.sh` and S11/S90 of `PHONE_PASS.md` change it and put it back). Not reproduced; ask whether it comes back after an install without such a run.
 - 2026-12-27 (F908-F947): nothing on a phone (R394). New hi, te, kn, ta and ml texts (reminders, redact, compare, details) are machine-drafted and not read by a native speaker. `EditTextDialogSwitchLineTest` times out now and then when run with a few other classes, also on the code before; cause not found.
 - 2026-12-26 run 15 and 2026-12-27 (F865-F867): nothing on a phone (R418).
 - 2026-12-26 run 14 (F859-F864): nothing on a phone (R416); the suite was not one clean pass (one test process crash, part 4 passed when run again; 2 failures from test faults, fixed in `3bc0874e`). R417: known limits, parts not tested, machine-drafted strings. Owner: Import to library (R413); name any tool that still shows no animation.
