@@ -269,11 +269,14 @@ internal fun blockAt(page: DocPage, x: Float, y: Float, slack: Float, region: (T
     page.editBlocks.filter { editableKind(page, it) && region(it).contains(x, y, slack) }
         .minByOrNull { b -> val at = region(b); val dx = x - at.centreX; val dy = y - at.centreY; dx * dx + dy * dy }
 
-/** The column a touch at [x] on blank space is in: the page's column band, or the extent of its text; null off the text. */
+/**
+ * The column a touch at [x] on blank space is in: the page's column band, or the extent of its text; null off the text. A page with no
+ * text at all is one wide column between margins of a tenth of its width (F923).
+ */
 internal fun columnAt(page: DocPage, x: Float): Pair<Float, Float>? {
     page.columns.firstOrNull { x >= it.left && x <= it.right }?.let { return it.left to it.right }
     val text = page.textBlocks.filter { it.kind == BlockKind.BODY || it.kind == BlockKind.CELL }
-    if (text.isEmpty()) return null
+    if (text.isEmpty()) return (page.width * 0.1f to page.width * 0.9f).takeIf { x >= it.first && x <= it.second && page.textBlocks.isEmpty() && page.tables.isEmpty() }
     val left = text.minOf { it.region.left }
     val right = text.maxOf { it.region.right }
     return if (x in left..right) left to right else null
@@ -551,7 +554,12 @@ private fun DocField(
     LaunchedEffect(modelText) {
         if (modelText != pushed) {
             pushed = modelText
-            f.field.edit { replace(0, length, modelText); placeCursorAtEnd() }
+            // The cursor goes to what Undo or Redo changed, not to the end of the block (F923).
+            f.field.edit {
+                val at = RichText.changeEnd(toString(), modelText)
+                replace(0, length, modelText)
+                selection = TextRange(at)
+            }
         }
     }
     LaunchedEffect(f) {

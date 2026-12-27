@@ -117,6 +117,49 @@ open class DocEditScreenTest {
         assertEquals("Oh, " + DocEditTestKit.FIRST, text())
     }
 
+    /** F923: the cursor goes to the word Undo put back, not to the end of the block. */
+    @Test fun undoPutsTheCursorAtWhatItChanged() {
+        show()
+        tapAt(73f, 107f)
+        rule.runOnIdle { vm.typed(0, 1, "Hello new world") }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(context.getString(R.string.common_undo)).performClick()
+        rule.waitForIdle()
+        assertEquals("Hello brave ".length, vm.focus!!.field.selection.start)
+    }
+
+    /** F923: what is between two fingers stays between them as they zoom, here well to the right and below the top. */
+    @Test fun aPinchZoomsAboutTheFingers() {
+        show()
+        val list = rule.onNodeWithTag(DOC_LIST_TAG).fetchSemanticsNode().boundsInRoot
+        val centre = Offset(700f, 500f)
+        fun under(): Offset {
+            val node = rule.onNodeWithTag(DOC_PAGE_TAG + 0).fetchSemanticsNode()
+            val at = node.positionInRoot
+            return Offset((list.left + centre.x - at.x) / node.size.width, (list.top + centre.y - at.y) / node.size.height)
+        }
+        val before = under()
+        rule.onNodeWithTag(DOC_SCREEN_TAG).performTouchInput {
+            val at = Offset(list.left, list.top) + centre
+            down(0, at - Offset(100f, 0f)); down(1, at + Offset(100f, 0f))
+            for (k in 1..10) { updatePointerTo(0, at - Offset(100f + 10f * k, 0f)); updatePointerTo(1, at + Offset(100f + 10f * k, 0f)); move() }
+            up(0); up(1)
+        }
+        rule.waitForIdle()
+        val width = rule.onNodeWithTag(DOC_PAGE_TAG + 0).fetchSemanticsNode().size.width
+        assertEquals(2f, width / 1080f, 0.02f)
+        val after = under()
+        assertEquals(before.x, after.x, 0.01f)
+        assertEquals(before.y, after.y, 0.01f)
+    }
+
+    @Test fun aTapOnAPageWithoutTextStartsABlockBetweenItsMargins() {
+        val m = DocEditTestKit.model()
+        val bare = m.pages[0].copy(blocks = emptyList(), columns = emptyList())
+        assertEquals(59.5f to 535.5f, columnAt(bare, 300f))
+        assertNull(columnAt(bare, 20f))
+    }
+
     @Test fun aTapOutsideTheColumnOrBackLetsGo() {
         show()
         tapAt(73f, 107f)

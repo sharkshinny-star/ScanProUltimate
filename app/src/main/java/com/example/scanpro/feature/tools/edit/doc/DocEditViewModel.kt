@@ -8,7 +8,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.scanpro.core.ui.UndoStack
+import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocAlign
+import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocParagraph
 import com.example.scanpro.imaging.doc.DocRect
@@ -54,6 +56,13 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     var failed: Boolean by mutableStateOf(false)
         private set
 
+    /**
+     * True while changes kept from before wait for the PDF to be read again: until then this editor cannot say what was
+     * changed, so nothing may close it in favour of another mode (F915).
+     */
+    var restoring: Boolean by mutableStateOf(false)
+        private set
+
     /** The block being typed in, or null. */
     var focus: RichBlockState? by mutableStateOf(null)
         private set
@@ -90,6 +99,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         stateFile = file
         restore = null
         restoreFile = file
+        restoring = file?.isFile == true
         original = null; stack = null; focus = null; failed = false; picture = null
         typingBlock = -1 to -1
     }
@@ -119,17 +129,19 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         original = model
         restore = null
         restoreFile = null
+        restoring = false
         stack = if (kept != null) UndoStack.restore(kept.models, kept.index, STEPS) else UndoStack(model, STEPS)
         if (undoAfterLoad) { undoAfterLoad = false; stack = stack?.undo() }
         failed = false
     }
 
-    fun loadFailed() { failed = true }
+    fun loadFailed() { failed = true; restoring = false }
 
     /** Starts with [snapshot]'s steps: Edit PDF stepping back into this editor (the next Undo takes back the last change). */
     fun restoreFrom(uri: String, snapshot: DocSnapshot) {
         source = uri
         original = snapshot.original
+        restoring = false
         stack = UndoStack.restore(snapshot.models, snapshot.index, STEPS)
         focus = null
         failed = false
@@ -151,6 +163,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         restore = org.json.JSONObject().put("source", uri).put("snapshot", snapshotJson).toString()
         undoAfterLoad = false
         original = null; stack = null; focus = null; failed = false
+        restoring = true
     }
 
     private var undoAfterLoad = false
@@ -158,7 +171,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** Forgets everything: the editor was closed or its changes were written into a working copy. */
     fun clear() {
         val file = stateFile
-        source = null; stateFile = null; restore = null; restoreFile = null; latest = null
+        source = null; stateFile = null; restore = null; restoreFile = null; latest = null; restoring = false
         original = null; stack = null; focus = null; failed = false; picture = null
         mentions = 0; stops = emptyList(); newPages = 0
         typingBlock = -1 to -1
@@ -236,7 +249,13 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val at = commonStart(block.text, text)
         // A style chosen with nothing selected belongs to the letters typed where the cursor was then.
         val chosen = f?.pending?.takeIf { grown > 0 && f.pendingAt in (at - grown)..at }
-        val paragraphs = RichText.edit(block.paragraphs, text, chosen)
+        // Typing where a whole paragraph was deleted goes on in that paragraph's style, not in plain letters (F921).
+        val from = block.paragraphs.ifEmpty {
+            original?.textBlock(page, blockId)?.paragraphs?.firstOrNull()?.takeIf { text.isNotEmpty() }?.let { p ->
+                listOf(p.copy(runs = listOf(DocRun("", (p.runs.firstOrNull { it.text.isNotBlank() } ?: p.runs.firstOrNull())?.style ?: RunStyle.PLAIN))))
+            }.orEmpty()
+        }
+        val paragraphs = RichText.edit(from, text, chosen)
         if (chosen != null) f.setPending(null, -1)
         if (paragraphs == block.paragraphs) return
         val next = s.current.withBlock(page, block.edited(paragraphs))
@@ -267,16 +286,17 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     /** A new, empty block at [x],[y] on [page] (display points), as wide as [width], and the cursor in it. Not an Undo step by itself. */
     fun newBlock(page: Int, x: Float, y: Float, width: Float, style: RunStyle): Int? {
-        val s = stack ?: return null
         picture = null
-        val doc = s.current.pages.firstOrNull { it.index == page } ?: return null
+        // Lets go of the block before first: an empty one goes away and must not come back with this step (F920).
         blur()
+        val s = stack ?: return null
+        val doc = s.current.pages.firstOrNull { it.index == page } ?: return null
         val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
         val high = style.size * 1.2f
         val region = DocRect(x, y, (x + width).coerceAtMost(doc.width), y + high)
         val paragraph = DocParagraph(listOf(DocRun("", style)), region, DocAlign.LEFT)
         val block = TextBlock(id, region, column = 0, order = (doc.blocks.maxOfOrNull { it.order } ?: 0) + 1, paragraphs = listOf(paragraph), dirty = true)
-        stack = (stack ?: return null).replace(s.current.withNewBlock(page, block))
+        stack = s.replace(s.current.withNewBlock(page, block))
         focus = RichBlockState(page, id, "", TextRange(0))
         return id
     }
@@ -309,10 +329,19 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         }
         if (whole != null) f.setPending(f.pendingAtCursor()?.let { RichFormat.apply(op, it, true) }, sel.min)
         if (paragraphs == block.paragraphs) return
-        stack = s.push(s.current.withBlock(f.page, block.edited(paragraphs)))
+        val next = s.current.withBlock(f.page, block.edited(paragraphs))
+        // A− or A+ pressed several times in a row on the same letters is one Undo step (F923).
+        val now = clock()
+        val again = op is FormatOp.SizeBy && sized?.let { it.model === s.current && it.selection == sel && now - it.at < COALESCE_MS } == true && s.canUndo
+        stack = if (again) s.replace(next) else s.push(next)
+        sized = if (op is FormatOp.SizeBy) Sized(next, sel, now) else null
         typingBlock = -1 to -1
         persist()
     }
+
+    /** The last step, when it changed a size: the model it made, on which letters and when. */
+    private class Sized(val model: DocModel, val selection: TextRange, val at: Long)
+    private var sized: Sized? = null
 
     /**
      * The styles block [blockId] of [page] has in the PDF itself, for "Same as PDF"; for a block added here, those of the
@@ -326,10 +355,10 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
             .minByOrNull { (b, _) -> val dx = b.region.centreX - at.centreX; val dy = b.region.centreY - at.centreY; dx * dx + dy * dy }?.second.orEmpty()
     }
 
-    /** The text blocks of [page] in reading order, OCR text left out except on a scan (R6). */
+    /** The text blocks of [page] in reading order, OCR text left out except on a scan (R6), and blocks deleted or joined into another (F919). */
     private fun readingOrder(m: DocModel, page: Int): List<TextBlock> {
         val p = m.pages.firstOrNull { it.index == page } ?: return emptyList()
-        return p.editBlocks.filter { editableKind(p, it) }.sortedBy { it.order }
+        return p.editBlocks.filter { editableKind(p, it) && it.paragraphs.isNotEmpty() }.sortedWith(compareBy({ it.order }, { it.region.top }))
     }
 
     /** Whether the scan note is still to show: true once, for the first block tapped on a scanned page (R6). */
@@ -353,7 +382,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     fun hasNext(page: Int, blockId: Int): Boolean {
         val all = readingOrder(model ?: return false, page)
         val i = all.indexOfFirst { it.id == blockId }
-        return i >= 0 && i < all.lastIndex
+        return i >= 0 && i < all.lastIndex && joinable(all[i], all[i + 1])
     }
 
     /**
@@ -369,10 +398,16 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val total = a.text.length.coerceAtLeast(1)
         val cutAt = a.region.top + a.region.height * (offset.toFloat() / total).coerceIn(0.1f, 0.9f)
         val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
-        val first = a.edited(head).copy(region = a.region.copy(bottom = cutAt))
-        val order = (s.current.pages.first { it.index == page }.blocks.maxOfOrNull { it.order } ?: 0) + 1
+        // The second goes on a line below the first (F917). [ends]: about where the first now ends; the layout corrects it by
+        // as much as the first really ends higher or lower, so the two never lie over each other.
+        val starts = a.baseline.takeIf { it.isFinite() } ?: (a.region.top + DocLayout.firstSize(a.paragraphs.first()) * 0.8f)
+        val step = DocLayout.step(head.last(), DocLayout.firstSize(tail.first()))
+        val ends = endOfHead(a, head) ?: starts
+        val band = a.band ?: a.region
+        val first = a.edited(head).copy(region = a.region.copy(bottom = cutAt), band = band, baseline = starts, lastBaseline = ends)
         val second = TextBlock(
-            id, a.region.copy(top = cutAt), a.column, order, tail, a.kind, a.atTop, dirty = true, band = a.band
+            id, a.region.copy(top = cutAt), a.column, a.order, tail, a.kind, a.atTop, dirty = true, band = band,
+            baseline = ends + step, lastBaseline = a.lastBaseline
         )
         val model = s.current.withBlock(page, first).withNewBlock(page, second)
         stack = s.push(model)
@@ -380,6 +415,14 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         typingBlock = -1 to -1
         persist()
         return true
+    }
+
+    /** The baseline block [a] was on where [head], what stays of it, now ends; null when its lines are not known. */
+    private fun endOfHead(a: TextBlock, head: List<DocParagraph>): Float? {
+        val p = head.last()
+        val own = a.paragraphs.getOrNull(head.size - 1) ?: return null
+        val line = own.places.lastOrNull { it.start < p.text.length.coerceAtLeast(1) }?.baseline
+        return (line ?: own.lastBaseline).takeIf { it.isFinite() }
     }
 
     /** "Join with next": the next block in reading order taken into block [blockId], the cursor where they meet. One Undo step. */
@@ -406,7 +449,16 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val all = readingOrder(m, page)
         val i = all.indexOfFirst { it.id == blockId }
         if (i <= 0) return false
+        // Text added by a tap has no place in the reading order: the block before it there is the last one on the page, not
+        // one it follows (F920). One made by Split has the order of the block it was cut from.
+        if (original?.textBlock(page, blockId) == null && all[i - 1].order != block.order) return false
         return join(page, all[i - 1].id, blockId, space = false)
+    }
+
+    /** A table's cells, and a running head or foot with the page's text, are never made one block: each is saved in its own way (F914). */
+    private fun joinable(a: TextBlock, b: TextBlock): Boolean {
+        if (a.kind == BlockKind.CELL || b.kind == BlockKind.CELL) return false
+        return (a.kind == BlockKind.HEADER_FOOTER) == (b.kind == BlockKind.HEADER_FOOTER)
     }
 
     private fun join(page: Int, firstId: Int, secondId: Int, space: Boolean): Boolean {
@@ -414,7 +466,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val o = original ?: return false
         val a = s.current.textBlock(page, firstId) ?: return false
         val b = s.current.textBlock(page, secondId) ?: return false
-        if (a.kind == com.example.scanpro.imaging.doc.BlockKind.CELL || b.kind == com.example.scanpro.imaging.doc.BlockKind.CELL) return false
+        if (!joinable(a, b)) return false
         val (paragraphs, at) = RichFormat.join(a.paragraphs, b.paragraphs, space)
         val merged = a.edited(paragraphs).copy(region = a.region.union(b.region))
         var model = s.current.withBlock(page, merged)

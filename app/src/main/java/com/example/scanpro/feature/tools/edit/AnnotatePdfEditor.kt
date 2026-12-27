@@ -324,10 +324,13 @@ internal fun AnnotatePdfEditor(
     LaunchedEffect(page) { host?.onPage(page) }
     // The file's own annotations that are moved, changed, deleted or being moved are painted out of the page picture.
     val hidden = state.hiddenSources(page)
+    // Zoomed in, the page is drawn again in more detail (F923); not while marks are painted out of it, which takes a second copy.
+    var zoomedIn by remember(page) { mutableStateOf(false) }
+    val drawnWidth = state.pageSizes.getOrNull(page)?.takeIf { zoomedIn && hidden.isEmpty() }?.let { (w, h) -> sharpPageWidth(w / h, 1100) } ?: 1100
     // The page, its picture, and whether the picture is a patched copy made here (true) or the renderer's own.
-    val rendered by produceState<Triple<Int, Bitmap?, Boolean>?>(null, pageImages, page, hidden) {
+    val rendered by produceState<Triple<Int, Bitmap?, Boolean>?>(null, pageImages, page, hidden, drawnWidth) {
         value = pageImages?.let { source ->
-            val base = runCatching { source.render(page, 1100) }.getOrNull()
+            val base = runCatching { source.render(page, drawnWidth) }.getOrNull()
             val clean = if (base != null && hidden.isNotEmpty()) viewModel.withoutAnnotations(page, base, hidden) else null
             Triple(page, clean ?: base, clean != null)
         }
@@ -496,7 +499,8 @@ internal fun AnnotatePdfEditor(
                                 inkTouched = viewModel::inkTouched,
                                 onReplace = viewModel::replaceSelected,
                                 onTextBox = { box -> boxAt = box; noteText = "" },
-                                onSwipe = { viewModel.setPage(page + it) }
+                                onSwipe = { viewModel.setPage(page + it) },
+                                onZoomedIn = { zoomedIn = it }
                             )
                         }
                     }
@@ -894,7 +898,8 @@ private fun AnnotatePage(
     inkTouched: (List<Float>) -> List<PageAnnotation>,
     onReplace: (PageAnnotation) -> Unit,
     onTextBox: (List<Float>) -> Unit,
-    onSwipe: (Int) -> Unit
+    onSwipe: (Int) -> Unit,
+    onZoomedIn: (Boolean) -> Unit
 ) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
@@ -905,6 +910,7 @@ private fun AnnotatePage(
         val fitH = fitW / aspect
         var zoom by remember(page) { mutableFloatStateOf(1f) }
         var pan by remember(page) { mutableStateOf(Offset.Zero) }
+        ZoomedInEffect(page, { zoom }, onZoomedIn)
         val draft = remember(page) { mutableStateListOf<Float>() }
         // The pen stroke smoothed as it grows, so a long stroke costs no more per frame than a short one (m8).
         val live = remember(page, pageSize) { InkSmoothing.Live(pageSize.first, pageSize.second) }

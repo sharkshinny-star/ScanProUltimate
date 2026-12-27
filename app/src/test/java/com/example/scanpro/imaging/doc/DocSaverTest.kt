@@ -247,5 +247,85 @@ class DocSaverTest {
         assertTrue(model(out2).pages[0].textBlocks.any { it.kind == BlockKind.SHAPED && "पाठ" in it.text })
     }
 
+    private fun running(m: DocModel, page: Int, top: Boolean) = m.pages[page].textBlocks.first { it.kind == BlockKind.HEADER_FOOTER && it.atTop == top }
+
+    @Test
+    fun aChangedHeaderAndADeletedFooterAreSavedAndTheTextStays() {
+        val input = DocFixtures.report(dir)
+        val m = model(input)
+        val head = running(m, 0, top = true)
+        val foot = running(m, 0, top = false)
+        val edited = m.withBlock(0, head.edited(listOf(head.paragraphs.single().withText("ACME Ltd - Yearly report")))).withBlock(0, foot.edited(emptyList()))
+        val before = lines(input, 0)
+        val (out, report) = save(input, edited, "header.pdf")
+        assertEquals(2, report.edited)
+        assertTrue(report.newPages.isEmpty())
+        val after = lines(out, 0)
+        assertEquals("ACME Ltd - Yearly report", after.first().text.trim())
+        assertEquals(before.first().left, after.first().left, 0.5f)
+        assertEquals(before.first().baseline, after.first().baseline, 0.5f)
+        val t = text(out, 0)
+        assertFalse(t, "Quarterly" in t || "Page 1 of 3" in t)
+        val body = { ls: List<PdfTextEditor.TextLine> -> ls.filter { it.baseline in 60f..800f }.map { Triple(it.text, it.left, it.baseline) } }
+        assertEquals(body(before), body(after))
+        assertTrue("Quarterly" in text(out, 1))
+    }
+
+    @Test
+    fun aPageInsertedForLongerTextHasTheChangedHeader() {
+        val input = DocFixtures.report(dir)
+        val m = model(input)
+        val head = running(m, 0, top = true)
+        val (b, k) = find(m, 0, "Section")
+        val long = b.paragraphs[k].let { p -> p.withText(List(40) { p.text }.joinToString(" ")) }
+        val edited = m.withBlock(0, head.edited(listOf(head.paragraphs.single().withText("ACME Ltd - Yearly report")))).withBlock(0, b.edited(b.paragraphs.take(k) + long))
+        val (out, report) = save(input, edited, "headerlong.pdf")
+        assertTrue(report.newPages.isNotEmpty())
+        for (page in report.newPages) {
+            val t = text(out, page)
+            assertTrue(t.take(80), "Yearly" in t && "Quarterly" !in t && "Page 1 of 3" in t)
+        }
+    }
+
+    @Test
+    fun textAddedJustAboveOtherTextOrInTheBottomMarginStaysOnItsPage() {
+        val input = DocR2Fixtures.article(dir)
+        val m = model(input)
+        fun added(id: Int, top: Float, vararg words: String): TextBlock {
+            val region = DocRect(72f, top, 392f, top + 14f)
+            return TextBlock(id, region, 0, 99, words.map { DocParagraph(listOf(DocRun(it, RunStyle.PLAIN)), region) }, dirty = true)
+        }
+        val edited = m.withNewBlock(0, added(900, 20f, "Above one", "Above two", "Above three", "Above four")).withNewBlock(0, added(901, 815f, "In the margin"))
+        val (out, report) = save(input, edited, "added.pdf")
+        assertEquals(emptyList<Int>(), report.newPages)
+        val t = PDDocument.load(out).use { d -> PdfTextEditor.spans(d, 0).joinToString("|") { it.text } }
+        for (words in listOf("Above one", "Above two", "Above three", "Above four", "In the margin")) assertTrue("$words in $t", words in t)
+    }
+
+    @Test
+    fun aStyleOnPartOfALineInAnIndianScriptIsSaved() {
+        val input = DocR2Fixtures.article(dir)
+        val m = model(input)
+        val options = DocSaver.Options(shaper = blocks)
+        fun content(name: String, change: (RunStyle) -> RunStyle, all: Boolean = false): String {
+            val edited = replaceParagraph(m, "Charlie") { p ->
+                val plain = p.runs.first().style
+                listOf(p.copy(runs = listOf(DocRun("नमस्ते ", if (all) change(plain) else plain), DocRun("दुनिया", change(plain)), DocRun(" and more", plain))))
+            }
+            val (out, _) = save(input, edited, name, options)
+            val t = text(out, 0)
+            assertTrue(t, "नमस्ते" in t && "दुनिया" in t && "more" in t)
+            return PDDocument.load(out).use { String(it.getPage(0).contents.readBytes(), Charsets.ISO_8859_1) }
+        }
+        val red = Regex("""0?\.78\d* 0(\.0)? 0(\.0)? (rg|sc|scn)\s""")
+        val fills = Regex("""\sf\s""")
+        val plain = content("shapedplain.pdf", { it })
+        assertFalse(red.containsMatchIn(plain))
+        val coloured = content("shapedred.pdf", { it.copy(colour = 0xC80000) })
+        assertTrue(Regex(""".{0,20}(rg|scn?)\s""").findAll(coloured).map { it.value }.distinct().joinToString(), red.containsMatchIn(coloured))
+        val under = content("shapedunder.pdf", { it.copy(underline = true) })
+        assertTrue(fills.findAll(under).count() > fills.findAll(plain).count())
+    }
+
     private fun abs(v: Float) = kotlin.math.abs(v)
 }

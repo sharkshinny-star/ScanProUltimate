@@ -119,6 +119,17 @@ internal object RichText {
         return if (out.size != paragraphs.size) RichFormat.renumber(out) else out
     }
 
+    /** Where what changed from [old] to [new] ends in [new]: where the cursor goes after Undo or Redo (F923). Never inside an emoji. */
+    fun changeEnd(old: String, new: String): Int {
+        val max = minOf(old.length, new.length)
+        var p = 0
+        while (p < max && old[p] == new[p]) p++
+        var s = 0
+        while (s < max - p && old[old.length - 1 - s] == new[new.length - 1 - s]) s++
+        val end = new.length - s
+        return if (end in 1 until new.length && new[end - 1].isHighSurrogate() && new[end].isLowSurrogate()) end + 1 else end
+    }
+
     /** True when typing [typed] starts a new Undo step: a word or paragraph boundary. */
     fun boundary(typed: String): Boolean = typed.any { it.isWhitespace() }
 }

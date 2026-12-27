@@ -24,6 +24,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
+import com.example.scanpro.feature.tools.edit.doc.DocEditViewModel
 import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfTextEditor
@@ -427,14 +428,36 @@ class EditPdfShellTest {
         tapMode(EditMode.SIGN)
     }
 
+    /** F915: changes kept from before are still being put back: a change of mode or a save now would go on without them. */
+    @Test fun theModesAndSaveWaitWhileKeptChangesArePutBack() {
+        val session = session()
+        session.start(Uri.fromFile(pdf()), EditMode.EDIT_TEXT)
+        val doc = DocEditViewModel()
+        showShell(session, annotator(), waitForAnnotate = false, doc = doc)
+        rule.waitUntil(60_000) { doc.stack != null }
+        val model = doc.model!!
+        val block = model.pages[0].textBlocks.first()
+        rule.runOnIdle { doc.typed(0, block.id, "Changed") }
+        val kept = doc.snapshot()!!.encode()
+        rule.runOnIdle { doc.resume(session.state.value!!.base, kept) }
+        rule.waitForIdle()
+        rule.onNodeWithTag("edit_mode_MARK_UP").assertIsNotEnabled()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsNotEnabled()
+        rule.runOnIdle { doc.loaded(model) }
+        rule.waitForIdle()
+        assertEquals("Changed", doc.model!!.pages[0].textBlocks.first().text)
+        rule.onNodeWithTag("edit_mode_MARK_UP").assertIsEnabled()
+        rule.onNodeWithTag(EDIT_SAVE_TAG).assertIsEnabled()
+    }
+
     private fun showShell(
         session: EditPdfSessionViewModel, annotate: AnnotatePdfViewModel,
         textEditor: EditPdfTextViewModel = EditPdfTextViewModel(SavedStateHandle()), waitForAnnotate: Boolean = true,
-        closed: () -> Unit = {}
+        doc: DocEditViewModel = DocEditViewModel(), closed: () -> Unit = {}
     ) {
         rule.setContent {
             MaterialTheme {
-                EditPdfShell(session, textEditor, annotate, "Letter", onSave = { _, _, _ -> }, onClosed = closed)
+                EditPdfShell(session, textEditor, annotate, "Letter", onSave = { _, _, _ -> }, onClosed = closed, doc = doc)
             }
         }
         if (waitForAnnotate) rule.waitUntil(60_000) { annotate.state.value.pageSizes.isNotEmpty() }

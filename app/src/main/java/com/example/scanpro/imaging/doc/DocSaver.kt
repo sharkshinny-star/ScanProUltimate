@@ -291,7 +291,9 @@ internal object DocSaver {
                 for (u in plan.units.filter { it.cont == k && it.obj == null }) more += drawEdits(u, index, plan.page.index, u.dy, rich)
                 // The running heads and feet, as they are on the page continued.
                 for (b in plan.page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }) {
-                    for (r in runsOf(plan, b)) more += runEdit(r.first, r.first.baseline, index, plan.page.index)
+                    // A changed one in its new words (F914).
+                    if (b.id in plan.dirty) for (u in plan.units.filter { it.owner === b && it.cont < 0 }) more += drawEdits(u, index, plan.page.index, u.dy, rich)
+                    for (r in runsOf(plan, b)) if (r.first.span.index !in plan.cut || b.id !in plan.dirty) more += runEdit(r.first, r.first.baseline, index, plan.page.index)
                 }
             }
         }
@@ -454,7 +456,9 @@ internal object DocSaver {
         val pageTop = page.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }.minOfOrNull { it.region.top } ?: margin
 
         val body = page.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }
-        val bands = body.groupBy { bandOf(it) }
+        // A changed running head or foot is outside the column's flow: laid again on its own, where it is (F914).
+        val running = page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER && it.id in plan.dirty }
+        val bands = body.groupBy { bandOf(it) }.toList() + running.map { it.region to listOf<DocBlock>(it) }
         // A line across the column (a heading's rule), or a picture, with no other column's text beside it: it may reach
         // further than the words do and still belongs to this column.
         fun across(o: DocObjects.PageObject, mine: Collection<DocBlock>): Boolean =
@@ -463,7 +467,7 @@ internal object DocSaver {
                     other.region.top - 12f < o.rect.bottom && other.region.bottom + 12f > o.rect.top
             }
         // Objects inside a block belong to it.
-        fun ownerOf(o: DocObjects.PageObject): DocBlock? = body.firstOrNull { b ->
+        fun ownerOf(o: DocObjects.PageObject): DocBlock? = (body + running).firstOrNull { b ->
             o.rect.top >= b.region.top - 3f && o.rect.bottom <= b.region.bottom + 3f && (
                 o.rect.left >= b.region.left - 2f && o.rect.right <= b.region.right + 2f ||
                     b is TextBlock && o.kind == DocObjects.Kind.PATH && o.rect.left < b.region.right && o.rect.right > b.region.left && across(o, listOf(b))
@@ -475,10 +479,13 @@ internal object DocSaver {
             val zoneTop = firstDirty.region.top
             val sorted = blocks.sortedBy { it.region.top }
             // Floor: the bottom margin, or the first thing below the band that is not in it.
+            // Text added by a tap, and a running head or foot, stays where it was put: only the page's own foot stops it
+            // (F916), and nothing round it moves.
+            val apart = blocks.all { it is TextBlock && (it.kind == BlockKind.HEADER_FOOTER || original != null && extractedBlock(it, original) == null) }
             val below = (page.blocks - blocks.toSet()).filter { it.region.top >= band.bottom - 1f && it.region.left < band.right && it.region.right > band.left }
-            val floor = minOf(pageFloor, (below.minOfOrNull { it.region.top } ?: Float.MAX_VALUE) - 2f)
+            val floor = if (apart) height else minOf(pageFloor, (below.minOfOrNull { it.region.top } ?: Float.MAX_VALUE) - 2f)
             // Free objects in the band (not inside a block) below the first change, and what stops the flow.
-            val inBand = objects.filter { o ->
+            val inBand = if (apart) emptyList() else objects.filter { o ->
                 plan.objectOwner[o] == null && o.rect.top >= zoneTop - 1f && o.rect.top < floor && o.rect.left < band.right && o.rect.right > band.left
             }
             class Entry(val top: Float, val block: DocBlock? = null, val obj: DocObjects.PageObject? = null, val stop: StopReason? = null)
@@ -496,7 +503,7 @@ internal object DocSaver {
                 }
                 entries += Entry(o.rect.top, obj = o, stop = reason)
             }
-            for (w in widgets) if (w.rect.top >= zoneTop && w.rect.top < floor && w.rect.left < band.right && w.rect.right > band.left) entries += Entry(w.rect.top, stop = StopReason.FORM_FIELD)
+            if (!apart) for (w in widgets) if (w.rect.top >= zoneTop && w.rect.top < floor && w.rect.left < band.right && w.rect.right > band.left) entries += Entry(w.rect.top, stop = StopReason.FORM_FIELD)
             entries.sortWith(compareBy({ it.top }, { if (it.block != null) 0 else 1 }))
 
             var d = 0f
@@ -877,11 +884,21 @@ internal object DocSaver {
         val first = line.pieces.first().style
         if (line.pieces.any { rich.shaped(fontsFrom, it.style, it.text) }) {
             // Indian scripts: drawn as shapes with their text invisible over them, marked so they stay editable (M1).
-            out += Edit(
-                page, PdfTextEditor.NEW, text, family = if (first.family == PdfTextEditor.Family.ORIGINAL) PdfTextEditor.Family.SANS else first.family,
-                bold = first.bold, italic = first.italic, size = first.size, colour = first.colour, x = line.left, y = line.baseline + dy,
-                lineSpacing = para.paragraph.lineSpacing
+            fun shapes(words: String, style: RunStyle, x: Float) = Edit(
+                page, PdfTextEditor.NEW, words, family = if (style.family == PdfTextEditor.Family.ORIGINAL) PdfTextEditor.Family.SANS else style.family,
+                bold = style.bold, italic = style.italic, size = style.size, colour = style.colour, x = x, y = line.baseline + dy,
+                underline = style.underline, strike = style.strike, highlight = style.highlight, lineSpacing = para.paragraph.lineSpacing
             )
+            // Shapes are drawn in one style: a line in several is drawn a piece at a time, each in its own (F918).
+            if (line.pieces.all { it.style.copy(fontRef = "") == first.copy(fontRef = "") }) out += shapes(text, first, line.left)
+            else for (p in line.pieces) when {
+                p.text.isBlank() -> kotlin.Unit
+                rich.shaped(fontsFrom, p.style, p.text) -> out += shapes(p.text, p.style, p.x)
+                else -> out += Edit(
+                    page, PdfTextEditor.NEW, p.text, bold = p.style.bold, italic = p.style.italic, size = p.style.size, colour = p.style.colour,
+                    x = p.x, y = line.baseline + dy, runs = listOf(StyledRange(0, p.text.length, p.style)), fontsFrom = fontsFrom
+                )
+            }
             return out
         }
         // The words between two tabs are one edit, each where the layout put it.
