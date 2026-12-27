@@ -78,7 +78,7 @@ the feature must be "prominently documented and promoted in the app's descriptio
 
 1. `./gradlew :app:bundleRelease -Pscanpro.allFilesAccess=false -Pscanpro.privacyPolicyUrl=https://…` (`123b048`).
    The release manifest then removes the permission (`tools:node="remove"`); `BuildConfig.ALL_FILES_ACCESS = false`
-   hides the welcome item and the start prompt.
+   hides the welcome item; nothing asks for it at start any more (R417).
 2. **Gap (PS-11):** the access cards in `feature/phonepdfs/PhonePdfsScreen.kt` (Files tab l.215, Home l.900) do not check
    the flag; on Android 11+ they would open a settings page for a permission the app no longer declares. Gate them or
    replace them with "Add a folder" (SAF tree) before using this build. That code is owned by another session.
