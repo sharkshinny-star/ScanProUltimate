@@ -150,6 +150,29 @@ class DocFormatTest {
         assertEquals(ListStyle.NONE, vm.block().paragraphs[0].list)
     }
 
+    /** F950: a second Enter ends the list, and the field and the page agree on the text. */
+    @Test fun enterInAnEmptyItemEndsTheList() {
+        val vm = vm()
+        vm.typed(0, 1, "one\ntwo")
+        vm.select(0, 7)
+        vm.format(FormatOp.ListOf(ListStyle.NUMBER))
+        fun type(text: String) { vm.focus!!.field.edit { replace(0, length, text) }; vm.typed(0, 1, text) }
+        type("one\ntwo\n")
+        assertEquals(listOf("1.", "2.", "3."), vm.block().paragraphs.map { it.listMarker })
+        type("one\ntwo\n\n")
+        assertEquals("one\ntwo\n", vm.block().text)
+        assertEquals("one\ntwo\n", vm.focus!!.field.text.toString())
+        assertEquals(8, vm.focus!!.field.selection.start)
+        assertEquals(listOf("1.", "2.", ""), vm.block().paragraphs.map { it.listMarker })
+        assertEquals(ListStyle.NONE, vm.block().paragraphs[2].list)
+        // Plain text from here: the next Enter is an ordinary one.
+        type("one\ntwo\nthree\n")
+        assertEquals(listOf("1.", "2.", "", ""), vm.block().paragraphs.map { it.listMarker })
+        // One Undo step gives the item back.
+        vm.undo(); vm.undo()
+        assertEquals(listOf("1.", "2.", "3."), vm.block().paragraphs.map { it.listMarker })
+    }
+
     @Test fun alignmentIsPerParagraph() {
         val vm = vm()
         vm.typed(0, 1, "one\ntwo")

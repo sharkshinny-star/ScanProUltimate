@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.placeCursorAtEnd
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ParagraphStyle
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
@@ -596,6 +598,7 @@ private fun DocField(
         textStyle = style,
         cursorBrush = SolidColor(onPaperAccent()), // On the page's white paper in dark mode too (F936).
         lineLimits = TextFieldLineLimits.MultiLine(),
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         outputTransformation = transformation,
         onTextLayout = { laid[0] = it },
         modifier = modifier

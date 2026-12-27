@@ -24,7 +24,6 @@ import com.tom_roush.pdfbox.pdmodel.font.PDFont
 import com.tom_roush.pdfbox.pdmodel.font.PDType0Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.font.PDType3Font
-import com.tom_roush.pdfbox.pdmodel.font.PDVectorFont
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDColor
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
@@ -42,6 +41,7 @@ import java.util.Collections
 import java.util.IdentityHashMap
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 
 /**
  * Edit PDF text (F193): change the words on a PDF's pages and keep its look.
@@ -375,13 +375,13 @@ internal object PdfTextEditor {
         return out.sortedWith(compareBy({ it.top }, { it.left }))
     }
 
-    /** [data]'s span as runs, cut where its letters are more than [gapEm] sizes apart (only on an upright page). */
+    /** [data]'s span as runs, cut where its letters are more than [gapEm] sizes apart (only text that reads upright on the page as shown). */
     private fun piecesOf(data: SpanData, rotation: Int, gapEm: Float): List<LineRun> {
         val span = data.span
         val whole = listOf(LineRun(span.text, span.left, span.top, span.right, span.bottom, span))
         val chars = data.chars ?: return whole
         val first = data.positions.firstOrNull() ?: return whole
-        if (rotation != 0 || span.shaped || first.dir != 0f || chars.size != span.text.length) return whole
+        if (span.shaped || first.dir != rotation.toFloat() || chars.size != span.text.length) return whole
         val size = span.fontSize.coerceAtLeast(1f)
         val dx = span.left - first.xDirAdj
         val out = ArrayList<LineRun>()
@@ -1157,9 +1157,9 @@ internal object PdfTextEditor {
             for ((position, spaceBefore) in line) {
                 val previous = run.lastOrNull()
                 if (previous != null) {
-                    val size = previous.fontSizeInPt.coerceAtLeast(1f)
+                    val size = sizeOf(previous).coerceAtLeast(1f)
                     val gap = position.xDirAdj - (previous.xDirAdj + previous.widthDirAdj)
-                    val sameStyle = previous.font?.name == position.font?.name && abs(previous.fontSizeInPt - position.fontSizeInPt) < 0.5f &&
+                    val sameStyle = previous.font?.name == position.font?.name && abs(sizeOf(previous) - sizeOf(position)) < 0.5f &&
                         (previous in hidden) == (position in hidden) && marks.of[previous] == marks.of[position]
                     val sameLine = abs(previous.yDirAdj - position.yDirAdj) < size * 0.3f
                     if (!sameStyle || !sameLine || gap > size * 2f || gap < -size) emit()
@@ -1175,12 +1175,27 @@ internal object PdfTextEditor {
         return spans
     }
 
+    /**
+     * How large [letter] is on the page, in points: the "up" side of its rendering matrix, which holds the font size, the
+     * text's own matrix and the page's scaling (F948). PDFBox's fontSizeInPt leaves the page's scaling out and drops the
+     * fraction: a PDF printed by Chrome, whose pages are drawn at 0.75 or less, read as 14 pt where its letters are 10.5,
+     * and a line that was touched came back a third larger, on the screen and in the saved file.
+     */
+    internal fun sizeOf(letter: TextPosition): Float {
+        val m = letter.textMatrix
+        val up = hypot(m.shearX, m.scaleY)
+        // A Type 3 font has units of its own: 1/1000 of the size is only the usual one.
+        val unit = (letter.font as? PDType3Font)?.let { f -> runCatching { abs(f.fontMatrix.scaleY) * 1000f }.getOrNull() }?.takeIf { it.isFinite() && it > 0f } ?: 1f
+        val size = up * unit
+        return if (size.isFinite() && size >= 0.05f) (size * 100f).roundToInt() / 100f else (letter.heightDir * 1.4f).coerceAtLeast(1f)
+    }
+
     private fun makeSpan(
         page: Int, index: Int, run: List<TextPosition>, text: String, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>,
         spacing: Map<TextPosition, FloatArray>, shape: PageShape, chars: List<TextPosition?>? = null, marks: Marks = Marks(emptyMap(), emptyMap())
     ): SpanData {
         val first = run.first()
-        val size = first.fontSizeInPt.takeIf { it > 0f } ?: (first.heightDir * 1.4f).coerceAtLeast(1f)
+        val size = sizeOf(first)
         val font = first.font
         val name = baseName(font?.name)
         // Character and word spacing are in the text's own units: in points they are that much times how far one unit
@@ -1612,7 +1627,7 @@ internal object PdfTextEditor {
     ): FontChoice? {
         val text = edit.text
         // Words drawn as shapes earlier have no font of their own: their invisible text's is a blank one (M1).
-        val original = if (data.shaped != null) null else data.positions.first().font
+        val original = if (data.shaped != null) null else data.positions.first().font?.let(PdfOwnLetters::writable)
         if (shaper != null && needsShaping(text)) return chooseStandard(original, edit, unicode, shaper, carried)
         if (edit.family == Family.ORIGINAL && original != null) {
             if (edit.bold == data.span.bold && edit.italic == data.span.italic && canShow(original, text)) {
@@ -1620,11 +1635,11 @@ internal object PdfTextEditor {
             }
             val family = familyKey(original.name)
             val resources = page.resources
-            val sibling = resources?.fontNames?.asSequence()
-                ?.mapNotNull { name -> runCatching { resources.getFont(name) }.getOrNull() }
-                ?.firstOrNull { font ->
-                    familyKey(font.name) == family && isBold(font) == edit.bold && isItalic(font) == edit.italic && canShow(font, text)
-                }
+            val siblings = resources?.fontNames?.asSequence().orEmpty()
+                .mapNotNull { name -> runCatching { resources.getFont(name) }.getOrNull() }
+                .filter { font -> familyKey(font.name) == family && isBold(font) == edit.bold && isItalic(font) == edit.italic }
+                .map(PdfOwnLetters::writable)
+            val sibling = siblings.firstOrNull { canShow(it, text) }
             if (sibling != null) return FontChoice(sibling, same = true, synthBold = false, synthItalic = false)
             // The PDF's font lacks some of the letters (a cut-down copy, say): it keeps the ones it has and only the
             // others are drawn in a stand-in, so one new letter does not change the whole line's font (B5).
@@ -1641,6 +1656,8 @@ internal object PdfTextEditor {
                     i += length
                 }
                 if (kept && missing.isNotEmpty()) {
+                    // Another cut-down copy of the same font on the page may have just those letters.
+                    siblings.firstOrNull { canShow(it, missing.toString()) }?.let { return FontChoice(original, same = true, synthBold = false, synthItalic = false, fallback = it) }
                     val other = chooseStandard(original, edit.copy(text = missing.toString()), unicode, shaper, carried)
                     if (other?.font != null && other.shaper == null && !other.synthBold && !other.synthItalic) {
                         return FontChoice(original, same = false, synthBold = false, synthItalic = false, fallback = other.font)
@@ -2300,6 +2317,12 @@ internal object PdfTextEditor {
         private fun keyOf(page: Int, style: RunStyle, text: String) =
             Key(page, style.fontRef, style.family, style.bold, style.italic, shaper != null && needsShaping(text))
 
+        /**
+         * Forgets which text was noted, for the same unchanged document asked about again: the pages read and the fonts
+         * loaded stay, so asking after each change does not read the whole page again (F953).
+         */
+        fun again(): RichFonts { wanted.clear(); chosen.clear(); return this }
+
         /** Notes that [text] will be drawn in [style] with fonts from [page] (before the first [measure]). */
         fun prepare(page: Int, style: RunStyle, text: String) {
             if (text.isEmpty()) return
@@ -2509,9 +2532,9 @@ internal object PdfTextEditor {
         if (font is PDType3Font) return@runCatching false
         // Line breaks are places to start a new line, not letters to draw.
         val bytes = font.encode(text.replace("\n", ""))
-        if (font.isEmbedded && font is PDVectorFont) {
+        if (font.isEmbedded) {
             val input = ByteArrayInputStream(bytes)
-            while (input.available() > 0) if (!font.hasGlyph(font.readCode(input))) return@runCatching false
+            while (input.available() > 0) if (!PdfOwnLetters.drawn(font, font.readCode(input))) return@runCatching false
         }
         true
     }.getOrDefault(false)

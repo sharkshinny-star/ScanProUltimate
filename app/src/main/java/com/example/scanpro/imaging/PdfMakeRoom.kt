@@ -69,7 +69,7 @@ internal object PdfMakeRoom {
             override fun processTextPosition(text: TextPosition) {
                 val s = text.unicode
                 if (s.isNullOrBlank()) return
-                val h = text.heightDir.takeIf { it > 0f } ?: text.fontSizeInPt
+                val h = text.heightDir.takeIf { it > 0f } ?: PdfTextEditor.sizeOf(text)
                 out.add(SeenBox(text.yDirAdj - h, text.yDirAdj + 0.2f * h))
             }
         }

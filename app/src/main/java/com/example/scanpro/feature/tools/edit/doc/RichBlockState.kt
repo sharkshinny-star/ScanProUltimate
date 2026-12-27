@@ -57,7 +57,7 @@ internal object RichText {
      * a paragraph keeps its place, indents and spacing, and one split off by Enter starts like the one it came from,
      * with no extracted baseline. A paragraph whose text is unchanged is returned as the very same object.
      */
-    fun edit(paragraphs: List<DocParagraph>, newText: String, insertStyle: RunStyle? = null): List<DocParagraph> {
+    fun edit(paragraphs: List<DocParagraph>, newText: String, insertStyle: RunStyle? = null, cursor: Int = -1): List<DocParagraph> {
         if (paragraphs.isEmpty()) {
             return if (newText.isEmpty()) paragraphs
             else newText.split('\n').map { DocParagraph(listOf(DocRun(it, RunStyle.PLAIN)), DocRect(0f, 0f, 0f, 0f)) }
@@ -74,8 +74,15 @@ internal object RichText {
         if (s > 0 && old.text[old.text.length - s].isLowSurrogate()) s--
         var delEnd = old.text.length - s
         var ins = newText.substring(p, newText.length - s)
-        // An Enter is the same text whichever of two equal places it went: put it in the paragraph the cursor was in.
-        while (delEnd == p && p > 0 && ins.endsWith('\n') && newText[p - 1] == '\n') {
+        // An Enter (or a doubled letter) is the same text whichever of two equal places it went. The cursor says which it was:
+        // what was typed ends there. Without a cursor an Enter goes to the end of the line before the empty ones.
+        val grown = newText.length - old.text.length
+        val typedAt = cursor - grown
+        if (delEnd == p && grown > 0 && cursor in grown..newText.length && newText.startsWith(old.text.substring(0, typedAt)) && newText.endsWith(old.text.substring(typedAt)) &&
+            !(typedAt in 1 until old.text.length && old.text[typedAt].isLowSurrogate())
+        ) {
+            p = typedAt; delEnd = typedAt; ins = newText.substring(typedAt, cursor)
+        } else while (delEnd == p && p > 0 && ins.endsWith('\n') && newText[p - 1] == '\n') {
             ins = "\n" + ins.dropLast(1)
             p--; delEnd--
         }
@@ -83,21 +90,25 @@ internal object RichText {
         val styles = ArrayList<RunStyle>(n)
         val links = ArrayList<String?>(n)
         val origin = IntArray(n)
-        val oldLast = old.text.length - 1
         for (k in 0 until p) { styles += old.styles[k]; links += old.links[k]; origin[k] = old.origin[k] }
         val styleAt = insertStyle ?: old.styles.getOrNull(p - 1) ?: old.styles.getOrNull(p) ?: paragraphs.first().runs.firstOrNull()?.style ?: RunStyle.PLAIN
         val linkAt = if (p > 0) old.links.getOrNull(p - 1) else null
-        val insOrigin = old.origin.getOrNull(p) ?: old.origin.getOrNull(oldLast) ?: 0
+        // At the very end that is the last paragraph, also when it is empty: a new last list item was given the marker and the
+        // look of the item before it with the first letter typed (F950).
+        val insOrigin = old.origin.getOrNull(p) ?: paragraphs.lastIndex
+        val emptyLast = if (delEnd == old.text.length) insOrigin else paragraphs.lastIndex
         for (k in ins.indices) { styles += styleAt; links += linkAt; origin[p + k] = insOrigin }
         for (k in delEnd until old.text.length) { styles += old.styles[k]; links += old.links[k]; origin[styles.size - 1] = old.origin[k] }
         val used = HashSet<Int>()
         val out = ArrayList<DocParagraph>()
+        val cameFrom = ArrayList<Int>()
         var start = 0
         while (start <= n) {
             val end = newText.indexOf('\n', start).let { if (it < 0) n else it }
-            val from = if (n == 0) 0 else origin[minOf(start, n - 1)]
+            val from = if (n == 0) 0 else if (start == n) emptyLast else origin[start]
             val source = paragraphs[from.coerceIn(0, paragraphs.lastIndex)]
             val first = used.add(from)
+            cameFrom += from.coerceIn(0, paragraphs.lastIndex)
             val text = newText.substring(start, end)
             if (first && text == source.text) out += source
             else {
@@ -116,7 +127,7 @@ internal object RichText {
             if (end >= n) break
             start = end + 1
         }
-        return if (out.size != paragraphs.size) RichFormat.renumber(out) else out
+        return if (out.size != paragraphs.size) ListNumbers.after(paragraphs, out, cameFrom) else out
     }
 
     /** Where what changed from [old] to [new] ends in [new]: where the cursor goes after Undo or Redo (F923). Never inside an emoji. */

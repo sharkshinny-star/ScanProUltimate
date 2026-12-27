@@ -248,7 +248,7 @@ object PdfBookmarkTools {
             override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
                 val glyphs = textPositions.filter { it.unicode?.isNotBlank() == true }
                 if (glyphs.isEmpty()) return
-                val sizes = glyphs.groupingBy { (it.fontSizeInPt * 2f).roundToInt() / 2f }.eachCount()
+                val sizes = glyphs.groupingBy { (PdfTextEditor.sizeOf(it) * 2f).roundToInt() / 2f }.eachCount()
                 val size = sizes.maxByOrNull { it.value }?.key ?: return
                 val bold = glyphs.all { isBold(it) }
                 val first = glyphs.first()

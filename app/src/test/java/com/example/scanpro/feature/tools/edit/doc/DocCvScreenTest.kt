@@ -140,6 +140,8 @@ class DocCvScreenTest internal constructor(private val spec: DocCvFixtures.Spec)
             assertEquals("$spec: \"$words\": right", place.right * scale, at.x + l.getBoundingBox(end - 1).right, 8f)
             val y = place.baseline * scale - at.y
             assertTrue("$spec: \"$words\" at $y is on ${l.getLineTop(line)}..${l.getLineBottom(line)} of ${(0 until l.lineCount).joinToString { "${l.getLineTop(it)}-${l.getLineBottom(it)}" }}", y > l.getLineTop(line) && y < l.getLineBottom(line) + 1f)
+            // The block's last line is where the page has it: the lines before it did not push it down (F956).
+            if (p === b.paragraphs.last() && k == p.places.lastIndex) assertEquals("$spec: \"$words\": foot", place.baseline * scale + 0.28f * p.runs.first().style.size * scale, at.y + l.getLineBottom(line), 2f)
         }
     }
 

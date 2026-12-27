@@ -186,28 +186,37 @@ internal object RichFormat {
         val off = hit.isNotEmpty() && hit.all { paragraphs[it].list == style }
         val out = paragraphs.mapIndexed { i, p ->
             if (i !in hit) p
-            else if (off) p.copy(list = ListStyle.NONE, listMarker = "", indentLeft = 0f, firstIndent = 0f)
+            else if (off) unlisted(p)
             else p.copy(
                 list = style, listMarker = if (style == ListStyle.BULLET) "•" else "",
                 indentLeft = maxOf(p.indentLeft, LIST_INDENT), firstIndent = if (p.list == ListStyle.NONE) MARKER_HANG else p.firstIndent
             )
         }
-        return renumber(out)
+        return ListNumbers.after(paragraphs, out)
     }
 
-    private val NUMBERED = Regex("""\d+[.)]""")
+    /** [p] as plain text: no marker, and no indent for one. */
+    fun unlisted(p: DocParagraph): DocParagraph = p.copy(list = ListStyle.NONE, listMarker = "", markerStyle = null, indentLeft = 0f, firstIndent = 0f)
 
-    /** Numbered paragraphs counted again from 1 after each paragraph that is not one; markers like "(b)" are left as printed. */
-    fun renumber(paragraphs: List<DocParagraph>): List<DocParagraph> {
-        var n = 0
-        return paragraphs.map { p ->
-            if (p.list != ListStyle.NUMBER) { n = 0; return@map p }
-            n++
-            val suffix = if (p.listMarker.endsWith(")")) ")" else "."
-            val own = p.listMarker.isEmpty() || NUMBERED.matches(p.listMarker)
-            if (own && p.listMarker != "$n$suffix") p.copy(listMarker = "$n$suffix") else p
+    /**
+     * The empty list item Enter was pressed in, when [text] is [paragraphs]' text with only that new line more: the list
+     * ends there, as in a word processor, instead of growing by one empty item after another. Null for any other change.
+     * [cursor], where it is now, tells Enter in the empty item from Enter at the end of the line before it.
+     */
+    fun endedItem(paragraphs: List<DocParagraph>, text: String, cursor: Int = -1): Int? {
+        val b = bounds(paragraphs)
+        return paragraphs.indices.firstOrNull { i ->
+            paragraphs[i].list != ListStyle.NONE && paragraphs[i].text.isEmpty() && (cursor < 0 || cursor == start(b[i]) + 1) && text.length == paragraphs.sumOf { it.text.length } + paragraphs.size &&
+                text == paragraphs.joinToString("\n") { it.text }.let { it.substring(0, start(b[i])) + "\n" + it.substring(start(b[i])) }
         }
     }
+
+    /** [paragraphs] with item [i] made plain text, the items after it counted again. */
+    fun endList(paragraphs: List<DocParagraph>, i: Int): List<DocParagraph> =
+        ListNumbers.after(paragraphs, paragraphs.mapIndexed { k, p -> if (k == i) unlisted(p) else p })
+
+    /** Where paragraph [i] starts in the block's text. */
+    fun startOf(paragraphs: List<DocParagraph>, i: Int): Int = start(bounds(paragraphs)[i])
 
     /** The marker shown before [p]'s text on screen, "" for none. */
     fun markerOf(p: DocParagraph): String = when (p.list) {
@@ -242,7 +251,9 @@ internal object RichFormat {
         val head = p.copy(runs = merge(left.ifEmpty { listOf(DocRun("", style)) }))
         val tail = p.unplaced().copy(runs = merge(right.ifEmpty { listOf(DocRun("", style)) }))
         val rest = paragraphs.drop(i + 1).map { it.unplaced() }
-        return renumber(paragraphs.take(i) + head) to renumber(listOf(tail) + rest)
+        // Both parts keep counting as the one list they were.
+        val all = ListNumbers.after(paragraphs, paragraphs.take(i) + head + tail + rest, (0..i).toList() + (i..paragraphs.lastIndex))
+        return all.take(i + 1) to all.drop(i + 1)
     }
 
     /**
@@ -258,6 +269,6 @@ internal object RichFormat {
         val joined = a.copy(runs = merge(runs))
         val at = first.dropLast(1).sumOf { it.text.length + 1 } + a.text.length
         val rest = second.drop(1).map { it.unplaced() }
-        return renumber(first.dropLast(1) + joined + rest) to at
+        return ListNumbers.after(first + second, first.dropLast(1) + joined + rest, first.indices.toList() + (first.size + 1..first.lastIndex + second.size)) to at
     }
 }

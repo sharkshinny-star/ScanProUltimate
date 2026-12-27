@@ -59,7 +59,7 @@ class DocFontsTest {
         val file = File(dir, "fonts.pdf")
         PDDocument().use { doc ->
             val page = PDPage().also { doc.addPage(it) }
-            // Whole (keeps its cmap) and as PDFBox subsets it (no cmap: unusable on screen).
+            // Whole (keeps its cmap) and as PDFBox subsets it (no cmap: made into a new file for the screen).
             val roboto = context.resources.openRawResource(R.font.roboto_regular).use { PDType0Font.load(doc, it, false) }
             val subset = context.resources.openRawResource(R.font.inter_regular).use { PDType0Font.load(doc, it, true) }
             PDPageContentStream(doc, page).use { s ->
@@ -108,10 +108,11 @@ class DocFontsTest {
             assertTrue(runs.first().second is FontLink.Pdf)
             assertEquals(FontLink.System(PdfTextEditor.Family.SANS), runs.last().second)
             assertEquals("Ωμ", "Hello Ωμ".substring(runs.last().first))
-            // A subset without a Unicode cmap cannot be used on screen: its text goes to the standard font.
+            // A subset without a Unicode cmap is made into a font Android can load (F949); a letter it lacks goes to the standard font.
             val subsetRef = PdfTextEditor.spans(doc, 0).first { it.text.contains("Subset") }.fontName
-            assertNull(cache.extract(doc, 0, subsetRef))
-            assertEquals(FontLink.Standard(PdfTextEditor.Family.SANS), chain.pick(style(subsetRef), "Subset"))
+            assertTrue(cache.extract(doc, 0, subsetRef)!!.covers("Subset"))
+            assertTrue(chain.pick(style(subsetRef), "Subset") is FontLink.Pdf)
+            assertEquals(FontLink.Standard(PdfTextEditor.Family.SANS), chain.pick(style(subsetRef), "Q"))
         }
         cache.clear()
         assertFalse(cache.dir.exists())

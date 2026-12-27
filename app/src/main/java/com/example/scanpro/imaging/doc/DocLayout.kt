@@ -257,7 +257,7 @@ internal object DocLayout {
                     else -> 0f
                 }
                 if (move == 0f) one else one.copy(lines = one.lines.map { l -> l.copy(left = l.left + move, right = l.right + move, pieces = l.pieces.map { it.copy(x = it.x + move) }) })
-            } else paragraph(p, band.left, band.right, first, measure)
+            } else paragraph(p, band.left, if (p.align == DocAlign.LEFT && block.roomRight > band.right) block.roomRight else band.right, first, measure)
             val one = if (!kept) laid else (if (running) laid else within(laid, p)).copy(kept = true, shift = first - p.baseline)
             paras += one
             previousLast = one.lastBaseline
