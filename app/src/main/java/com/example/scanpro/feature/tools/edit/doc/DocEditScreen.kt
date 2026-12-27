@@ -17,8 +17,11 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -28,12 +31,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -48,12 +49,16 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -72,10 +77,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.scanpro.core.ui.launchOrExplain
+import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.textBlock
 import java.io.File
+import kotlin.math.roundToInt
 
 internal const val DOC_SCREEN_TAG = "doc_edit_screen"
 internal const val DOC_LIST_TAG = "doc_edit_pages"
@@ -146,6 +153,8 @@ internal fun DocEditScreen(
         if (model != null && !hintShown && !tour) { hintShown = true; snackbar.showSnackbar(hint) }
     }
     var zoom by rememberSaveable { mutableFloatStateOf(1f) }
+    // How far a zoomed page is moved to the left, in pixels.
+    var panX by rememberSaveable { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     val scanNote = stringResource(R.string.doc_scan_note)
     val scanNoText = stringResource(R.string.doc_scan_no_text)
@@ -224,7 +233,16 @@ internal fun DocEditScreen(
                                     if (event.changes.size >= 2 && event.changes.none { it.isConsumed }) {
                                         val change = event.calculateZoom()
                                         if (change != 1f) {
-                                            zoom = (zoom * change).coerceIn(1f, DOC_MAX_ZOOM)
+                                            // What was between the fingers stays between them (F923).
+                                            val was = event.calculateCentroid(useCurrent = false)
+                                            val now = event.calculateCentroid()
+                                            val next = (zoom * change).coerceIn(1f, DOC_MAX_ZOOM)
+                                            val by = next / zoom
+                                            if (was != Offset.Unspecified && now != Offset.Unspecified) {
+                                                panX = ((panX + was.x) * by - now.x).coerceIn(0f, size.width * (next - 1f))
+                                                listState.zoomAbout(was.y, now.y, by)
+                                            }
+                                            zoom = next
                                             event.changes.forEach { it.consume() }
                                         }
                                     }
@@ -232,10 +250,20 @@ internal fun DocEditScreen(
                             }
                         }
                     ) {
-                        val viewport = maxWidth
-                        Column(Modifier.fillMaxSize().horizontalScroll(rememberScrollState(), enabled = zoom > 1f)) {
+                        // The width beyond the screen is known here, not only after the next layout as a ScrollState's is, so a
+                        // pinch can set both in one step.
+                        val beyond by rememberUpdatedState(constraints.maxWidth * (zoom - 1f))
+                        val sideways = rememberScrollableState { by ->
+                            val next = (panX + by).coerceIn(0f, beyond.coerceAtLeast(0f))
+                            (next - panX).also { panX = next }
+                        }
+                        Box(Modifier.fillMaxSize().clipToBounds().scrollable(sideways, Orientation.Horizontal, enabled = zoom > 1f, reverseDirection = true)) {
                             LazyColumn(
-                                Modifier.requiredWidth(viewport * zoom).fillMaxHeight().testTag(DOC_LIST_TAG),
+                                Modifier.layout { list, room ->
+                                    val wide = (room.maxWidth * zoom).roundToInt()
+                                    val placed = list.measure(room.copy(minWidth = wide, maxWidth = wide))
+                                    layout(room.maxWidth, placed.height) { placed.place(-panX.coerceIn(0f, (wide - room.maxWidth).toFloat()).roundToInt(), 0) }
+                                }.fillMaxHeight().testTag(DOC_LIST_TAG),
                                 state = listState,
                                 contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp + with(LocalDensity.current) { overhang.toDp() }),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -261,7 +289,7 @@ internal fun DocEditScreen(
                                         hasNext = { id -> vm.hasNext(page.index, id) },
                                         onBackspaceAtStart = { id -> vm.backspaceAtStart(page.index, id) },
                                         onMoveLine = onMoveLine,
-                                        onResetZoom = { zoom = 1f },
+                                        onResetZoom = { zoom = 1f; panX = 0f },
                                         onScanWithoutText = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNoText) } },
                                         viewportHeight = { listState.layoutInfo.viewportSize.height },
                                         onOverhang = { overhang = it },
@@ -315,6 +343,19 @@ private fun LazyListState.pageShown(): Int {
 }
 
 /**
+ * The pages are about to be drawn [by] times as large: scrolls so that what was at [was] (from the top of the list) is at
+ * [now]. Asked for the next layout, which has the new sizes: scrolled now, it would stop at the end of the old ones.
+ */
+private fun LazyListState.zoomAbout(was: Float, now: Float, by: Float) {
+    val y = was + layoutInfo.viewportStartOffset
+    // The gaps between the pages do not grow.
+    val above = layoutInfo.visibleItemsInfo.count { it.offset <= y } - 1
+    val fixed = (above * layoutInfo.mainAxisItemSpacing).coerceAtLeast(0)
+    val scrolled = (firstVisibleItemScrollOffset + y - fixed) * by + fixed - (now + layoutInfo.viewportStartOffset)
+    requestScrollToItem(firstVisibleItemIndex, scrolled.roundToInt())
+}
+
+/**
  * Whether something is being typed: a block is in hand ([focused]) and the keyboard has not been put away since. With a
  * hardware or floating keyboard, which takes no room, a block in hand is enough.
  */
@@ -332,9 +373,19 @@ internal fun blockUnder(page: com.example.scanpro.imaging.doc.DocPage, tap: Earl
     return page.editBlocks.filter { it.region.contains(x, y, slack = 6f) }.minByOrNull { it.region.width * it.region.height }?.id
 }
 
-/** The style a new block starts in: that of the block nearest the touch on the page, or plain text. */
+/**
+ * The style a new block starts in: the one most letters of the block nearest the touch are in, or plain text. What marks
+ * single words there (a line under them, a highlight, raised letters) is left out, and so is a colour too light to read
+ * on paper (white words in a coloured box): those would be black (F922).
+ */
 internal fun styleNear(page: com.example.scanpro.imaging.doc.DocPage, x: Float, y: Float): RunStyle =
     page.editBlocks.minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
-        ?.paragraphs?.lastOrNull()?.runs?.lastOrNull { it.text.isNotEmpty() }?.style ?: RunStyle.PLAIN
+        ?.paragraphs?.flatMap { it.runs }?.filter { it.text.isNotBlank() }
+        ?.groupBy({ it.style.copy(underline = false, strike = false, highlight = null, script = PdfTextEditor.Script.NONE) }) { it.text.length }
+        ?.maxByOrNull { (_, letters) -> letters.sum() }?.key?.let { if (tooLight(it.colour)) it.copy(colour = 0) else it } ?: RunStyle.PLAIN
+
+/** Whether words in [colour] (0xRRGGBB) can hardly be seen on white. */
+private fun tooLight(colour: Int): Boolean =
+    0.299f * (colour shr 16 and 0xFF) + 0.587f * (colour shr 8 and 0xFF) + 0.114f * (colour and 0xFF) > 215f
 
 

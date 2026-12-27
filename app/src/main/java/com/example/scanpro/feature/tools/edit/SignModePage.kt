@@ -228,6 +228,13 @@ internal fun SignModePage(
         value = source?.let { page to runCatching { it.render(page, SIGN_RENDER_WIDTH) }.getOrNull() }
     }
     val bitmap = rendered?.takeIf { it.first == page }?.second
+    // Zoomed in, the page is shown from a picture in more detail (F923); everything worked out from its picture keeps to the first.
+    var zoomedIn by remember(page) { mutableStateOf(false) }
+    val sharp by produceState<Bitmap?>(null, source, page, bitmap, zoomedIn) {
+        value = null
+        val width = bitmap?.takeIf { zoomedIn }?.let { sharpPageWidth(it.width.toFloat() / it.height, SIGN_RENDER_WIDTH) } ?: return@produceState
+        if (width > SIGN_RENDER_WIDTH) value = runCatching { source?.render?.invoke(page, width) }.getOrNull()
+    }
     val pageAspect = bitmap?.let { it.height.toFloat() / it.width } ?: 1.414f
     // The page's words, read once per page: not again when its picture arrives.
     val wordsOf by produceState<PageWords?>(null, source, page) {
@@ -452,14 +459,15 @@ internal fun SignModePage(
                             source == null || rendered == null -> PageOutlineArea()
                             bitmap == null -> Text(stringResource(R.string.annotate_err_preview), style = MaterialTheme.typography.bodyMedium)
                             else -> SignEditSurface(
-                                image = bitmap,
+                                image = sharp ?: bitmap,
                                 page = page,
                                 placements = state.placements,
                                 selected = selected,
                                 actions = actions,
                                 onBackground = { x, y -> if (!draft.place(page, x, y, pageAspect, facts)) draft.select(-1) },
                                 onSwipe = { step -> (page + step).takeIf { it in 0 until pageCount }?.let(host.onPage) },
-                                warnSelected = state.notice == R.string.r6_sign_covers_text
+                                warnSelected = state.notice == R.string.r6_sign_covers_text,
+                                onZoomedIn = { zoomedIn = it }
                             )
                         }
                     }

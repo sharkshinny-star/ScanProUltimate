@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.tools.edit
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Bitmap
 import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.foundation.Image
@@ -76,6 +81,20 @@ private val HANDLE_TOUCH = 40.dp
 private val HANDLE_DOT = 14.dp
 private val CHIP = 40.dp
 
+/** Tells [onZoomedIn] when the page [page], shown [zoom] times as large, starts to need more detail, and when it no longer does. */
+@Composable
+internal fun ZoomedInEffect(page: Int, zoom: () -> Float, onZoomedIn: (Boolean) -> Unit) {
+    val told by rememberUpdatedState(onZoomedIn)
+    LaunchedEffect(page) { snapshotFlow { zoom() > 1.4f }.distinctUntilChanged().collectLatest { if (it) delay(200); told(it) } }
+}
+
+/** The pixels in one detailed page picture: about 24 MB, however long the page is. */
+private const val SHARP_PAGE_PIXELS = 6_000_000f
+
+/** How wide a page [aspect] times as wide as high is drawn in detail: up to 2,048 px, and never less than [least]. */
+internal fun sharpPageWidth(aspect: Float, least: Int): Int =
+    minOf(2048f, kotlin.math.sqrt(SHARP_PAGE_PIXELS * aspect.coerceAtLeast(0f))).toInt().coerceAtLeast(least)
+
 /**
  * Sign mode's page (E5): the page picture with the stamps on [page]. Two fingers on the page zoom and pan it (one
  * finger pans while zoomed); a sideways swipe on the page at normal size turns the page ([onSwipe] gets +1 for the next
@@ -93,7 +112,9 @@ internal fun SignEditSurface(
     onSwipe: (Int) -> Unit,
     modifier: Modifier = Modifier,
     /** The selected stamp covers text (E23): its outline is drawn in the error colour. */
-    warnSelected: Boolean = false
+    warnSelected: Boolean = false,
+    /** The page is shown enlarged, or no longer: it can be drawn in more detail then. */
+    onZoomedIn: (Boolean) -> Unit = {}
 ) {
     val pageBitmap = remember(image) { image.asImageBitmap() }
     val density = LocalDensity.current
@@ -101,6 +122,7 @@ internal fun SignEditSurface(
     val swipe by rememberUpdatedState(onSwipe)
     var scale by remember(page) { mutableFloatStateOf(1f) }
     var pan by remember(page) { mutableStateOf(Offset.Zero) }
+    ZoomedInEffect(page, { scale }, onZoomedIn)
     val swipeDistance = with(density) { 64.dp.toPx() }
     BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val aspect = image.width.toFloat() / image.height.toFloat()

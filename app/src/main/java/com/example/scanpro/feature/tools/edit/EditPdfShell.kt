@@ -276,6 +276,8 @@ internal fun EditPdfShell(
             WorkDraft({ changedPagesOf(state, pending) }) { session.keptPayload(folderName, state, pending, waitingStamp, waitingMark) }
         } else null
     }
+    // Changes kept from before are still being put back: another mode now, or a save, would go on without them (F915).
+    val restoring = state.editor == EditorKind.DOC && doc.restoring
     val startSave = { applyFirst { askSave = true } }
     val guard = rememberLeaveGuard(
         { hasChanges },
@@ -310,7 +312,7 @@ internal fun EditPdfShell(
             onRedo = undo.redo,
             canSave = hasChanges && !signedChecking,
             onSave = startSave,
-            enabled = !busy && !editorBusy
+            enabled = !busy && !editorBusy && !restoring
         )
     }
     val host = EditHost(
@@ -398,7 +400,7 @@ internal fun EditPdfShell(
         )
     }
     LeaveQuestion(guard)
-    if (askSave) {
+    if (askSave && !restoring) {
         val runSave: (SaveRequest) -> Unit = { request ->
             askSave = false
             val name = request.fileName

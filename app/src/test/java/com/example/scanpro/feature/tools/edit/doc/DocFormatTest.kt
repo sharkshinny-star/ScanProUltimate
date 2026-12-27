@@ -4,12 +4,14 @@ import android.app.Application
 import androidx.compose.ui.text.TextRange
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.PdfTextEditor.ListStyle
+import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocPage
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.PageKind
+import com.example.scanpro.imaging.doc.TextBlock
 import com.example.scanpro.imaging.doc.textBlock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +28,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = Application::class)
 class DocFormatTest {
     private fun vm() = DocEditViewModel().also { it.begin("file:///a.pdf"); it.loaded(DocEditTestKit.model()) }
+    private fun vm(blocks: List<TextBlock>) = DocEditViewModel().also {
+        it.begin("file:///a.pdf")
+        it.loaded(DocEditTestKit.model().let { m -> m.copy(pages = listOf(m.pages[0].copy(blocks = blocks))) })
+    }
     private fun DocEditViewModel.block(id: Int = 1) = model!!.textBlock(0, id)!!
     private fun DocEditViewModel.select(from: Int, to: Int, id: Int = 1) { focusBlock(0, id, selection = TextRange(from, to)) }
     private fun DocEditViewModel.runs(id: Int = 1) = block(id).paragraphs.flatMap { it.runs }.map { it.text to it.style }
@@ -198,6 +204,104 @@ class DocFormatTest {
         assertEquals(DocEditTestKit.FIRST.length, vm.focus!!.field.selection.start)
         // Nothing before the first block.
         assertFalse(vm.backspaceAtStart(0, 1))
+    }
+
+    /** F917, F920: the second half comes right after the first, for Join and for Backspace too. */
+    @Test fun aSplitBlockIsJoinedAgainWithItsOwnOtherHalf() {
+        val vm = vm()
+        vm.split(0, 1, 5)
+        val second = vm.focus!!.blockId
+        assertTrue(vm.backspaceAtStart(0, second))
+        assertEquals(DocEditTestKit.FIRST, vm.block(1).text)
+        vm.undo()
+        assertTrue(vm.joinWithNext(0, 1))
+        assertEquals(DocEditTestKit.FIRST, vm.block(1).text)
+        assertEquals("Second block", vm.block(2).text)
+    }
+
+    /** F919: the block joined first is empty and stays in the model: the next Join must pass over it. */
+    @Test fun joinWithNextWorksASecondTime() {
+        val vm = vm(listOf(DocEditTestKit.block(1, "One", 100f), DocEditTestKit.block(2, "two", 130f), DocEditTestKit.block(3, "three", 160f)))
+        assertTrue(vm.joinWithNext(0, 1))
+        assertTrue(vm.hasNext(0, 1))
+        assertTrue(vm.joinWithNext(0, 1))
+        assertEquals("One two three", vm.block(1).text)
+        assertFalse(vm.hasNext(0, 1))
+    }
+
+    /** F914: the words of the page and of its running head are saved in different ways, so they are not made one block. */
+    @Test fun aHeaderIsNotJoinedWithTheTextBelowIt() {
+        val header = DocEditTestKit.block(5, "Header", 30f).copy(kind = BlockKind.HEADER_FOOTER, atTop = true, order = 0)
+        val vm = vm(listOf(header, DocEditTestKit.block(1, "One", 100f)))
+        assertFalse(vm.hasNext(0, 5))
+        assertFalse(vm.joinWithNext(0, 5))
+        assertFalse(vm.backspaceAtStart(0, 1))
+        assertEquals("One", vm.block(1).text)
+    }
+
+    /** F920: text added by a tap is not joined into the last block of the page, wherever that is. */
+    @Test fun backspaceAtTheStartOfAddedTextLeavesItWhereItIs() {
+        val vm = vm()
+        val id = vm.newBlock(0, 72f, 60f, 300f, DocEditTestKit.body)!!
+        vm.typed(0, id, "Added")
+        vm.focusBlock(0, id, 0)
+        assertFalse(vm.backspaceAtStart(0, id))
+        assertEquals("Added", vm.block(id).text)
+        assertEquals("Second block", vm.block(2).text)
+    }
+
+    @Test fun anEmptyAddedBlockDoesNotComeBackWithTheNextOne() {
+        val vm = vm()
+        val first = vm.newBlock(0, 72f, 300f, 300f, DocEditTestKit.body)!!
+        val second = vm.newBlock(0, 72f, 400f, 300f, DocEditTestKit.body)!!
+        assertEquals(listOf(400f), vm.model!!.pages[0].textBlocks.filter { it.text.isEmpty() }.map { it.region.top })
+        assertEquals(second, vm.focus!!.blockId)
+        assertEquals("the number of the block that went away is free again", first, second)
+    }
+
+    /** F921. */
+    @Test fun typingWhereAParagraphWasDeletedKeepsItsStyle() {
+        val style = DocEditTestKit.body.copy(size = 20f, bold = true, colour = 0x112233)
+        val base = DocEditTestKit.block(1, "Title", 100f)
+        val vm = vm(listOf(base.copy(paragraphs = listOf(DocEditTestKit.paragraph("Title", base.region, base.baseline, style)))))
+        vm.delete(0, 1)
+        vm.focusBlock(0, 1)
+        vm.typed(0, 1, "New")
+        assertEquals(listOf("New" to style), vm.runs())
+        assertEquals(base.baseline, vm.block(1).paragraphs.single().baseline, 0f)
+    }
+
+    /** F923: A+ three times in a row on the same letters is one Undo step; other letters, another button or a pause start a new one. */
+    @Test fun severalSizeStepsInARowAreOneUndoStep() {
+        var now = 0L
+        val vm = vm().also { it.clock = { now } }
+        vm.select(0, 5)
+        repeat(3) { vm.format(FormatOp.SizeBy(1f)); now += 200 }
+        assertEquals(15f, vm.runs().first().second.size, 0f)
+        assertEquals(1, vm.stack!!.undoSteps)
+        now += 2000
+        vm.format(FormatOp.SizeBy(1f))
+        vm.format(FormatOp.Bold)
+        vm.format(FormatOp.SizeBy(1f))
+        assertEquals(4, vm.stack!!.undoSteps)
+        vm.select(6, 11)
+        vm.format(FormatOp.SizeBy(1f))
+        assertEquals(5, vm.stack!!.undoSteps)
+        repeat(5) { vm.undo() }
+        assertEquals(12f, vm.runs().single().second.size, 0f)
+    }
+
+    /** F922. */
+    @Test fun newTextTakesTheUsualStyleOfTheTextBesideItWithoutItsMarks() {
+        val body = DocEditTestKit.body
+        fun page(vararg runs: DocRun) = DocEditTestKit.model().pages[0].let { p ->
+            val b = DocEditTestKit.block(1, "x", 100f)
+            p.copy(blocks = listOf(b.copy(paragraphs = listOf(b.paragraphs.single().copy(runs = runs.toList())))))
+        }
+        val link = body.copy(colour = 0x0000FF, underline = true, bold = true)
+        assertEquals(body, styleNear(page(DocRun("A long sentence with a ", body), DocRun("link", link)), 80f, 130f))
+        assertEquals(link.copy(underline = false), styleNear(page(DocRun("link", link)), 80f, 130f))
+        assertEquals(0, styleNear(page(DocRun("White on a box", body.copy(colour = 0xFFFFFF, highlight = 0xFFFF00))), 80f, 130f).colour)
     }
 
     @Test fun deletingAWholeBlockAndUndoKeepTheStyles() {

@@ -144,6 +144,27 @@ class DocEditViewModelTest {
         while (file.exists()) { check(System.currentTimeMillis() < until) { "steps not deleted" }; ShadowLooper.idleMainLooper(); Thread.sleep(20) }
     }
 
+    /** F915: until the PDF was read again the kept steps are not there yet, and the editor says so. */
+    @Test fun keptStepsAreWaitedForUntilThePdfIsRead() {
+        val json = vm().also { it.typed(0, 1, "One") }.snapshot()!!.encode()
+        val vm = DocEditViewModel()
+        vm.begin("file:///a.pdf")
+        assertFalse("nothing was kept", vm.restoring)
+        vm.resume("file:///a.pdf", json)
+        assertTrue(vm.restoring)
+        vm.loaded(DocEditTestKit.model())
+        assertFalse(vm.restoring)
+        assertEquals("One", vm.text())
+        vm.resume("file:///a.pdf", json)
+        vm.loadFailed()
+        assertFalse(vm.restoring)
+        val file = File.createTempFile("docstate", ".json").apply { writeText("{}") }
+        vm.begin("file:///b.pdf", file)
+        assertTrue(vm.restoring)
+        vm.clear()
+        assertFalse(vm.restoring)
+    }
+
     @Test fun steppingBackIntoTheEditorUndoesTheLastChange() {
         val first = vm()
         first.typed(0, 1, "One"); now = 5000
