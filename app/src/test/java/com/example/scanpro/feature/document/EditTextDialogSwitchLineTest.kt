@@ -48,8 +48,7 @@ class EditTextDialogSwitchLineTest {
                 EditTextDialog(file.path, words, onDismiss = {}, onApply = { applied += it })
             }
         }
-        // The first picture of a run also loads the image libraries: 5 s alone, 15 s measured on a busy machine.
-        rule.waitUntil(30_000) { rule.onAllNodesWithContentDescription(page).fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { rule.onAllNodesWithContentDescription(page).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun tapLine(y: Float) {
