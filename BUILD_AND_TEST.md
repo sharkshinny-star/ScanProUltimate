@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-27 (F867: suite in five parts on `bb99020b`, not one clean pass: `R7cLayoutTamilTest.straightenAt200` ran out of its 30 s once (passed alone), and part 4's test process aborted twice (known `FloatBuffer`/`LongBuffer` fault); parts 1 and 4 then ran again whole and passed: together 6,752 tests, 0 failed, 209 skipped, 967 classes; `lintDebug` 0 errors; `bundleRelease` OK, 67.8 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-26 (F907 on `54079e28`: full suite in one clean pass on `d5d2f73a` (with run 14 merged): 6,736 tests, 0 failed, 209 skipped; `lintDebug` 0 errors, 239 warnings; release bundle built, 67.8 MB, R8 check and 16 KB check good. Then merged with run 15 as `795844f2`: 179 tests of the parts both batches touch, 0 failed; the full suite, lint and release build were not run again on that merge. Nothing was run on a phone.)
 Last updated: 2026-12-26 (run 15, F865 and F866: suite in five parts on `ce50f469`, part 4 run again whole after the known `FloatBuffer` abort of its test process: together 6,745 tests, 0 failed, 209 skipped, 965 classes, not one clean pass; `lintDebug` 0 errors; `bundleRelease` OK, 67.8 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-26 (run 14, F859-F864, with F904-F906 merged: suite once in five parts on `1491320a` plus part 4 again after a test process crash: together 6,734 tests, 2 failed, 209 skipped, not one clean pass; both failed classes passed alone; `lintDebug` 0 errors. `3bc0874e` then fixes both test faults (test files only): the whole `feature.tools` and `imaging` parts ran again there, 2,966 tests, 0 failed, 6 skipped, lint 0 errors; `bundleRelease` on `3bc0874e` OK, 67.8 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. See "Latest results (2026-12-26, run 14)". Not run: a phone, the scan bench, CI.)
@@ -83,6 +84,11 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-27: F867)
+
+- Suite in five parts on `bb99020b`, not one clean pass: `R7cLayoutTamilTest.straightenAt200` ran out of its 30 s once (passed alone), and part 4's test process aborted twice (known `FloatBuffer`/`LongBuffer` fault); parts 1 and 4 then ran again whole and passed: together 6,752 tests, 0 failed, 209 skipped, 967 classes; `lintDebug` 0 errors; `bundleRelease` OK, 67.8 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned.
+- Not run: a phone (R418), the scan bench, CI.
 
 ## Latest results (2026-12-26, run 15: F865, F866)
 
