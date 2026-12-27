@@ -502,7 +502,7 @@ All dependency coordinates live in `gradle/libs.versions.toml` (F71, 2026-11-08)
 |---|---|
 | `:app` | The application (`com.scanpro.android`), package `com.example.scanpro` |
 | `:opencv` | Trimmed OpenCV build (Java wrappers + native libs), built by `scripts/opencv` |
-| `:translate` | Play Feature Delivery on-demand module for ML Kit translation (built into the APK when `scanpro.sideload=true`) |
+| `:translate` | Play Feature Delivery on-demand module for ML Kit translation (built into the APK when `scanpro.sideload=true`). Its `MlKitTranslator` implements `intelligence/Translator` (open, list and delete language packs); Settings > Translation languages reaches it through `TranslationFeature.installed()`, which never installs. `LanguagePackUse` counts open translations (no delete then) and `PackDownloadWatch` ends a download that stands still (F870, F871) |
 | `:baselineprofile` | Baseline profile generator |
 | `:macrobenchmark` | Device benchmarks of the release app: cold start, Files scroll, shutter to review (T88; `scanner/ShutterTrace.kt` marks the trace sections) |
 | `scripts/scan-bench` (not a Gradle module of the app) | Desktop bench: the app's detector and filter sources compiled unchanged against stubs. R167a timing harness (`timing`, F403), R169 dataset manifest `datasets/manifest.csv` with its leak guard (`dataset check`, `dataset_guard.py`, also run by `ml-detector/train_seg.py finetune`) and the DocScanner bench (`docscanner`, images fetched into an ignored folder, bench only, F404). Every timing is desktop JVM, not a device claim. |
@@ -556,6 +556,9 @@ JSON and CSV (CSV cells guarded against formulas). Pure parts (`FileFormat`, `Me
   caches are wrapped in `core/memory/MemoryTrim.track` (weakly held); `ScanProApplication.onTrimMemory` trims them to half
   when the app goes out of sight or memory runs low and empties them in the background, because makers' task killers close
   the largest background apps first. New bitmap caches should be tracked the same way.
+
+- **First run (F874).** `FirstRunStep`: language, intro, Allow access, app. The language counts as chosen on its Continue; a cold start after that goes to Allow access until it is done.
+- **Live previews (F872).** A picture that follows a slider uses `core/ui/rememberLivePicture`: one at a time, newest value next, never a wait restarted by each step.
 
 ## 15. External-service extension points
 
