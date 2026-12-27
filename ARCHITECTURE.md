@@ -560,6 +560,8 @@ JSON and CSV (CSV cells guarded against formulas). Pure parts (`FileFormat`, `Me
 - **First run (F874).** `FirstRunStep`: language, intro, Allow access, app. The language counts as chosen on its Continue; a cold start after that goes to Allow access until it is done.
 - **Live previews (F872).** A picture that follows a slider uses `core/ui/rememberLivePicture`: one at a time, newest value next, never a wait restarted by each step.
 
+PDF tools run one at a time (`PdfToolsViewModel.launchTool`). The one exception (F876) is a translation in the background that only waits for its language pack: it gives its turn away (`ToolRun.waiting`, `feature/tools/ToolTurns.kt`) and takes one again when no tool runs and nothing is open in the Tools tab. From then on it never touches what the view model holds for the tool at work (typed passwords, chosen names, Try again), and a PDF opened with a password never gives its turn away.
+
 ## 15. External-service extension points
 
 Cloud sync, accounts, collaboration, subscription entitlements, and server AI are intentionally not mocked. They require real product decisions around authentication, backend storage, key management, privacy consent, billing products, conflict resolution and operational monitoring.

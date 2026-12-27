@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-255 open items: 1 P0, 78 P1, 114 P2, 62 P3.
+256 open items: 1 P0, 78 P1, 115 P2, 62 P3.
 
 ### P0
 
@@ -237,6 +237,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Phone: scan a printed page, a handwritten one and a receipt in a dim room, and with a warm lamp on one side; the paper is white and even, pens keep their colour, grain is acceptable, the preview matches the saved page. Coloured paper stays coloured. Known: very dark photos show some grain on the paper.
 - **R391** (Device check: Google AI Scanner (F903); F903). Built and tested without a phone.
   - Next: Choose Google AI Scanner in Settings. Scan two pages; in the review tap Retake: cancel in Google's scanner comes back to the review, a new page takes the old one's place. With "Lock after: Immediately" and review "If needed", scan and unlock: the pages are checked and saved or shown. After clearing Play services' data (or on a phone that never used it): the message while it downloads offers ScanAnyTime Scanner; go to another screen meanwhile: it says ready and does not open by itself.
+- **R423** (Device check: other tools during a language pack download, and the "still working" window (F876, F877); F876, F877). Built and tested without a phone, with a stand-in for the download. The Hindi, Kannada, Malayalam, Tamil and Telugu texts are machine-drafted (R19).
+  - Next: Release build. Translate a PDF into a language not on the phone, tap Keep using the app, run Compress PDF meanwhile: it works, and the translation's banner stays. Close its result: the translation goes on by itself and ends with a file. Again, with Organise pages left open: nothing disturbs it. Start a long OCR, tap Keep using the app and open Split: the window names the OCR; Stop it stops it.
 - **R335** (UX build plan waves 3-5 and round 3 waves 6-10 (not yet built); `research_notes/app_debate_2026-12-17/ux3_build_plan.md`, …). Waves 1-3 built (F659, F663, F664, F666-F669, F671, F672, F674) and round 3 wave 6 (F673). Built in round 4: document page, folders, name suggestions, one search (F677-F681).
   - Next: Build wave by wave; push after each Opus review and full suite (owner, 2026-12-17).
 - **R332** (Remaining confirmed debate items; `research_notes/app_debate_2026-12-17/r2_final_report.md`). Built on 2026-12-17 (F656-F658, F661, F662): items 11-34 and 36. Still open (gallery staging done in F682): speed items (library check before Home, sequential full-size save, baseline profile, post-shot sharpness check, 120 Hz everywhere, detector frame cap, review prefetch, `documents` index) need… (more in the row)
