@@ -1,6 +1,8 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import com.example.scanpro.core.designsystem.onPaperAccent
+import com.example.scanpro.core.designsystem.onPaperSelectionColours
+import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -482,7 +484,7 @@ internal fun DocPageView(
             val top = shape?.top ?: (block.region.top * scale).toInt()
             val foot = (widthPx * page.height / page.width).toInt()
             // The page's letters are as large as the page is shown: the phone's text size setting has no say in them.
-            CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) { DocField(
+            CompositionLocalProvider(LocalDensity provides Density(density.density, 1f), LocalTextSelectionColors provides onPaperSelectionColours()) { DocField(
                 f, block, shape, scale, onType = onType, onBackspaceAtStart = onBackspaceAtStart, viewportHeight = viewportHeight,
                 modifier = Modifier.onSizeChanged { onOverhang((top + it.height - foot).coerceAtLeast(0)) }
             ) }
@@ -592,7 +594,7 @@ private fun DocField(
     BasicTextField(
         state = f.field,
         textStyle = style,
-        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+        cursorBrush = SolidColor(onPaperAccent()), // On the page's white paper in dark mode too (F936).
         lineLimits = TextFieldLineLimits.MultiLine(),
         outputTransformation = transformation,
         onTextLayout = { laid[0] = it },

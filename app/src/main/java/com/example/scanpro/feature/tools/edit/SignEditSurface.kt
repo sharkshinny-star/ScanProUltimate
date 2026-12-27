@@ -77,9 +77,11 @@ internal class SignStampActions(
 
 /** The smallest a stamp's touch area is, whatever its size on screen (E5). */
 private val HALO = 48.dp
-private val HANDLE_TOUCH = 40.dp
+private val HANDLE_TOUCH = 48.dp
 private val HANDLE_DOT = 14.dp
-private val CHIP = 40.dp
+/** The delete chip's touch area, and the circle seen in it (F943). */
+private val CHIP = 48.dp
+private val CHIP_CIRCLE = 40.dp
 
 /** Tells [onZoomedIn] when the page [page], shown [zoom] times as large, starts to need more detail, and when it no longer does. */
 @Composable
@@ -214,9 +216,13 @@ private fun EditStamp(
     val widthPx = placement.widthFraction * pageWidthPx
     val heightPx = widthPx * bitmap.height.toFloat() / bitmap.width.toFloat()
     val halo = with(density) { HALO.toPx() }
-    val minPad = if (selected) with(density) { (HANDLE_TOUCH / 2).toPx() } else 0f
-    val padX = maxOf(minPad, (halo - widthPx) / 2f)
-    val padY = maxOf(minPad, (halo - heightPx) / 2f)
+    // A handle's touch area is centred on its corner, but on a small stamp it reaches in over a quarter of the side at
+    // most and further out instead, so the middle of the stamp can still be dragged.
+    val touch = with(density) { HANDLE_TOUCH.toPx() }
+    val inX = minOf(touch / 2f, widthPx / 4f)
+    val inY = minOf(touch / 2f, heightPx / 4f)
+    val padX = maxOf(if (selected) touch - inX else 0f, (halo - widthPx) / 2f)
+    val padY = maxOf(if (selected) touch - inY else 0f, (halo - heightPx) / 2f)
     val left = placement.centerX * pageWidthPx - widthPx / 2f
     val top = placement.centerY * pageHeightPx - heightPx / 2f
     val outline = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -269,12 +275,11 @@ private fun EditStamp(
             val resize = stringResource(R.string.r6_sign_resize)
             // Corner handles: dragging one outwards grows the stamp about its middle, inwards shrinks it.
             for ((sx, sy) in listOf(-1 to -1, 1 to -1, -1 to 1, 1 to 1)) {
-                val cx = padX + (if (sx < 0) 0f else widthPx)
-                val cy = padY + (if (sy < 0) 0f else heightPx)
-                val touch = with(density) { HANDLE_TOUCH.toPx() }
+                val areaLeft = padX + (if (sx < 0) inX - touch else widthPx - inX)
+                val areaTop = padY + (if (sy < 0) inY - touch else heightPx - inY)
                 Box(
                     Modifier
-                        .offset { IntOffset((cx - touch / 2f).roundToInt(), (cy - touch / 2f).roundToInt()) }
+                        .offset { IntOffset(areaLeft.roundToInt(), areaTop.roundToInt()) }
                         .size(HANDLE_TOUCH)
                         .testTag(SIGN_HANDLE_TAG)
                         .semantics { contentDescription = resize }
@@ -293,7 +298,7 @@ private fun EditStamp(
                         },
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(Modifier.size(HANDLE_DOT).background(outline, CircleShape).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape))
+                    Box(Modifier.offset { IntOffset((-sx * (touch / 2f - inX)).roundToInt(), (-sy * (touch / 2f - inY)).roundToInt()) }.size(HANDLE_DOT).background(outline, CircleShape).border(2.dp, MaterialTheme.colorScheme.surface, CircleShape))
                 }
             }
         }
@@ -301,7 +306,7 @@ private fun EditStamp(
     if (selected) {
         // The delete chip, above the stamp's middle (below it when the stamp is at the top of the page).
         val chip = with(density) { CHIP.toPx() }
-        val gap = with(density) { 6.dp.toPx() }
+        val gap = with(density) { 2.dp.toPx() }
         val x = (placement.centerX * pageWidthPx - chip / 2f).coerceIn(0f, (pageWidthPx - chip).coerceAtLeast(0f))
         val above = top - padY - gap - chip
         val y = if (above >= 0f) above else (top + heightPx + padY + gap).coerceAtMost((pageHeightPx - chip).coerceAtLeast(0f))
@@ -309,10 +314,11 @@ private fun EditStamp(
             Modifier
                 .offset { IntOffset(x.roundToInt(), y.roundToInt()) }
                 .size(CHIP)
-                .background(MaterialTheme.colorScheme.errorContainer, CircleShape)
                 .testTag(SIGN_DELETE_CHIP_TAG)
                 .semantics { contentDescription = remove; onClick { act.onDelete(index); true } }
-                .pointerInput(index) { detectTapGestures { act.onDelete(index) } },
+                .pointerInput(index) { detectTapGestures { act.onDelete(index) } }
+                .padding((CHIP - CHIP_CIRCLE) / 2)
+                .background(MaterialTheme.colorScheme.errorContainer, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Default.Close, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(20.dp))

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -20,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.Button
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,8 +86,10 @@ fun EraserDialog(
     /** Strokes grouped by brush size (a fraction of the page width). */
     onApply: (Map<Float, List<List<NormalizedPoint>>>) -> Unit
 ) {
+    var decodeFailed by remember(imagePath) { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(initialValue = null, imagePath) {
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(imagePath, 1600) }
+        decodeFailed = value == null
     }
     // Each finished stroke with the brush it was drawn with; Apply sends one eraser per brush size.
     // Saved across rotation and theme changes, so the dialog never reopens with its strokes silently gone.
@@ -132,7 +134,7 @@ fun EraserDialog(
                 ) {
                     val image = bitmap
                     if (image == null) {
-                        FileLoadingAnimation()
+                        PagePictureWait(decodeFailed)
                     } else {
                         Canvas(
                             Modifier

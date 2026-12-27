@@ -191,9 +191,13 @@ class SignModeLayoutTest {
         assertTrue("the stamp's touch area is at least 48 dp each way at $name: $stamp", dp(stamp.width) >= 47.5f && dp(stamp.height) >= 47.5f)
         val handles = rule.onAllNodes(androidx.compose.ui.test.hasTestTag(SIGN_HANDLE_TAG)).fetchSemanticsNodes()
         assertEquals("four corner handles at $name", 4, handles.size)
-        handles.forEach { assertTrue("a handle is a 40 dp target at $name", dp(it.boundsInRoot.width) >= 39.5f) }
+        handles.forEach { assertTrue("a handle is a 48 dp target at $name", dp(it.boundsInRoot.width) >= 47.5f && dp(it.boundsInRoot.height) >= 47.5f) }
+        // F943: between the handles the stamp's own middle stays free to drag, small as it is.
+        val (l, t, r, b) = stamp
+        val middle = androidx.compose.ui.geometry.Offset((l + r) / 2f, (t + b) / 2f)
+        assertTrue("no handle over the stamp's middle at $name", handles.none { it.boundsInRoot.contains(middle) })
         val chip = rule.onNodeWithTag(SIGN_DELETE_CHIP_TAG).fetchSemanticsNode().boundsInRoot
-        assertTrue("the delete chip is a 40 dp target off the stamp at $name", dp(chip.width) >= 39.5f && (chip.bottom <= stamp.top + 0.5f || chip.top >= stamp.bottom - 0.5f))
+        assertTrue("the delete chip is a 48 dp target off the stamp at $name", dp(chip.width) >= 47.5f && dp(chip.height) >= 47.5f && (chip.bottom <= stamp.top + 0.5f || chip.top >= stamp.bottom - 0.5f))
         pageKeepsRoom()
 
         // Nothing selected: the tool row.

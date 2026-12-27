@@ -18,6 +18,14 @@ import com.example.scanpro.model.ScanPage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.onChildren
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.R
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -79,5 +87,18 @@ class AdjustmentsEditorLayoutTest {
         show { _, every -> all = every }
         rule.onNodeWithTag("adjust-apply").performClick()
         assertFalse(all)
+    }
+
+    /** F942: a screen reader cannot hold the chip, so its double tap switches the original on and off. */
+    @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")
+    @Test fun aScreenReaderCanCompareWithTheOriginal() {
+        show()
+        val on = hasStateDescription(ApplicationProvider.getApplicationContext<Application>().getString(R.string.scan_review_state_on))
+        val chip = rule.onNodeWithTag("adjust-compare", useUnmergedTree = true).onChildren().onFirst()
+        rule.onAllNodes(on).assertCountEquals(0)
+        chip.performSemanticsAction(SemanticsActions.OnClick)
+        rule.onAllNodes(on).assertCountEquals(1)
+        chip.performSemanticsAction(SemanticsActions.OnClick)
+        rule.onAllNodes(on).assertCountEquals(0)
     }
 }

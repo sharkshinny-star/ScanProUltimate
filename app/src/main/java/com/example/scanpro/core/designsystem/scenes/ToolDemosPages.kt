@@ -69,12 +69,6 @@ private fun DrawScope.pageNumber(page: Rect, number: String, f: DemoFrame, alpha
 /** A point between [a] and [b]. */
 private fun mix(a: Offset, b: Offset, t: Float) = Offset(mixf(a.x, b.x, t), mixf(a.y, b.y, t))
 
-/** The whole scene fades to the background at the end of the loop, so it starts again cleanly. */
-private fun DrawScope.loopFade(t: Float, c: DemoColours, from: Float = 0.93f) {
-    val fade = seg(t, from, 0.99f)
-    if (fade > 0f) drawRect(c.surface.copy(alpha = fade), Offset.Zero, size)
-}
-
 /** A curved arrow round [centre]: "turn". */
 private fun DrawScope.turnArrow(centre: Offset, radius: Float, c: DemoColours, alpha: Float) {
     if (alpha <= 0f) return
@@ -100,7 +94,7 @@ private fun DrawScope.turnArrow(centre: Offset, radius: Float, c: DemoColours, a
  * Merge: two documents, three blue pages and two green ones, lift off the desk and slide together into one pile, then
  * the pile fans out into a single row, numbered 1 to 5 in order: the first file's pages, then the second's.
  */
-val MergeScene = DemoScene(5_400) { f ->
+val MergeScene = DemoScene(5_400, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val together = seg(t, 0.12f, 0.42f)
@@ -128,14 +122,13 @@ val MergeScene = DemoScene(5_400) { f ->
     drawPill("A.pdf", Offset(size.width * 0.27f, size.height * 0.12f), c, f, labels, background = c.accent)
     drawPill("B.pdf", Offset(size.width * 0.73f, size.height * 0.12f), c, f, labels, background = c.mint, foreground = Color(0xFF04281E))
     drawDoneBadge(Offset(size.width * 0.5f, size.height * 0.14f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.85f))
-    loopFade(t, c)
 }
 
 /**
  * Split: a four-page document; a dashed cut appears between pages 2 and 3, then the two halves lift apart into two
  * files of their own, each fanning out to show its pages.
  */
-val SplitScene = DemoScene(5_200) { f ->
+val SplitScene = DemoScene(5_200, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val apart = seg(t, 0.3f, 0.58f)
@@ -167,14 +160,13 @@ val SplitScene = DemoScene(5_200) { f ->
     val files = seg(t, 0.66f, 0.72f) * (1f - seg(t, 0.92f, 0.96f))
     drawPill("1–2.pdf", Offset(size.width * 0.26f, size.height * 0.12f), c, f, files)
     drawPill("3–4.pdf", Offset(size.width * 0.74f, size.height * 0.12f), c, f, files, background = c.mint, foreground = Color(0xFF04281E))
-    loopFade(t, c)
 }
 
 /**
  * Organise: four pages in a 2 by 2 grid. A finger presses page 3, it lifts off the desk and is carried to the first
  * place while the others slide along; then a tap turns page 4 a quarter.
  */
-val OrganiseScene = DemoScene(5_600) { f ->
+val OrganiseScene = DemoScene(5_600, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.4f
@@ -212,11 +204,10 @@ val OrganiseScene = DemoScene(5_600) { f ->
         else -> drawFinger(slots[3] + Offset(h * 0.1f, h * 0.1f), c, tapFour, pressed = t in 0.6f..0.66f)
     }
     drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.5f), size.minDimension * 0.07f, c, seg(t, 0.82f, 0.86f))
-    loopFade(t, c)
 }
 
 /** Rotate: a page scanned on its side lies turned on the desk; a tap on the turn button and it swings upright. */
-val RotateScene = DemoScene(4_800) { f ->
+val RotateScene = DemoScene(4_800, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val page = mainPage(scale = 0.62f)
@@ -231,11 +222,10 @@ val RotateScene = DemoScene(4_800) { f ->
     turnArrow(button, size.minDimension * 0.045f, c, 1f)
     drawFinger(button + Offset(size.minDimension * 0.02f, size.minDimension * 0.02f), c, window(t, 0.12f, 0.34f, 0.05f), pressed = t in 0.22f..0.3f)
     drawDoneBadge(Offset(page.right, page.top + page.height * 0.1f), page.width * 0.12f, c, seg(t, 0.62f, 0.68f))
-    loopFade(t, c)
 }
 
 /** Extract: a row of four pages; taps tick pages 2 and 4, which lift out of the row and settle as a new PDF of their own. */
-val ExtractScene = DemoScene(5_200) { f ->
+val ExtractScene = DemoScene(5_200, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.36f
@@ -259,14 +249,13 @@ val ExtractScene = DemoScene(5_200) { f ->
     val tapAt = if (t < 0.26f) Offset(size.width * 0.39f, size.height * 0.34f) else Offset(size.width * 0.83f, size.height * 0.34f)
     drawFinger(tapAt, c, window(t, 0.08f, 0.42f, 0.05f), pressed = t in 0.15f..0.2f || t in 0.31f..0.36f)
     drawDoneBadge(Offset(size.width * 0.78f, size.height * 0.74f), size.minDimension * 0.06f, c, seg(t, 0.76f, 0.82f))
-    loopFade(t, c)
 }
 
 /**
  * Insert pages: three blue pages in a row; two green pages from another PDF float down from above, the row opens a
  * gap after page 1, and they drop into it: five pages, numbered in their new order.
  */
-val InsertPagesScene = DemoScene(5_400) { f ->
+val InsertPagesScene = DemoScene(5_400, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.34f
@@ -294,14 +283,13 @@ val InsertPagesScene = DemoScene(5_400) { f ->
         if (numbered > 0f) pageNumber(page, "${k + 2}", f, numbered)
     }
     drawDoneBadge(Offset(size.width * 0.9f, size.height * 0.2f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.85f))
-    loopFade(t, c)
 }
 
 /**
  * Remove blank pages: a scan line runs along a row of four pages; the two empty ones are outlined, then tip off the
  * desk and fall away, and the pages left close up.
  */
-val BlankPagesScene = DemoScene(5_400) { f ->
+val BlankPagesScene = DemoScene(5_400, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.42f
@@ -333,11 +321,10 @@ val BlankPagesScene = DemoScene(5_400) { f ->
         drawRect(c.mint.copy(alpha = 0.18f * scan), Offset(x - size.width * 0.08f, y - h * 0.55f), Size(size.width * 0.08f, h * 1.1f))
     }
     drawDoneBadge(Offset(size.width * 0.86f, size.height * 0.16f), size.minDimension * 0.07f, c, seg(t, 0.84f, 0.88f))
-    loopFade(t, c)
 }
 
 /** N-up: four pages lying apart shrink and glide onto one sheet, two by two, in reading order. */
-val NupScene = DemoScene(5_200) { f ->
+val NupScene = DemoScene(5_200, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val gather = seg(t, 0.22f, 0.56f)
@@ -364,7 +351,6 @@ val NupScene = DemoScene(5_200) { f ->
     }
     drawPill("4 → 1", Offset(sheet.center.x, sheet.bottom + size.height * 0.02f), c, f, seg(t, 0.62f, 0.68f))
     drawDoneBadge(Offset(sheet.right, sheet.top + sheet.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.66f, 0.72f))
-    loopFade(t, c)
 }
 
 /** The removed-text red of the Compare PDFs scene: the same red the tool's notes use. */
@@ -374,7 +360,7 @@ private val CompareRemoved = Color(0xFFE5484D)
  * Compare PDFs (F296): the older and the newer page lie side by side; a reading line passes down both, and where they
  * differ the old line turns red and the new one green; a done badge settles on the newer page.
  */
-val CompareScene = DemoScene(5_400) { f ->
+val CompareScene = DemoScene(5_400, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.66f
@@ -415,11 +401,10 @@ val CompareScene = DemoScene(5_400) { f ->
     }
     drawPill("2", Offset(newer.center.x, newer.bottom + size.height * 0.02f), c, f, seg(t, 0.64f, 0.7f), background = c.mint)
     drawDoneBadge(Offset(newer.right, newer.top + newer.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.68f, 0.74f))
-    loopFade(t, c)
 }
 
 /** Page numbers: three pages fanned out; a stamp comes down on the foot of each in turn and leaves its number. */
-val PageNumbersScene = DemoScene(5_400) { f ->
+val PageNumbersScene = DemoScene(5_400, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.62f
@@ -456,14 +441,13 @@ val PageNumbersScene = DemoScene(5_400) { f ->
         drawRoundRect(c.accent.copy(alpha = visible), Offset(x - r, y - r), Size(r * 2, r * 1.1f), CornerRadius(r * 0.3f))
     }
     drawDoneBadge(Offset(size.width * 0.88f, size.height * 0.14f), size.minDimension * 0.07f, c, seg(t, 0.78f, 0.84f))
-    loopFade(t, c)
 }
 
 /**
  * Compress PDF: a page with a big photo; two plates press it from above and below, the photo turns to coarser blocks
  * as it is re-encoded, and the size counter runs down from 4.8 MB to 1.2 MB while the text stays sharp.
  */
-val CompressScene = DemoScene(5_600) { f ->
+val CompressScene = DemoScene(5_600, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val page = mainPage(scale = 0.66f, dx = -size.width * 0.12f)
@@ -520,14 +504,13 @@ val CompressScene = DemoScene(5_600) { f ->
     drawRoundRect(c.inkSoft.copy(alpha = 0.25f), Offset(counter.x - barW / 2f, counter.y + size.height * 0.08f), Size(barW, size.height * 0.03f), CornerRadius(size.height * 0.015f))
     drawRoundRect(c.accent, Offset(counter.x - barW / 2f, counter.y + size.height * 0.08f), Size(barW * mb / 4.8f, size.height * 0.03f), CornerRadius(size.height * 0.015f))
     drawDoneBadge(Offset(size.width * 0.8f, size.height * 0.72f), size.minDimension * 0.07f, c, seg(t, 0.64f, 0.7f))
-    loopFade(t, c)
 }
 
 /**
  * Batch processing (F298): a stack of three files; one at a time each slides along a belt under a row of step tiles
  * (compress, watermark, page numbers), picking up each step's mark as it passes, and lands on the finished stack.
  */
-val BatchScene = DemoScene(6_000) { f ->
+val BatchScene = DemoScene(6_000, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val h = size.height * 0.32f
@@ -589,7 +572,6 @@ val BatchScene = DemoScene(6_000) { f ->
         if (numbered > 0f) pageNumber(page, "${i + 1}", f, numbered)
     }
     drawDoneBadge(Offset(endX + size.width * 0.06f, laneY - h * 0.62f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
-    loopFade(t, c)
 }
 
 /**
@@ -626,7 +608,7 @@ val StraightenScene = DemoScene(5_200) { f ->
  * Bookmarks editor (N5): a page with two headings beside a bookmarks panel; entries appear in the panel one by one,
  * the third slides in under the second (nested), then the done badge.
  */
-val BookmarksScene = DemoScene(5_400) { f ->
+val BookmarksScene = DemoScene(5_400, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val page = pageAt(Offset(size.width * 0.64f, size.height * 0.5f), size.height * 0.7f)
@@ -651,14 +633,13 @@ val BookmarksScene = DemoScene(5_400) { f ->
     // A finger taps the nested entry while it moves in.
     drawFinger(Offset(panel.left + panel.width * 0.5f, panel.top + panel.height * 0.56f), c, window(t, 0.5f, 0.66f), pressed = true)
     drawDoneBadge(Offset(page.right, page.top + page.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
-    loopFade(t, c)
 }
 
 /**
  * PDF/A export (N6): a page is checked line by line, an "A" seal is stamped on its corner, and it slides into an
  * archive box; then the done badge.
  */
-val PdfAScene = DemoScene(5_400) { f ->
+val PdfAScene = DemoScene(5_400, fadesOut = true) { f ->
     val c = f.c
     val t = f.t
     val drop = seg(t, 0.6f, 0.78f)
@@ -681,5 +662,4 @@ val PdfAScene = DemoScene(5_400) { f ->
     // The front of the box, over the page's foot.
     if (boxAlpha > 0f) drawRoundRect(c.accent.copy(alpha = 0.55f * boxAlpha), Offset(box.left, box.top + box.height * 0.45f), Size(box.width, box.height * 0.55f), CornerRadius(box.height * 0.12f))
     drawDoneBadge(Offset(box.right, box.top), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.86f))
-    loopFade(t, c)
 }

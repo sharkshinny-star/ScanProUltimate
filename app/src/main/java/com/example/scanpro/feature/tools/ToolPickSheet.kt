@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.material3.LocalTextStyle
+import com.example.scanpro.core.designsystem.cappedFontScale
 import android.net.Uri
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
@@ -361,7 +363,9 @@ private fun PickFileRow(
                     contentAlignment = Alignment.Center
                 ) {
                     if (ticked && showOrder) {
-                        Text(order.toString(), color = scheme.onPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1,
+                        // Not grown with the font size: the badge is not, and it cut the figure (F944).
+                        Text(order.toString(), color = scheme.onPrimary, fontWeight = FontWeight.Bold, maxLines = 1,
+                            style = LocalTextStyle.current.copy(fontSize = 14.sp).cappedFontScale(1f),
                             modifier = Modifier.testTag("tool-pick-order"))
                     } else if (ticked) {
                         Icon(Icons.Default.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.requiredSize(18.dp))

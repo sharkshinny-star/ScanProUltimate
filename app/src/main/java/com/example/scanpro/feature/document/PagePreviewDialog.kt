@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.pager.HorizontalPager
@@ -75,7 +76,6 @@ import com.example.scanpro.imaging.ImageProcessor
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 
 /**
  * The finished page, full screen: what is saved and exported, with the crop, filter and edits applied. A tap on a page
@@ -103,8 +103,10 @@ internal fun PagePreviewDialog(
     val shownIndex = pagerState.currentPage
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         // Keyed by the page object, so a re-rendered page (new crop, filter) is decoded again.
+        var decodeFailed by remember(page) { mutableStateOf(false) }
         val bitmap by produceState<Bitmap?>(initialValue = null, page) {
             value = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeOrientedScaled(page.imagePath, 2400) }.getOrNull() }
+            decodeFailed = value == null
         }
         var viewport by remember { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
         val canCompare = page.filter != PageFilter.ORIGINAL || !page.adjustments.isNeutral()
@@ -195,7 +197,7 @@ internal fun PagePreviewDialog(
                                 }
                             }
                         )
-                    } ?: FileLoadingAnimation(onDark = true)
+                    } ?: PagePictureWait(isShown && decodeFailed, onDark = true)
                 }
             }
             if (onPage != null && count > 1) {

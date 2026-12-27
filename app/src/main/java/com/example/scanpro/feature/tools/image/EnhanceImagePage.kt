@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
 import com.example.scanpro.core.ui.rememberChangedFromStart
 import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.feature.tools.fitsWithin
@@ -232,6 +235,7 @@ internal fun EnhanceImagePage(
                 !zoomUsed -> stringResource(R.string.tools_enhance_img_zoom_hint)
                 else -> null
             },
+            comparing = comparing,
             onCompare = { comparing = it },
         )
     }
@@ -390,6 +394,7 @@ private fun EnhancePreview(
     pan: Offset,
     onZoom: (Float, Offset) -> Unit,
     note: String?,
+    comparing: Boolean,
     onCompare: (Boolean) -> Unit,
 ) {
     val nowZoom by rememberUpdatedState(zoom)
@@ -444,6 +449,8 @@ private fun EnhancePreview(
             }
         }
         if (shown != null) {
+            val originalLabel = stringResource(R.string.img_tool_original)
+            val onText = stringResource(R.string.scan_review_state_on)
             val compare = @Composable {
                 Row(
                     Modifier
@@ -452,6 +459,12 @@ private fun EnhancePreview(
                         .widthIn(max = if (isLargeText()) 320.dp else 220.dp)
                         .clip(RoundedCornerShape(24.dp))
                         .pointerInput(Unit) { detectTapGestures(onPress = { onCompare(true); tryAwaitRelease(); onCompare(false) }) }
+                        // A screen reader cannot hold: its double tap switches the original on and off (F942).
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            if (comparing) stateDescription = onText
+                            onClick(label = originalLabel) { onCompare(!comparing); true }
+                        }
                         .padding(horizontal = 12.dp)
                         .testTag("enhance-compare"),
                     verticalAlignment = Alignment.CenterVertically,

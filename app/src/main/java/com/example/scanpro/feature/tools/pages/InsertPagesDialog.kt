@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import com.example.scanpro.feature.tools.ChoiceCard
 import com.example.scanpro.feature.tools.ChoiceGroup
 import com.example.scanpro.feature.tools.PdfFacts
@@ -202,12 +205,22 @@ internal fun InsertPagesDialog(
     }
 }
 
+private val RIBBON_BAR = 27.dp
+internal const val INSERT_RIBBON_TAG = "insert-ribbon"
+
+/**
+ * Where the join's page number starts, centred on [x] in a strip [width] wide, or null when it would come within [gap]
+ * of the first or the last number: near an end they were drawn over each other (F946).
+ */
+internal fun joinLabelLeft(x: Float, own: Int, first: Int, last: Int, width: Float, gap: Float): Float? =
+    (x - own / 2f).takeIf { it >= first + gap && it + own <= width - last - gap }
+
 /**
  * Where the new pages land: the organised pages as grey blocks, the inserted ones in the accent colour, in order, with
  * the page numbers at the joins.
  */
 @Composable
-private fun InsertRibbon(kept: Int, inserted: Int, after: Int) {
+internal fun InsertRibbon(kept: Int, inserted: Int, after: Int) {
     val baseColour = MaterialTheme.colorScheme.surfaceContainerHighest
     val newColour = MaterialTheme.colorScheme.primary
     val outline = MaterialTheme.colorScheme.outlineVariant
@@ -215,17 +228,25 @@ private fun InsertRibbon(kept: Int, inserted: Int, after: Int) {
     val labelColour = MaterialTheme.colorScheme.onSurfaceVariant
     val description = if (after == 0) pluralStringResource(R.plurals.pages_insert_summary_start, inserted, inserted, kept + inserted)
         else pluralStringResource(R.plurals.pages_insert_summary, inserted, inserted, after, kept + inserted)
+    // Measured first: the strip is as high as its bar and the numbers under it, whatever the font size (F946).
+    val density = LocalDensity.current
+    val style = TextStyle(color = labelColour, fontSize = 11.sp)
+    val first = measurer.measure("1", style)
+    val join = if (after in 1 until kept) measurer.measure("$after", style) else null
+    val last = measurer.measure("${kept + inserted}", style)
+    val labelHeight = with(density) { maxOf(first.size.height, last.size.height).toDp() }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(44.dp)
+                .height(RIBBON_BAR + 2.dp + labelHeight)
+                .testTag(INSERT_RIBBON_TAG)
                 .semantics { contentDescription = description }
         ) {
             val total = (kept + inserted).coerceAtLeast(1)
             val gap = 2.dp.toPx()
             val w = size.width
-            val h = size.height * 0.62f
+            val h = RIBBON_BAR.toPx()
             fun block(from: Int, to: Int, colour: Color) {
                 if (to <= from) return
                 val left = w * from / total
@@ -236,14 +257,10 @@ private fun InsertRibbon(kept: Int, inserted: Int, after: Int) {
             block(after, after + inserted, newColour)
             block(after + inserted, total, baseColour)
             drawRoundRect(outline, Offset.Zero, Size(w, h), CornerRadius(4.dp.toPx()), style = Stroke(1f))
-            val style = TextStyle(color = labelColour, fontSize = 11.sp)
-            fun label(text: String, x: Float) {
-                val layout = measurer.measure(text, style)
-                drawText(layout, topLeft = Offset((x - layout.size.width / 2f).coerceIn(0f, (w - layout.size.width).coerceAtLeast(0f)), h + 2.dp.toPx()))
-            }
-            label("1", 0f)
-            if (after in 1 until kept) label("$after", w * after / total)
-            label("${kept + inserted}", w)
+            fun label(layout: TextLayoutResult, left: Float) = drawText(layout, topLeft = Offset(left, h + 2.dp.toPx()))
+            label(first, 0f)
+            label(last, (w - last.size.width).coerceAtLeast(0f))
+            join?.let { number -> joinLabelLeft(w * after / total, number.size.width, first.size.width, last.size.width, w, 4.dp.toPx())?.let { label(number, it) } }
         }
         Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

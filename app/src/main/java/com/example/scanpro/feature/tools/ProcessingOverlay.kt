@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import com.example.scanpro.core.designsystem.MotionTokens
@@ -124,8 +125,7 @@ internal fun ProcessingOverlay(
         }
         BoxWithConstraints(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.6f)),
+                .fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             val layout = progressCardLayout(maxWidth, maxHeight)
@@ -201,7 +201,8 @@ private fun ProgressDial(reported: Float?, finishMillis: Int, size: Dp) {
         Spacer(modifier = Modifier.height(10.dp))
         // The same slot holds the dots until a tool reports progress, then the percentage, so the title below
         // stays put on every tool, reporting or not.
-        Box(Modifier.height(36.dp), contentAlignment = Alignment.Center) {
+        // It grows with the text: at the largest font size 36 dp cut the figure (F938).
+        Box(Modifier.heightIn(min = 36.dp), contentAlignment = Alignment.Center) {
             if (fraction != null) {
                 Text(
                     // While the tool works this is the real figure, so it always agrees with the "28 / 40" below

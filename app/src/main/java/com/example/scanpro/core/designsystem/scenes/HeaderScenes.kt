@@ -434,7 +434,7 @@ internal val HeaderScene.art: BoatChariotHeaderScene?
 
 /** Whether Battery Saver is on, kept up to date while the caller is shown. */
 @Composable
-private fun rememberPowerSaveMode(): Boolean {
+internal fun rememberPowerSaveMode(): Boolean {
     val context = LocalContext.current.applicationContext
     val power = remember(context) { context.getSystemService(Context.POWER_SERVICE) as? PowerManager }
     val on = remember { mutableStateOf(power?.isPowerSaveMode == true) }

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -77,8 +77,10 @@ fun EditTextDialog(
     onDismiss: () -> Unit,
     onApply: (TextEdit) -> Unit
 ) {
+    var decodeFailed by remember(imagePath) { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(initialValue = null, imagePath) {
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(imagePath, 1600) }
+        decodeFailed = value == null
     }
     // A line of nothing but words the user added (R186) has no width: there is nothing on the picture to edit.
     val lines = remember(words) { OcrLayout.lines(words).filter { it.right > it.left } }
@@ -133,7 +135,7 @@ fun EditTextDialog(
                 ) {
                     val image = bitmap
                     if (image == null) {
-                        FileLoadingAnimation()
+                        PagePictureWait(decodeFailed)
                     } else {
                         Canvas(
                             Modifier

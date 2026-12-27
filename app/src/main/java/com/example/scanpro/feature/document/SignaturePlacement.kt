@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.DarkDialogBars
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -29,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -83,10 +83,16 @@ fun SignaturePlacementDialog(
     onDismiss: () -> Unit,
     onSave: (SignaturePlacement) -> Unit
 ) {
+    var pageFailed by remember { mutableStateOf(false) }
+    var signatureFailed by remember { mutableStateOf(false) }
     val page by produceState<Bitmap?>(null) {
         value = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeScaled(loadPage().absolutePath, 1600) }.getOrNull() }
+        pageFailed = value == null
     }
-    val signature by produceState<Bitmap?>(null) { value = withContext(Dispatchers.IO) { runCatching { loadSignature() }.getOrNull() } }
+    val signature by produceState<Bitmap?>(null) {
+        value = withContext(Dispatchers.IO) { runCatching { loadSignature() }.getOrNull() }
+        signatureFailed = value == null
+    }
 
     // Centre and width as fractions of the page; the height follows from the signature's proportions.
     var centerX by rememberSaveable { mutableFloatStateOf(SIGNATURE_START_X) }
@@ -128,7 +134,7 @@ fun SignaturePlacementDialog(
                 val pageImage = page
                 val sig = signature
                 if (pageImage == null || sig == null) {
-                    FileLoadingAnimation(onDark = true)
+                    PagePictureWait(pageFailed || signatureFailed, onDark = true, words = if (pageFailed) R.string.err_could_not_decode_page else R.string.sign_err_image)
                     return@BoxWithConstraints
                 }
                 val density = LocalDensity.current
@@ -184,8 +190,8 @@ fun SignaturePlacementDialog(
                             )
                         }
                     }
-                    // Corner handle: one-finger resize, keeping the top-left corner where it is.
-                    val handle = 28.dp
+                    // Corner handle: one-finger resize, keeping the top-left corner where it is. A 28 dp dot in a 48 dp touch area (F943).
+                    val handle = 48.dp
                     val handlePx = with(density) { handle.toPx() }
                     // The lower right corner of the signature, turned with it.
                     val cornerTurn = Math.toRadians(turnDegrees.toDouble())
@@ -198,7 +204,7 @@ fun SignaturePlacementDialog(
                         Modifier
                             .offset { IntOffset((rightPx - handlePx / 2f).roundToInt(), (bottomPx - handlePx / 2f).roundToInt()) }
                             .size(handle)
-                            .background(Color(0xFF2FD6A6), CircleShape)
+                            .testTag(SIGNATURE_HANDLE_TAG)
                             .semantics { contentDescription = resizeLabel }
                             .pointerInput(shownW, shownH) {
                                 detectDragGestures { change, drag ->
@@ -217,6 +223,8 @@ fun SignaturePlacementDialog(
                                     clampAll()
                                 }
                             }
+                            .padding(10.dp)
+                            .background(Color(0xFF2FD6A6), CircleShape)
                     )
                 }
             }
@@ -232,6 +240,7 @@ fun SignaturePlacementDialog(
 }
 
 internal const val SIGNATURE_PAGE_TAG = "signature_page"
+internal const val SIGNATURE_HANDLE_TAG = "signature_handle"
 
 /** Where a new signature starts: centre and width as fractions of the page. */
 internal const val SIGNATURE_START_X = 0.73f

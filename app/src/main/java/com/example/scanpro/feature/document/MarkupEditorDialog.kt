@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.document
 
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -82,7 +83,6 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 
 private val Blue = Color(0xFF2FD6A6)
 private const val MIN_SIZE = 0.03f
@@ -113,8 +113,10 @@ fun MarkupEditorDialog(
     // Back, the arrow and Cancel all ask first when something was changed.
     val guard = rememberLeaveGuard({ stack.current != initial }, onDismiss, onSave = { onApply(stack.current) })
     val close = guard::close
+    var baseFailed by remember { mutableStateOf(false) }
     val base by produceState<Bitmap?>(initialValue = null) {
         value = withContext(Dispatchers.IO) { runCatching { ImageProcessor.decodeScaled(loadBase().absolutePath, 1600) }.getOrNull() }
+        baseFailed = value == null
     }
     val selectedIndex = items.indexOfFirst { it.id == selectedId }
     val pagePreview = stringResource(R.string.a11y_page_preview)
@@ -153,7 +155,7 @@ fun MarkupEditorDialog(
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp).clipToBounds(), contentAlignment = Alignment.Center) {
                     val image = base
                     if (image == null) {
-                        FileLoadingAnimation(onDark = true)
+                        PagePictureWait(baseFailed, onDark = true)
                         return@BoxWithConstraints
                     }
                     val viewW = constraints.maxWidth.toFloat()

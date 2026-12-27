@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.onClick
+import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -80,7 +84,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import com.example.scanpro.core.concurrent.BackgroundWork
-import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import kotlinx.coroutines.Dispatchers
 
 /** Low-resolution live preview; full-resolution processing is committed only on Apply. */
@@ -92,6 +95,7 @@ fun AdjustmentsDialog(
     /** The new settings, and whether the shadow and finger clean-up should go to every page. */
     onConfirm: (PageAdjustments, Boolean) -> Unit
 ) {
+    var baseFailed by remember(page.id, page.sourcePath, page.rotationDegrees, page.crop) { mutableStateOf(false) }
     val base by produceState<Bitmap?>(
         initialValue = null,
         page.id,
@@ -109,6 +113,7 @@ fun AdjustmentsDialog(
                 )
             }.getOrNull()
         }
+        baseFailed = value == null
     }
     AdjustmentsEditor(
         page = page,
@@ -125,7 +130,8 @@ fun AdjustmentsDialog(
             }.getOrNull()
         },
         onDismiss = onDismiss,
-        onConfirm = onConfirm
+        onConfirm = onConfirm,
+        baseFailed = baseFailed
     )
 }
 
@@ -145,7 +151,9 @@ internal fun AdjustmentsEditor(
     render: (Bitmap, PageAdjustments) -> Bitmap?,
     onDismiss: () -> Unit,
     onConfirm: (PageAdjustments, Boolean) -> Unit,
-    findFingers: (Bitmap) -> Boolean = ImageProcessor::hasFingers
+    findFingers: (Bitmap) -> Boolean = ImageProcessor::hasFingers,
+    /** The page's picture could not be read, so [base] stays null. */
+    baseFailed: Boolean = false
 ) {
     var allPages by rememberSaveable(page.id) { mutableStateOf(false) }
     var brightness by rememberSaveable(page.id, page.adjustments) { mutableFloatStateOf(page.adjustments.brightness) }
@@ -213,6 +221,8 @@ internal fun AdjustmentsEditor(
                 ) {
                     val shown = if (comparing) base ?: preview else preview
                     if (shown != null) {
+                        val originalLabel = stringResource(R.string.img_tool_original)
+                        val onText = stringResource(R.string.scan_review_state_on)
                         Image(
                             bitmap = shown.asImageBitmap(),
                             contentDescription = stringResource(R.string.doc_adjustment_preview),
@@ -228,11 +238,17 @@ internal fun AdjustmentsEditor(
                                 Modifier
                                     .requiredHeight(48.dp)
                                     .pointerInput(Unit) { detectTapGestures(onPress = { comparing = true; tryAwaitRelease(); comparing = false }) }
+                                    // A screen reader cannot hold: its double tap switches the original on and off (F942).
+                                    .semantics(mergeDescendants = true) {
+                                        role = Role.Button
+                                        if (comparing) stateDescription = onText
+                                        onClick(label = originalLabel) { comparing = !comparing; true }
+                                    }
                                     .padding(horizontal = 16.dp),
                                 contentAlignment = Alignment.Center
                             ) { Text(stringResource(R.string.doc_hold_compare), style = MaterialTheme.typography.labelLarge, maxLines = 1) }
                         }
-                    } else FileLoadingAnimation(Modifier.padding(24.dp))
+                    } else PagePictureWait(baseFailed, Modifier.padding(24.dp))
                 }
                 // The lower half scrolls: sliders, switches, Reset and the apply-to-all card.
                 Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("adjust-controls")) {
