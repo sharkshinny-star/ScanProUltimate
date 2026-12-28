@@ -134,6 +134,7 @@ internal fun BatchDialog(
         onAction = { onConfirm(steps, password.takeIf { protects }) },
         actionEnabled = problem == null && fileNames.isNotEmpty(),
         actionSupport = problem,
+        actionSupportIsHint = steps.isEmpty() || password.isEmpty(),
         demoToolId = "batch",
         about = stringResource(R.string.tools_batch_body)
     ) {

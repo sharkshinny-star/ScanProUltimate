@@ -94,6 +94,7 @@ internal fun SanitisePdfContent(uri: Uri?, scan: SanitiseScan, onDismiss: () -> 
         actionIcon = Icons.Default.CleaningServices,
         onAction = { onConfirm(chosen) },
         actionEnabled = findings != null && anything,
+        actionSupportIsHint = scan !is SanitiseScan.Failed,
         actionSupport = when {
             scan is SanitiseScan.Failed -> scan.message
             findings != null && !anything -> stringResource(R.string.sanitise_nothing_ticked)

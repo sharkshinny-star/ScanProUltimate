@@ -154,6 +154,7 @@ internal fun NupDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (grid: PdfNup
         onAction = { checking = true },
         actionEnabled = problem == null,
         actionSupport = problem,
+        actionSupportIsHint = loaded == null,
         demoToolId = "nup",
         about = stringResource(R.string.tools_nup_body)
     ) {

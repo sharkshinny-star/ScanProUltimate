@@ -296,6 +296,7 @@ internal fun PageNumbersPdfDialog(
             if (removeOnly) onRemove() else if (reviewFirst) reviewing = true else { rememberPageNumberStyle(context, config); onConfirm(config) }
         },
         actionEnabled = removeOnly || problem == null,
+        actionSupportIsHint = loaded == null,
         actionSupport = if (removeOnly) null else problem ?: if (pages != null) pluralStringResource(R.plurals.pages_numbers_numbered, numbered, numbered) else null,
         demoToolId = "page_numbers",
         scrollState = pageScroll

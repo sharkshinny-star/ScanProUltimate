@@ -170,6 +170,7 @@ internal fun BookmarksEditorPage(
         onAction = onSave,
         actionEnabled = ready && state.edited,
         actionSupport = if (ready && !state.edited) stringResource(R.string.bookmarks_no_changes) else null,
+        actionSupportIsHint = true,
         demoToolId = "bookmarks",
         about = stringResource(R.string.hint_tool_bookmarks)
     ) {

@@ -179,6 +179,13 @@ internal fun SplitDialog(
             onConfirm(mode, rangesText, if (mode == SplitMode.EVERY_N_PAGES) everyN ?: 1 else 1, if (mode == SplitMode.BY_SIZE) sizeLimit ?: 0L else 0L, output)
         },
         actionEnabled = problem == null,
+        actionSupportIsHint = loaded == null || pages != 1 && when (mode) {
+            SplitMode.BY_BOOKMARKS -> chapters == null
+            SplitMode.BY_SIZE -> sizeText.isBlank()
+            SplitMode.EVERY_N_PAGES -> everyN == null
+            SplitMode.PAGE_RANGES -> rangesText.isBlank()
+            else -> false
+        },
         actionSupport = problem ?: when {
             mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {
                 val about = ((loaded.sizeBytes + sizeLimit - 1) / sizeLimit).toInt().coerceAtLeast(2)

@@ -209,6 +209,7 @@ internal fun PdfToImagesDialog(
         },
         actionEnabled = !chosen.isNullOrEmpty(),
         actionSupport = support,
+        actionSupportIsHint = pdf == null || (pdf?.session != null && !allPages && picked.isEmpty()),
         demoToolId = "pdf2img"
     ) {
         PickedFileRow(uri)

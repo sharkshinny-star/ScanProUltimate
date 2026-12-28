@@ -74,6 +74,7 @@ internal fun ComparePdfsPage(
         onAction = { if (original != null && changed != null) onConfirm(original, changed, ignoreCase) },
         actionEnabled = ready,
         actionSupport = if (ready) null else stringResource(R.string.tools_compare_need_two),
+        actionSupportIsHint = true,
         demoToolId = "compare",
         about = stringResource(R.string.hint_tool_compare)
     ) {

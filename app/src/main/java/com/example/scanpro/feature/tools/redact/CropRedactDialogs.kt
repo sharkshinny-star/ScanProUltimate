@@ -211,6 +211,7 @@ internal fun CropPdfDialog(
             nothingChosen && pages != null -> stringResource(R.string.edit_crop_nothing_chosen)
             else -> null
         },
+        actionSupportIsHint = nothingChosen && pages != null,
         demoToolId = "crop_pdf"
     ) {
         if (reviewing && !auto && pages != null) {
@@ -402,6 +403,8 @@ internal fun RedactDialog(
                 pluralStringResource(R.plurals.pdf_outcome_pages, it.pages, it.pages)
             )
         },
+        // Nothing typed yet, or the words are still being counted.
+        actionSupportIsHint = (load == null || index?.hasText == true) && (terms.isEmpty() || found == null),
         demoToolId = "redact"
     ) {
         PickedFileRow(uri)

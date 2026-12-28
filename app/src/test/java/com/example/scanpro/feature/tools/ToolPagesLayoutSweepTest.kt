@@ -6,9 +6,14 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.text.TextLayoutResult
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.model.ThemeMode
@@ -33,6 +38,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xhdpi", shadows = [ThreePagePdfRenderer::class])
 internal class ToolPagesLayoutSweepTest(private val screen: String, private val size: String, private val fontScale: Float, private val language: String) {
     companion object {
+        /** The stand-in PDF has no pictures, form fields or words, so these say, rightly, that there is nothing to do. */
+        private val CANNOT_WORK = setOf("extractImages", "flatten", "redact")
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1} font={2} {3}")
         fun params(): List<Array<Any>> {
@@ -61,7 +69,7 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
         PDFBoxResourceLoader.init(fixture.app)
         val shown = TOOL_SCREENS.getValue(screen)
         rule.setContent {
-            ScanProTheme(themeMode = ThemeMode.LIGHT) { Surface { Box(Modifier.fillMaxSize()) { shown.content(fixture) } } }
+            ScanProTheme(themeMode = ThemeMode.LIGHT) { red = MaterialTheme.colorScheme.error; Surface { Box(Modifier.fillMaxSize()) { shown.content(fixture) } } }
         }
         shown.ready?.let { id -> rule.waitUntil(20_000) { fixture.has(id) } }
         // The page's files are read in the background: a moment for the rest of it to arrive.
@@ -70,6 +78,8 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
         val found = linkedSetOf<String>()
         fun check(state: String) { shoot(state); audit.defects().forEach { found += "[$state] $it" } }
         check("opened")
+        // F878: a page that only waits for a choice says so in grey; red is for a file the tool can do nothing with.
+        if (screen !in CANNOT_WORK && complaintShown()) found += "[opened] a complaint in red before anything was done"
         if (fixture.has(R.string.tools_more_options)) {
             fixture.tap(R.string.tools_more_options)
             check("more options")
@@ -86,6 +96,14 @@ internal class ToolPagesLayoutSweepTest(private val screen: String, private val 
             if (defects.isNotEmpty()) File(out).appendText(defects.joinToString("") { "$screen\t$size\t$fontScale\t$language\t${it.replace('\n', ' ')}\n" })
         }
         assertTrue("$screen, $size, text ${fontScale}x, $language:\n" + defects.joinToString("\n"), defects.isEmpty())
+    }
+
+    private var red = Color.Unspecified
+
+    private fun complaintShown(): Boolean = rule.onAllNodesWithTag(TOOL_PAGE_SUPPORT_TAG).fetchSemanticsNodes().any { node ->
+        val layouts = mutableListOf<TextLayoutResult>()
+        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
+        layouts.single().layoutInput.style.color == red
     }
 
     /** Pictures to look at, with SCANPRO_SWEEP_SHOTS naming a folder. */

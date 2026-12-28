@@ -154,6 +154,7 @@ internal fun CompressPdfDialog(
         },
         actionEnabled = problem == null,
         actionIcon = Icons.Default.Compress,
+        actionSupportIsHint = !locked && !isTargetTooLarge && targetInput.isBlank(),
         actionSupport = problem ?: when {
             est == null && failure == null -> stringResource(R.string.pages_compress_estimating)
             expected != null && originalSize > 0 && expected < originalSize ->

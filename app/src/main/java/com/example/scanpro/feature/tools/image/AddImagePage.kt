@@ -327,6 +327,9 @@ internal fun AddImagePageContent(
         onAction = add,
         actionEnabled = ready,
         actionSupport = problem,
+        // Waiting for its picture, its words or its pages.
+        actionSupportIsHint = (f == null || pageCount != null) &&
+            if (picture) !pictureFailed && (pictureUri == null || range.isBlank()) else stampText.isEmpty() || range.isBlank(),
         demoToolId = "add_image",
         about = stringResource(R.string.hint_tool_stamp_watermark),
         topBarActions = { if (host == null) HistoryButtons(history, tagPrefix = "add_image") },

@@ -117,8 +117,9 @@ internal fun CompressImageDialog(
     val load by rememberImageLoad(context, uri)
     val image = (load as? ImageLoad.Ready)?.image
     val unreadable = load is ImageLoad.Failed
-    // 0: a target size; 1: a quality.
-    var mode by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_COMPRESS_IMG_MODE, listOf(0, 1), 0)) }
+    // 0: a target size; 1: a quality; -1 until the person picks.
+    var pickedMode by rememberSaveable { mutableIntStateOf(-1) }
+    val lastMode = remember { readToolInt(context, PREF_COMPRESS_IMG_MODE, listOf(0, 1), 0) }
     // 0 until the person picks: then a preset in kB, or -1 for a typed size.
     var pickedKb by rememberSaveable { mutableIntStateOf(0) }
     var customKb by rememberSaveable { mutableStateOf("") }
@@ -131,6 +132,9 @@ internal fun CompressImageDialog(
     val kb = displayedKiloByte()
     val originalBytes = img?.meta?.sizeBytes ?: 0L
     val presets = TARGET_SIZES_KB.filter { originalBytes <= 0 || it * kb < originalBytes * 0.9 }
+    // A picture smaller than every size offered opens on Quality, which has a result to show at once; Target size would
+    // open on an empty box and a button that cannot be pressed (F878).
+    val mode = if (pickedMode >= 0) pickedMode else if (img != null && presets.isEmpty()) 1 else lastMode
     // About half the size by default: the biggest preset at or under half, else the smallest one there is.
     val defaultKb = presets.lastOrNull { it * kb <= originalBytes / 2.0 } ?: presets.firstOrNull() ?: 0
     val typing = pickedKb == -1 || presets.isEmpty()
@@ -165,7 +169,8 @@ internal fun CompressImageDialog(
         unsaved = isCroppedCopy(uri),
         actionLabel = stringResource(R.string.tools_compress_img_action),
         onAction = {
-            saveToolInt(context, PREF_COMPRESS_IMG_MODE, mode)
+            // Only a choice made here: Quality opened by itself for one small picture is not the person's habit.
+            if (pickedMode >= 0) saveToolInt(context, PREF_COMPRESS_IMG_MODE, pickedMode)
             saveToolInt(context, PREF_COMPRESS_IMG_QUALITY, quality)
             saveToolInt(context, PREF_COMPRESS_IMG_SIDE, maxSide?.takeIf { it in COMPRESS_SIDES } ?: 0)
             onConfirm(
@@ -181,9 +186,10 @@ internal fun CompressImageDialog(
         actionSupport = when {
             unreadable -> stringResource(R.string.img_tool_unreadable_short)
             targetTooBig -> stringResource(R.string.tools_compress_err_target_larger, formatBytes(context, originalBytes))
-            targetMissing -> stringResource(R.string.tools_compress_err_target_positive)
+            targetMissing -> stringResource(if (customKb.isEmpty()) R.string.tools_compress_custom_target_hint else R.string.tools_compress_err_target_positive)
             else -> null
-        }
+        },
+        actionSupportIsHint = !unreadable && targetMissing && customKb.isEmpty()
     ) {
         // Not for the copy a crop made: its name is the app's own, not the photo's.
         if (!isCroppedCopy(uri)) PickedFileRow(uri)
@@ -200,7 +206,7 @@ internal fun CompressImageDialog(
             SegmentedChoice(
                 options = listOf(0 to stringResource(R.string.tools_compress_img_mode_target), 1 to stringResource(R.string.tools_compress_img_mode_quality)),
                 selected = mode,
-                onSelect = { mode = it }
+                onSelect = { pickedMode = it }
             )
             if (mode == 0) {
                 if (presets.isNotEmpty()) {
@@ -228,7 +234,7 @@ internal fun CompressImageDialog(
                         label = { Text(stringResource(R.string.tools_compress_img_target_kb)) },
                         suffix = { Text(stringResource(R.string.tools_compress_unit_kb)) },
                         singleLine = true,
-                        isError = targetTooBig || targetMissing,
+                        isError = targetTooBig || (targetMissing && customKb.isNotEmpty()),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -585,7 +591,8 @@ internal fun ResizeImageDialog(
             img != null && !valid -> stringResource(R.string.tools_err_invalid_dimensions)
             unchanged -> stringResource(R.string.tools_resize_img_unchanged)
             else -> null
-        }
+        },
+        actionSupportIsHint = !unreadable && valid && unchanged
     ) {
         // Not for the copy a crop made: its name is the app's own, not the photo's.
         if (!isCroppedCopy(uri)) PickedFileRow(uri)

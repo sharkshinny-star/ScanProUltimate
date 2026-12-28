@@ -414,6 +414,7 @@ internal fun OcrScriptDialogContent(
             onConfirm(script, if (allPages) null else chosen)
         },
         actionEnabled = !nothingToRead && !unreadable && !noPagesChosen,
+        actionSupportIsHint = !unreadable && !nothingToRead,
         actionSupport = when {
             result == null -> stringResource(R.string.cvt_checking_pages)
             result == Survey.Locked -> stringResource(R.string.cvt_pdf_locked)

@@ -122,6 +122,14 @@ internal fun InsertPagesDialog(
         else -> null
     }
 
+    // Something is still to be chosen or typed, or the PDF is being read; anything else is a value that cannot be used.
+    val waiting = when {
+        source == null || sourceFacts == null -> true
+        !allPages && rangeText.isBlank() -> true
+        chosen?.isFailure == true -> false
+        else -> afterText.isBlank()
+    }
+
     ToolPage(
         title = stringResource(R.string.tools_insert_title),
         onClose = onDismiss,
@@ -131,6 +139,7 @@ internal fun InsertPagesDialog(
         onAction = { if (source != null && problem == null) onConfirm(PageInsertion(source, if (allPages) null else rangeText.trim(), afterPosition)) },
         actionEnabled = problem == null,
         actionSupport = problem,
+        actionSupportIsHint = waiting,
         demoToolId = "insert_pages",
         // What Insert does is said once, in the folded "How it works", rather than as a paragraph above the choices.
         about = stringResource(R.string.tools_insert_body)

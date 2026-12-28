@@ -257,6 +257,7 @@ internal fun EnhanceImagePage(
             onConfirm(chosen)
         },
         actionEnabled = image != null && chosen.changesAnything,
+        actionSupportIsHint = !unreadable,
         actionSupport = when {
             unreadable -> stringResource(R.string.img_tool_unreadable_short)
             !chosen.changesAnything -> stringResource(R.string.tools_enhance_img_unchanged)

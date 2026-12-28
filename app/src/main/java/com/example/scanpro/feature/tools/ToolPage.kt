@@ -119,7 +119,10 @@ internal fun ToolPage(
     /** The action removes something: its button is red. */
     actionDanger: Boolean = false,
     actionSupport: String? = null,
-    /** The note above a disabled button is a plain hint, not a complaint (a page waiting for its file). */
+    /**
+     * The note above a disabled button is a plain hint, not a complaint: the file is still being read, or nothing has been
+     * typed or chosen yet (F878). Red is for what is wrong: a file that cannot be read, a value that cannot be used.
+     */
     actionSupportIsHint: Boolean = false,
     topBarActions: @Composable RowScope.() -> Unit = {},
     /** The tool's id: shows its "How it works" demonstration (F195), folded at the foot of the page, when it has one. */
@@ -193,6 +196,7 @@ internal fun ToolPage(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(bottom = 8.dp)
+                                        .testTag(TOOL_PAGE_SUPPORT_TAG)
                                         .semantics { liveRegion = LiveRegionMode.Polite }
                                 )
                             }
@@ -447,5 +451,8 @@ internal fun ToolOutputNameLine(preview: ToolOutputNamePreview, modifier: Modifi
         )
     }
 }
+
+/** The note above a tool page's button ([ToolPage]'s actionSupport). */
+internal const val TOOL_PAGE_SUPPORT_TAG = "tool-page-support"
 
 internal const val TOOL_OUTPUT_NAME_TAG = "tool-output-name"

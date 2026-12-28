@@ -211,6 +211,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
             onlyPageSkipped -> stringResource(R.string.edit_hf_err_only_page_skipped)
             else -> null
         },
+        actionSupportIsHint = (f == null || pages != null) && !config.hasAny,
         demoToolId = "header_footer",
         // Said once, in the folded "How it works", instead of a "What happens" section under the options.
         about = stringResource(R.string.tools_hf_body)

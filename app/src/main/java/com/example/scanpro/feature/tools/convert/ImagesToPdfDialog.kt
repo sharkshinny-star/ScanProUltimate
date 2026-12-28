@@ -179,6 +179,7 @@ internal fun ImagesToPdfDialog(
             onConfirm(size, quality, margin)
         },
         actionEnabled = loaded != null && loaded.items.isNotEmpty(),
+        actionSupportIsHint = loaded == null,
         actionSupport = when {
             loaded == null -> stringResource(R.string.cvt_reading_images)
             loaded.items.isEmpty() -> stringResource(R.string.tools_err_no_images)

@@ -311,6 +311,7 @@ internal fun FlattenPage(uri: Uri, onDismiss: () -> Unit, onConfirm: (pages: Set
             nothingChosen -> stringResource(R.string.edit_flatten_nothing_chosen)
             else -> null
         },
+        actionSupportIsHint = nothingChosen,
         demoToolId = "flatten"
     ) {
         PickedFileRow(uri)

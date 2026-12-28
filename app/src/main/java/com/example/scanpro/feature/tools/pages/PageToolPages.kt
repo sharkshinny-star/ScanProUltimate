@@ -237,6 +237,7 @@ internal fun BlankPagesDialog(found: BlankPagesFound, onDismiss: () -> Unit, onR
         onAction = { if (count == 0 || everyPage) onDismiss() else onRemove(removing) },
         actionEnabled = !rescanning && (count == 0 || everyPage || removing.isNotEmpty()),
         actionSupport = problem,
+        actionSupportIsHint = true,
         demoToolId = "blank_pages"
     ) {
         PickedFileRow(found.uri)

@@ -343,6 +343,7 @@ internal fun OfficeToPdfPage(uri: Uri, onDismiss: () -> Unit, onConfirm: (PdfPag
             onConfirm(paper, landscape)
         },
         actionEnabled = found != null && problem == null,
+        actionSupportIsHint = found == null,
         actionSupport = when {
             found == null -> stringResource(R.string.cvt_office_reading)
             problem == OfficeSurvey.Problem.LEGACY_OR_LOCKED -> stringResource(R.string.cvt_office_legacy)
@@ -505,6 +506,7 @@ internal fun ExtractImagesPage(
             } else onConfirm()
         },
         actionEnabled = pictures > 0,
+        actionSupportIsHint = result == null || (result is Survey.Ready && surveyPictures > 0),
         actionSupport = when (result) {
             null -> stringResource(R.string.cvt_ximg_looking)
             Survey.Locked -> stringResource(R.string.cvt_pdf_locked)
@@ -665,6 +667,7 @@ internal fun RepairPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit) 
         actionLabel = stringResource(R.string.cvt_repair_action),
         onAction = onConfirm,
         actionEnabled = found != null && !found.locked && !nothing,
+        actionSupportIsHint = found == null,
         actionSupport = when {
             found == null -> stringResource(R.string.cvt_repair_checking)
             found.locked -> stringResource(R.string.tools_err_repair_protected)
