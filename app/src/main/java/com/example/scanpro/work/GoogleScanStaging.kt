@@ -9,6 +9,7 @@ import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.ScanMode
 import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
 import com.example.scanpro.scanner.ScanSessionClaims
+import com.example.scanpro.scanner.writeSessionPageOrder
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -81,6 +82,8 @@ internal object GoogleScanStaging {
             )
             val planned = pages.indices.map { Uri.fromFile(File(session, pageName(it))) }
             runCatching { File(session, SESSION_IMPORT_REQUEST).writeText(requestFor(planned).toJson()) }
+            // The order too, so pages of an interrupted copy come back as they were picked, not by their files' times (F880).
+            runCatching { writeSessionPageOrder(session, pages.indices.map(::pageName)) }
             for ((index, page) in pages.withIndex()) {
                 file = File(session, pageName(index))
                 try {

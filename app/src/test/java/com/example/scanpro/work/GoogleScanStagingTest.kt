@@ -10,6 +10,7 @@ import com.example.scanpro.scanner.SESSION_IMPORT_REQUEST
 import com.example.scanpro.scanner.SESSION_PENDING_IMPORT
 import com.example.scanpro.scanner.SESSION_ROOT
 import com.example.scanpro.scanner.ScanSessionClaims
+import com.example.scanpro.scanner.sessionPhotos
 import org.robolectric.RuntimeEnvironment
 import java.io.File
 import java.io.IOException
@@ -59,6 +60,27 @@ class GoogleScanStagingTest {
         assertEquals("Receipts", request.getString(ImportScanWorker.KEY_FOLDER))
         assertEquals(List(3) { PageFilter.AUTO.name }, request.getNullableStringArray(ImportScanWorker.KEY_FILTERS)!!.toList())
         assertNull(staged.failure)
+    }
+
+    /** F880: until the order is known, pages went by their files' times, and a copy can be cut off at any page. */
+    @Test
+    fun `pages of an interrupted copy keep the order they were picked in`() {
+        val pages = scannerPages(12)
+        var made = 0
+        val staged = GoogleScanStaging.stage(File(temp.root, SESSION_ROOT), pages, PageFilter.AUTO, PageAdjustments(), null) { uri, file ->
+            if (made == 11) throw IOException("No space left on device")
+            copyFile(uri, file)
+            file.setLastModified(2_000_000_000_000L - 10_000L * made++) // each older than the one before
+        }
+        assertEquals((0 until 11).map { "page $it" }, sessionPhotos(staged.sessionDir).map { it.readText() })
+    }
+
+    @Test
+    fun `photos of the same moment without a saved order go by name`() {
+        val session = temp.newFolder("gallery_same")
+        val names = (0 until 24).map { "page_%03d.jpg".format(it) }
+        names.shuffled(kotlin.random.Random(7)).forEach { File(session, it).apply { writeText(it) }.setLastModified(2_000_000_000_000L) }
+        assertEquals(names, sessionPhotos(session).map { it.name })
     }
 
     @Test

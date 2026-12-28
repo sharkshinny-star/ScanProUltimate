@@ -296,7 +296,8 @@ internal fun sessionPhotos(session: File): List<File> {
         .distinct()
         .mapNotNull { byName[it] }
     val listedNames = listed.mapTo(HashSet()) { it.name }
-    return listed + photos.filter { it.name !in listedNames }.sortedBy { it.lastModified() }
+    // Copied in the same millisecond: by name, not in whatever order the folder is read (F880).
+    return listed + photos.filter { it.name !in listedNames }.sortedWith(compareBy({ it.lastModified() }, { it.name }))
 }
 
 private fun isPlainFileName(name: String): Boolean =
