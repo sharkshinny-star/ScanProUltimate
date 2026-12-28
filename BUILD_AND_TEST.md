@@ -1,5 +1,6 @@
 # Build and test
 
+Last updated: 2026-12-28 (F878-F880: suite in five parts: parts 1 to 3 on code `be197b11`, parts 4 and 5 again whole on `e0aec32d` after the page-order fix; together 6,979 tests, 0 failed, 213 skipped, 992 classes, no test process aborted (the first full run, on `be197b11`, had 1 failure, a real fault, fixed by F880); on `e0aec32d` `lintDebug` 0 errors, 238 warnings; `bundleRelease` OK, 67.9 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-27 (F876, F877: suite in five parts on `a8c49f8c` (code `901ddf17`), not one clean pass: the scanner part's test process was ended by the known `FloatBuffer`/`LongBuffer` abort in every one of five runs, each time in another class, and what it cut off passed in another run or in a fresh process; put together 6,975 tests, 0 failed, 213 skipped, 990 classes; `lintDebug` 0 errors, 238 warnings; `bundleRelease` OK, 67.9 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-27 (F868-F875: suite in five parts on `1815db6c`: 6,967 tests, 1 failed (`EditTextDialogSwitchLineTest`, the known occasional failure, R422; passed alone), 213 skipped, 989 classes; the feature part then ran again whole on `0d42216a` (one test file changed since): 1,067 tests, 0 failed, so not one clean pass; `lintDebug` 0 errors, 238 warnings; `bundleRelease` OK, 67.9 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, the scan bench, CI.)
 Last updated: 2026-12-27 (Edit text F948-F957: full suite in five parts on `ea924ce0`: 6,930 tests, 0 failed, 209 skipped, no test file without a result (the scanner part's test process was ended once by the known native abort and ran again whole); `lintDebug` 0 errors, 238 warnings; release bundle built, 67.9 MB, and sideload arm64 49.4 MB, both unsigned and not for upload, R8 keep check PASS, 16 KB alignment 0 misaligned. Not run: a phone, the scan bench, CI.)
@@ -88,6 +89,11 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2026-12-28: F878-F880)
+
+- Suite in five parts: parts 1 to 3 on code `be197b11`, parts 4 and 5 again whole on `e0aec32d` after the page-order fix; together 6,979 tests, 0 failed, 213 skipped, 992 classes, no test process aborted (the first full run, on `be197b11`, had 1 failure, a real fault, fixed by F880); on `e0aec32d` `lintDebug` 0 errors, 238 warnings; `bundleRelease` OK, 67.9 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned.
+- Not run: a phone (R424), the scan bench, CI.
 
 ## Latest results (2026-12-27: F876, F877)
 
