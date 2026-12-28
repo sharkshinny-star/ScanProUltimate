@@ -60,3 +60,12 @@ disabled the button.
 shadow, `@Config(shadows = [ThreePagePdfRenderer::class])` (`AdvancedToolPagesLayoutTest.kt`), that overrides only
 `getPageCount()`. Also: wait for the button to be enabled (`assertIsEnabled` in `waitUntil`) before clicking, and pick the
 button with `hasText(label) and hasClickAction()`, because a tool page's title often has the same words.
+
+## A JVM abort whose message is not the cause (F879, 2026-12-28)
+
+`Class not found: java/nio/FloatBuffer` was called "a known Robolectric fault" for weeks and worked round with reruns. What
+found it, in under half an hour: (1) `-Xlog:exceptions=info,os+thread=info:file=…` in the test JVM's arguments, then the last lines of
+the aborting thread: a `StackOverflowError`; (2) a larger stack, tried and refuted; (3) `ulimit -c unlimited`, and `gdb` with the
+very JDK the tests run on (here Gradle's own JDK 25, not `JAVA_HOME`): the thread was only 9 KB deep, inside `pthread_once`;
+(4) the few instructions round that call: a shared variable written before the lock. A rare crash that a rerun clears is
+worth one hour of this before it is written down as flaky.

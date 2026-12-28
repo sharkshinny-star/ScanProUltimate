@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-256 open items: 1 P0, 78 P1, 115 P2, 62 P3.
+257 open items: 1 P0, 78 P1, 115 P2, 63 P3.
 
 ### P0
 
@@ -466,6 +466,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Write a joined shape again where the PDF has one for the same letters, on the screen and in the file alike.
 - **R422** (`EditTextDialogSwitchLineTest`: the first test of the class now and then never sees the page picture; F862). Seen since before run 15, in about half of the runs with other tests in the same JVM; passes alone. Ruled out on 2026-12-27: a slow start (30 s did not help), a decode error (nothing thrown, the same file decodes at once afterwards), a missed snapshot notification… (more in the row)
   - Next: Log in `EditTextDialog`'s `produceState` whether the decode returns and the value is set. On a phone: open Edit text on a scan 20 times; the page must always come.
+- **R424** (Device check: notes above the tools' buttons (F878); F878). Checked in rendered pages only.
+  - Next: Release build. Open Batch, Header and footer, Insert pages, Compare and Split: the note above the button is grey, and nothing flashes red while the PDF is read. Type 0 as a target size in Compress image: the note turns red. Open a photo under about 50 kB in Compress image: Quality is chosen, with a result and a button that works.
 - **R319** (Device check (F623: auto-capture); `scanner/AutoCaptureGate.kt`, `scanner/PageTurnDetector.kt`). Unit tests only.
   - Next: On the phone with auto-capture on: take a sheet with the shutter and lift it off the stack straight away: the next sheet is auto-captured (no "same page" hint). In Book mode, hold still on a captured spread while the light changes slowly: no second capture of the same spread.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
