@@ -58,6 +58,23 @@ class DocFormatTest {
         assertEquals(12f, vm.runs().last().second.size, 0f)
     }
 
+    @Test fun sizeToSetsExactSizeAndClampsToRange() {
+        val vm = vm()
+        vm.select(0, 5)
+        vm.format(FormatOp.SizeTo(50.7f))
+        assertEquals(50.7f, vm.runs().first().second.size, 0f)
+        vm.format(FormatOp.SizeTo(120f))
+        assertEquals(RichFormat.MAX_SIZE, vm.runs().first().second.size, 0f)
+        vm.format(FormatOp.SizeTo(2f))
+        assertEquals(RichFormat.MIN_SIZE, vm.runs().first().second.size, 0f)
+        vm.undo()
+        assertEquals(12f, vm.runs().single().second.size, 0f)
+
+        vm.focusBlock(0, 1, 5)
+        vm.format(FormatOp.SizeTo(24.5f))
+        assertEquals(24.5f, vm.focus!!.pendingAtCursor()!!.size, 0f)
+    }
+
     @Test fun aFontWithNothingSelectedChangesTheWholeParagraphAndSameAsPdfPutsItsOwnBack() {
         val vm = vm()
         val own = vm.runs()

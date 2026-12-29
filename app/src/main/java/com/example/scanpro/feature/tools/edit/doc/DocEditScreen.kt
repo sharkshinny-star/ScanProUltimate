@@ -312,8 +312,14 @@ internal fun DocEditScreen(
                 val own = original?.textBlock(focused.page, focused.blockId)?.paragraphs?.firstOrNull()?.runs?.firstOrNull { it.text.isNotEmpty() }?.style?.colour
                 val ownStyles = remember(original, focused.page, focused.blockId) { vm.ownStyles(focused.page, focused.blockId) }
                 DocFormatBar(
-                    state = RichFormat.stateOf(focusedBlock.paragraphs, focused.field.selection, focused.pendingAtCursor(), ownStyles),
-                    ownColour = own, ownStyles = ownStyles, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() }
+                    state = RichFormat.stateOf(focusedBlock.paragraphs, focused.borrowedSelection ?: focused.field.selection, focused.pendingAtCursor(), ownStyles),
+                    ownColour = own, ownStyles = ownStyles, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() },
+                    blockKey = focused.page to focused.blockId,
+                    onBorrowFocus = { focused.borrowSelection() },
+                    onReleaseFocus = { restore ->
+                        if (restore) { focused.restoreSelection(); focused.requestFocus() }
+                        else focused.clearBorrowedSelection()
+                    }
                 )
             }
             // A picture in hand has its own bar, in the same place.

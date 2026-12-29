@@ -217,6 +217,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         picture = null
         if (focus?.page == page && focus?.blockId == blockId) {
             val f = focus!!
+            f.clearBorrowedSelection()
             if (selection != null) f.field.edit { this.selection = selection.coerceIn(length) }
             else if (offset != null) f.field.edit { this.selection = TextRange(offset.coerceIn(0, length)) }
             return
@@ -322,7 +323,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val f = focus ?: return
         val s = stack ?: return
         val block = s.current.textBlock(f.page, f.blockId) ?: return
-        val sel = f.field.selection
+        val sel = f.borrowedSelection ?: f.field.selection
         // A font chosen with nothing selected is for the paragraph the cursor is in: as a typing style it would show nothing.
         val whole = if (op is FormatOp.Font && sel.collapsed) RichFormat.paragraphRange(block.paragraphs, sel.min)?.takeIf { !it.isEmpty() } else null
         val from = whole?.first ?: sel.min; val to = whole?.let { it.last + 1 } ?: sel.max
@@ -343,9 +344,10 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val next = s.current.withBlock(f.page, block.edited(paragraphs))
         // A− or A+ pressed several times in a row on the same letters is one Undo step (F923).
         val now = clock()
-        val again = op is FormatOp.SizeBy && sized?.let { it.model === s.current && it.selection == sel && now - it.at < COALESCE_MS } == true && s.canUndo
+        val isSize = op is FormatOp.SizeBy || op is FormatOp.SizeTo
+        val again = isSize && sized?.let { it.model === s.current && it.selection == sel && now - it.at < COALESCE_MS } == true && s.canUndo
         stack = if (again) s.replace(next) else s.push(next)
-        sized = if (op is FormatOp.SizeBy) Sized(next, sel, now) else null
+        sized = if (isSize) Sized(next, sel, now) else null
         typingBlock = -1 to -1
         persist()
     }

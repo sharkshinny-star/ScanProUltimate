@@ -14,6 +14,7 @@ internal sealed interface FormatOp {
     data object Italic : FormatOp
     data object Underline : FormatOp
     data class SizeBy(val delta: Float) : FormatOp
+    data class SizeTo(val size: Float) : FormatOp
     data class Colour(val rgb: Int) : FormatOp
     /** The letters' font. [Family.ORIGINAL][PdfTextEditor.Family.ORIGINAL] is the PDF's own again, looked up in [own] by weight and slant. */
     data class Font(val family: PdfTextEditor.Family, val own: List<RunStyle> = emptyList()) : FormatOp
@@ -125,6 +126,7 @@ internal object RichFormat {
         FormatOp.Italic -> style.copy(italic = on)
         FormatOp.Underline -> style.copy(underline = on)
         is FormatOp.SizeBy -> style.copy(size = (style.size + op.delta).coerceIn(MIN_SIZE, MAX_SIZE))
+        is FormatOp.SizeTo -> style.copy(size = op.size.coerceIn(MIN_SIZE, MAX_SIZE))
         is FormatOp.Colour -> style.copy(colour = op.rgb and 0xFFFFFF)
         is FormatOp.Font -> font(op, style)
         else -> style

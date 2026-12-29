@@ -569,7 +569,7 @@ private fun DocField(
     LaunchedEffect(f) {
         snapshotFlow { f.field.text.toString() }.collect { text -> pushed = text; onType(block.id, text) }
     }
-    LaunchedEffect(f) { runCatching { requester.requestFocus() } }
+    LaunchedEffect(f, f.focusTick) { runCatching { requester.requestFocus() } }
     val left = shape?.left ?: (block.region.left * scale).toInt()
     val top = shape?.top ?: (block.region.top * scale).toInt()
     val w = with(density) { (shape?.width ?: (block.region.width * scale).toInt()).toDp() }
