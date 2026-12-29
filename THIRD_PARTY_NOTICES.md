@@ -39,7 +39,7 @@ Before publishing:
 
 ## Resolved release dependencies and bundled components
 
-256 entries: the resolved `releaseRuntimeClasspath` of the base app and the `:translate` dynamic feature, plus
+262 entries: the resolved `releaseRuntimeClasspath` of the base app and the `:translate` dynamic feature, plus
 bundled native libraries, fonts and the NDK runtime (`tools/licences/extras.json`). The same data is shown, with the full
 licence texts, in the app under Settings > About > Open-source licences (works offline). Regenerate with
 `python3 -I tools/licence-catalog.py resolve` then `build`; full texts are in `tools/licences/texts/`.
@@ -220,6 +220,9 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | androidx.window:window-core-android | 1.5.0 | Apache-2.0 | app, translate |
 | androidx.work:work-runtime | 2.12.0 | Apache-2.0 | app, translate |
 | androidx.work:work-runtime-ktx | 2.12.0 | Apache-2.0 | app, translate |
+| Arimo (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
+| Caladea (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
+| Carlito (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | com.adobe.xmp:xmpcore | 6.1.11 | BSD-3-Clause | app, translate |
 | com.drewnoakes:metadata-extractor | 2.22.0 | Apache-2.0 | app, translate |
 | com.google.ai.edge.litert:litert | 2.5.0 | Apache-2.0 | app, translate |
@@ -270,7 +273,7 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | com.squareup.okio:okio | 3.17.0 | Apache-2.0 | app, translate |
 | com.squareup.okio:okio-jvm | 3.17.0 | Apache-2.0 | app, translate |
 | com.tom-roush:pdfbox-android | 2.0.27.0 | Apache-2.0 | app, translate |
-| Dancing Script (signature font) | bundled TTF | SIL Open Font License 1.1 | app, translate |
+| Dancing Script (signature and document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | Gelasio (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | Inter (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | jakarta.inject:jakarta.inject-api | 2.0.1 | Apache-2.0 | app, translate |
@@ -278,6 +281,7 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | Manrope (app typeface) | variable font | SIL Open Font License 1.1 | app, translate |
 | Montserrat (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | Mr Dafoe (signature font) | bundled TTF | SIL Open Font License 1.1 | app, translate |
+| Open Sans (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | OpenCV (native libopencv_java4.so and Java bindings) | 4.14.0 | Apache-2.0 | app, translate |
 | org.bouncycastle:bcpkix-jdk15to18 | 1.87 | Bouncy Castle Licence (MIT-style) | app, translate |
 | org.bouncycastle:bcprov-jdk15to18 | 1.87 | Bouncy Castle Licence (MIT-style) | app, translate |
@@ -299,8 +303,10 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | org.jetbrains.kotlinx:kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | app, translate |
 | org.jetbrains:annotations | 23.0.0 | Apache-2.0 | app, translate |
 | org.jspecify:jspecify | 1.0.0 | Apache-2.0 | app, translate |
+| Poppins (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | Roboto (document font) | bundled TTFs | Apache-2.0 | app, translate |
 | Sacramento (signature font) | bundled TTF | SIL Open Font License 1.1 | app, translate |
 | Satisfy (signature font) | bundled TTF | Apache-2.0 | app, translate |
+| Tinos (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 
 <!-- licences:end -->

@@ -68,10 +68,11 @@ internal object PdfTextEditor {
      * or one of the fonts the app carries, which is embedded in the PDF (only the letters used).
      */
     enum class Family {
-        ORIGINAL, SANS, SERIF, MONO, ROBOTO, INTER, GELASIO, MONTSERRAT;
+        ORIGINAL, SANS, SERIF, MONO, ROBOTO, INTER, GELASIO, MONTSERRAT,
+        ARIMO, TINOS, CARLITO, CALADEA, OPEN_SANS, POPPINS, DANCING_SCRIPT;
 
         /** True for a font the app carries as a file. */
-        val carried: Boolean get() = (this == ROBOTO || this == INTER || this == GELASIO || this == MONTSERRAT)
+        val carried: Boolean get() = this != ORIGINAL && this != SANS && this != SERIF && this != MONO
     }
 
     /** Gives a carried font ([Family.carried]) for a document, in the weight and slant asked for; null if it has none. */
@@ -1679,7 +1680,7 @@ internal object PdfTextEditor {
         val text = edit.text
         val family = when {
             edit.family == Family.ORIGINAL -> guessFamily(original)
-            edit.family == Family.GELASIO -> Family.SERIF
+            edit.family == Family.GELASIO || edit.family == Family.TINOS || edit.family == Family.CALADEA -> Family.SERIF
             edit.family.carried -> Family.SANS
             else -> edit.family
         }

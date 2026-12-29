@@ -180,7 +180,7 @@ internal class DocFontChain(
         val own = if (style.fontRef.isEmpty() || style.family.carried) null else runCatching { embedded(style.fontRef) }.getOrNull()
         if (own != null && own.covers(cluster)) return FontLink.Pdf(own)
         val family = when (style.family) {
-            PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> PdfTextEditor.Family.SERIF
+            PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO, PdfTextEditor.Family.TINOS, PdfTextEditor.Family.CALADEA -> PdfTextEditor.Family.SERIF
             PdfTextEditor.Family.MONO -> PdfTextEditor.Family.MONO
             else -> PdfTextEditor.Family.SANS
         }

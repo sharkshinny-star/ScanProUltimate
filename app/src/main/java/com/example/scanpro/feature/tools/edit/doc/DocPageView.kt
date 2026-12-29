@@ -126,7 +126,7 @@ private const val RECUT_TYPING_MS = 600L
 private val OUTLINE_GAP = 3.dp
 
 private fun RunStyle.fontFamily() = when (family) {
-    PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> FontFamily.Serif
+    PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO, PdfTextEditor.Family.TINOS, PdfTextEditor.Family.CALADEA -> FontFamily.Serif
     PdfTextEditor.Family.MONO -> FontFamily.Monospace
     else -> FontFamily.SansSerif
 }

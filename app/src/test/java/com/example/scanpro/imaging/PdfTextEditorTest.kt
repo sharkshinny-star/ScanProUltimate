@@ -626,10 +626,12 @@ class PdfTextEditorTest {
             }
         }
         // Every family has a file for every weight and slant, and each loads.
+        val withoutRupee = setOf(PdfTextEditor.Family.CALADEA, PdfTextEditor.Family.OPEN_SANS)
         for (family in PdfTextEditor.Family.values().filter { it.carried }) for (bold in listOf(false, true)) for (italic in listOf(false, true)) {
+            val sample = if (family in withoutRupee) "Quick brown fox, 0123456789 \u00A3\u20AC" else "Quick brown fox, 0123456789 \u00A3\u20AC\u20B9"
             PDDocument().use { doc ->
                 val font = fonts.load(doc, family, bold, italic)
-                assertTrue("$family bold=$bold italic=$italic", font != null && PdfTextEditor.canShow(font, "Quick brown fox, 0123456789 \u00A3\u20AC\u20B9"))
+                assertTrue("$family bold=$bold italic=$italic", font != null && PdfTextEditor.canShow(font, sample))
             }
         }
         // Without the files (or for letters they lack) the edit still goes in, in a standard font.

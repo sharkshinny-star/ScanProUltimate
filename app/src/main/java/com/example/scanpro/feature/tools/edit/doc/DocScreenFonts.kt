@@ -122,14 +122,14 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
         fun standardFace(family: PdfTextEditor.Family, style: RunStyle, carried: (RunStyle) -> Typeface?): Typeface = carried(style)
             ?: when (family) {
                 PdfTextEditor.Family.MONO -> null
-                PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> carried(style.copy(family = PdfTextEditor.Family.GELASIO))
+                PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO, PdfTextEditor.Family.TINOS, PdfTextEditor.Family.CALADEA -> carried(style.copy(family = PdfTextEditor.Family.GELASIO))
                 else -> carried(style.copy(family = PdfTextEditor.Family.ROBOTO))
             } ?: systemTypeface(family, style.bold, style.italic)
 
         /** The phone's typeface for [family] (the same choice as the save's shaper makes). */
         fun systemTypeface(family: PdfTextEditor.Family, bold: Boolean, italic: Boolean): Typeface {
             val base = when (family) {
-                PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> Typeface.SERIF
+                PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO, PdfTextEditor.Family.TINOS, PdfTextEditor.Family.CALADEA -> Typeface.SERIF
                 PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
                 else -> Typeface.SANS_SERIF
             }

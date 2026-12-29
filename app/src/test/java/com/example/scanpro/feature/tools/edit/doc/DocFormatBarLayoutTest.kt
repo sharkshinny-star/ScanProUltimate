@@ -144,6 +144,24 @@ open class DocFormatBarLayoutTest {
         assertEquals(before, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style)
     }
 
+    @Test fun theSevenNewFontsAreOfferedAndChosenFromTheBar() {
+        show(1f)
+        rule.onNodeWithContentDescription(fontAndSize("12")).performClick()
+        val added = listOf(
+            "Arimo" to PdfTextEditor.Family.ARIMO,
+            "Tinos" to PdfTextEditor.Family.TINOS,
+            "Carlito" to PdfTextEditor.Family.CARLITO,
+            "Caladea" to PdfTextEditor.Family.CALADEA,
+            "Open Sans" to PdfTextEditor.Family.OPEN_SANS,
+            "Poppins" to PdfTextEditor.Family.POPPINS,
+            "Dancing Script" to PdfTextEditor.Family.DANCING_SCRIPT,
+        )
+        for ((label, family) in added) {
+            rule.onNodeWithText(label).performScrollTo().performClick().assertIsSelected()
+            assertEquals(family, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.family)
+        }
+    }
+
     @Test fun theSizeStepsChangeTheSizeAndStayOpen() {
         show(1f)
         rule.runOnIdle { vm.focusBlock(0, 1, selection = androidx.compose.ui.text.TextRange(0, 5)) }

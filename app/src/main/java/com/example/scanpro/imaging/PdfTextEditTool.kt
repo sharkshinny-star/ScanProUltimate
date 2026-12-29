@@ -286,7 +286,7 @@ internal object PhoneTextShaper : PdfTextEditor.Shaper {
     private fun paint(family: PdfTextEditor.Family, bold: Boolean, italic: Boolean) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
         textSize = EM
         val base = when (family) {
-            PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> Typeface.SERIF
+            PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO, PdfTextEditor.Family.TINOS, PdfTextEditor.Family.CALADEA -> Typeface.SERIF
             PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
             else -> Typeface.SANS_SERIF
         }
@@ -354,6 +354,13 @@ internal class CarriedFonts(private val context: Context) : PdfTextEditor.FontSo
             PdfTextEditor.Family.INTER -> pick(bold, italic, R.font.inter_regular, R.font.inter_bold, R.font.inter_italic, R.font.inter_bold_italic)
             PdfTextEditor.Family.GELASIO -> pick(bold, italic, R.font.gelasio_regular, R.font.gelasio_bold, R.font.gelasio_italic, R.font.gelasio_bold_italic)
             PdfTextEditor.Family.MONTSERRAT -> pick(bold, italic, R.font.montserrat_regular, R.font.montserrat_bold, R.font.montserrat_italic, R.font.montserrat_bold_italic)
+            PdfTextEditor.Family.ARIMO -> pick(bold, italic, R.font.arimo_regular, R.font.arimo_bold, R.font.arimo_italic, R.font.arimo_bold_italic)
+            PdfTextEditor.Family.TINOS -> pick(bold, italic, R.font.tinos_regular, R.font.tinos_bold, R.font.tinos_italic, R.font.tinos_bold_italic)
+            PdfTextEditor.Family.CARLITO -> pick(bold, italic, R.font.carlito_regular, R.font.carlito_bold, R.font.carlito_italic, R.font.carlito_bold_italic)
+            PdfTextEditor.Family.CALADEA -> pick(bold, italic, R.font.caladea_regular, R.font.caladea_bold, R.font.caladea_italic, R.font.caladea_bold_italic)
+            PdfTextEditor.Family.OPEN_SANS -> pick(bold, italic, R.font.open_sans_regular, R.font.open_sans_bold, R.font.open_sans_italic, R.font.open_sans_bold_italic)
+            PdfTextEditor.Family.POPPINS -> pick(bold, italic, R.font.poppins_regular, R.font.poppins_bold, R.font.poppins_italic, R.font.poppins_bold_italic)
+            PdfTextEditor.Family.DANCING_SCRIPT -> pick(bold, italic, R.font.signature_dancing_script, R.font.dancing_script_bold, R.font.signature_dancing_script, R.font.dancing_script_bold)
             else -> null
         }
 

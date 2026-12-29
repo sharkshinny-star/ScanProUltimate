@@ -152,10 +152,12 @@ internal val HIGHLIGHT_COLOUR_NAMES = listOf(
     R.string.tools_edit_colour_name_hl_pink, R.string.tools_edit_colour_name_hl_lavender
 )
 
-/** The fonts offered, in the order shown: the PDF's own, the four the app carries, then the standard PDF fonts. */
+/** The fonts offered, in the order shown: the PDF's own, the carried fonts, then the standard PDF fonts. */
 internal val FAMILIES = listOf(
     PdfTextEditor.Family.ORIGINAL, PdfTextEditor.Family.ROBOTO, PdfTextEditor.Family.INTER, PdfTextEditor.Family.GELASIO,
-    PdfTextEditor.Family.MONTSERRAT, PdfTextEditor.Family.SANS, PdfTextEditor.Family.SERIF, PdfTextEditor.Family.MONO
+    PdfTextEditor.Family.MONTSERRAT, PdfTextEditor.Family.ARIMO, PdfTextEditor.Family.TINOS, PdfTextEditor.Family.CARLITO,
+    PdfTextEditor.Family.CALADEA, PdfTextEditor.Family.OPEN_SANS, PdfTextEditor.Family.POPPINS, PdfTextEditor.Family.DANCING_SCRIPT,
+    PdfTextEditor.Family.SANS, PdfTextEditor.Family.SERIF, PdfTextEditor.Family.MONO
 )
 
 /** A font's name as shown: font names are proper names and are not translated. */
@@ -169,6 +171,13 @@ internal fun familyName(family: PdfTextEditor.Family): String = when (family) {
     PdfTextEditor.Family.INTER -> "Inter"
     PdfTextEditor.Family.GELASIO -> "Gelasio"
     PdfTextEditor.Family.MONTSERRAT -> "Montserrat"
+    PdfTextEditor.Family.ARIMO -> "Arimo"
+    PdfTextEditor.Family.TINOS -> "Tinos"
+    PdfTextEditor.Family.CARLITO -> "Carlito"
+    PdfTextEditor.Family.CALADEA -> "Caladea"
+    PdfTextEditor.Family.OPEN_SANS -> "Open Sans"
+    PdfTextEditor.Family.POPPINS -> "Poppins"
+    PdfTextEditor.Family.DANCING_SCRIPT -> "Dancing Script"
 }
 
 private fun carriedFamily(regular: Int, bold: Int, italic: Int, boldItalic: Int) = FontFamily(
@@ -182,6 +191,13 @@ private val RobotoFamily = carriedFamily(R.font.roboto_regular, R.font.roboto_bo
 private val InterFamily = carriedFamily(R.font.inter_regular, R.font.inter_bold, R.font.inter_italic, R.font.inter_bold_italic)
 private val GelasioFamily = carriedFamily(R.font.gelasio_regular, R.font.gelasio_bold, R.font.gelasio_italic, R.font.gelasio_bold_italic)
 private val MontserratFamily = carriedFamily(R.font.montserrat_regular, R.font.montserrat_bold, R.font.montserrat_italic, R.font.montserrat_bold_italic)
+private val ArimoFamily = carriedFamily(R.font.arimo_regular, R.font.arimo_bold, R.font.arimo_italic, R.font.arimo_bold_italic)
+private val TinosFamily = carriedFamily(R.font.tinos_regular, R.font.tinos_bold, R.font.tinos_italic, R.font.tinos_bold_italic)
+private val CarlitoFamily = carriedFamily(R.font.carlito_regular, R.font.carlito_bold, R.font.carlito_italic, R.font.carlito_bold_italic)
+private val CaladeaFamily = carriedFamily(R.font.caladea_regular, R.font.caladea_bold, R.font.caladea_italic, R.font.caladea_bold_italic)
+private val OpenSansFamily = carriedFamily(R.font.open_sans_regular, R.font.open_sans_bold, R.font.open_sans_italic, R.font.open_sans_bold_italic)
+private val PoppinsFamily = carriedFamily(R.font.poppins_regular, R.font.poppins_bold, R.font.poppins_italic, R.font.poppins_bold_italic)
+private val DancingScriptFamily = carriedFamily(R.font.signature_dancing_script, R.font.dancing_script_bold, R.font.signature_dancing_script, R.font.dancing_script_bold)
 
 /** The screen's font for a sample of [family]: the very file that goes into the PDF for the fonts the app carries. */
 internal fun fontOf(family: PdfTextEditor.Family): FontFamily = when (family) {
@@ -193,6 +209,13 @@ internal fun fontOf(family: PdfTextEditor.Family): FontFamily = when (family) {
     PdfTextEditor.Family.INTER -> InterFamily
     PdfTextEditor.Family.GELASIO -> GelasioFamily
     PdfTextEditor.Family.MONTSERRAT -> MontserratFamily
+    PdfTextEditor.Family.ARIMO -> ArimoFamily
+    PdfTextEditor.Family.TINOS -> TinosFamily
+    PdfTextEditor.Family.CARLITO -> CarlitoFamily
+    PdfTextEditor.Family.CALADEA -> CaladeaFamily
+    PdfTextEditor.Family.OPEN_SANS -> OpenSansFamily
+    PdfTextEditor.Family.POPPINS -> PoppinsFamily
+    PdfTextEditor.Family.DANCING_SCRIPT -> DancingScriptFamily
 }
 
 internal fun number(value: Float): String =
