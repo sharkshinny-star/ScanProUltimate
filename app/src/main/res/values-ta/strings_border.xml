@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page border and photo border (F1030); machine-drafted, see R19 -->
+    <string name="border_kind">பக்க எல்லை</string>
+    <string name="border_photo">புகைப்பட எல்லை</string>
+    <string name="border_none">வேண்டாம்</string>
+    <string name="border_thin">மெல்லிய</string>
+    <string name="border_medium">நடுத்தர</string>
+    <string name="border_thick">தடித்த</string>
+    <string name="border_line">கோடு</string>
+    <string name="border_double">இரட்டைக் கோடு</string>
+    <string name="border_distance">விளிம்பிலிருந்து தூரம்</string>
+    <string name="border_mm">%1$d மிமீ</string>
+    <string name="border_black">கருப்பு</string>
+    <string name="border_grey">சாம்பல்</string>
+    <string name="border_blue">நீலம்</string>
+    <string name="border_red">சிவப்பு</string>
+    <string name="border_white">வெள்ளை</string>
+</resources>

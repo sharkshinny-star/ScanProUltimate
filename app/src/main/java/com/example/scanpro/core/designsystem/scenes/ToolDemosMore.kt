@@ -31,6 +31,7 @@ internal val MORE_TOOL_SCENES: Map<String, DemoScene> by lazy {
         "stamp_watermark" to StampWatermarkScene,
         "translate" to TranslateScene,
         "enhance_img" to EnhanceImageScene,
+        "passport_photo" to PassportScene,
         "img2text" to ImageToTextScene,
     )
 }
@@ -275,6 +276,34 @@ val EnhanceImageScene = DemoScene(5_000, fadesOut = true) { f ->
         }
     }
     drawDoneBadge(Offset(card.right, card.top), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.85f))
+}
+
+/** Passport photos: a portrait is framed, and its copies fill a sheet one after another. */
+val PassportScene = DemoScene(5_200, fadesOut = true) { f ->
+    val c = f.c
+    val t = f.t
+    val h = size.height * 0.5f
+    val photo = Rect(Offset(size.width * 0.26f - h * 0.39f, size.height * 0.5f - h / 2f), Size(h * 0.78f, h))
+    fun portrait(r: Rect, alpha: Float) {
+        if (alpha <= 0f) return
+        drawRect(Color(0xFFDCE8F5).copy(alpha = alpha), r.topLeft, r.size)
+        clipRect(r.left, r.top, r.right, r.bottom) {
+            drawOval(c.accent.copy(alpha = alpha), Offset(r.left + r.width * 0.08f, r.top + r.height * 0.7f), Size(r.width * 0.84f, r.height * 0.7f))
+        }
+        drawOval(Color(0xFFC98F6B).copy(alpha = alpha), Offset(r.left + r.width * 0.28f, r.top + r.height * 0.16f), Size(r.width * 0.44f, r.height * 0.5f))
+    }
+    portrait(photo, seg(t, 0.02f, 0.1f))
+    val ring = window(t, 0.12f, 0.34f, 0.05f)
+    if (ring > 0f) drawRoundRect(c.mint.copy(alpha = ring), photo.topLeft, photo.size, CornerRadius(h * 0.03f), style = Stroke(h * 0.035f))
+    val sheet = pageAt(Offset(size.width * 0.7f, size.height * 0.5f), size.height * 0.8f)
+    drawPaper(sheet, c, alpha = seg(t, 0.2f, 0.3f))
+    val w = sheet.width * 0.25f
+    val gap = sheet.width * 0.05f
+    for (i in 0 until 9) {
+        val at = Offset(sheet.left + sheet.width / 2f + (i % 3 - 1) * (w + gap) - w / 2f, sheet.top + sheet.height * 0.08f + (i / 3) * (w / 0.78f + gap))
+        portrait(Rect(at, Size(w, w / 0.78f)), seg(t, 0.34f + i * 0.045f, 0.38f + i * 0.045f))
+    }
+    drawDoneBadge(Offset(sheet.right, sheet.bottom - size.height * 0.05f), size.minDimension * 0.07f, c, seg(t, 0.8f, 0.85f))
 }
 
 /** Image to text: the scan line reads a photo of a page, and its lines come out as words on a sheet beside it. */

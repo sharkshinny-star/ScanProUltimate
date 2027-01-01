@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
 import com.example.scanpro.feature.tools.image.ADD_IMAGE_PREVIEW_TAG
 import com.example.scanpro.feature.tools.image.AddImagePageContent
 import android.app.Application
@@ -210,5 +212,38 @@ class AddImagePageTest {
             .flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsActions.CustomActions).orEmpty() }
             .map { it.label }
         assertEquals(listOf("Rotate left 15°", "Rotate right 15°", "Bigger", "Smaller"), actions)
+    }
+
+    /** F1030: the border's own choices take the place of the stamp's, the page keeps its height, and what is shown is added. */
+    @Test
+    fun aPageBorderHasItsOwnChoicesAndReachesTheAction() {
+        var confirmed: PdfAddImageTools.Options? = null
+        show { confirmed = it }
+        rule.onNodeWithText("Page border").performScrollTo().performClick()
+        assertEquals(0, rule.onAllNodes(hasText("APPROVED")).fetchSemanticsNodes().size)
+        rule.onNodeWithText("Thick").performScrollTo().performClick()
+        rule.onNodeWithText("Double line").performScrollTo().performClick()
+        val blue = rule.onNodeWithTag("colour-dot-ff1565c0").performScrollTo()
+        assertEquals(48f, dp(blue.fetchSemanticsNode().boundsInRoot.height), 0.5f)
+        blue.performClick()
+        rule.onNodeWithTag("border-distance").performScrollTo().assertOnScreen()
+        assertEquals("preview height", 320f, dp(rule.onNodeWithTag(ADD_IMAGE_PREVIEW_TAG).fetchSemanticsNode().boundsInRoot.height), 0.5f)
+        action().assertIsEnabled()
+        action().performClick()
+        val border = confirmed!!.mark as Mark.Border
+        assertEquals(Mark.Border(0xFF1565C0.toInt(), 5f, Mark.Border().insetPt, true), border)
+    }
+
+    @Test
+    fun theBorderIsDrawnOnThePreviewAtItsPlace() {
+        show()
+        rule.onNodeWithText("Page border").performScrollTo().performClick()
+        rule.waitForIdle()
+        val shot = rule.onNodeWithTag(ADD_IMAGE_PREVIEW_TAG).performScrollTo().captureToImage().asAndroidBitmap()
+        val y = shot.height / 2
+        val dark = (0 until shot.width).filter { Color.red(shot.getPixel(it, y)) < 110 && Color.red(shot.getPixel(it, y + 40)) < 110 }
+        assertTrue("a line left and right of the middle: $dark", dark.any { it < shot.width / 2 } && dark.any { it > shot.width / 2 })
+        assertEquals("the same distance on both sides", dark.first().toFloat(), (shot.width - 1 - dark.last()).toFloat(), 3f)
+        java.io.File("build/screenshots").apply { mkdirs() }.resolve("page_border.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 }

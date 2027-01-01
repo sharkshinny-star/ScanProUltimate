@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.background
@@ -197,23 +198,7 @@ internal fun EnhanceImagePage(
         if (image == null || made?.first == config) working = false else { delay(250); working = true }
     }
     var zoomUsed by remember { mutableStateOf(readToolInt(context, PREF_ENHANCE_ZOOM_USED, listOf(0, 1), 0) == 1) }
-    // The strip: each look on a 160 px copy through the same pipeline, redone when the sliders or the turn change.
-    val small = remember(image) {
-        image?.preview?.let { p ->
-            val scale = THUMB_SIDE.toFloat() / max(p.width, p.height)
-            if (scale >= 1f) p else Bitmap.createScaledBitmap(p, (p.width * scale).roundToInt().coerceAtLeast(1), (p.height * scale).roundToInt().coerceAtLeast(1), true)
-        }
-    }
-    val thumbs by produceState<Map<ImageLook, Bitmap>>(emptyMap(), small, shadows, rotation, flip, brightness, contrast) {
-        val source = small ?: return@produceState
-        // Seven small pictures: once the slider rests, so they never compete with the large one that follows it.
-        if (value.isNotEmpty()) delay(200)
-        value = withContext(Dispatchers.Default) {
-            ImageLook.entries.associateWith { option ->
-                runCatching { enhanceLookThumbnail(source, config.copy(look = option), lookFn) }.getOrDefault(source)
-            }
-        }
-    }
+    val thumbs by rememberLookThumbs(image, config, lookFn)
     val original = image?.preview
     // Not part of what the preview shows: the bigger size only matters in the saved file.
     val chosen = config.copy(enlarge = bigger)
@@ -271,50 +256,7 @@ internal fun EnhanceImagePage(
         ToolTour("enhance_img", ready = preview != null && chosen == opened)
         if (!pinned) previewBlock()
         ToolSection(stringResource(R.string.tools_enhance_img_section_look)) {
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Min),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                // As wide as the longest word under a picture needs, so no name is broken in the middle.
-                val measurer = rememberTextMeasurer()
-                val names = ImageLook.entries.associateWith { stringResource(it.labelRes) }
-                val words = names.values.flatMap { it.split(' ') }
-                val tile = with(LocalDensity.current) { words.maxOf { measurer.measure(it, MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false).size.width }.toDp() + 10.dp }.coerceAtLeast(96.dp)
-                ImageLook.entries.forEach { option ->
-                    val selected = look == option
-                    val label = names.getValue(option)
-                    Column(
-                        Modifier
-                            .width(tile)
-                            .fillMaxHeight()
-                            .clip(RoundedCornerShape(12.dp))
-                            .selectable(selected = selected, role = Role.RadioButton, onClick = { look = option })
-                            .padding(4.dp)
-                            .testTag("enhance-look-${option.name}"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Box(
-                            Modifier
-                                .requiredSize(76.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .then(if (image?.transparent == true) Modifier.chequerboard() else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
-                                .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val thumb = thumbs[option]
-                            if (thumb != null) Image(thumb.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().padding(if (selected) 3.dp else 1.dp).clip(RoundedCornerShape(8.dp)))
-                        }
-                        Text(
-                            label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                        )
-                    }
-                }
-            }
+            LookStrip(look, thumbs, image?.transparent == true) { look = it }
             EnhanceSlider(stringResource(R.string.doc_brightness), "${(brightness * 100).roundToInt()}", brightness, -1f..1f, "enhance-brightness") { brightness = it }
             EnhanceSlider(stringResource(R.string.doc_contrast), stringResource(R.string.doc_percent_value, (contrast * 100).roundToInt()), contrast, 0.6f..1.6f, "enhance-contrast") { contrast = it }
             Row(
@@ -385,6 +327,76 @@ internal fun EnhanceImagePage(
                     },
                     modifier = Modifier.heightIn(min = 48.dp).testTag("enhance-reset"),
                 ) { Text(stringResource(R.string.common_reset)) }
+            }
+        }
+    }
+}
+
+/** Each look on a 160 px copy through the same pipeline as the saved picture, redone when the sliders or the turn change. */
+@Composable
+internal fun rememberLookThumbs(image: LoadedImage?, config: ImageEnhanceConfig, lookFn: (Bitmap, PageFilter, PageAdjustments, Int) -> Bitmap): State<Map<ImageLook, Bitmap>> {
+    val small = remember(image) {
+        image?.preview?.let { p ->
+            val scale = THUMB_SIDE.toFloat() / max(p.width, p.height)
+            if (scale >= 1f) p else Bitmap.createScaledBitmap(p, (p.width * scale).roundToInt().coerceAtLeast(1), (p.height * scale).roundToInt().coerceAtLeast(1), true)
+        }
+    }
+    return produceState(emptyMap(), small, config.copy(look = ImageLook.ORIGINAL)) {
+        val source = small ?: return@produceState
+        // Seven small pictures: once the slider rests, so they never compete with the large one that follows it.
+        if (value.isNotEmpty()) delay(200)
+        value = withContext(Dispatchers.Default) {
+            ImageLook.entries.associateWith { option ->
+                runCatching { enhanceLookThumbnail(source, config.copy(look = option), lookFn) }.getOrDefault(source)
+            }
+        }
+    }
+}
+
+/** The looks as small pictures of this photo, in a row that scrolls sideways. */
+@Composable
+internal fun LookStrip(chosen: ImageLook, thumbs: Map<ImageLook, Bitmap>, transparent: Boolean, onPick: (ImageLook) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // As wide as the longest word under a picture needs, so no name is broken in the middle.
+        val measurer = rememberTextMeasurer()
+        val names = ImageLook.entries.associateWith { stringResource(it.labelRes) }
+        val words = names.values.flatMap { it.split(' ') }
+        val tile = with(LocalDensity.current) { words.maxOf { measurer.measure(it, MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false).size.width }.toDp() + 10.dp }.coerceAtLeast(96.dp)
+        ImageLook.entries.forEach { option ->
+            val selected = chosen == option
+            val label = names.getValue(option)
+            Column(
+                Modifier
+                    .width(tile)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(12.dp))
+                    .selectable(selected = selected, role = Role.RadioButton, onClick = { onPick(option) })
+                    .padding(4.dp)
+                    .testTag("enhance-look-${option.name}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Box(
+                    Modifier
+                        .requiredSize(76.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .then(if (transparent) Modifier.chequerboard() else Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                        .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val thumb = thumbs[option]
+                    if (thumb != null) Image(thumb.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().padding(if (selected) 3.dp else 1.dp).clip(RoundedCornerShape(8.dp)))
+                }
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
             }
         }
     }
@@ -506,7 +518,7 @@ private fun EnhancePreview(
 }
 
 @Composable
-private fun EnhanceSlider(label: String, shown: String, value: Float, range: ClosedFloatingPointRange<Float>, tag: String, onChange: (Float) -> Unit) {
+internal fun EnhanceSlider(label: String, shown: String, value: Float, range: ClosedFloatingPointRange<Float>, tag: String, onChange: (Float) -> Unit) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))

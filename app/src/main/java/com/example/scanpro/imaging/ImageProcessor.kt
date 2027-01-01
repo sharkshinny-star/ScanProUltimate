@@ -114,7 +114,7 @@ object ImageProcessor {
 
     /**
      * A page the device can't hold at full size is still saved, at half the resolution, rather than lost. Pages can be drawn two at
-     * a time (F1030), so a page that ran out of memory beside another is first drawn again at [full] size with nothing else being
+     * a time (F1031), so a page that ran out of memory beside another is first drawn again at [full] size with nothing else being
      * drawn: only a page too large on its own is halved. A native OpenCV allocation that fails throws CvException, not
      * OutOfMemoryError, and needs the same retry.
      */

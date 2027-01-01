@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page border and photo border (F1030); machine-drafted, see R19 -->
+    <string name="border_kind">పేజీ అంచు</string>
+    <string name="border_photo">ఫోటో అంచు</string>
+    <string name="border_none">వద్దు</string>
+    <string name="border_thin">సన్నని</string>
+    <string name="border_medium">మధ్యస్థం</string>
+    <string name="border_thick">మందం</string>
+    <string name="border_line">గీత</string>
+    <string name="border_double">రెండు గీతలు</string>
+    <string name="border_distance">అంచు నుండి దూరం</string>
+    <string name="border_mm">%1$d మి.మీ</string>
+    <string name="border_black">నలుపు</string>
+    <string name="border_grey">బూడిద</string>
+    <string name="border_blue">నీలం</string>
+    <string name="border_red">ఎరుపు</string>
+    <string name="border_white">తెలుపు</string>
+</resources>

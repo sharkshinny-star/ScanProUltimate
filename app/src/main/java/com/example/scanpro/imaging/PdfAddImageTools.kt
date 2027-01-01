@@ -63,6 +63,29 @@ object PdfAddImageTools {
             val outline: Boolean = true,
             val tiltDegrees: Float = 0f
         ) : Mark()
+
+        /** A line, or two, round the whole page; its placement is not used. Thickness and distance from the edge are for A4. */
+        data class Border(
+            val colour: Int = 0xFF000000.toInt(),
+            val thicknessPt: Float = 2.5f,
+            val insetPt: Float = 10f / 25.4f * 72f,
+            val double: Boolean = false
+        ) : Mark()
+    }
+
+    /** One line of a border: the middle of the line is [inset] points inside the page's edge, all round. */
+    internal class BorderLine(val inset: Float, val width: Float)
+
+    /** The farthest a border stands from the page's edge, in points on an A4 page (20 mm). */
+    const val MAX_BORDER_INSET = 20f / 25.4f * 72f
+
+    /** The lines of [border] on a page shown [width] x [height] points; the page is drawn and previewed from these. */
+    internal fun borderLines(border: Mark.Border, width: Float, height: Float): List<BorderLine> {
+        // Chosen for A4; a smaller or larger page gets them in proportion, as headers and footers do.
+        val k = minOf(width, height) / 595f
+        val line = border.thicknessPt * k
+        val first = border.insetPt * k + line / 2f
+        return if (border.double) listOf(BorderLine(first, line), BorderLine(first + 3f * line, line)) else listOf(BorderLine(first, line))
     }
 
     data class Options(
@@ -216,6 +239,7 @@ object PdfAddImageTools {
             // Drawn into a w x h box centred on the origin.
             Prepared(w, h) { drawImage(image, -w / 2f, -h / 2f, w, h) }
         }
+        is Mark.Border -> error("drawn on its own")
         is Mark.Stamp -> {
             val layout = layoutStamp(mark.text, mark.dateLine)
             val date = mark.dateLine?.takeIf { it.isNotBlank() }
@@ -274,7 +298,8 @@ object PdfAddImageTools {
 
     /** Draws [options] on its pages of [doc]; [picture] is the already-read picture for a picture mark. Returns pages marked. */
     internal fun addToDocument(doc: PDDocument, options: Options, picture: Bitmap? = null): Int {
-        val prepared = prepare(doc, options.mark, picture)
+        val border = options.mark as? Mark.Border
+        val prepared = if (border == null) prepare(doc, options.mark, picture) else Prepared(1f, 1f) {}
         val tilt = (options.mark as? Mark.Stamp)?.tiltDegrees ?: 0f
         // The stamp's own tilt is anticlockwise; the person's turn is clockwise as seen. PDF angles are anticlockwise.
         val turn = tilt - options.placement.rotationDegrees
@@ -306,10 +331,19 @@ object PdfAddImageTools {
                     })
                 }
                 cs.transform(displayToUser(page))
-                cs.transform(Matrix.getTranslateInstance(cx, cy))
-                if (turn != 0f) cs.transform(Matrix.getRotateInstance(Math.toRadians(turn.toDouble()), 0f, 0f))
-                cs.transform(Matrix.getScaleInstance(scale, scale))
-                prepared.draw(cs)
+                if (border != null) {
+                    cs.setStrokingColor(((border.colour shr 16) and 0xFF) / 255f, ((border.colour shr 8) and 0xFF) / 255f, (border.colour and 0xFF) / 255f)
+                    borderLines(border, shape.displayWidth, shape.displayHeight).forEach { l ->
+                        cs.setLineWidth(l.width)
+                        cs.addRect(l.inset, l.inset, shape.displayWidth - 2 * l.inset, shape.displayHeight - 2 * l.inset)
+                        cs.stroke()
+                    }
+                } else {
+                    cs.transform(Matrix.getTranslateInstance(cx, cy))
+                    if (turn != 0f) cs.transform(Matrix.getRotateInstance(Math.toRadians(turn.toDouble()), 0f, 0f))
+                    cs.transform(Matrix.getScaleInstance(scale, scale))
+                    prepared.draw(cs)
+                }
                 cs.endMarkedContent()
                 cs.restoreGraphicsState()
             }

@@ -49,6 +49,7 @@ import com.example.scanpro.feature.tools.image.AddImagePageContent
 import com.example.scanpro.feature.tools.image.CompressImageDialog
 import com.example.scanpro.feature.tools.image.ConvertImageDialog
 import com.example.scanpro.feature.tools.image.EnhanceImagePage
+import com.example.scanpro.feature.tools.image.PassportPhotosPage
 import com.example.scanpro.feature.tools.image.ImageToTextPage
 import com.example.scanpro.feature.tools.image.ResizeImageDialog
 import com.example.scanpro.feature.tools.pages.BlankPagesDialog
@@ -172,6 +173,7 @@ internal val TOOL_SCREENS: Map<String, ToolScreen> = linkedMapOf(
     "convertImage" to ToolScreen { ConvertImageDialog(listOf(picture), onDismiss = {}, onCropImage = {}, onConfirm = { _, _ -> }, onConvertToPdf = {}, onAddImages = {}) },
     "resizeImage" to ToolScreen { ResizeImageDialog(app, picture, onDismiss = {}, onCrop = {}, onConfirm = {}) },
     "enhanceImage" to ToolScreen { EnhanceImagePage(app, picture, onDismiss = {}, onConfirm = {}, lookFn = { b, _, _, _ -> b.copy(Bitmap.Config.ARGB_8888, true) }) },
+    "passportPhotos" to ToolScreen { PassportPhotosPage(app, picture, onDismiss = {}, onConfirm = {}, lookFn = { b, _, _, _ -> b.copy(Bitmap.Config.ARGB_8888, true) }) },
     "imageToText" to ToolScreen { ImageToTextPage(app, picture, onDismiss = {}, onConfirm = {}) },
     "organiseReview" to ToolScreen {
         ResultPreviewScreen(

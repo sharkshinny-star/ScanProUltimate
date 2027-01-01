@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page border and photo border (F1030) -->
+    <string name="border_kind">Page border</string>
+    <string name="border_photo">Photo border</string>
+    <string name="border_none">None</string>
+    <string name="border_thin">Thin</string>
+    <string name="border_medium">Medium</string>
+    <string name="border_thick">Thick</string>
+    <string name="border_line">Line</string>
+    <string name="border_double">Double line</string>
+    <string name="border_distance">Distance from the edge</string>
+    <string name="border_mm">%1$d mm</string>
+    <string name="border_black">Black</string>
+    <string name="border_grey">Grey</string>
+    <string name="border_blue">Blue</string>
+    <string name="border_red">Red</string>
+    <string name="border_white">White</string>
+</resources>

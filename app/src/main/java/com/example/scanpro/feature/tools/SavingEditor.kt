@@ -42,6 +42,7 @@ internal const val PAGE_REDACT = "showRedactDialog"
 internal const val PAGE_REDACT_BOXES = "showRedactBoxesEditor"
 internal const val PAGE_SPLIT = "showSplitDialog"
 internal const val PAGE_ENHANCE = "showEnhanceImagePage"
+internal const val PAGE_PASSPORT = "showPassportPage"
 internal const val PAGE_COMPRESS_IMAGE = "showCompressImageDialog"
 internal const val PAGE_RESIZE_IMAGE = "showResizeImageDialog"
 internal const val PAGE_ORGANISE = "showOrganizerSheet"
@@ -55,7 +56,7 @@ internal const val PAGE_FILE_INFO = "fileInfo"
 
 /** Every page whose kept state goes when its work was saved, thrown away or belongs to another file. */
 internal val WORK_PAGES = listOf(
-    PAGE_WATERMARK, PAGE_PAGE_NUMBERS, PAGE_HEADER_FOOTER, PAGE_CROP_PDF, PAGE_REDACT, PAGE_REDACT_BOXES, PAGE_SPLIT, PAGE_ENHANCE,
+    PAGE_WATERMARK, PAGE_PAGE_NUMBERS, PAGE_HEADER_FOOTER, PAGE_CROP_PDF, PAGE_REDACT, PAGE_REDACT_BOXES, PAGE_SPLIT, PAGE_ENHANCE, PAGE_PASSPORT,
     PAGE_COMPRESS_IMAGE, PAGE_RESIZE_IMAGE, PAGE_ORGANISE, PAGE_INSERT, PAGE_STRAIGHTEN, PAGE_MERGE, PAGE_BATCH, PAGE_IMAGES,
     PAGE_CROP_IMAGE, PAGE_FILE_INFO
 )

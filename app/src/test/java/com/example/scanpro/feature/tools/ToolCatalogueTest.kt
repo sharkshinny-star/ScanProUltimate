@@ -23,7 +23,7 @@ class ToolCatalogueTest {
 
     @Test
     fun theImageToolsAreTilesOfTheImagesTabAndConvertHasNoImageToolsTile() {
-        assertEquals(listOf("crop_img", "compress_img", "convert_img", "resize_img", "enhance_img", "img2text"), imageTileIds)
+        assertEquals(listOf("crop_img", "compress_img", "convert_img", "resize_img", "enhance_img", "passport_photo", "img2text"), imageTileIds)
         assertFalse("image_tools" in tileIds)
         assertTrue(pdfTileIds.none { it in imageTileIds })
     }

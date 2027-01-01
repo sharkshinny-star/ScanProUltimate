@@ -124,6 +124,8 @@ import com.example.scanpro.imaging.BatchTools
 import com.example.scanpro.imaging.CropPlan
 import com.example.scanpro.imaging.ImageCropSpec
 import com.example.scanpro.imaging.ImageEnhanceConfig
+import com.example.scanpro.imaging.PassportSheet
+import com.example.scanpro.imaging.PassportSheetConfig
 import com.example.scanpro.imaging.ImageMargin
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.MergeOptions
@@ -1923,6 +1925,11 @@ class PdfToolsViewModel @Inject constructor(
         }
 
     /** Enhance photo (P3-1): a new picture with the scanner's look, shadows removed, turned or mirrored. */
+    fun passportPhotos(uri: Uri, config: PassportSheetConfig) =
+        launchTool(R.string.tools_passport_progress, R.string.tools_passport_error) {
+            PassportSheet.make(context, uri, config, File(context.cacheDir, "exports"), ::report)
+        }
+
     fun enhanceImage(uri: Uri, config: ImageEnhanceConfig) =
         launchTool(R.string.tools_progress_enhancing_img, R.string.tools_err_enhance_img) {
             ImageToolsEngine.enhanceImage(context, uri, config, File(context.cacheDir, "exports"), ::report)

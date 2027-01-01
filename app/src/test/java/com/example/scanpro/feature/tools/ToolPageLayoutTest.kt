@@ -166,7 +166,7 @@ class ToolPageLayoutTest {
     @Test fun onlyToolsThatDoNotStartFromAPdfKeepTheirOwnFirstStep() {
         val own = ALL_TOOLS.filter { it.id !in PAGE_TOOL_IDS }.map { it.id }.toSet()
         assertEquals(
-            setOf("viewer", "img2pdf", "office", CONVERT_TO_PDF_ID, QR_GENERATOR_ID, "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "convert_img"),
+            setOf("viewer", "img2pdf", "office", CONVERT_TO_PDF_ID, QR_GENERATOR_ID, "crop_img", "compress_img", "resize_img", "enhance_img", "passport_photo", "img2text", "convert_img"),
             own
         )
         own.filter { it != "viewer" }.forEach { assertEquals("$it has no PDF pick kind", null, pickKindFor(it)) }

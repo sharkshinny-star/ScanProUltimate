@@ -160,7 +160,7 @@ internal object DocExtractor {
         val seen = HashMap<String, MutableList<Pair<Raw, Float>>>()
         for (raw in raws) for (line in raw.lines) if (inBand(raw, line) && !line.invisible) seen.getOrPut(normalised(line.text)) { ArrayList() } += raw to height(raw, line)
         val out = HashSet<TextLine>()
-        // Asked once for a text at a height: the footer of a 2,000-page book was compared with itself four million times (F1030).
+        // Asked once for a text at a height: the footer of a 2,000-page book was compared with itself four million times (F1031).
         val known = HashMap<Pair<String, Float>, Boolean>()
         for (raw in raws) for (line in raw.lines) {
             if (line.invisible || !inBand(raw, line)) continue
@@ -193,7 +193,7 @@ internal object DocExtractor {
         val hyphens = LineEndHyphen(raw.lines.asSequence().map { it.text })
         // How far the words on a baseline reach: a line much longer than that is a heading's rule, not an underline.
         val reach = HashMap<TextLine, Pair<Float, Float>>()
-        // (Lines by their height, so a page of thousands of cells is not looked through from end to end for each of them, F1030.)
+        // (Lines by their height, so a page of thousands of cells is not looked through from end to end for each of them, F1031.)
         val byHeight = raw.lines.sortedBy { it.baseline }
         fun reachOf(line: TextLine) = reach.getOrPut(line) {
             val near = 0.3f * line.size
@@ -457,7 +457,7 @@ internal object DocExtractor {
     private fun withPitch(blocks: List<DocBlock>): List<DocBlock> {
         val all = blocks.filterIsInstance<TextBlock>().filter { it.kind == BlockKind.BODY || it.kind == BlockKind.OCR }.flatMap { it.paragraphs }
         fun alike(a: DocParagraph, b: DocParagraph): Boolean { val s = DocLayout.firstSize(a); val t = DocLayout.firstSize(b); return abs(s - t) <= 0.12f * maxOf(s, t) }
-        // The same for every paragraph of a size, list items apart (F1030); null where the page has nothing to go by.
+        // The same for every paragraph of a size, list items apart (F1031); null where the page has nothing to go by.
         val pitches = HashMap<Pair<Float, Boolean>, Float?>()
         fun shared(p: DocParagraph): Float? {
             val long = all.filter { it.lineCount >= 2 && alike(it, p) }

@@ -62,6 +62,7 @@ import com.example.scanpro.feature.tools.image.CompressImageDialog
 import com.example.scanpro.feature.tools.image.ConvertImageDialog
 import com.example.scanpro.feature.tools.image.ImageCropEditor
 import com.example.scanpro.feature.tools.image.ImagesToPdfEditor
+import com.example.scanpro.feature.tools.image.PassportPhotosPage
 import com.example.scanpro.feature.tools.image.ResizeImageDialog
 import com.example.scanpro.feature.tools.image.EnhanceImagePage
 import com.example.scanpro.feature.tools.image.ImageToTextPage
@@ -529,6 +530,7 @@ fun PdfToolsScreen(
             "compress_img" -> ui.showCompressImageDialog = true
             "resize_img" -> ui.showResizeImageDialog = true
             "enhance_img" -> ui.showEnhanceImagePage = true
+            PASSPORT_ID -> ui.showPassportPage = true
             "img2text" -> ui.showImageToTextPage = true
         }
     }
@@ -1035,7 +1037,7 @@ fun PdfToolsScreen(
             "office" -> officePicker.launchOrExplain(context, OFFICE_MIME_TYPES)
             CONVERT_TO_PDF_ID -> convertPicker.launchOrExplain(context, arrayOf("image/*") + OFFICE_MIME_TYPES)
             "pdf_info" -> anyFilePicker.launchOrExplain(context, arrayOf("*/*"))
-            "crop_img", "compress_img", "resize_img", "enhance_img", "img2text" -> singleImagePicker.launchOrExplain(context, "image/*")
+            "crop_img", "compress_img", "resize_img", "enhance_img", PASSPORT_ID, "img2text" -> singleImagePicker.launchOrExplain(context, "image/*")
             "convert_img" -> multiImagePicker.launchOrExplain(context, "image/*")
             else -> singlePdfPicker.launchOrExplain(context, arrayOf(MimeTypes.PDF))
         }
@@ -1731,6 +1733,19 @@ fun PdfToolsScreen(
                 }
             }
 
+            if (ui.up(PAGE_PASSPORT, ui.showPassportPage) && uri != null) {
+                optionsMemory.SaveableStateProvider("showPassportPage") {
+                    PassportPhotosPage(
+                        context = context,
+                        uri = uri,
+                        onDismiss = { leavePage(PAGE_PASSPORT); leaveTool() },
+                        onConfirm = { config ->
+                            saveFrom(PAGE_PASSPORT) { viewModel.passportPhotos(uri, config) }
+                        }
+                    )
+                }
+            }
+
             if (ui.showImageToTextPage && uri != null) {
                 optionsMemory.SaveableStateProvider("showImageToTextPage") {
                     ImageToTextPage(
@@ -2275,14 +2290,14 @@ fun PdfToolsScreen(
 /** Tools that work on one picked file, so a failed run can be tried again with the same file. */
 private val RETRYABLE_TOOLS = setOf(
     "compress", "pdf2img", "protect", "unlock", "repair", "split", "organize", DELETE_PAGES_ID, "extract", "rotate", "ocr", "page_numbers",
-    STAMP_WATERMARK_ID, "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "pdf2text", "pdf2excel",
+    STAMP_WATERMARK_ID, "crop_img", "compress_img", "resize_img", "enhance_img", PASSPORT_ID, "img2text", "pdf2text", "pdf2excel",
     "blank_pages", "greyscale", "invert_pdf", "edit_pdf", "flatten", "extract_images", "pdf_info", "crop_pdf", "redact", "redact_box", "annotate", "fill_scan", "straighten", "nup", "header_footer",
     ADD_SCAN_ID, "sanitise",
     "bookmarks", "pdfa", TRANSLATE_ID
 )
 
 /** Tools whose input is a picture, not a PDF: their failures are never offered Repair. */
-private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", "convert_img", "enhance_img", "img2text")
+private val IMAGE_INPUT_TOOLS = setOf("crop_img", "compress_img", "resize_img", "convert_img", "enhance_img", PASSPORT_ID, "img2text")
 
 /** Tools that start from several files or from a document that is not a PDF: after a failure they can only be picked again. */
 private val MULTI_FILE_TOOLS = setOf("merge", "compare", "img2pdf", "office", "convert_img", "batch")
@@ -2394,6 +2409,7 @@ private val OPTION_PAGES = listOf(
     "showCompressImageDialog",
     "showResizeImageDialog",
     "showEnhanceImagePage",
+    "showPassportPage",
     "showImageToTextPage",
     "showPdfToImagesDialog",
     "showPdfToTextDialog",

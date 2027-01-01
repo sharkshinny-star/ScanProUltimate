@@ -290,7 +290,7 @@ internal val TOOL_KEYWORDS = mapOf(
     "repair" to "fix broken damaged corrupt will not open recover",
     "blank_pages" to "empty white delete remove clean up scan",
     "greyscale" to "grayscale black white monochrome grey gray colour color print ink",
-    "edit_pdf" to "edit change text words font bold italic size typo correct fix rewrite modify",
+    "edit_pdf" to "edit change text words font bold italic size typo correct fix rewrite modify border frame",
     "invert_pdf" to "invert negative dark mode night reading black background white text colours colors reverse",
     "flatten" to "lock form fields annotations comments stamps uneditable merge layers",
     "crop_pdf" to "crop pdf crop pages trim margins cut edges white space borders auto page size",
@@ -303,7 +303,7 @@ internal val TOOL_KEYWORDS = mapOf(
     "redact_box" to "black out draw box area rectangle hide picture photo signature stamp cover region",
     "fill_scan" to "fill scanned form paper form printed form type on lines boxes tick checkbox blanks application flat form no fields write",
     "straighten" to "straighten deskew skew tilt tilted crooked wonky level align rotate slightly scan scanned page fix angle",
-    "stamp_watermark" to "watermark stamp add image picture photo logo paid approved draft confidential copy received seal insert place overlay signature png text copyright brand every page",
+    "stamp_watermark" to "watermark stamp add image picture photo logo paid approved draft confidential copy received seal insert place overlay signature png text copyright brand every page border frame",
     "sanitise" to "sanitise sanitize remove hidden data clean metadata privacy strip javascript scripts attachments embedded files layers comments form data thumbnails revisions versions redact",
     "annotate" to "annotate annotation highlight highlighter underline strike through strikeout markup mark up comment note sticky pen draw ink arrow box review",
     "header_footer" to "header footer top bottom title date stamp text every page",
@@ -313,6 +313,7 @@ internal val TOOL_KEYWORDS = mapOf(
     "compress_img" to "shrink reduce photo kb mb size",
     "convert_img" to "jpg jpeg png webp format change",
     "resize_img" to "dimensions width height pixels scale passport",
+    PASSPORT_ID to "passport id visa photo size print sheet studio stamp 35x45 2x2 copies 6 9 12 24",
     "enhance_img" to "enhance clean auto colour color black white shadow rotate turn flip mirror photo picture",
     "img2text" to "ocr text read words copy extract photo picture recognise recognize",
     "viewer" to "read open view"
@@ -401,6 +402,7 @@ internal val TOOL_DESCRIPTIONS: Map<String, Int> = mapOf(
     "compress_img" to R.string.tools_desc_compress_img,
     "convert_img" to R.string.tools_desc_convert_img,
     "resize_img" to R.string.tools_desc_resize_img,
+    PASSPORT_ID to R.string.tools_desc_passport,
     "enhance_img" to R.string.tools_desc_enhance_img,
     "img2text" to R.string.tools_desc_img2text,
     "viewer" to R.string.tools_desc_viewer

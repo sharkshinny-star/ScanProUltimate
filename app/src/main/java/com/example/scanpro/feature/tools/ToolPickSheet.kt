@@ -126,7 +126,7 @@ internal fun pickKindFor(toolId: String): PickKind? = when (toolId) {
     "merge", "compare", "batch" -> PickKind.SEVERAL
     "pdf_info" -> PickKind.ONE_ANY_FILE
     "img2pdf", "office", CONVERT_TO_PDF_ID, QR_GENERATOR_ID,
-    "crop_img", "compress_img", "resize_img", "enhance_img", "img2text", "convert_img" -> null
+    "crop_img", "compress_img", "resize_img", "enhance_img", PASSPORT_ID, "img2text", "convert_img" -> null
     else -> PickKind.ONE
 }
 

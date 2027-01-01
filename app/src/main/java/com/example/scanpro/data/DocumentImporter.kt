@@ -667,7 +667,7 @@ internal class DocumentImporter(private val store: DocumentStore) {
             var firstFailure: Throwable? = null
             var textFailure: TextFailure? = null
             coroutineScope {
-                // Pages being drawn, oldest first: one, or two when the phone has room (F1030).
+                // Pages being drawn, oldest first: one, or two when the phone has room (F1031).
                 val underway = ArrayDeque<Triple<File, File, Deferred<Result<ScanPage>>>>()
                 var hdUnderway = false
                 suspend fun finishUntil(left: Int) {

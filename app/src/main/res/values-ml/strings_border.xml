@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page border and photo border (F1030); machine-drafted, see R19 -->
+    <string name="border_kind">പേജ് ബോർഡർ</string>
+    <string name="border_photo">ഫോട്ടോ ബോർഡർ</string>
+    <string name="border_none">വേണ്ട</string>
+    <string name="border_thin">നേർത്തത്</string>
+    <string name="border_medium">ഇടത്തരം</string>
+    <string name="border_thick">കട്ടി</string>
+    <string name="border_line">വര</string>
+    <string name="border_double">ഇരട്ട വര</string>
+    <string name="border_distance">അരികിൽ നിന്നുള്ള അകലം</string>
+    <string name="border_mm">%1$d മിമീ</string>
+    <string name="border_black">കറുപ്പ്</string>
+    <string name="border_grey">ചാരനിറം</string>
+    <string name="border_blue">നീല</string>
+    <string name="border_red">ചുവപ്പ്</string>
+    <string name="border_white">വെള്ള</string>
+</resources>
