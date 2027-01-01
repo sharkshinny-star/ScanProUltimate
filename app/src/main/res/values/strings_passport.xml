@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Passport photos (F993) -->
+    <string name="tools_card_passport">Passport photos</string>
+    <string name="hint_tool_passport">Put one photo on a sheet 6, 9, 12 or 24 times, ready to print and cut. The original stays as it is.</string>
+    <string name="tools_desc_passport">6, 9, 12 or 24 copies of one photo on a sheet</string>
+    <string name="tools_passport_action">Make photo sheet</string>
+    <string name="tools_passport_progress">Making the photo sheet…</string>
+    <string name="tools_passport_error">Couldn\'t make the photo sheet</string>
+    <string name="tools_passport_done">Sheet with %1$d photos, ready to print</string>
+    <string name="tools_passport_size">Photo size</string>
+    <string name="tools_passport_size_passport">Passport</string>
+    <string name="tools_passport_size_inch">2 × 2 inch</string>
+    <string name="tools_passport_size_small">Small</string>
+    <string name="tools_passport_size_note">Check the size and background your form asks for.</string>
+    <string name="tools_passport_position">Position</string>
+    <string name="tools_passport_position_hint">Drag to move the photo and pinch to zoom. Fit the head in the oval.</string>
+    <string name="tools_passport_zoom">Zoom</string>
+    <string name="tools_passport_frame">Photo in its frame</string>
+    <string name="tools_passport_soft">This part of the photo is small and may print blurred. Zoom out or use a larger photo.</string>
+    <string name="tools_passport_colours">Colours</string>
+    <string name="tools_passport_count">Photos on the sheet</string>
+    <string name="tools_passport_count_note">Some numbers don\'t fit on this paper at this size.</string>
+    <string name="tools_passport_paper">Paper</string>
+    <string name="tools_passport_paper_4_6">4 × 6 inch</string>
+    <string name="tools_passport_paper_5_7">5 × 7 inch</string>
+    <string name="tools_passport_sheet">Sheet with %1$d photos</string>
+    <string name="tools_passport_lines">Thin lines to cut along</string>
+    <string name="tools_passport_save_as">Save as</string>
+    <string name="tools_passport_pdf">PDF</string>
+    <string name="tools_passport_jpg">JPG picture</string>
+    <string name="tools_passport_print_note">Print at 100% or “Actual size”, not “Fit to page”, so the photos come out the right size.</string>
+</resources>

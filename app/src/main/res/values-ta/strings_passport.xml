@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Passport photos (F993); machine-drafted, see R19 -->
+    <string name="tools_card_passport">பாஸ்போர்ட் புகைப்படங்கள்</string>
+    <string name="hint_tool_passport">ஒரு புகைப்படத்தை ஒரே தாளில் 6, 9, 12 அல்லது 24 முறை வை, அச்சிட்டு வெட்டத் தயார். மூலப் படம் அப்படியே இருக்கும்.</string>
+    <string name="tools_desc_passport">ஒரு தாளில் ஒரே புகைப்படத்தின் 6, 9, 12 அல்லது 24 நகல்கள்</string>
+    <string name="tools_passport_action">புகைப்படத் தாள் உருவாக்கு</string>
+    <string name="tools_passport_progress">புகைப்படத் தாள் உருவாகிறது…</string>
+    <string name="tools_passport_error">புகைப்படத் தாளை உருவாக்க முடியவில்லை</string>
+    <string name="tools_passport_done">%1$d புகைப்படங்கள் கொண்ட தாள், அச்சிடத் தயார்</string>
+    <string name="tools_passport_size">புகைப்பட அளவு</string>
+    <string name="tools_passport_size_passport">பாஸ்போர்ட்</string>
+    <string name="tools_passport_size_inch">2 × 2 அங்குலம்</string>
+    <string name="tools_passport_size_small">சிறியது</string>
+    <string name="tools_passport_size_note">உங்கள் படிவம் கேட்கும் அளவையும் பின்னணியையும் சரிபார்க்கவும்.</string>
+    <string name="tools_passport_position">இடம்</string>
+    <string name="tools_passport_position_hint">புகைப்படத்தை நகர்த்த இழுக்கவும், பெரிதாக்க பிஞ்ச் செய்யவும். தலையை நீள்வட்டத்துள் பொருத்தவும்.</string>
+    <string name="tools_passport_zoom">பெரிதாக்கு</string>
+    <string name="tools_passport_frame">சட்டத்தில் உள்ள புகைப்படம்</string>
+    <string name="tools_passport_soft">படத்தின் இந்தப் பகுதி சிறியது, மங்கலாக அச்சாகலாம். பெரிதாக்கத்தைக் குறைக்கவும் அல்லது பெரிய படத்தைப் பயன்படுத்தவும்.</string>
+    <string name="tools_passport_colours">நிறங்கள்</string>
+    <string name="tools_passport_count">தாளில் உள்ள புகைப்படங்கள்</string>
+    <string name="tools_passport_count_note">இந்த அளவில் சில எண்ணிக்கைகள் இந்தத் தாளில் பொருந்தாது.</string>
+    <string name="tools_passport_paper">தாள்</string>
+    <string name="tools_passport_paper_4_6">4 × 6 அங்குலம்</string>
+    <string name="tools_passport_paper_5_7">5 × 7 அங்குலம்</string>
+    <string name="tools_passport_sheet">%1$d புகைப்படங்கள் கொண்ட தாள்</string>
+    <string name="tools_passport_lines">வெட்டுவதற்கு மெல்லிய கோடுகள்</string>
+    <string name="tools_passport_save_as">இவ்வாறு சேமி</string>
+    <string name="tools_passport_pdf">PDF</string>
+    <string name="tools_passport_jpg">JPG படம்</string>
+    <string name="tools_passport_print_note">புகைப்படங்கள் சரியான அளவில் வர “Fit to page” அல்ல, 100% அல்லது “Actual size” இல் அச்சிடவும்.</string>
+</resources>

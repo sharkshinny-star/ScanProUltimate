@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Passport photos (F993); machine-drafted, see R19 -->
+    <string name="tools_card_passport">പാസ്‌പോർട്ട് ഫോട്ടോകൾ</string>
+    <string name="hint_tool_passport">ഒരു ഫോട്ടോ ഒരു ഷീറ്റിൽ 6, 9, 12 അല്ലെങ്കിൽ 24 തവണ വയ്ക്കുക, അച്ചടിച്ച് മുറിക്കാൻ തയ്യാർ. യഥാർത്ഥ ഫോട്ടോ അതേപടി നിലനിൽക്കും.</string>
+    <string name="tools_desc_passport">ഒരു ഷീറ്റിൽ ഒരു ഫോട്ടോയുടെ 6, 9, 12 അല്ലെങ്കിൽ 24 പകർപ്പുകൾ</string>
+    <string name="tools_passport_action">ഫോട്ടോ ഷീറ്റ് ഉണ്ടാക്കുക</string>
+    <string name="tools_passport_progress">ഫോട്ടോ ഷീറ്റ് ഉണ്ടാക്കുന്നു…</string>
+    <string name="tools_passport_error">ഫോട്ടോ ഷീറ്റ് ഉണ്ടാക്കാനായില്ല</string>
+    <string name="tools_passport_done">%1$d ഫോട്ടോകളുള്ള ഷീറ്റ്, അച്ചടിക്കാൻ തയ്യാർ</string>
+    <string name="tools_passport_size">ഫോട്ടോ വലുപ്പം</string>
+    <string name="tools_passport_size_passport">പാസ്‌പോർട്ട്</string>
+    <string name="tools_passport_size_inch">2 × 2 ഇഞ്ച്</string>
+    <string name="tools_passport_size_small">ചെറുത്</string>
+    <string name="tools_passport_size_note">നിങ്ങളുടെ ഫോം ആവശ്യപ്പെടുന്ന വലുപ്പവും പശ്ചാത്തലവും പരിശോധിക്കുക.</string>
+    <string name="tools_passport_position">സ്ഥാനം</string>
+    <string name="tools_passport_position_hint">ഫോട്ടോ നീക്കാൻ വലിക്കുക, സൂം ചെയ്യാൻ പിഞ്ച് ചെയ്യുക. തല ഓവലിനുള്ളിൽ ഒതുക്കുക.</string>
+    <string name="tools_passport_zoom">സൂം</string>
+    <string name="tools_passport_frame">ഫ്രെയിമിലെ ഫോട്ടോ</string>
+    <string name="tools_passport_soft">ഫോട്ടോയുടെ ഈ ഭാഗം ചെറുതാണ്, മങ്ങി അച്ചടിക്കപ്പെട്ടേക്കാം. സൂം കുറയ്ക്കുക അല്ലെങ്കിൽ വലിയ ഫോട്ടോ ഉപയോഗിക്കുക.</string>
+    <string name="tools_passport_colours">നിറങ്ങൾ</string>
+    <string name="tools_passport_count">ഷീറ്റിലെ ഫോട്ടോകൾ</string>
+    <string name="tools_passport_count_note">ഈ വലുപ്പത്തിൽ ചില എണ്ണങ്ങൾ ഈ പേപ്പറിൽ ഒതുങ്ങില്ല.</string>
+    <string name="tools_passport_paper">പേപ്പർ</string>
+    <string name="tools_passport_paper_4_6">4 × 6 ഇഞ്ച്</string>
+    <string name="tools_passport_paper_5_7">5 × 7 ഇഞ്ച്</string>
+    <string name="tools_passport_sheet">%1$d ഫോട്ടോകളുള്ള ഷീറ്റ്</string>
+    <string name="tools_passport_lines">മുറിക്കാൻ നേർത്ത വരകൾ</string>
+    <string name="tools_passport_save_as">ഇങ്ങനെ സംരക്ഷിക്കുക</string>
+    <string name="tools_passport_pdf">PDF</string>
+    <string name="tools_passport_jpg">JPG ചിത്രം</string>
+    <string name="tools_passport_print_note">ഫോട്ടോകൾ ശരിയായ വലുപ്പത്തിൽ കിട്ടാൻ “Fit to page” അല്ല, 100% അല്ലെങ്കിൽ “Actual size” ൽ അച്ചടിക്കുക.</string>
+</resources>

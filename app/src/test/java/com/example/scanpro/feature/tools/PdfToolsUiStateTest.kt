@@ -37,6 +37,7 @@ class PdfToolsUiStateTest {
         if (s.showConvertImageDialog) add("showConvertImageDialog")
         if (s.showResizeImageDialog) add("showResizeImageDialog")
         if (s.showEnhanceImagePage) add("showEnhanceImagePage")
+        if (s.showPassportPage) add("showPassportPage")
         if (s.showImageToTextPage) add("showImageToTextPage")
         if (s.showPdfToImagesDialog) add("showPdfToImagesDialog")
         if (s.showExtractImagesPage) add("showExtractImagesPage")
@@ -78,6 +79,7 @@ class PdfToolsUiStateTest {
             "convert_img" to "showConvertImageDialog",
             "resize_img" to "showResizeImageDialog",
             "enhance_img" to "showEnhanceImagePage",
+            PASSPORT_ID to "showPassportPage",
             "img2text" to "showImageToTextPage",
             "pdf2text" to "showPdfToTextDialog",
             "pdf2excel" to "showPdfToTextDialog",
@@ -393,7 +395,7 @@ class PdfToolsUiStateTest {
             chooserTileId = "convert"
             pdfTextFormat = TextExportFormat.EXCEL
             showOcrDialog = true; showCompressDialog = true; showCompressImageDialog = true; showConvertImageDialog = true
-            showResizeImageDialog = true; showEnhanceImagePage = true; showImageToTextPage = true; showPdfToImagesDialog = true
+            showResizeImageDialog = true; showEnhanceImagePage = true; showPassportPage = true; showImageToTextPage = true; showPdfToImagesDialog = true
             showExtractImagesPage = true; showRepairPage = true; showPasswordDialog = true; showSplitDialog = true
             showWatermarkDialog = true; showPageNumbersDialog = true; showGreyscaleDialog = true; showInvertDialog = true
             showFlattenDialog = true; showCropPdfDialog = true; showRedactDialog = true; showNupDialog = true
@@ -410,7 +412,7 @@ class PdfToolsUiStateTest {
         assertEquals(organiserModeFor("rotate") ?: "rotate", r.organizerMode)
         assertEquals(TextExportFormat.EXCEL, r.pdfTextFormat)
         assertEquals(openPages(s), openPages(r))
-        assertEquals(28, openPages(r).size)
+        assertEquals(29, openPages(r).size)
     }
 
     /** One value for every tool says that something fills the tab: a page whose flag is not in it would show the tools list behind it. */

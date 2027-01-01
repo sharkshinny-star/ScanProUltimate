@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Passport photos (F993); machine-drafted, see R19 -->
+    <string name="tools_card_passport">पासपोर्ट फ़ोटो</string>
+    <string name="hint_tool_passport">एक फ़ोटो को एक शीट पर 6, 9, 12 या 24 बार रखें, प्रिंट करने और काटने के लिए तैयार। मूल फ़ोटो वैसी ही रहती है।</string>
+    <string name="tools_desc_passport">एक शीट पर एक फ़ोटो की 6, 9, 12 या 24 कॉपी</string>
+    <string name="tools_passport_action">फ़ोटो शीट बनाएँ</string>
+    <string name="tools_passport_progress">फ़ोटो शीट बन रही है…</string>
+    <string name="tools_passport_error">फ़ोटो शीट नहीं बन सकी</string>
+    <string name="tools_passport_done">%1$d फ़ोटो की शीट, प्रिंट के लिए तैयार</string>
+    <string name="tools_passport_size">फ़ोटो का आकार</string>
+    <string name="tools_passport_size_passport">पासपोर्ट</string>
+    <string name="tools_passport_size_inch">2 × 2 इंच</string>
+    <string name="tools_passport_size_small">छोटा</string>
+    <string name="tools_passport_size_note">आपके फ़ॉर्म में माँगा गया आकार और बैकग्राउंड जाँच लें।</string>
+    <string name="tools_passport_position">स्थिति</string>
+    <string name="tools_passport_position_hint">फ़ोटो को खिसकाने के लिए खींचें और ज़ूम के लिए पिंच करें। सिर को अंडाकार घेरे में रखें।</string>
+    <string name="tools_passport_zoom">ज़ूम</string>
+    <string name="tools_passport_frame">फ़्रेम में फ़ोटो</string>
+    <string name="tools_passport_soft">फ़ोटो का यह हिस्सा छोटा है और धुंधला छप सकता है। ज़ूम कम करें या बड़ी फ़ोटो चुनें।</string>
+    <string name="tools_passport_colours">रंग</string>
+    <string name="tools_passport_count">शीट पर फ़ोटो</string>
+    <string name="tools_passport_count_note">इस आकार में कुछ संख्याएँ इस काग़ज़ पर नहीं आतीं।</string>
+    <string name="tools_passport_paper">काग़ज़</string>
+    <string name="tools_passport_paper_4_6">4 × 6 इंच</string>
+    <string name="tools_passport_paper_5_7">5 × 7 इंच</string>
+    <string name="tools_passport_sheet">%1$d फ़ोटो वाली शीट</string>
+    <string name="tools_passport_lines">काटने के लिए पतली रेखाएँ</string>
+    <string name="tools_passport_save_as">इस रूप में सहेजें</string>
+    <string name="tools_passport_pdf">PDF</string>
+    <string name="tools_passport_jpg">JPG तस्वीर</string>
+    <string name="tools_passport_print_note">100% या “Actual size” पर प्रिंट करें, “Fit to page” पर नहीं, ताकि फ़ोटो सही आकार में छपें।</string>
+</resources>

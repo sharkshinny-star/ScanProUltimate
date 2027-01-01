@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Passport photos (F993); machine-drafted, see R19 -->
+    <string name="tools_card_passport">ಪಾಸ್‌ಪೋರ್ಟ್ ಫೋಟೋಗಳು</string>
+    <string name="hint_tool_passport">ಒಂದು ಫೋಟೋವನ್ನು ಒಂದು ಹಾಳೆಯಲ್ಲಿ 6, 9, 12 ಅಥವಾ 24 ಬಾರಿ ಇರಿಸಿ, ಮುದ್ರಿಸಿ ಕತ್ತರಿಸಲು ಸಿದ್ಧ. ಮೂಲ ಫೋಟೋ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
+    <string name="tools_desc_passport">ಒಂದು ಹಾಳೆಯಲ್ಲಿ ಒಂದು ಫೋಟೋದ 6, 9, 12 ಅಥವಾ 24 ಪ್ರತಿಗಳು</string>
+    <string name="tools_passport_action">ಫೋಟೋ ಹಾಳೆ ಮಾಡಿ</string>
+    <string name="tools_passport_progress">ಫೋಟೋ ಹಾಳೆ ತಯಾರಾಗುತ್ತಿದೆ…</string>
+    <string name="tools_passport_error">ಫೋಟೋ ಹಾಳೆ ಮಾಡಲಾಗಲಿಲ್ಲ</string>
+    <string name="tools_passport_done">%1$d ಫೋಟೋಗಳ ಹಾಳೆ, ಮುದ್ರಿಸಲು ಸಿದ್ಧ</string>
+    <string name="tools_passport_size">ಫೋಟೋ ಗಾತ್ರ</string>
+    <string name="tools_passport_size_passport">ಪಾಸ್‌ಪೋರ್ಟ್</string>
+    <string name="tools_passport_size_inch">2 × 2 ಇಂಚು</string>
+    <string name="tools_passport_size_small">ಚಿಕ್ಕದು</string>
+    <string name="tools_passport_size_note">ನಿಮ್ಮ ಅರ್ಜಿ ಕೇಳುವ ಗಾತ್ರ ಮತ್ತು ಹಿನ್ನೆಲೆಯನ್ನು ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="tools_passport_position">ಸ್ಥಾನ</string>
+    <string name="tools_passport_position_hint">ಫೋಟೋ ಸರಿಸಲು ಎಳೆಯಿರಿ, ಜೂಮ್ ಮಾಡಲು ಪಿಂಚ್ ಮಾಡಿ. ತಲೆಯನ್ನು ಅಂಡಾಕಾರದೊಳಗೆ ಹೊಂದಿಸಿ.</string>
+    <string name="tools_passport_zoom">ಜೂಮ್</string>
+    <string name="tools_passport_frame">ಚೌಕಟ್ಟಿನಲ್ಲಿರುವ ಫೋಟೋ</string>
+    <string name="tools_passport_soft">ಫೋಟೋದ ಈ ಭಾಗ ಚಿಕ್ಕದಾಗಿದ್ದು ಮಸುಕಾಗಿ ಮುದ್ರಿತವಾಗಬಹುದು. ಜೂಮ್ ಕಡಿಮೆ ಮಾಡಿ ಅಥವಾ ದೊಡ್ಡ ಫೋಟೋ ಬಳಸಿ.</string>
+    <string name="tools_passport_colours">ಬಣ್ಣಗಳು</string>
+    <string name="tools_passport_count">ಹಾಳೆಯಲ್ಲಿರುವ ಫೋಟೋಗಳು</string>
+    <string name="tools_passport_count_note">ಈ ಗಾತ್ರದಲ್ಲಿ ಕೆಲವು ಸಂಖ್ಯೆಗಳು ಈ ಕಾಗದದಲ್ಲಿ ಹಿಡಿಸುವುದಿಲ್ಲ.</string>
+    <string name="tools_passport_paper">ಕಾಗದ</string>
+    <string name="tools_passport_paper_4_6">4 × 6 ಇಂಚು</string>
+    <string name="tools_passport_paper_5_7">5 × 7 ಇಂಚು</string>
+    <string name="tools_passport_sheet">%1$d ಫೋಟೋಗಳ ಹಾಳೆ</string>
+    <string name="tools_passport_lines">ಕತ್ತರಿಸಲು ತೆಳುವಾದ ಗೆರೆಗಳು</string>
+    <string name="tools_passport_save_as">ಹೀಗೆ ಉಳಿಸಿ</string>
+    <string name="tools_passport_pdf">PDF</string>
+    <string name="tools_passport_jpg">JPG ಚಿತ್ರ</string>
+    <string name="tools_passport_print_note">ಫೋಟೋಗಳು ಸರಿಯಾದ ಗಾತ್ರದಲ್ಲಿ ಬರಲು “Fit to page” ಬದಲು 100% ಅಥವಾ “Actual size” ನಲ್ಲಿ ಮುದ್ರಿಸಿ.</string>
+</resources>

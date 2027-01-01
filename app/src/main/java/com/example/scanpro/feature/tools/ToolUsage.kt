@@ -19,7 +19,7 @@ internal object MostUsed {
 
     /** What a new user sees, in order; also the tie-break and the filler when fewer than six tools have been used. */
     val POPULAR_PDF = listOf("merge", "compress", "edit_pdf", "sign", "split", "img2pdf")
-    val POPULAR_IMAGES = listOf("compress_img", "resize_img", "convert_img", "crop_img", "enhance_img", "img2text")
+    val POPULAR_IMAGES = listOf("compress_img", "resize_img", "convert_img", "crop_img", "enhance_img", "passport_photo", "img2text")
 
     /** Old or merged tool ids and the id they now count as (a merged tool keeps its old runs under the new id). */
     val ALIASES: Map<String, String> = mapOf("image_tools" to "compress_img", "image_choice" to "compress_img", "add_image" to "stamp_watermark", "watermark" to "stamp_watermark")

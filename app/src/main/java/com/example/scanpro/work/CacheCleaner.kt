@@ -34,7 +34,7 @@ object CacheCleaner {
         "num_rm_", "pdfa_in_", "redact_find_", "sanitise_in_", "sanitise_scan_", "split_bm_", "stamp_scan_",
         "straighten_in_", "straighten_scan_", "survey_", "wm_rm_", "batch_work",
         // F555: copies a run killed mid-way left behind that no sweep matched (Enhance, Image to text, Add scan).
-        "enhance_in_", "img2text_in_", "img2text_page_", "add_scan_",
+        "enhance_in_", "passport_in_", "img2text_in_", "img2text_page_", "add_scan_",
         // Review m1 (2026-12-19): rendered scan pages, header and footer plan copies, and other copies and previews of the
         // user's pages that a killed run left behind. Not "restored_" (a Trash restore's staged copy, user data) nor
         // "bookmarks-edit" (a live editor's spill file).

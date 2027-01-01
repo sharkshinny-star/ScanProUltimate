@@ -67,6 +67,7 @@ internal class PdfToolsUiState {
     var showConvertImageDialog by mutableStateOf(false)
     var showResizeImageDialog by mutableStateOf(false)
     var showEnhanceImagePage by mutableStateOf(false)
+    var showPassportPage by mutableStateOf(false)
     var showImageToTextPage by mutableStateOf(false)
     var showPdfToImagesDialog by mutableStateOf(false)
     var showExtractImagesPage by mutableStateOf(false)
@@ -185,6 +186,7 @@ internal class PdfToolsUiState {
             PAGE_REDACT_BOXES -> showRedactBoxesEditor = false
             PAGE_SPLIT -> showSplitDialog = false
             PAGE_ENHANCE -> showEnhanceImagePage = false
+            PAGE_PASSPORT -> showPassportPage = false
             PAGE_COMPRESS_IMAGE -> showCompressImageDialog = false
             PAGE_RESIZE_IMAGE -> showResizeImageDialog = false
             PAGE_ORGANISE -> showOrganizerSheet = false
@@ -239,7 +241,7 @@ internal class PdfToolsUiState {
     /** An options page drawn for [pendingUri] is up. */
     private val onFilePages: Boolean
         get() = pendingUri != null && (
-            showOcrDialog || showCompressDialog || up(PAGE_COMPRESS_IMAGE, showCompressImageDialog) || up(PAGE_RESIZE_IMAGE, showResizeImageDialog) || up(PAGE_ENHANCE, showEnhanceImagePage) ||
+            showOcrDialog || showCompressDialog || up(PAGE_COMPRESS_IMAGE, showCompressImageDialog) || up(PAGE_RESIZE_IMAGE, showResizeImageDialog) || up(PAGE_ENHANCE, showEnhanceImagePage) || up(PAGE_PASSPORT, showPassportPage) ||
                 showImageToTextPage || showPdfToImagesDialog || showExtractImagesPage || showRepairPage || up(PAGE_SPLIT, showSplitDialog) ||
                 up(PAGE_WATERMARK, showWatermarkDialog) || up(PAGE_PAGE_NUMBERS, showPageNumbersDialog) || showGreyscaleDialog || showInvertDialog || showFlattenDialog ||
                 up(PAGE_CROP_PDF, showCropPdfDialog) || up(PAGE_REDACT, showRedactDialog) || showNupDialog || showPdfADialog || up(PAGE_REDACT_BOXES, showRedactBoxesEditor) ||
@@ -306,6 +308,7 @@ internal class PdfToolsUiState {
             }
             "resize_img" -> showResizeImageDialog = true
             "enhance_img" -> showEnhanceImagePage = true
+            PASSPORT_ID -> showPassportPage = true
             "img2text" -> showImageToTextPage = true
             "pdf2text" -> { pdfTextFormat = TextExportFormat.WORD; showPdfToTextDialog = true }
             "pdf2excel" -> { pdfTextFormat = TextExportFormat.EXCEL; showPdfToTextDialog = true }
@@ -458,6 +461,7 @@ internal class PdfToolsUiState {
                     "showConvertImageDialog" to s.showConvertImageDialog,
                     "showResizeImageDialog" to s.showResizeImageDialog,
                     "showEnhanceImagePage" to s.showEnhanceImagePage,
+                    "showPassportPage" to s.showPassportPage,
                     "showImageToTextPage" to s.showImageToTextPage,
                     "showPdfToImagesDialog" to s.showPdfToImagesDialog,
                     "showExtractImagesPage" to s.showExtractImagesPage,
@@ -521,6 +525,7 @@ internal class PdfToolsUiState {
                     showConvertImageDialog = m.flag("showConvertImageDialog")
                     showResizeImageDialog = m.flag("showResizeImageDialog")
                     showEnhanceImagePage = m.flag("showEnhanceImagePage")
+                    showPassportPage = m.flag("showPassportPage")
                     showImageToTextPage = m.flag("showImageToTextPage")
                     showPdfToImagesDialog = m.flag("showPdfToImagesDialog")
                     showExtractImagesPage = m.flag("showExtractImagesPage")

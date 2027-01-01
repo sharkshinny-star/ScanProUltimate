@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
+import androidx.compose.material.icons.filled.Portrait
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.automirrored.filled.BrandingWatermark
@@ -273,10 +274,14 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("convert_img", R.string.tools_card_convert_img, Icons.Default.SyncAlt, TileTone.Teal, label = R.string.tools_tile_convert_img),
             PdfToolCard("resize_img", R.string.tools_card_resize_img, Icons.Default.AspectRatio, TileTone.Sky, label = R.string.tools_ux3_label_resize),
             PdfToolCard("enhance_img", R.string.tools_card_enhance_img, Icons.Default.AutoFixHigh, TileTone.Teal, label = R.string.tools_ux3_label_enhance),
+            PdfToolCard(PASSPORT_ID, R.string.tools_card_passport, Icons.Default.Portrait, TileTone.Coral),
             PdfToolCard("img2text", R.string.tools_card_img2text, Icons.AutoMirrored.Filled.TextSnippet, TileTone.Violet, label = R.string.tools_tile_img2text)
         )
     )
 )
+
+/** One photo, 6, 9, 12 or 24 times on a sheet to print (F993). */
+internal const val PASSPORT_ID = "passport_photo"
 
 internal val VIEWER_TOOL = PdfToolCard("viewer", R.string.tools_card_viewer, Icons.Default.Visibility, TileTone.Slate)
 

@@ -147,7 +147,7 @@ class ToolAnimationShownTest {
         val picture = files.picture
         val pdf = files.pdf
         val meta = FileMetadata("report.pdf", DetectedFormat(FileFamily.PDF, "PDF", "pdf", "application/pdf"), 1000, emptyList(), MetadataAbilities())
-        val sweep = mapOf("office" to "officeToPdf", "compress_img" to "compressImage", "convert_img" to "convertImage", "resize_img" to "resizeImage", "enhance_img" to "enhanceImage", "img2text" to "imageToText", "translate" to "translate")
+        val sweep = mapOf("office" to "officeToPdf", "compress_img" to "compressImage", "convert_img" to "convertImage", "resize_img" to "resizeImage", "enhance_img" to "enhanceImage", PASSPORT_ID to "passportPhotos", "img2text" to "imageToText", "translate" to "translate")
         val screens = buildMap<String, @Composable () -> Unit> {
             sweep.forEach { (id, name) -> put(id) { TOOL_SCREENS.getValue(name).content(files) } }
             put("crop_img") { ImageCropEditor(picture.path!!, onDismiss = {}, onConfirm = {}) }
