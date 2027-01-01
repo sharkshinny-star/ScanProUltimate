@@ -15,6 +15,8 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2027-01-01 (speed, F1040: big tables and long PDFs, two scan pages drawn at once when memory allows; whole suite on `3cb8d063` (both sessions merged): 7,314 tests, 1 failed, 213 skipped; the one, `ToolChoicesMemoryTest`, tapped while the page was still loading, is mended in `d3c74856` (test only), and the whole `feature.tools` part then ran again on it: 1,810 tests, 0 failed; the other four parts were not run again, so not one clean pass. `lintDebug` 0 errors, 236 warnings; source audit PASS; scan floors kept on `ea7a2923` (no image code changed since). Not run: a release build, a phone, CI. Phone check R445 open. Waiting for the owner: keep room on the tool pages so the choices do not move (R442)? a release build?)
+
 Last updated: 2027-01-01 (Edit PDF "option 3", first run, F1031-F1034; suite, lint and release build on `98e200bd`, which is the commit for the closed test. Next: Insert button on the typing bar and table rows/columns; then text flowing from page to page for plain text pages. Nothing on screen may speak of Word or converting in Edit PDF: owner's rule)
 
 Last updated: 2027-01-01 (F993 Passport photos and F1030 borders, suite, lint and release build on `2de36781`, which is the commit for the closed test; Edit PDF "option 3" in work: text over several blocks, find and replace, larger text while typing, F1031-F1034)
@@ -182,6 +184,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
+- **2027-01-01, owner's request for more speed (F1040):** opening, translating and saving PDFs with big tables or many pages, and saving a scan. Measured on a computer only. Device check R445.
 - **2027-01-01, owner's request: Edit PDF with Word's behaviour, first run (F1031-F1034):** selecting over blocks and pages, find and replace, typing past a block's edges, larger text while typing. Device check R441.
 - **2027-01-01, owner's requests: Passport photos (F993) and borders (F1030):** a new tool under Images, and "Page border" in Edit PDF's Image or stamp. Device check R440.
 - 2027-01-01 (F881-F899, F958-F989, F992; code `7e84b178`, `7c814345`, `9c94fd9f`): see `AUDIT_FINDINGS.md` for each. Then F990, F991 and tests for F962 and F964 (`0cd99c65`).

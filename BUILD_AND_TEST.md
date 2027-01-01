@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2027-01-01 (F1040: whole suite on `3cb8d063` (both sessions merged): 7,314 tests, 1 failed, 213 skipped; the one, `ToolChoicesMemoryTest`, tapped while the page was still loading, is mended in `d3c74856` (test only), and the whole `feature.tools` part then ran again on it: 1,810 tests, 0 failed; the other four parts were not run again, so not one clean pass. `lintDebug` 0 errors, 236 warnings; source audit PASS; scan floors kept on `ea7a2923` (no image code changed since). Not run: a release build, a phone, CI. Earlier runs of the tools part this day had 1 or 2 failures each, every time other tests that tapped or measured while a page was loading; mended, except R446, which did not come back.)
+
 Last updated: 2027-01-01 (F1031-F1034: whole suite on `98e200bd`: 7,305 tests, 0 failed, 213 skipped, 1,034 classes; `lintDebug` 0 errors, 238 warnings; `bundleRelease` OK, 72.3 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Two whole runs before it had 2 and 1 failures, tests that did not wait for work on another thread (the two titles by assumption, R442 by reading the page); they wait now. Not run: a phone, CI.)
 
 Last updated: 2027-01-01 (F993, F1030, on the merged code of both sessions: whole suite on `2de36781`: 7,268 tests, 0 failed, 213 skipped, 1,032 classes; `lintDebug` 0 errors, 237 warnings; `bundleRelease` OK, 72.2 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.)
