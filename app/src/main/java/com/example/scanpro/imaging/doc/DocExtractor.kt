@@ -21,7 +21,9 @@ internal object DocExtractor {
         val withImageData: Boolean = false,
         val detectTables: Boolean = true,
         /** Translate PDF: a form's labels and values each in their own place ([DocForms]); tables only where their columns are sure. */
-        val formCells: Boolean = false
+        val formCells: Boolean = false,
+        /** The editor: a drawn grid is a table also while nothing, or only one word, is in it, so that it can be typed in. */
+        val emptyTables: Boolean = false
     )
 
     /** What one page gives before the cross-page passes. */
@@ -130,6 +132,26 @@ internal object DocExtractor {
         return DocModel(raws.map { page(it, bodySize, running, options) })
     }
 
+    /** What words typed in an empty table are set in: as most of the page's plain words are. */
+    private fun plainStyle(raw: Raw, bodySize: Float, style: (LineRun) -> RunStyle): RunStyle =
+        raw.lines.asSequence().filter { !it.shaped && !it.turned }.flatMap { it.runs }.filter { it.text.isNotBlank() && !it.span.invisible }
+            .groupBy({ style(it).copy(underline = false, strike = false, highlight = null, script = PdfTextEditor.Script.NONE, rise = 0f) }) { it.text.length }
+            .filterKeys { !it.bold && abs(it.size - bodySize) < 2f }.maxByOrNull { (_, n) -> n.sum() }?.key?.copy(colour = 0)
+            ?: RunStyle.PLAIN.copy(size = bodySize.takeIf { it in 6f..24f } ?: RunStyle.PLAIN.size)
+
+    /**
+     * [extract] for a PDF most of whose pages are known: [known] (by page number) are taken as they are, the others are read, with a
+     * few known ones beside them, so that the heads and feet they have in common are still found.
+     */
+    fun extractRest(doc: PDDocument, known: Map<Int, DocPage>, options: Options = Options()): DocModel {
+        val all = 0 until doc.numberOfPages
+        val missing = all.filter { it !in known }
+        if (missing.isEmpty()) return DocModel(all.map { known.getValue(it) })
+        val beside = all.filter { it in known }.sortedBy { i -> missing.minOf { abs(it - i) } }.take(4)
+        val read = build((missing + beside).sorted().map { raw(doc, it, options) }, options).pages.associateBy { it.index }
+        return DocModel(all.map { known[it] ?: read.getValue(it) })
+    }
+
     /** The size most letters are set in. */
     private fun bodySize(lines: List<TextLine>): Float =
         lines.filterNot { it.invisible }.ifEmpty { lines }
@@ -228,7 +250,7 @@ internal object DocExtractor {
 
         val dots = raw.fixed.filterIsInstance<FixedItem.Dot>().map { it.rect }
         val inCell = DocTables.InCell { lines, room, align -> paragraphs(lines, room, ::styleOf, ::linkOf, bodySize, room.right, dots, hyphens, align).map { it.copy(headingLevel = 0) } }
-        val tables = (if (options.detectTables) DocTables.detect(body, rules.filter { it !in decoration }, ::styleOf, ::linkOf, inCell) else emptyList())
+        val tables = (if (options.detectTables) DocTables.detect(body, rules.filter { it !in decoration }, ::styleOf, ::linkOf, inCell, if (options.emptyTables) plainStyle(raw, bodySize, ::styleOf) else null) else emptyList())
             .filter { !options.formCells || it.table.cellBlocks.isNotEmpty() }
         val tableLines = tables.flatMap { it.lines }.toSet()
         val tableLinesOf = tables.associate { it.table to it.lines.toList() }

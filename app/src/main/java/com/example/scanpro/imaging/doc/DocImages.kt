@@ -243,6 +243,23 @@ internal object DocImages {
         return Result(changed, failed, marked, removed)
     }
 
+    /** Draws [made], pictures the person put on [page], over everything it has; gives how many could not be read. */
+    fun add(doc: PDDocument, page: PDPage, made: List<DocImage>, source: Source = AndroidSource): Int {
+        val shape = DocObjects.Shape(page)
+        var failed = 0
+        com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page, com.tom_roush.pdfbox.pdmodel.PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
+            for (m in made) {
+                val image = m.replacement?.let { runCatching { source.load(doc, File(it)) }.getOrNull() }
+                if (image == null || m.rect.width < 0.5f || m.rect.height < 0.5f) { failed++; continue }
+                val (bx, by) = shape.page(m.rect.left, m.rect.bottom)
+                val (rx, ry) = shape.page(m.rect.right, m.rect.bottom)
+                val (tx, ty) = shape.page(m.rect.left, m.rect.top)
+                stream.drawImage(image, com.tom_roush.pdfbox.util.Matrix(rx - bx, ry - by, tx - bx, ty - by, bx, by))
+            }
+        }
+        return failed
+    }
+
     private val IDENTITY = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f)
 
     private fun xobjectsOf(resources: COSDictionary?): COSDictionary? = resources?.getDictionaryObject(COSName.XOBJECT) as? COSDictionary

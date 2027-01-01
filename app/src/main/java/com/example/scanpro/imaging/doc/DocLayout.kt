@@ -501,7 +501,7 @@ internal object DocLayout {
                 k == 0 -> (block.baseline.takeIf { it.isFinite() } ?: p.baseline.takeIf { it.isFinite() } ?: (block.region.top + firstSize(p) * 0.8f)) + dy
                 p.gapBefore.isFinite() -> previousLast + gapOf(paras.lastOrNull()?.paragraph, p)
                 else -> previousLast + p.spaceBefore + (paras.lastOrNull()?.paragraph?.spaceAfter ?: 0f) + step(p, firstSize(p))
-            }
+            }.let { at -> p.grid?.let { g -> (if (k == 0) at - 0.8f * firstSize(p) else previousLast + NewGrid.ABOVE * firstSize(p)) + g.height(firstSize(p)) + NewGrid.UNDER * firstSize(p) } ?: at }
             // Left as it is on the page: its lines are known, there is nothing to lay out.
             val kept = keep(p) && p.baseline.isFinite() && p.lastBaseline.isFinite()
             val placed = if (kept) asPlaced(p, measure, first - p.baseline) else null
@@ -522,7 +522,7 @@ internal object DocLayout {
             } else {
                 fun at(y: Float) = paragraph(
                     p, band.left, if (p.align == DocAlign.LEFT && block.roomRight > band.right) block.roomRight else band.right, y, measure,
-                    onPage = extracted.firstOrNull { p.samePlace(it) }, spareLeft = original?.spareLeft ?: 0f, spareRight = original?.spareRight ?: 0f
+                    justifyLast = p.goesOn, onPage = extracted.firstOrNull { p.samePlace(it) }, spareLeft = original?.spareLeft ?: 0f, spareRight = original?.spareRight ?: 0f
                 )
                 val there = at(first)
                 // Letters made larger need more room above them, or they run into the line before (F1001); smaller ones close up, but not at the block's top.

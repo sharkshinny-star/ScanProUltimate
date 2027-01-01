@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: the Insert sheet, and rows and columns of a table (F1036, F1037). Machine-drafted (R19). -->
+    <string name="doc_insert">சேர்</string>
+    <string name="doc_insert_picture">படம்</string>
+    <string name="doc_insert_table">அட்டவணை</string>
+    <string name="doc_insert_date">இன்றைய தேதி</string>
+    <string name="doc_insert_signature">கையொப்பம்</string>
+    <string name="doc_insert_page">புதிய பக்கம்</string>
+    <string name="doc_insert_page_hint">இந்தப் பக்கத்திற்குப் பின் ஒரு வெற்றுப் பக்கம்</string>
+    <string name="doc_insert_rows">வரிசைகள்</string>
+    <string name="doc_insert_columns">நெடுவரிசைகள்</string>
+    <string name="doc_insert_less">%1$s: ஒன்று குறைவாக</string>
+    <string name="doc_insert_more">%1$s: ஒன்று அதிகமாக</string>
+    <string name="doc_insert_add_table">அட்டவணையைச் சேர்</string>
+    <string name="doc_table_this">இந்த அட்டவணை</string>
+    <string name="doc_table_add_row">கீழே ஒரு வரிசையைச் சேர்</string>
+    <string name="doc_table_add_column">வலதுபுறம் ஒரு நெடுவரிசையைச் சேர்</string>
+    <string name="doc_table_delete_row">இந்த வரிசையை நீக்கு</string>
+    <string name="doc_table_delete_column">இந்த நெடுவரிசையை நீக்கு</string>
+    <string name="doc_table_delete">அட்டவணையை நீக்கு</string>
+    <string name="doc_table_no_room">இந்தப் பக்கத்தில் மேலும் ஒரு வரிசைக்கு இடமில்லை.</string>
+    <string name="doc_table_cannot">இந்த அட்டவணையை அப்படி மாற்ற முடியாது: அதன் சில கட்டங்கள் இணைக்கப்பட்டுள்ளன, அல்லது அதில் வேறு ஏதோ வரையப்பட்டுள்ளது.</string>
+    <string name="doc_insert_no_table">ஸ்கேன் செய்த பக்கத்தில் அட்டவணையைச் சேர்க்க முடியாது.</string>
+</resources>

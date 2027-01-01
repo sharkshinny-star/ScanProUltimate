@@ -77,7 +77,14 @@ internal object DocObjects {
      * display points), and pieces for whose box [keeps] is false are left out (an underline goes with its words). A thin box
      * keeps its thickness.
      */
-    class Stretch(val keeps: (DocRect) -> Boolean = { true }, val y: (Float, DocRect) -> Float)
+    class Stretch(
+        val keeps: (DocRect) -> Boolean = { true },
+        /** Where each place across goes, when a column was added or taken out; null: it stays. */
+        val x: ((Float, DocRect) -> Float)? = null,
+        val y: (Float, DocRect) -> Float
+    ) {
+        fun across(at: Float, box: DocRect): Float = x?.invoke(at, box) ?: at
+    }
 
     fun scan(doc: PDDocument, pageIndex: Int): List<PageObject> {
         val page = doc.getPage(pageIndex)
@@ -211,7 +218,7 @@ internal object DocObjects {
             val box = if (points.isEmpty()) null else DocRect(points.minOf { it.first }, points.minOf { it.second }, points.maxOf { it.first }, points.maxOf { it.second })
             if (box != null && stretch.keeps(box)) {
                 for ((operator, v) in line) {
-                    for (k in 0 until v.size / 2) { val (x, y) = shown(v[2 * k], v[2 * k + 1]); val (u, w) = user(x, stretch.y(y, box)); out.addAll(numbers(u, w)) }
+                    for (k in 0 until v.size / 2) { val (x, y) = shown(v[2 * k], v[2 * k + 1]); val (u, w) = user(stretch.across(x, box), stretch.y(y, box)); out.addAll(numbers(u, w)) }
                     out += operator
                 }
                 drawn = true
@@ -233,8 +240,12 @@ internal object DocObjects {
                         val thin = box.height <= THIN && box.width >= box.height
                         val by0 = if (thin) stretch.y(box.centreY, box) + ay - box.centreY else stretch.y(ay, box)
                         val by1 = if (thin) stretch.y(box.centreY, box) + by - box.centreY else stretch.y(by, box)
-                        val (u0, v0) = user(ax, by0)
-                        val (u1, v1) = user(bx, by1)
+                        // (An upright thin box keeps its thickness too.)
+                        val upright = box.width <= THIN && box.height > box.width
+                        val bx0 = if (upright) stretch.across(box.centreX, box) + ax - box.centreX else stretch.across(ax, box)
+                        val bx1 = if (upright) stretch.across(box.centreX, box) + bx - box.centreX else stretch.across(bx, box)
+                        val (u0, v0) = user(bx0, by0)
+                        val (u1, v1) = user(bx1, by1)
                         out.addAll(numbers(u0, v0, u1 - u0, v1 - v0))
                         out += token
                         drawn = true

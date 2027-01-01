@@ -94,11 +94,11 @@ open class DocFormatBarLayoutTest {
         assertEquals("bar height ${bar.height}", 48f * density, bar.height, 1f)
         assertTrue("bar $bar in $screen", bar.left >= screen.left && bar.right <= screen.right && bar.bottom <= screen.bottom)
         val size = fontAndSize("12")
-        allInTheBar("everyday", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline).map(::text) + size +
-            listOf(R.string.doc_fmt_colour, R.string.doc_fmt_paragraph, R.string.common_done).map(::text))
+        allInTheBar("everyday", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic).map(::text) + size +
+            listOf(R.string.doc_fmt_colour, R.string.doc_fmt_paragraph, R.string.doc_insert, R.string.common_done).map(::text))
         rule.onNodeWithContentDescription(size).performClick()
         rule.waitForIdle()
-        allInTheBar("font and size", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_size_down, R.string.doc_fmt_size_up).map(::text))
+        allInTheBar("font and size", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_underline, R.string.doc_fmt_size_down, R.string.doc_fmt_size_up).map(::text))
         // The PDF's own font is on screen at once, the others a swipe away; each a whole 48 dp target in the bar.
         val open = rule.onNodeWithTag(DOC_FORMAT_BAR_TAG).fetchSemanticsNode().boundsInRoot
         val same = rule.onNodeWithText(text(R.string.tools_edit_font_same)).assertIsDisplayed().assertIsSelected().fetchSemanticsNode().boundsInRoot
@@ -120,17 +120,23 @@ open class DocFormatBarLayoutTest {
         assertEquals("the bar keeps its height with choices open", bar.height, after.height, 0.5f)
     }
 
-    /** Wider phones have alignment and lists apart; a tablet or a phone on its side has the size steps on the bar too. */
+    /** Wider phones have Underline on the bar, and wider still alignment and lists apart; a tablet or a phone on its side has the size steps on the bar too. */
     @Test @Config(qualifiers = "w412dp-h915dp-xxhdpi") fun alignmentAndListsAreApartWhereTheyFit() {
         show(1f)
         allInTheBar("412 dp", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_colour,
-            R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text) + fontAndSize("12"))
+            R.string.doc_fmt_paragraph, R.string.doc_insert, R.string.common_done).map(::text) + fontAndSize("12"))
+    }
+
+    @Test @Config(qualifiers = "w480dp-h1000dp-xxhdpi") fun aVeryWidePhoneHasThemAll() {
+        show(1f)
+        allInTheBar("480 dp", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_colour,
+            R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.doc_insert, R.string.common_done).map(::text) + fontAndSize("12"))
     }
 
     @Test @Config(qualifiers = "w804dp-h360dp-land-xxhdpi") fun everyStepIsOnTheBarInLandscape() {
         show(1f)
         allInTheBar("804 dp", listOf(R.string.doc_fmt_bold, R.string.doc_fmt_italic, R.string.doc_fmt_underline, R.string.doc_fmt_size_down,
-            R.string.doc_fmt_size_up, R.string.doc_fmt_colour, R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.common_done).map(::text) +
+            R.string.doc_fmt_size_up, R.string.doc_fmt_colour, R.string.doc_fmt_align, R.string.doc_fmt_list, R.string.doc_insert, R.string.common_done).map(::text) +
             context.getString(R.string.doc_fmt_font_value, text(R.string.tools_edit_font_same)))
     }
 

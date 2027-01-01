@@ -27,6 +27,9 @@ internal object DocEditTool {
     fun options(context: Context, scrubMentions: Boolean) =
         DocSaver.Options(::phoneUnicodeFont, PhoneTextShaper, CarriedFonts(context), RenderedBackground, scrubMentions)
 
+    /** How the editor reads a PDF: an empty table too is one to type in. */
+    val READ = DocExtractor.Options(emptyTables = true)
+
     /** The notes a save leaves for the person (text that could not move, new pages, links dropped); empty when none. */
     fun notes(report: DocSaver.Report): List<String> = buildList {
         for (stop in report.stops.distinctBy { it.page to it.reason }) add(stopNote(stop))

@@ -97,13 +97,21 @@ import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.RunStyle
+import com.example.scanpro.imaging.doc.TableOp
+import com.example.scanpro.imaging.doc.allows
 import com.example.scanpro.imaging.doc.textBlock
+import com.example.scanpro.core.ui.SignaturePadDialog
+import com.example.scanpro.feature.tools.edit.SignDateFormat
+import com.example.scanpro.feature.tools.sign.SignStamps
+import androidx.compose.material.icons.filled.AddCircleOutline
+import androidx.compose.runtime.collectAsState
 import java.io.File
 import kotlin.math.roundToInt
 
 internal const val DOC_SCREEN_TAG = "doc_edit_screen"
 internal const val DOC_LIST_TAG = "doc_edit_pages"
 internal const val DOC_OPEN_FIND_TAG = "doc_open_find"
+internal const val DOC_OPEN_INSERT_TAG = "doc_open_insert"
 internal const val DOC_SELECT_ALL_TAG = "doc_select_all"
 internal const val DOC_LARGER_TAG = "doc_type_larger"
 
@@ -179,7 +187,7 @@ internal fun DocEditScreen(
     DisposableEffect(pages) { onDispose { pages.close() } }
     LaunchedEffect(uri) {
         if (vm.model == null && !vm.failed) {
-            runCatching { if (source != null) extract() else PdfDocPageSource.extract(context, uri) }
+            runCatching { vm.known(uri.toString()) ?: if (source != null) extract() else PdfDocPageSource.extract(context, uri) }
                 .onSuccess { vm.load(it) }.onFailure { vm.loadFailed() }
         }
     }
@@ -200,6 +208,7 @@ internal fun DocEditScreen(
     val stepBack = { if (vm.focus != null) vm.blur() else if (vm.range != null) vm.select(null) else if (finding) finding = false else if (vm.picture != null) vm.dropImage() else host.onClose() }
     PreviewedBackHandler { stepBack() }
     val snackbar = remember { SnackbarHostState() }
+    val keyboard = LocalSoftwareKeyboardController.current
     var hintShown by rememberSaveable { mutableStateOf(false) }
     val hint = stringResource(R.string.doc_edit_hint)
     // On a first visit the tour says it instead.
@@ -295,6 +304,40 @@ internal fun DocEditScreen(
     val pickFailed = stringResource(R.string.doc_image_pick_failed)
     // The picture being replaced ("page:id") while the phone's picture chooser is open.
     var replacing by rememberSaveable { mutableStateOf<String?>(null) }
+    // ---- Insert (F1036) and rows and columns (F1037)
+    // Where the cursor was when the sheet was opened: kept while it, the phone's pictures or the signature pad are open.
+    var insertAt by rememberSaveable { mutableStateOf<String?>(null) }
+    var inserting by rememberSaveable { mutableStateOf(false) }
+    var signing by rememberSaveable { mutableStateOf(false) }
+    val noTable = stringResource(R.string.doc_insert_no_table)
+    val openInsert: () -> Unit = {
+        val info = listState.layoutInfo
+        val at = model?.pages?.getOrNull(shown)
+        val item = info.visibleItemsInfo.firstOrNull { it.index == shown }
+        val y = if (at == null || item == null) 0f else ((info.viewportStartOffset + info.viewportEndOffset) / 2f - item.offset) * at.width / info.viewportSize.width.coerceAtLeast(1)
+        vm.select(null, letGo = false)
+        insertAt = at?.let { vm.place(it.index, y) }?.encode()
+        finding = false
+        keyboard?.hide()
+        inserting = insertAt != null
+    }
+    fun lookAt(at: InsertPlace): RunStyle = vm.model?.pages?.firstOrNull { it.index == at.page }?.let { styleNear(it, at.left, at.y) } ?: RunStyle.PLAIN
+    val putPicture: suspend (InsertPlace, Pair<File, Float>?, Float) -> Unit = { at, made, part ->
+        // The app may have been ended while the phone's pictures were open: the document is then still being read.
+        var waited = 0
+        while (vm.model == null && !vm.failed && waited < DocImagePick.MODEL_WAIT_MS) { kotlinx.coroutines.delay(50); waited += 50 }
+        val wide = (vm.model?.pages?.firstOrNull { it.index == at.page }?.width ?: 0f) * part
+        if (made == null || !vm.insertPicture(at, made.first.path, made.second, wide)) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
+    }
+    val newPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
+        val at = InsertPlace.decode(insertAt)
+        if (picked != null && at != null) scope.launch { putPicture(at, DocImagePick.copyIn(context, picked, pictureDir ?: File(context.cacheDir, DOC_PICTURES_PATH)), 0.5f) }
+    }
+    LaunchedEffect(vm.showPage) {
+        val (to, _) = vm.showPage ?: return@LaunchedEffect
+        val item = vm.model?.pages?.indexOfFirst { it.index == to }?.takeIf { it >= 0 } ?: return@LaunchedEffect
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == item } || vm.focus == null && item != shown) listState.scrollToItem(item)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
         val target = replacing?.split(':')?.mapNotNull(String::toIntOrNull)?.takeIf { it.size == 2 }
         replacing = null
@@ -335,7 +378,6 @@ internal fun DocEditScreen(
     // How far the block being typed in reaches below its page's foot, in pixels: the list can scroll that much further.
     var overhang by remember { mutableIntStateOf(0) }
     LaunchedEffect(vm.focus) { if (vm.focus == null) overhang = 0 }
-    val keyboard = LocalSoftwareKeyboardController.current
     val haptic = LocalHapticFeedback.current
 
     val counted = model?.pages.orEmpty().map { p -> 1 + if (p.editBlocks.any { it.dirty }) inserted[p.index] ?: 0 else 0 }
@@ -347,6 +389,11 @@ internal fun DocEditScreen(
         page = (counted.take(shown).sum() + sheetShown.coerceAtMost((counted.getOrElse(shown) { 1 }) - 1)).coerceIn(0, (pageCount - 1).coerceAtLeast(0)), pageCount = pageCount,
         beside = {
             com.example.scanpro.feature.tools.edit.EditMoreButton { close ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.doc_insert)) }, enabled = model != null,
+                    leadingIcon = { Icon(Icons.Default.AddCircleOutline, contentDescription = null) },
+                    onClick = { close(); openInsert() }, modifier = Modifier.testTag(DOC_OPEN_INSERT_TAG)
+                )
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.tools_edit_find_replace)) }, enabled = model != null,
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
@@ -497,7 +544,7 @@ internal fun DocEditScreen(
                 DocFormatBar(
                     state = RichFormat.stateOf(focusedBlock.paragraphs, focused.borrowedSelection ?: focused.field.selection, focused.pendingAtCursor(), ownStyles),
                     ownColour = own, ownStyles = ownStyles, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() },
-                    blockKey = focused.page to focused.blockId,
+                    blockKey = focused.page to focused.blockId, onInsert = openInsert,
                     onBorrowFocus = { focused.borrowSelection() },
                     onReleaseFocus = { restore ->
                         if (restore) { focused.restoreSelection(); focused.requestFocus() }
@@ -542,6 +589,48 @@ internal fun DocEditScreen(
                 onDelete = { vm.deleteImage(inHand.first, inHand.second) },
                 onDone = vm::dropImage
             )
+        }
+    }
+    val at = InsertPlace.decode(insertAt)
+    if (inserting && at != null && model != null) {
+        val table = at.block?.let { vm.cellOf(at.page, it) }?.first
+        DocInsertSheet(
+            tableOps = if (table == null || !table.ruled) emptyList() else TableOp.entries.filter { table.allows(it) },
+            onTableOp = { op -> inserting = false; at.block?.let { vm.changeTable(at.page, it, op) } },
+            onPick = { kind ->
+                inserting = false
+                when (kind) {
+                    InsertKind.PICTURE -> { vm.blur(); newPicture.launchOrExplain(context, PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                    InsertKind.DATE -> vm.insertText(at, SignDateFormat.DAY_SHORT_MONTH.format(System.currentTimeMillis()), lookAt(at))
+                    InsertKind.SIGNATURE -> { vm.blur(); signing = true }
+                    InsertKind.PAGE -> vm.insertPage(at.page)
+                    InsertKind.TABLE -> Unit
+                }
+            },
+            onTable = { grid -> inserting = false; if (!vm.insertTable(at, grid, lookAt(at))) say(noTable) },
+            onDismiss = { inserting = false }
+        )
+    }
+    if (signing && at != null) {
+        val library = remember { com.example.scanpro.data.signatureLibraryFor(context) }
+        val saved by library.items.collectAsState()
+        fun sign(write: (File) -> Unit) {
+            signing = false
+            scope.launch {
+                val made = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { DocImagePick.made(pictureDir ?: File(context.cacheDir, DOC_PICTURES_PATH), write) }
+                putPicture(at, made, SignStamps.SIGNATURE_WIDTH)
+            }
+        }
+        SignaturePadDialog(
+            saved = saved, onUseSaved = { file -> sign { file.copyTo(it, overwrite = true) } },
+            onDeleteSaved = { file -> scope.launch(kotlinx.coroutines.Dispatchers.IO) { library.delete(file) } },
+            onDismiss = { signing = false }
+        ) { signature, keep ->
+            sign { file ->
+                com.example.scanpro.imaging.ImageProcessor.saveSignature(signature, file)
+                // Keeping it for next time is an extra: should that fail, this one is still put in.
+                if (keep) runCatching { library.save(signature) }
+            }
         }
     }
 }

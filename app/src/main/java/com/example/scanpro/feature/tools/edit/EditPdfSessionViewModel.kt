@@ -271,6 +271,52 @@ class EditPdfSessionViewModel @Inject constructor(
         apply(st, pending.kindAndSnapshot(), R.string.edit_session_err_apply, next, onApplied, lines) { base, out -> write(pending, base, out) }
     }
 
+    /**
+     * Writes [pending], in which a page's build was changed (a table or page put in, a row or column added or taken out) or whose
+     * text goes on to the next page, into a new working copy and reads that again: [onRebuilt] gets it and where the new thing
+     * is. [onRefused] is told when a row or column cannot be changed there; nothing has changed then.
+     */
+    internal fun rebuild(
+        pending: PendingEdits.Doc, onRefused: (com.example.scanpro.imaging.doc.DocSaver.StopReason?) -> Unit,
+        onRebuilt: (uri: String, model: com.example.scanpro.imaging.doc.DocModel, landing: com.example.scanpro.imaging.doc.DocSaver.Landing?) -> Unit
+    ) {
+        val st = _state.value ?: return
+        val folder = dir ?: return
+        if (_busy.value) return
+        _busy.value = true
+        viewModelScope.launch {
+            val out = File(folder, "step_${st.segments.size + 1}_${UUID.randomUUID().toString().take(8)}.pdf")
+            var report: com.example.scanpro.imaging.doc.DocSaver.Report? = null
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    folder.mkdirs()
+                    val made = DocEditTool.save(context, Uri.parse(st.base), pending.snapshot.current, pending.snapshot.original, pending.scrubMentions, out) { report = it; pending.onReport(it) }
+                    val said = report
+                    if (said?.refused != null) null
+                    else {
+                        // Only the pages that changed are read again.
+                        val was = pending.snapshot.original.pages.associateBy { it.index }
+                        val known = said?.untouched.orEmpty().mapNotNull { (now, before) -> was[before]?.let { now to it.copy(index = now) } }.toMap()
+                        val model = withContext(Dispatchers.Default) { PdfToolsEngine.openPdf(out).use { com.example.scanpro.imaging.doc.DocExtractor.extractRest(it, known, DocEditTool.READ) } }
+                        Triple(pending.snapshot.encode(), made.warnings.orEmpty(), model)
+                    }
+                }.onFailure { out.delete() }
+            }
+            _busy.value = false
+            if (_state.value == null || dir != folder) { out.delete(); return@launch }
+            val done = outcome.getOrNull()
+            if (done == null) {
+                out.delete()
+                if (outcome.isFailure) _failure.value = R.string.edit_session_err_apply
+                onRefused(report?.refused.takeIf { outcome.isSuccess })
+                return@launch
+            }
+            val uri = Uri.fromFile(out).toString()
+            update(st.copy(limits = _state.value?.limits).afterApply(EditorKind.DOC, uri, done.first, st.mode, done.second, st.lines))
+            onRebuilt(uri, done.third, report?.landing)
+        }
+    }
+
     /** Adds a picture or stamp (Image or stamp mode): written into a new working copy at once. */
     internal fun applyImage(options: PdfAddImageTools.Options) {
         val st = _state.value ?: return

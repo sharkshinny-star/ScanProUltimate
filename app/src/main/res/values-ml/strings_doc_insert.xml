@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: the Insert sheet, and rows and columns of a table (F1036, F1037). Machine-drafted (R19). -->
+    <string name="doc_insert">ചേർക്കുക</string>
+    <string name="doc_insert_picture">ചിത്രം</string>
+    <string name="doc_insert_table">പട്ടിക</string>
+    <string name="doc_insert_date">ഇന്നത്തെ തീയതി</string>
+    <string name="doc_insert_signature">ഒപ്പ്</string>
+    <string name="doc_insert_page">പുതിയ പേജ്</string>
+    <string name="doc_insert_page_hint">ഈ പേജിന് ശേഷം ഒരു ശൂന്യ പേജ്</string>
+    <string name="doc_insert_rows">വരികൾ</string>
+    <string name="doc_insert_columns">നിരകൾ</string>
+    <string name="doc_insert_less">%1$s: ഒന്ന് കുറയ്ക്കുക</string>
+    <string name="doc_insert_more">%1$s: ഒന്ന് കൂട്ടുക</string>
+    <string name="doc_insert_add_table">പട്ടിക ചേർക്കുക</string>
+    <string name="doc_table_this">ഈ പട്ടിക</string>
+    <string name="doc_table_add_row">താഴെ ഒരു വരി ചേർക്കുക</string>
+    <string name="doc_table_add_column">വലതുവശത്ത് ഒരു നിര ചേർക്കുക</string>
+    <string name="doc_table_delete_row">ഈ വരി ഇല്ലാതാക്കുക</string>
+    <string name="doc_table_delete_column">ഈ നിര ഇല്ലാതാക്കുക</string>
+    <string name="doc_table_delete">പട്ടിക ഇല്ലാതാക്കുക</string>
+    <string name="doc_table_no_room">ഈ പേജിൽ മറ്റൊരു വരിക്ക് ഇടമില്ല.</string>
+    <string name="doc_table_cannot">ഈ പട്ടിക അങ്ങനെ മാറ്റാനാവില്ല: അതിലെ ചില കള്ളികൾ യോജിപ്പിച്ചിരിക്കുന്നു, അല്ലെങ്കിൽ അതിൽ മറ്റെന്തോ വരച്ചിട്ടുണ്ട്.</string>
+    <string name="doc_insert_no_table">സ്കാൻ ചെയ്ത പേജിൽ പട്ടിക ചേർക്കാനാവില്ല.</string>
+</resources>

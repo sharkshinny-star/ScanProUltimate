@@ -141,7 +141,7 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
         suspend fun extract(context: Context, uri: Uri): DocModel = withContext(Dispatchers.Default) {
             val temp = FileLimits.stoppable { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docx_${UUID.randomUUID()}.pdf") }
             try {
-                PdfToolsEngine.openPdf(temp).use { DocExtractor.extract(it) }
+                PdfToolsEngine.openPdf(temp).use { DocExtractor.extract(it, DocEditTool.READ) }
             } finally {
                 temp.delete()
             }

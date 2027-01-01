@@ -6,6 +6,7 @@ import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.SignPlacement
 import com.example.scanpro.imaging.doc.changedBlocks
 import com.example.scanpro.imaging.doc.changedImages
+import com.example.scanpro.imaging.doc.rebuiltPages
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
@@ -296,6 +297,7 @@ internal fun changedPagesOf(state: EditSessionState, pending: PendingEdits?): In
         is PendingEdits.Doc -> {
             pending.snapshot.current.changedBlocks(pending.snapshot.original).mapTo(pages) { it.first }
             pending.snapshot.current.changedImages(pending.snapshot.original).mapTo(pages) { it.first }
+            pages += pending.snapshot.current.rebuiltPages()
         }
         null -> Unit
     }
@@ -310,7 +312,9 @@ private fun EditSegment.changedPages(): Set<Int>? = when (kind) {
     EditorKind.DOC -> runCatching {
         val o = JSONObject(snapshot)
         val blocks = o.getJSONArray("steps").getJSONArray(o.getInt("index"))
-        (0 until blocks.length()).mapTo(HashSet()) { blocks.getJSONObject(it).getInt("page") }
+        // Since steps of version 4 a block is its place in a list of its own.
+        val shared = o.optJSONArray("blocks")
+        (0 until blocks.length()).mapTo(HashSet()) { k -> ((blocks.opt(k) as? Int)?.let { shared!!.getJSONObject(it) } ?: blocks.getJSONObject(k)).getInt("page") }
     }.getOrNull()
     EditorKind.IMAGE -> null
 }

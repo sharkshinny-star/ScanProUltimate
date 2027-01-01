@@ -32,6 +32,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatAlignJustify
 import androidx.compose.material.icons.filled.FormatAlignLeft
@@ -117,7 +118,9 @@ internal fun DocFormatBar(
     /** Called just before the bar's size field borrows focus from the document text field. */
     onBorrowFocus: () -> Unit = {},
     /** Called when the size field finishes; when true, focus and selection return to the block. */
-    onReleaseFocus: (restore: Boolean) -> Unit = {}
+    onReleaseFocus: (restore: Boolean) -> Unit = {},
+    /** Opens the Insert sheet (F1036); null where nothing can be put in (text selected over several blocks). */
+    onInsert: (() -> Unit)? = null
 ) {
     var choices by remember { mutableStateOf<Choices?>(null) }
     var editingSize by remember(blockKey) { mutableStateOf(false) }
@@ -160,8 +163,11 @@ internal fun DocFormatBar(
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth().requiredHeight(TARGET).testTag(DOC_FORMAT_BAR_TAG)) {
             // Room for minus, value and plus on the bar itself; and for alignment and lists as two buttons.
-            val sizeInline = maxWidth >= TARGET * 10 + SIZE_VALUE
-            val listApart = maxWidth >= TARGET * 8
+            val more = if (onInsert != null) 1 else 0
+            val sizeInline = maxWidth >= TARGET * (10 + more) + SIZE_VALUE
+            val listApart = maxWidth >= TARGET * (8 + more)
+            // With Insert on it, the bar of a narrow phone has Underline with the font's choices.
+            val underlineApart = maxWidth >= TARGET * (7 + more)
             val pick: (FormatOp) -> Unit = { commitSizeEdit(returnFocus = true); choices = null; onOp(it) }
             val runOp: (FormatOp) -> Unit = { commitSizeEdit(returnFocus = true); onOp(it) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +186,7 @@ internal fun DocFormatBar(
                         null -> {
                             Toggle(Icons.Default.FormatBold, R.string.doc_fmt_bold, state.bold) { runOp(FormatOp.Bold) }
                             Toggle(Icons.Default.FormatItalic, R.string.doc_fmt_italic, state.italic) { runOp(FormatOp.Italic) }
-                            Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { runOp(FormatOp.Underline) }
+                            if (underlineApart) Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { runOp(FormatOp.Underline) }
                             FontButton(state, withSize = !sizeInline) { commitSizeEdit(returnFocus = true); choices = Choices.FONT }
                             if (sizeInline) SizeSteps(
                                 state.size, editingSize, sizeField,
@@ -198,8 +204,10 @@ internal fun DocFormatBar(
                                     R.string.doc_fmt_list, true, on = state.list == ListStyle.BULLET || state.list == ListStyle.NUMBER
                                 ) { commitSizeEdit(returnFocus = true); choices = Choices.LIST }
                             } else Press(align, R.string.doc_fmt_paragraph, true) { commitSizeEdit(returnFocus = true); choices = Choices.PARAGRAPH }
+                            if (onInsert != null) Press(Icons.Default.AddCircleOutline, R.string.doc_insert, true) { commitSizeEdit(returnFocus = true); onInsert() }
                         }
                         Choices.FONT -> {
+                            if (!underlineApart) Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { runOp(FormatOp.Underline) }
                             if (!sizeInline) SizeSteps(
                                 state.size, editingSize, sizeField,
                                 onStartEdit = ::startSizeEdit,
@@ -220,7 +228,7 @@ internal fun DocFormatBar(
                     }
                 }
                 // While choices are open they need the width of a narrow phone; Back or a choice brings Done back.
-                if (choices == null || listApart) DoneButton { commitSizeEdit(returnFocus = false); onDone() }
+                if (choices == null || this@BoxWithConstraints.maxWidth >= TARGET * 8) DoneButton { commitSizeEdit(returnFocus = false); onDone() }
             }
         }
     }

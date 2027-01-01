@@ -224,6 +224,19 @@ internal fun EditPdfShell(
         val next = afterApply ?: return@LaunchedEffect
         if (state.segments.size > stepsBefore) { afterApply = null; next() } else if (failure != 0) afterApply = null
     }
+    // A page or table put in, or a row or column added or taken out, goes into the working copy at once, so that it can be typed
+    // in (F1036, F1037); text that ran past its page's foot goes on to the next page when typing ends (F1038).
+    val rebuild = {
+        (pending as? PendingEdits.Doc)?.let { edits ->
+            session.rebuild(edits, onRefused = { why ->
+                doc.refuseRebuild()
+                if (why != null) Toast.makeText(context, if (why == com.example.scanpro.imaging.doc.DocSaver.StopReason.TABLE_OVERFLOW) R.string.doc_table_no_room else R.string.doc_table_cannot, Toast.LENGTH_LONG).show()
+            }, onRebuilt = doc::rebuilt)
+        }
+    }
+    val toRebuild = state.editor == EditorKind.DOC && doc.toRebuild
+    LaunchedEffect(toRebuild, state.base) { if (toRebuild) rebuild() }
+    LaunchedEffect(doc.flowsOn) { if (doc.flowsOn > 0 && state.editor == EditorKind.DOC) rebuild() }
     val hasChanges = state.applied || pending != null || (unapplied != null && state.editor == EditorKind.IMAGE)
 
     // Mark up works in its view model: open it on this mode's PDF; leaving with nothing drawn just closes it.

@@ -124,8 +124,17 @@ internal object DocSaver {
         /** How many pages the saved document has. */
         val pageCount: Int = 0,
         /** Where the text of each block's column goes on to a page inserted after its own, by page and block id ([moved] is before that). */
-        val jumps: Map<Int, Map<Int, List<PageJump>>> = emptyMap()
+        val jumps: Map<Int, Map<Int, List<PageJump>>> = emptyMap(),
+        /** Where what was put in is in the saved PDF: the first cell of a new table, row or column, or an empty page. */
+        val landing: Landing? = null,
+        /** Why a row, a column or a table could not be added or taken out; the page is then as it was without it. */
+        val refused: StopReason? = null,
+        /** The pages nothing was changed on, by their number in the saved PDF: the number they had. */
+        val untouched: Map<Int, Int> = emptyMap()
     )
+
+    /** A place on page [page] of the saved PDF, in display points. */
+    data class Landing(val page: Int, val x: Float, val y: Float)
 
     /** Lines [from] points down (and lower) are [offset] further down, on the page inserted number [sheet] (from 0) after their own. */
     data class PageJump(val from: Float, val sheet: Int, val offset: Float)
@@ -201,6 +210,11 @@ internal object DocSaver {
         val contOf = HashMap<Any, Pair<Int, Float>>()
         /** Tables with a changed cell (R7). */
         val dirtyTables = HashSet<Int>()
+        /** Lines and shading drawn for a new table, row or column: the box, its colour, and the page inserted after it that it is on (-1: the page itself). */
+        val drawn = ArrayList<Triple<DocRect, Int, Int>>()
+        /** Where what was put in is, and on which of those pages. */
+        var landing: Triple<Float, Float, Int>? = null
+        var refused: StopReason? = null
         /** The page's pictures as the page content draws them now, with their ids in the model. */
         var pictures: Map<DocObjects.PageObject, Int> = emptyMap()
     }
@@ -212,6 +226,38 @@ internal object DocSaver {
      */
     fun save(doc: PDDocument, model: DocModel, options: Options = Options(), original: DocModel? = null, givenMargin: Float? = null): Report {
         val before = original ?: DocExtractor.extract(doc)
+        // Page objects: pages put in on the way change the numbers.
+        val pages = (0 until doc.numberOfPages).map { doc.getPage(it) }
+        var landed: Triple<PDPage, Float, Float>? = null
+        var report = saveText(doc, model, options, before, givenMargin) { page, x, y -> landed = Triple(page, x, y) }
+        // Pictures the person put on a page lie over what it has: drawn last of all.
+        for (page in model.pages) {
+            val made = page.images.filter { it.isNew && !it.deleted }.ifEmpty { continue }
+            val at = pages.getOrNull(page.index) ?: continue
+            val failed = DocImages.add(doc, at, made, options.imageSource)
+            report = report.copy(imagesChanged = report.imagesChanged + made.size - failed, imagesFailed = if (failed > 0) report.imagesFailed + page.index else report.imagesFailed)
+            if (failed < made.size) dropStalePictures(at)
+        }
+        for (page in model.pages.filter { it.blanksAfter > 0 }) {
+            val at = pages.getOrNull(page.index) ?: continue
+            // After the pages its text goes on to.
+            val last = doc.getPage((pages.getOrNull(page.index + 1)?.let { doc.pages.indexOf(it) } ?: doc.numberOfPages) - 1)
+            repeat(page.blanksAfter) {
+                val blank = PDPage(at.mediaBox).apply { cropBox = at.cropBox; rotation = at.rotation; resources = PDResources() }
+                doc.pages.insertAfter(blank, last)
+                landed = Triple(blank, 0f, 0f)
+            }
+        }
+        val was = before.pages.associateBy { it.index }
+        return report.copy(
+            landing = landed?.let { (page, x, y) -> doc.pages.indexOf(page).takeIf { it >= 0 }?.let { Landing(it, x, y) } },
+            untouched = model.pages.filter { p -> p.editBlocks.none { it.dirty } && p.tables.none { it.change != null } && p.images == was[p.index]?.images }
+                .mapNotNull { p -> pages.getOrNull(p.index)?.let { doc.pages.indexOf(it) }?.takeIf { it >= 0 }?.let { it to p.index } }.toMap()
+        )
+    }
+
+    /** [save] but for the pictures and pages put in; [landed] is told where a new table, row or column is. */
+    private fun saveText(doc: PDDocument, model: DocModel, options: Options, before: DocModel, givenMargin: Float?, landed: (PDPage, Float, Float) -> kotlin.Unit): Report {
         val rich = richFonts(doc, options)
         val stops = ArrayList<FlowStop>()
         val skipped = ArrayList<Int>()
@@ -252,7 +298,7 @@ internal object DocSaver {
         val scans = model.pages.filter { p -> p.index in 0 until doc.numberOfPages && p.textBlocks.any { it.dirty && it.kind == BlockKind.OCR } }
             .map { it to doc.getPage(it.index) }
         for (page in model.pages) {
-            if (page.editBlocks.none { it.dirty && it.kind != BlockKind.OCR } || page.index !in 0 until doc.numberOfPages) continue
+            if (page.editBlocks.none { it.dirty && it.kind != BlockKind.OCR } && page.tables.none { it.change != null } || page.index !in 0 until doc.numberOfPages) continue
             plans += plan(doc, page, before.pages.firstOrNull { it.index == page.index }, rich, margin, stops, skipped, cutTexts)
         }
         if (plans.isEmpty() && scans.isEmpty() && removedPictures.isEmpty()) return Report(0, 0, emptyList(), stops, skipped, 0, 0, 0, 0, null, imagesChanged = imagesChanged, imagesFailed = imagesFailed)
@@ -324,6 +370,12 @@ internal object DocSaver {
                     }
                 }
             }
+        }
+        // 3a. The lines and the shading of a new table, row or column.
+        for (plan in plans) {
+            val sheets = listOf(plan.source!!) + newPageObjects[plan].orEmpty()
+            for ((cont, boxes) in plan.drawn.groupBy { it.third }) drawBoxes(doc, sheets[cont + 1], boxes.map { it.first to it.second })
+            plan.landing?.let { (x, y, cont) -> landed(sheets[cont + 1], x, y) }
         }
         val more = ArrayList<Edit>()
         val newPages = ArrayList<Int>()
@@ -412,8 +464,22 @@ internal object DocSaver {
                 p.page.index to p.objectMoves.entries.mapNotNull { (o, dy) -> p.pictures[o]?.takeIf { dy != 0f && o !in p.objectRemoves }?.let { it to dy } }.toMap()
             },
             hiddenWordsLeft,
-            jumps = plans.associate { it.page.index to it.jumps }
+            jumps = plans.associate { it.page.index to it.jumps }, refused = plans.firstNotNullOfOrNull { it.refused }
         )
+    }
+
+    /** Fills each of [boxes] (display points) of [page] in its colour, over what the page has. */
+    private fun drawBoxes(doc: PDDocument, page: PDPage, boxes: List<Pair<DocRect, Int>>) {
+        val shape = DocObjects.Shape(page)
+        PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
+            for ((r, colour) in boxes) {
+                val (ax, ay) = shape.page(r.left, r.top)
+                val (bx, by) = shape.page(r.right, r.bottom)
+                stream.setNonStrokingColor((colour shr 16 and 0xFF) / 255f, (colour shr 8 and 0xFF) / 255f, (colour and 0xFF) / 255f)
+                stream.addRect(minOf(ax, bx), minOf(ay, by), abs(bx - ax), abs(by - ay))
+                stream.fill()
+            }
+        }
     }
 
     /**
@@ -504,7 +570,7 @@ internal object DocSaver {
             if (b.kind == BlockKind.OCR) continue
             plan.dirty += b.id
         }
-        for (t in page.tables) if (t.cellBlocks.any { it.dirty }) plan.dirtyTables += t.id
+        for (t in page.tables) if (t.change != null || t.cellBlocks.any { it.dirty }) plan.dirtyTables += t.id
         val height = page.height
         val (pageFloor, pageTop) = flowLimits(page, margin)
 
@@ -580,6 +646,12 @@ internal object DocSaver {
                     e.obj != null -> {
                         if (dy != 0f) flow += Unit(e.obj, e.obj.rect.top, e.obj.rect.bottom, obj = e.obj, dy = dy)
                     }
+                    b is DocTable && b.change?.op == TableOp.DELETE_TABLE -> {
+                        for ((r, _) in byBlock[b.id].orEmpty()) plan.cut[r.part] = r
+                        plan.objectRemoves += objects.filter { plan.objectOwner[it] === b }
+                        plan.landing = Triple(b.region.left, b.region.top, -1)
+                        if (!stopped) d -= (entries.drop(k + 1).firstOrNull { it.block != null }?.top ?: b.region.bottom) - b.region.top
+                    }
                     b is DocTable && b.id in plan.dirtyTables -> {
                         val growth = planTable(plan, page, original, b, if (stopped) 0f else dy, byBlock[b.id].orEmpty(), objects, measure, floor, stops, flow, stopped)
                         if (growth == null) stopped = true else if (!stopped) d += growth
@@ -627,6 +699,10 @@ internal object DocSaver {
                 }
                 plan.continuations = maxOf(plan.continuations, jumps.size)
                 for (b in blocks) { plan.jumps[b.id] = jumps; if (b is DocTable) for (c in b.cellBlocks) plan.jumps[c.id] = jumps }
+            }
+            for (u in flow) {
+                val p = u.para?.paragraph?.takeIf { it.grid != null } ?: continue
+                newTable(plan, p, bandOf(u.owner as DocBlock).let { b -> b.copy(right = maxOf(b.right, (u.owner as? TextBlock)?.roomRight?.takeIf { it.isFinite() } ?: b.right)) }, u.top + u.dy, u.cont)
             }
             // What stays moves in place; what goes is cut and drawn again there.
             for (u in flow) {
@@ -733,7 +809,10 @@ internal object DocSaver {
             val drawn = if (mark == null) para else para.copy(marker = null)
             for (line in drawn.lines) {
                 val own = staying[line]
-                flow += if (own == null) Unit(b, line.top, line.bottom, laid = line, para = drawn)
+                // A new table and the empty line under it go to the next page together.
+                val table = para.paragraph.grid?.let { g -> DocLayout.firstSize(para.paragraph).let { (g.height(it) + NewGrid.UNDER * it) } }
+                flow += if (table != null) Unit(b, line.baseline - table, line.bottom, laid = line, para = drawn)
+                else if (own == null) Unit(b, line.top, line.bottom, laid = line, para = drawn)
                 else Unit(b, own.minOf { it.first.top }, own.maxOf { it.first.bottom }, runs = own, dy = line.baseline - para.pageBaseline(line, paragraphs))
             }
             if (mark != null) {
@@ -886,6 +965,22 @@ internal object DocSaver {
         return up ?: down ?: paragraphs.firstOrNull { it.baseline > y && it in laidOf }?.let(::first) ?: paragraphs.lastOrNull { it.baseline <= y && it in laidOf }?.let(::last)
     }
 
+    /** The lines of the new table of [p], its top at [top] in the column [band]. */
+    private fun newTable(plan: PagePlan, p: DocParagraph, band: DocRect, top: Float, cont: Int) {
+        val g = p.grid ?: return
+        val high = g.rowHeight(DocLayout.firstSize(p))
+        val half = NEW_LINE / 2f
+        for (r in 0..g.rows) plan.drawn += Triple(DocRect(band.left - half, top + r * high - half, band.right + half, top + r * high + half), 0, cont)
+        for (c in 0..g.cols) {
+            val x = band.left + band.width * c / g.cols
+            plan.drawn += Triple(DocRect(x - half, top - half, x + half, top + g.rows * high + half), 0, cont)
+        }
+        plan.landing = Triple(band.left + band.width / g.cols / 2f, top + high / 2f, cont)
+    }
+
+    /** How thick the lines of a new table are, and of a new row's where the table's own are not known. */
+    private const val NEW_LINE = 0.75f
+
     /**
      * A table with a changed cell (R7): cells that grew make their row taller; each row, its rules and shading and the
      * cells' words move down by the rows above them that grew, and everything below the table moves down by the total
@@ -911,14 +1006,26 @@ internal object DocSaver {
         }
         val rigid = mineAll.any { it.kind == DocObjects.Kind.PATH && !it.simple && !inOneCell(it.rect) }
         fun cellRect(c: DocCell) = DocRect(t.colEdges[c.col], t.rowEdges[c.row], t.colEdges[c.col + c.colSpan], t.rowEdges[c.row + c.rowSpan])
-        val blockOf = t.cellBlocks.associateBy { it.id }
+        // A row or column added or taken out: the lines and words of the others go where they then are, and its own are drawn
+        // or cut. Not where a merged cell, or something that is no line, box or word, is in the way.
+        val change = t.change?.let { ch ->
+            val columns = ch.op == TableOp.ADD_COLUMN || ch.op == TableOp.DELETE_COLUMN
+            val blocked = rigid || t.mergedAcross(ch) || t.cells.any { it.blockId < 0 && it.text.isNotBlank() } ||
+                columns && (mineAll.any { it.kind != DocObjects.Kind.PATH || !it.simple } || TableColumns(t, ch).narrowest < MIN_COLUMN)
+            if (blocked) { plan.refused = StopReason.TABLE_SHAPE; null } else ch
+        }
+        val columns = change?.takeIf { it.op == TableOp.ADD_COLUMN || it.op == TableOp.DELETE_COLUMN }?.let { TableColumns(t, it) }
+        fun goes(c: DocCell) = change?.op == TableOp.DELETE_ROW && c.row == change.at || change?.op == TableOp.DELETE_COLUMN && c.col == change.at
+        val blockOf = t.cellBlocks.associateBy { it.id }.let { own ->
+            if (columns == null) own else own + t.cells.mapNotNull { c -> own[c.blockId]?.takeIf { !goes(c) && (it.dirty || it.text.isNotBlank()) }?.let { it.id to columns.inPlace(it, c) } }
+        }
         val grow = FloatArray(rows)
         // Without rules: the last baseline each row has now (its cells' as they were found), which a changed cell may reach.
         val rowLast = if (t.ruled) null else FloatArray(rows) { r ->
             t.cells.filter { it.row == r }.mapNotNull { c -> blockOf[c.blockId]?.lastBaseline?.takeIf { it.isFinite() } }.maxOrNull() ?: Float.NaN
         }
         val needs = t.cells.mapNotNull { c ->
-            val b = blockOf[c.blockId]?.takeIf { it.dirty } ?: return@mapNotNull null
+            val b = blockOf[c.blockId]?.takeIf { it.dirty && !goes(c) } ?: return@mapNotNull null
             val laid = DocLayout.block(b, measure, 0f, extractedBlock(b, original), keeps(b, original))
             val need = when {
                 b.paragraphs.all { it.text.isBlank() } || laid.lines.isEmpty() -> 0f
@@ -938,6 +1045,10 @@ internal object DocSaver {
             val have = (c.row..last).sumOf { (t.rowEdges[it + 1] - t.rowEdges[it] + grow[it]).toDouble() }.toFloat()
             if (need > have + 0.01f) grow[last] += need - have
         }
+        // Where the new row starts, under the (perhaps taller) one it comes after.
+        var newRow = 0f
+        if (change?.op == TableOp.ADD_ROW) { newRow = grow[change.at]; grow[change.at] += newRowHeight(t) }
+        if (change?.op == TableOp.DELETE_ROW) grow[change.at] = t.rowEdges[change.at] - t.rowEdges[change.at + 1]
         var total = grow.sum()
         var dy = dyIn
         var overflowed = false
@@ -947,6 +1058,7 @@ internal object DocSaver {
         }
         if ((frozen && total > 0f) || (t.region.bottom + dy + total > floor + 0.5f && (total > 0f || dy > 0f))) {
             stops += FlowStop(page.index, t.id, StopReason.TABLE_OVERFLOW)
+            if (change != null) plan.refused = StopReason.TABLE_OVERFLOW
             grow.fill(0f); total = 0f; dy = 0f; overflowed = true
         }
         val cum = FloatArray(rows + 1)
@@ -980,6 +1092,7 @@ internal object DocSaver {
         for (c in t.cells) {
             val b = blockOf[c.blockId]
             val cellRuns = byCell[c].orEmpty()
+            if (goes(c)) { for ((r, _) in cellRuns) plan.cut[r.part] = r; continue }
             if (b != null && b.dirty) changed += Changed(cellRect(c), b.region, relay(plan, b, original, cellRuns, measure, rowDy(c.row), flow))
             else {
                 val shift = rowDy(c.row)
@@ -992,13 +1105,19 @@ internal object DocSaver {
         val mine = mineAll
         /** Something drawn inside a changed cell, clear of its lines. */
         fun changedAt(r: DocRect) = changed.firstOrNull { c -> r.left > c.rect.left + 1f && r.right < c.rect.right - 1f && r.top > c.rect.top + 1f && r.bottom < c.rect.bottom - 1f }
+        /** Drawn in the row or column that goes, and nowhere else: a side of one of its cells, or its shading. */
+        fun goesWith(r: DocRect) = when (change?.op) {
+            TableOp.DELETE_ROW -> r.height > 2.5f && r.top >= t.rowEdges[change.at] - 1.5f && r.bottom <= t.rowEdges[change.at + 1] + 1.5f
+            TableOp.DELETE_COLUMN -> r.width > 2.5f && r.left >= t.colEdges[change.at] - 1.5f && r.right <= t.colEdges[change.at + 1] + 1.5f
+            else -> false
+        }
         fun rowAt(y: Float) = (0 until rows).lastOrNull { t.rowEdges[it] <= y } ?: 0
         for (o in mine) {
             if (o.kind != DocObjects.Kind.PATH || !o.simple || rigid) continue
             // A line under words of a changed cell goes with them; what is drawn round them grows as they do.
             fun drops(r: DocRect) = r.height <= 2.5f && r.width >= r.height && changedAt(r)?.again?.drops(r) == true
-            if (total == 0f && dy == 0f && !drops(o.rect) && !(changed.isNotEmpty() && o.rect.height > 2.5f)) continue
-            plan.stretches[o] = DocObjects.Stretch({ !drops(it) }) { y, r ->
+            if (change == null && total == 0f && dy == 0f && !drops(o.rect) && !(changed.isNotEmpty() && o.rect.height > 2.5f)) continue
+            plan.stretches[o] = DocObjects.Stretch({ !drops(it) && !goesWith(it) }, columns?.let { cols -> { x, r -> cols.x(x, r) } }) { y, r ->
                 val c = changedAt(r)
                 when {
                     r.top <= t.rowEdges[rowAt(r.centreY)] + 2.5f || r.bottom >= t.rowEdges[rowAt(r.centreY) + 1] - 2.5f -> move(y)
@@ -1011,10 +1130,59 @@ internal object DocSaver {
         for (o in mine) {
             if (o.kind != DocObjects.Kind.IMAGE && !(o.kind == DocObjects.Kind.PATH && (rigid || !o.simple))) continue
             val row = (0 until rows).lastOrNull { t.rowEdges[it] <= o.rect.centreY }?.coerceAtLeast(0) ?: 0
+            if (change?.op == TableOp.DELETE_ROW && row == change.at) { plan.objectRemoves += o; continue }
             val shift = dy + cum[row]
             if (shift != 0f) flow += Unit(o, o.rect.top, o.rect.bottom, obj = o, dy = shift)
         }
+        if (change != null && !overflowed) {
+            val lines = mineAll.filter { it.kind == DocObjects.Kind.PATH && it.simple }
+            val look = lines.filter { it.thin }.maxByOrNull { maxOf(it.rect.width, it.rect.height) } ?: lines.firstOrNull { it.stroke != null }
+            val colour = look?.let { it.stroke ?: it.fill } ?: 0
+            val half = (look?.let { o -> if (o.stroke == null) minOf(o.rect.width, o.rect.height) else o.lineWidth * maxOf(abs(o.ctm.scaleX), abs(o.ctm.shearX)) } ?: NEW_LINE).coerceIn(0.25f, 3f) / 2f
+            fun rowTop(r: Int) = t.rowEdges[r] + dy + cum[r]
+            if (change.op == TableOp.ADD_ROW) {
+                val y = rowTop(change.at) + t.rowEdges[change.at + 1] - t.rowEdges[change.at] + newRow
+                for (c in 0 until t.cols) {
+                    if (t.cells.any { it.row <= change.at && it.row + it.rowSpan > change.at + 1 && c in it.col until it.col + it.colSpan }) continue
+                    plan.drawn += Triple(DocRect(t.colEdges[c] - half, y - half, t.colEdges[c + 1] + half, y + half), colour, -1)
+                }
+                plan.landing = Triple((t.colEdges[0] + t.colEdges[1]) / 2f, (y + rowTop(change.at + 1).coerceAtLeast(y)) / 2f, -1)
+            }
+            val added = columns?.added
+            if (added != null) for (r in 0 until rows) {
+                val across = t.cells.any { it.col <= change.at && it.col + it.colSpan > change.at + 1 && r in it.row until it.row + it.rowSpan }
+                // Shaded as the cell beside it is, when that has a shading of its own.
+                val fill = if (across) null else lines.lastOrNull { o ->
+                    o.fill != null && !o.thin && o.rect.contains((t.colEdges[change.at] + t.colEdges[change.at + 1]) / 2f, (t.rowEdges[r] + t.rowEdges[r + 1]) / 2f) && o.rect.right < t.colEdges[change.at + 1] + 2.5f
+                }?.fill
+                if (fill != null) plan.drawn += Triple(DocRect(added.start, rowTop(r), added.endInclusive, rowTop(r + 1)), fill, -1)
+            }
+            if (added != null) for (r in 0 until rows) {
+                val across = t.cells.any { it.col <= change.at && it.col + it.colSpan > change.at + 1 && r in it.row until it.row + it.rowSpan }
+                if (across) continue
+                for (k in listOf(r, r + 1)) {
+                    // One long line that runs under the new column too is there already.
+                    val edge = t.colEdges[change.at + 1]
+                    if (change.at < t.cols - 1 && lines.any { it.thin && abs(it.rect.centreY - t.rowEdges[k]) < 1.5f && it.rect.left < edge - 3f && it.rect.right > edge + 3f }) continue
+                    val y = rowTop(k)
+                    plan.drawn += Triple(DocRect(added.start - half, y - half, added.endInclusive + half, y + half), colour, -1)
+                }
+                plan.drawn += Triple(DocRect(added.endInclusive - half, rowTop(r) - half, added.endInclusive + half, rowTop(r + 1) + half), colour, -1)
+            }
+            if (added != null) plan.landing = Triple((added.start + added.endInclusive) / 2f, (rowTop(0) + rowTop(1)) / 2f, -1)
+            if (change.op == TableOp.DELETE_ROW) plan.landing = Triple((t.colEdges[0] + t.colEdges[1]) / 2f, minOf(change.at, rows - 2).let { r -> rowTop(if (r < change.at) r else r + 1) + 4f }, -1)
+            if (change.op == TableOp.DELETE_COLUMN) plan.landing = Triple(t.colEdges[0] + 4f, rowTop(0) + 4f, -1)
+        }
         return if (overflowed) null else total
+    }
+
+    /** No column is made narrower than this. */
+    private const val MIN_COLUMN = 24f
+
+    /** How tall a new row of [t] is: as its lowest one, but with room for a line of its words. */
+    private fun newRowHeight(t: DocTable): Float {
+        val line = t.cellBlocks.maxOfOrNull { b -> b.paragraphs.maxOfOrNull(DocLayout::firstSize) ?: 0f } ?: RunStyle.PLAIN.size
+        return (0 until t.rows).minOf { t.rowEdges[it + 1] - t.rowEdges[it] }.coerceIn(line * 1.25f + DocTables.CELL_PAD, maxOf(60f, line * 1.25f + DocTables.CELL_PAD))
     }
 
     private fun styleOf(span: PdfTextEditor.Span) = RunStyle(

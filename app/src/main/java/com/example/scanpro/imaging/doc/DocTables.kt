@@ -23,12 +23,12 @@ internal object DocTables {
     }
 
     /** [style] gives a run's style (with underline and link already worked out), [inCell] a cell's paragraphs. */
-    fun detect(lines: List<TextLine>, rules: List<FixedItem.Rule>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell): List<Found> {
+    fun detect(lines: List<TextLine>, rules: List<FixedItem.Rule>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell, emptyStyle: RunStyle? = null): List<Found> {
         val found = ArrayList<Found>()
         val used = HashSet<TextLine>()
         for (grid in ruledGrids(rules)) {
             val inside = lines.filter { it !in used && grid.region.contains((it.left + it.right) / 2f, (it.top + it.bottom) / 2f, 1f) }
-            val table = grid.fill(inside, style, link, inCell) ?: continue
+            val table = grid.fill(inside, style, link, inCell, emptyStyle) ?: continue
             found += Found(table, inside.toSet())
             used += inside
         }
@@ -61,8 +61,21 @@ internal object DocTables {
             return out
         }
 
-        /** The table with [inside]'s runs in its cells, or null when fewer than two cells hold text. */
-        fun fill(inside: List<TextLine>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell): DocTable? {
+        /**
+         * Every cell drawn whole, none of them merged, and no row as tall as a picture's frame: a table also while it is still
+         * empty, as one the person has just put in is. (Boxes round whole columns of text are no such thing.)
+         */
+        private fun even(): Boolean {
+            val rows = ys.size - 1; val cols = xs.size - 1
+            return (0 until rows).all { r -> ys[r + 1] - ys[r] in 8f..90f && rights[r].all { it } && belows[r].all { it } } &&
+                (0 until cols).all { c -> xs[c + 1] - xs[c] >= 12f }
+        }
+
+        /**
+         * The table with [inside]'s runs in its cells, or null when fewer than two cells hold text: unless [emptyStyle] is given,
+         * what is typed in an empty table, and its cells are [even].
+         */
+        fun fill(inside: List<TextLine>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell, emptyStyle: RunStyle? = null): DocTable? {
             val rows = ys.size - 1
             val cols = xs.size - 1
             // Merged cells: union of grid cells across missing rules, kept only where the union is a rectangle.
@@ -92,7 +105,7 @@ internal object DocTables {
                 val k = spans.indices.minByOrNull { k -> spans[k].let { s -> away(cx, xs[s[1]], xs[s[1] + s[3]]) + away(cy, ys[s[0]], ys[s[0] + s[2]]) } } ?: continue
                 pieces.forEach { texts.getOrPut(k) { ArrayList() } += line to it }
             }
-            if (texts.count { (_, v) -> v.any { it.second.text.isNotBlank() } } < 2) return null
+            if (texts.count { (_, v) -> v.any { it.second.text.isNotBlank() } } < 2 && (emptyStyle == null || !even())) return null
             /** Words that run up or down the cell (a narrow column's heading): the editor cannot lay those out, so it leaves the cell alone (F976). */
             fun turned(k: Int) = texts[k].orEmpty().any { it.second.span.turn != 0 }
             val edges = spans.indices.map { edgesOf(texts[it].orEmpty()) }
@@ -104,7 +117,7 @@ internal object DocTables {
             }.sortedWith(compareBy({ it.cell.row }, { it.cell.col }))
             // One editable block per cell (R7); ids are 0, 1, 2 … here and the extractor gives them the page's numbers.
             val filled = made.filter { it.edges.isNotEmpty() && !it.turned }
-            if (filled.isEmpty()) return DocTable(0, region, 0, 0, rows, cols, made.map { it.cell }, ruled = true, colEdges = xs, rowEdges = ys)
+            if (filled.isEmpty() && (emptyStyle == null || made.any { it.turned })) return DocTable(0, region, 0, 0, rows, cols, made.map { it.cell }, ruled = true, colEdges = xs, rowEdges = ys)
             val cells = ArrayList<DocCell>()
             val blocks = ArrayList<TextBlock>()
             made.forEachIndexed { k, m ->
@@ -112,7 +125,7 @@ internal object DocTables {
                 // What is typed into an empty cell is set as the nearest cell of its column is, the heading last of all.
                 val like = if (m.edges.isNotEmpty()) m else filled.filter { it.cell.col == m.cell.col && it.cell.colSpan == m.cell.colSpan }
                     .minByOrNull { abs(it.cell.row - m.cell.row) + if (it.cell.row == 0) rows else 0 }
-                val style = (like ?: filled.first()).cell.style
+                val style = (like ?: filled.firstOrNull())?.cell?.style ?: emptyStyle ?: RunStyle.PLAIN
                 val side = like?.cell?.align ?: DocAlign.LEFT
                 val room = if (like == null) DocRect(m.rect.left + CELL_PAD, m.rect.top, maxOf(m.rect.left + CELL_PAD + 4f, m.rect.right - CELL_PAD), m.rect.bottom)
                 else roomOf(m.rect, like.edges.minOf { it.first }, like.edges.maxOf { it.second }, side)

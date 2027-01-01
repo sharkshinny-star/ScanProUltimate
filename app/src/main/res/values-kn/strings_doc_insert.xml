@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: the Insert sheet, and rows and columns of a table (F1036, F1037). Machine-drafted (R19). -->
+    <string name="doc_insert">ಸೇರಿಸಿ</string>
+    <string name="doc_insert_picture">ಚಿತ್ರ</string>
+    <string name="doc_insert_table">ಕೋಷ್ಟಕ</string>
+    <string name="doc_insert_date">ಇಂದಿನ ದಿನಾಂಕ</string>
+    <string name="doc_insert_signature">ಸಹಿ</string>
+    <string name="doc_insert_page">ಹೊಸ ಪುಟ</string>
+    <string name="doc_insert_page_hint">ಈ ಪುಟದ ನಂತರ ಒಂದು ಖಾಲಿ ಪುಟ</string>
+    <string name="doc_insert_rows">ಸಾಲುಗಳು</string>
+    <string name="doc_insert_columns">ಕಾಲಮ್‌ಗಳು</string>
+    <string name="doc_insert_less">%1$s: ಒಂದು ಕಡಿಮೆ</string>
+    <string name="doc_insert_more">%1$s: ಒಂದು ಹೆಚ್ಚು</string>
+    <string name="doc_insert_add_table">ಕೋಷ್ಟಕ ಸೇರಿಸಿ</string>
+    <string name="doc_table_this">ಈ ಕೋಷ್ಟಕ</string>
+    <string name="doc_table_add_row">ಕೆಳಗೆ ಒಂದು ಸಾಲು ಸೇರಿಸಿ</string>
+    <string name="doc_table_add_column">ಬಲಕ್ಕೆ ಒಂದು ಕಾಲಮ್ ಸೇರಿಸಿ</string>
+    <string name="doc_table_delete_row">ಈ ಸಾಲನ್ನು ಅಳಿಸಿ</string>
+    <string name="doc_table_delete_column">ಈ ಕಾಲಮ್ ಅನ್ನು ಅಳಿಸಿ</string>
+    <string name="doc_table_delete">ಕೋಷ್ಟಕವನ್ನು ಅಳಿಸಿ</string>
+    <string name="doc_table_no_room">ಈ ಪುಟದಲ್ಲಿ ಇನ್ನೊಂದು ಸಾಲಿಗೆ ಸ್ಥಳವಿಲ್ಲ.</string>
+    <string name="doc_table_cannot">ಈ ಕೋಷ್ಟಕವನ್ನು ಹಾಗೆ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ: ಅದರ ಕೆಲವು ಕೋಶಗಳು ಜೋಡಿಸಲ್ಪಟ್ಟಿವೆ ಅಥವಾ ಅದರಲ್ಲಿ ಬೇರೇನೋ ಚಿತ್ರಿಸಲಾಗಿದೆ.</string>
+    <string name="doc_insert_no_table">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಕ್ಕೆ ಕೋಷ್ಟಕ ಸೇರಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
+</resources>

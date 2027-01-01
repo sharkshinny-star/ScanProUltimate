@@ -21,6 +21,15 @@ import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.TextBlock
 import com.example.scanpro.imaging.doc.changedBlocks
 import com.example.scanpro.imaging.doc.changedImages
+import com.example.scanpro.imaging.doc.rebuiltPages
+import com.example.scanpro.imaging.doc.withNewImage
+import com.example.scanpro.imaging.doc.allows
+import com.example.scanpro.imaging.doc.DocCell
+import com.example.scanpro.imaging.doc.DocImage
+import com.example.scanpro.imaging.doc.DocTable
+import com.example.scanpro.imaging.doc.NewGrid
+import com.example.scanpro.imaging.doc.TableChange
+import com.example.scanpro.imaging.doc.TableOp
 import com.example.scanpro.imaging.doc.image
 import com.example.scanpro.imaging.doc.withImage
 import com.example.scanpro.imaging.doc.edited
@@ -136,6 +145,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     private fun finishLoad(model: DocModel, kept: DocSnapshot?) {
         original = model
+        source?.let { remember(it, model) }
         restore = null
         restoreFile = null
         restoring = false
@@ -209,7 +219,171 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     }
 
     /** Whether there is anything to save: a block changed (an empty new block does not count) or a picture did. */
-    val hasChanges: Boolean get() { val m = model ?: return false; val o = original ?: return false; return m.changedBlocks(o).isNotEmpty() || m.changedImages(o).isNotEmpty() }
+    val hasChanges: Boolean get() { val m = model ?: return false; val o = original ?: return false; return m.changedBlocks(o).isNotEmpty() || m.changedImages(o).isNotEmpty() || m.rebuiltPages().isNotEmpty() }
+
+    // ---- what is put in, and rows and columns (F1036, F1037) -------------------------------------------------------
+
+    /**
+     * True when the newest step changed how a page is built (a page or table put in, a row or column added or taken out): the
+     * session writes it into its working copy at once ([rebuilt]), so that what is new can be typed in.
+     */
+    val toRebuild: Boolean get() = model?.rebuiltPages()?.isNotEmpty() == true
+
+    /** Counts up when typing ended with text past the foot of a page that the next page can take: the session then moves it there. */
+    var flowsOn: Int by mutableIntStateOf(0)
+        private set
+
+    /** The page to show after something was put in, and a counter so that the same page works twice. */
+    var showPage: Pair<Int, Int>? by mutableStateOf(null)
+        private set
+
+    /** The documents read lately, so that Undo over a working copy does not read the PDF again; let go when memory is short. */
+    private var read = java.lang.ref.SoftReference<LinkedHashMap<String, DocModel>>(null)
+
+    /** The model of the PDF [uri] when it was read before in this session. */
+    fun known(uri: String): DocModel? = read.get()?.get(uri)
+
+    private fun remember(uri: String, model: DocModel) {
+        val map = read.get() ?: LinkedHashMap<String, DocModel>().also { read = java.lang.ref.SoftReference(it) }
+        map.remove(uri)
+        map[uri] = model
+        while (map.size > 4) map.remove(map.keys.first())
+    }
+
+    /**
+     * The changes were written into the working copy [uri], read as [model]: the editor goes on there with no steps of its own
+     * (Undo steps back into the copy before), with the cursor at [landing].
+     */
+    fun rebuilt(uri: String, model: DocModel, landing: DocSaver.Landing?) {
+        source = uri
+        restore = null; restoreFile = null; restoring = false; undoAfterLoad = false
+        original = model
+        stack = UndoStack(model, STEPS)
+        focus = null; selected = null; picture = null; failed = false
+        typingBlock = -1 to -1
+        remember(uri, model)
+        if (landing != null) {
+            val page = model.pages.firstOrNull { it.index == landing.page }
+            val cell = page?.tables?.firstNotNullOfOrNull { t ->
+                val c = t.colEdges.zipWithNext().indexOfFirst { (a, b) -> landing.x >= a && landing.x < b }
+                val r = t.rowEdges.zipWithNext().indexOfFirst { (a, b) -> landing.y >= a && landing.y < b }
+                t.cells.firstOrNull { it.row <= r && r < it.row + it.rowSpan && it.col <= c && c < it.col + it.colSpan && it.blockId >= 0 }
+            }
+            showPage = landing.page to (showPage?.second ?: 0) + 1
+            if (cell != null) focusBlock(landing.page, cell.blockId)
+        }
+        persist()
+    }
+
+    /** What was asked for cannot be done on this page: the step is taken back as if it had not been made. */
+    fun refuseRebuild() {
+        val s = stack ?: return
+        if (toRebuild) stack = if (s.canUndo) s.undo() else UndoStack(original ?: return, STEPS)
+        afterStep()
+    }
+
+    /** Where the cursor is, or the middle of what is seen ([page], [y] down it) when there is none: where something is put in. */
+    fun place(page: Int, y: Float): InsertPlace? {
+        val m = model ?: return null
+        val f = focus
+        val block = f?.let { m.textBlock(it.page, it.blockId) }
+        val p = m.pages.firstOrNull { it.index == (f?.page ?: page) } ?: return null
+        if (f != null && block != null) return InsertPlace(p.index, block.region.left, block.region.bottom, (block.band ?: block.region).width, block.id, (f.borrowedSelection ?: f.field.selection).max)
+        val (left, right) = p.columns.maxByOrNull { it.right - it.left }?.let { it.left to it.right } ?: (p.width * 0.1f to p.width * 0.9f)
+        return InsertPlace(p.index, left, y.coerceIn(p.height * 0.08f, p.height * 0.92f), right - left)
+    }
+
+    /** Types [text] at [at] in the style there; beside all text, in a new block. One Undo step. */
+    fun insertText(at: InsertPlace, text: String, style: RunStyle) {
+        val own = at.block?.takeIf { model?.textBlock(at.page, it) != null }
+        if (own != null) focusBlock(at.page, own, at.offset)
+        else {
+            val p = model?.pages?.firstOrNull { it.index == at.page } ?: return
+            val box = DocInsert.free(p, at, minOf(at.width, 160f), style.size * 1.3f)
+            newBlock(at.page, box.left, box.top, maxOf(box.width, at.left + at.width - box.left), style) ?: return
+        }
+        val f = focus ?: return
+        val was = f.field.text.toString()
+        val k = (if (own != null) at.offset else 0).coerceIn(0, was.length)
+        val before = if (k > 0 && !was[k - 1].isWhitespace()) " " else ""
+        val after = if (k < was.length && was[k].isLetterOrDigit()) " " else ""
+        f.field.edit { replace(k, k, before + text + after); selection = TextRange(k + before.length + text.length) }
+        typingBlock = -1 to -1
+        typed(f.page, f.blockId, f.field.text.toString())
+        typingBlock = -1 to -1
+    }
+
+    /** A new, empty table of [grid] under the paragraph at [at], or on its own where there is no text. One Undo step. */
+    fun insertTable(at: InsertPlace, grid: NewGrid, style: RunStyle): Boolean {
+        blur()
+        val s = stack ?: return false
+        val p = s.current.pages.firstOrNull { it.index == at.page } ?: return false
+        fun takes(b: TextBlock) = b.kind == BlockKind.BODY && !b.text.isBlank()
+        // In a cell, a heading of the page or the words of a scan no table can stand: it goes by the nearest plain text above.
+        val block = at.block?.let { id -> p.textBlocks.firstOrNull { it.id == id && takes(it) } }
+            ?: p.textBlocks.filter { takes(it) && it.region.top < at.y }.maxByOrNull { it.region.bottom } ?: p.textBlocks.filter(::takes).minByOrNull { it.region.top }
+        if (p.kind == com.example.scanpro.imaging.doc.PageKind.SCANNED) return false
+        fun holder(look: RunStyle, like: DocParagraph?, box: DocRect) = DocParagraph(
+            listOf(DocRun("", look.copy(underline = false, strike = false, highlight = null))), box, DocAlign.LEFT, lineSpacing = like?.lineSpacing ?: 1.2f, grid = grid
+        )
+        val next = if (block != null) {
+            val k = if (block.id == at.block) RichFormat.paragraphAt(block.paragraphs, at.offset) else block.paragraphs.indexOfLast { it.region.top < at.y }.coerceAtLeast(0)
+            val like = block.paragraphs[k]
+            s.current.withBlock(at.page, block.edited(block.paragraphs.take(k + 1) + holder(like.runs.last().style, like, like.region) + block.paragraphs.drop(k + 1)))
+        } else {
+            val high = grid.height(style.size)
+            val top = at.y.coerceAtMost(maxOf(p.height * 0.08f, p.height * 0.92f - high))
+            val region = DocRect(at.left, top, at.left + at.width, top + high)
+            s.current.withNewBlock(at.page, TextBlock(newId(s.current), region, 0, (p.blocks.maxOfOrNull { it.order } ?: 0) + 1, listOf(holder(style, null, region)), dirty = true))
+        }
+        stack = s.push(next)
+        typingBlock = -1 to -1
+        persist()
+        return true
+    }
+
+    private fun newId(m: DocModel): Int = (m.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
+
+    /** An empty page after page [page], as large as it. One Undo step. */
+    fun insertPage(page: Int) {
+        blur()
+        val s = stack ?: return
+        stack = s.push(s.current.copy(pages = s.current.pages.map { if (it.index == page) it.copy(blanksAfter = it.blanksAfter + 1) else it }))
+        typingBlock = -1 to -1
+        persist()
+    }
+
+    /** The picture in [file], [aspect] as wide as high and [wide] wide where there is room, by [at] and in hand. One Undo step. */
+    fun insertPicture(at: InsertPlace, file: String, aspect: Float, wide: Float): Boolean {
+        blur()
+        val s = stack ?: return false
+        val p = s.current.pages.firstOrNull { it.index == at.page } ?: return false
+        if (aspect <= 0f) return false
+        val w = minOf(wide, p.width * 0.8f, p.height * 0.4f * aspect)
+        val id = maxOf(DocImage.NEW, (p.images.maxOfOrNull { it.id } ?: 0) + 1)
+        stack = s.push(s.current.withNewImage(at.page, DocImage(id, DocInsert.free(p, at, w, w / aspect), replacement = file)))
+        typingBlock = -1 to -1
+        persist()
+        return selectImage(at.page, id)
+    }
+
+    /** The table the cursor's cell [blockId] is in, and the cell. */
+    fun cellOf(page: Int, blockId: Int): Pair<DocTable, DocCell>? = model?.pages?.firstOrNull { it.index == page }?.tables?.firstNotNullOfOrNull { t ->
+        t.cells.firstOrNull { it.blockId == blockId }?.let { t to it }
+    }
+
+    /** Adds a row under, or a column right of, the cell [blockId], or takes its row, column or table out. One Undo step. */
+    fun changeTable(page: Int, blockId: Int, op: TableOp): Boolean {
+        val (t, c) = cellOf(page, blockId) ?: return false
+        if (!t.allows(op)) return false
+        blur()
+        val s = stack ?: return false
+        val at = when (op) { TableOp.ADD_ROW -> c.row + c.rowSpan - 1; TableOp.ADD_COLUMN -> c.col + c.colSpan - 1; TableOp.DELETE_ROW -> c.row; TableOp.DELETE_COLUMN -> c.col; TableOp.DELETE_TABLE -> 0 }
+        stack = s.push(s.current.withBlock(page, (s.current.pages.first { it.index == page }.tables.first { it.id == t.id }).copy(change = TableChange(op, at))))
+        typingBlock = -1 to -1
+        persist()
+        return true
+    }
 
     /** What a write said, for the save step to show (called from the writer's thread). */
     fun reported(report: DocSaver.Report) {

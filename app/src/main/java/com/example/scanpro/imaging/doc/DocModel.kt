@@ -43,7 +43,9 @@ internal data class DocPage(
     val fixed: List<FixedItem>,
     val columns: List<ColumnBand>,
     /** The page's pictures as the editor takes hold of them ([DocImages]); a changed one differs from the extracted page's. */
-    val images: List<DocImage> = emptyList()
+    val images: List<DocImage> = emptyList(),
+    /** The editor's: empty pages the person put in after this one, which the save makes. */
+    val blanksAfter: Int = 0
 ) {
     val textBlocks: List<TextBlock> get() = blocks.filterIsInstance<TextBlock>()
     val tables: List<DocTable> get() = blocks.filterIsInstance<DocTable>()
@@ -143,7 +145,11 @@ internal data class DocParagraph(
     /** Where the words after each tab start on the page (a date at the right end of a job's line). */
     val tabs: List<Float> = emptyList(),
     /** How large the largest letters of its first line are on the page (NaN: not on it): [baseline] leaves room for those. */
-    val firstSize: Float = Float.NaN
+    val firstSize: Float = Float.NaN,
+    /** The editor's: a new, empty table the save draws above this (empty) paragraph, in room it makes for it. */
+    val grid: NewGrid? = null,
+    /** The paragraph goes on at the top of the next page ([DocFlow]): its last line here is as full as the others. */
+    val goesOn: Boolean = false
 ) {
     val text: String get() = runs.joinToString("") { it.text }
 
@@ -161,6 +167,25 @@ internal data class DocParagraph(
     /** A paragraph like this one that is not on the page yet (split off by Enter, or moved): no place of its own. */
     fun unplaced(): DocParagraph = copy(baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN, places = emptyList(), firstSize = Float.NaN)
 }
+
+/** A new table of [rows] by [cols] empty cells ([DocParagraph.grid]). */
+internal data class NewGrid(val rows: Int, val cols: Int) {
+    /** How tall a row is for words [size] large. */
+    fun rowHeight(size: Float): Float = maxOf(20f, size * 1.25f + 2 * DocTables.CELL_PAD + 2f)
+    fun height(size: Float): Float = rows * rowHeight(size)
+
+    companion object {
+        /** What is free between the words above and the table, and between the table and the line under it, in parts of the letters' size. */
+        const val ABOVE = 0.75f
+        const val UNDER = 0.5f
+    }
+}
+
+/** What the person does to a whole row, column or table ([DocTable.change]). */
+internal enum class TableOp { ADD_ROW, ADD_COLUMN, DELETE_ROW, DELETE_COLUMN, DELETE_TABLE }
+
+/** [op] at row or column [at]: a new one comes right after it. */
+internal data class TableChange(val op: TableOp, val at: Int)
 
 /** One line of a paragraph as drawn on the page: its words from offset [start] of the paragraph's text, from [left] to [right] on [baseline]. */
 internal data class LinePlace(val start: Int, val left: Float, val right: Float, val baseline: Float)
@@ -231,7 +256,9 @@ internal data class DocTable(
     val sourceSpans: List<Int> = emptyList(),
     val band: DocRect? = null,
     /** One editable block per grid cell, empty cells too (R7): [DocCell.blockId] names it. Ids are the page's block ids. */
-    val cellBlocks: List<TextBlock> = emptyList()
+    val cellBlocks: List<TextBlock> = emptyList(),
+    /** The editor's: a row or column to be added or taken out, which the save does to what is drawn on the page. */
+    val change: TableChange? = null
 ) : DocBlock {
     fun cell(row: Int, col: Int): DocCell? = cells.firstOrNull { it.row == row && it.col == col }
     /** Cell text by grid position ("" for none or a position covered by a merged cell). */
@@ -295,7 +322,15 @@ internal enum class ImageLock {
  */
 internal data class DocImage(
     val id: Int, val rect: DocRect, val lock: ImageLock? = null, val deleted: Boolean = false, val replacement: String? = null
-)
+) {
+    /** One the person put on the page, from [replacement]: the PDF has none of this number. */
+    val isNew: Boolean get() = id >= NEW
+
+    companion object {
+        /** The numbers of pictures put in by the person start here, far above any page's own. */
+        const val NEW = 1_000_000
+    }
+}
 
 /**
  * True when the person put this picture where it is, given it as extracted ([original]): its middle is elsewhere. Such a
@@ -325,8 +360,20 @@ internal fun DocModel.withImage(page: Int, image: DocImage): DocModel =
 /** The pictures the person moved, resized, replaced or deleted: those that differ from [original]'s. Pairs of page index and picture. */
 internal fun DocModel.changedImages(original: DocModel): List<Pair<Int, DocImage>> = pages.flatMap { p ->
     val was = original.pages.firstOrNull { it.index == p.index }?.images.orEmpty().associateBy { it.id }
-    p.images.filter { was[it.id] != null && was[it.id] != it }.map { p.index to it }
+    p.images.filter { if (it.isNew) !it.deleted else was[it.id] != null && was[it.id] != it }.map { p.index to it }
 }
+
+/** [this] with the new picture [image] on page [page]. */
+internal fun DocModel.withNewImage(page: Int, image: DocImage): DocModel =
+    copy(pages = pages.map { p -> if (p.index != page) p else p.copy(images = p.images + image) })
+
+/**
+ * The pages whose build the person changed: a page put in after it, a new table, a row or column added or taken out. Such a
+ * change is written into the working copy at once and the page is read again, so that what is new can be typed in.
+ */
+internal fun DocModel.rebuiltPages(): List<Int> = pages.filter { p ->
+    p.blanksAfter > 0 || p.blocks.any { b -> if (b is DocTable) b.change != null else b is TextBlock && b.paragraphs.any { it.grid != null } }
+}.map { it.index }
 
 /** The block [id] of page [page], or null. */
 internal fun DocModel.textBlock(page: Int, id: Int): TextBlock? =
@@ -338,12 +385,12 @@ internal fun DocModel.textBlock(page: Int, id: Int): TextBlock? =
  */
 internal fun DocModel.changedBlocks(original: DocModel): List<Pair<Int, TextBlock>> = pages.flatMap { p ->
     p.editBlocks.filter { b ->
-        b.dirty && !(b.text.isBlank() && original.textBlock(p.index, b.id) == null)
+        b.dirty && !(b.text.isBlank() && original.textBlock(p.index, b.id) == null && b.paragraphs.none { it.grid != null })
     }.map { p.index to it }
 }
 
 /** [this] with the empty new blocks taken out, as it is saved. */
 internal fun DocModel.withoutEmptyNewBlocks(original: DocModel): DocModel =
     copy(pages = pages.map { p ->
-        p.copy(blocks = p.blocks.filter { b -> !(b is TextBlock && b.dirty && b.text.isBlank() && original.textBlock(p.index, b.id) == null) })
+        p.copy(blocks = p.blocks.filter { b -> !(b is TextBlock && b.dirty && b.text.isBlank() && original.textBlock(p.index, b.id) == null && b.paragraphs.none { it.grid != null }) })
     })

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: the Insert sheet, and rows and columns of a table (F1036, F1037). -->
+    <string name="doc_insert">Insert</string>
+    <string name="doc_insert_picture">Picture</string>
+    <string name="doc_insert_table">Table</string>
+    <string name="doc_insert_date">Today\'s date</string>
+    <string name="doc_insert_signature">Signature</string>
+    <string name="doc_insert_page">New page</string>
+    <string name="doc_insert_page_hint">An empty page after this one</string>
+    <string name="doc_insert_rows">Rows</string>
+    <string name="doc_insert_columns">Columns</string>
+    <string name="doc_insert_less">%1$s: one less</string>
+    <string name="doc_insert_more">%1$s: one more</string>
+    <string name="doc_insert_add_table">Add table</string>
+    <string name="doc_table_this">This table</string>
+    <string name="doc_table_add_row">Add a row below</string>
+    <string name="doc_table_add_column">Add a column to the right</string>
+    <string name="doc_table_delete_row">Delete this row</string>
+    <string name="doc_table_delete_column">Delete this column</string>
+    <string name="doc_table_delete">Delete the table</string>
+    <string name="doc_table_no_room">There is no room on this page for another row.</string>
+    <string name="doc_table_cannot">This table can\'t be changed that way: some of its cells are joined, or something else is drawn in it.</string>
+    <string name="doc_insert_no_table">A table can\'t be added to a scanned page.</string>
+</resources>

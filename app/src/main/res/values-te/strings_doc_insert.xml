@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: the Insert sheet, and rows and columns of a table (F1036, F1037). Machine-drafted (R19). -->
+    <string name="doc_insert">చేర్చు</string>
+    <string name="doc_insert_picture">చిత్రం</string>
+    <string name="doc_insert_table">పట్టిక</string>
+    <string name="doc_insert_date">నేటి తేదీ</string>
+    <string name="doc_insert_signature">సంతకం</string>
+    <string name="doc_insert_page">కొత్త పేజీ</string>
+    <string name="doc_insert_page_hint">ఈ పేజీ తర్వాత ఒక ఖాళీ పేజీ</string>
+    <string name="doc_insert_rows">వరుసలు</string>
+    <string name="doc_insert_columns">నిలువు వరుసలు</string>
+    <string name="doc_insert_less">%1$s: ఒకటి తక్కువ</string>
+    <string name="doc_insert_more">%1$s: ఒకటి ఎక్కువ</string>
+    <string name="doc_insert_add_table">పట్టికను చేర్చు</string>
+    <string name="doc_table_this">ఈ పట్టిక</string>
+    <string name="doc_table_add_row">కింద ఒక వరుసను చేర్చు</string>
+    <string name="doc_table_add_column">కుడివైపు ఒక నిలువు వరుసను చేర్చు</string>
+    <string name="doc_table_delete_row">ఈ వరుసను తొలగించు</string>
+    <string name="doc_table_delete_column">ఈ నిలువు వరుసను తొలగించు</string>
+    <string name="doc_table_delete">పట్టికను తొలగించు</string>
+    <string name="doc_table_no_room">ఈ పేజీలో మరో వరుసకు చోటు లేదు.</string>
+    <string name="doc_table_cannot">ఈ పట్టికను అలా మార్చలేరు: దానిలోని కొన్ని గడులు కలిపి ఉన్నాయి, లేదా దానిలో ఇంకేదో గీసి ఉంది.</string>
+    <string name="doc_insert_no_table">స్కాన్ చేసిన పేజీకి పట్టికను చేర్చలేరు.</string>
+</resources>

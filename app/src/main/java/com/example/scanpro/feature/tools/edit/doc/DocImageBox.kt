@@ -324,6 +324,19 @@ internal object DocImagePick {
         return true
     }
 
+    /** A new PNG in [dir] as [write] makes it, and its width over its height; null when it cannot be made. */
+    fun made(dir: File, write: (File) -> Unit): Pair<File, Float>? {
+        val file = File(dir, UUID.randomUUID().toString() + ".png")
+        return runCatching {
+            dir.mkdirs()
+            write(file)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.path, bounds)
+            check(bounds.outWidth > 0 && bounds.outHeight > 0)
+            file to bounds.outWidth.toFloat() / bounds.outHeight
+        }.onFailure { file.delete() }.getOrNull()
+    }
+
     /**
      * Copies the picture at [uri] into [dir] the right way up and no larger than [MAX_EDGE]: as a JPEG, or as a PNG
      * when it has see-through parts. Gives the file and its width over its height; null when it cannot be read.

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: the Insert sheet, and rows and columns of a table (F1036, F1037). Machine-drafted (R19). -->
+    <string name="doc_insert">जोड़ें</string>
+    <string name="doc_insert_picture">तस्वीर</string>
+    <string name="doc_insert_table">टेबल</string>
+    <string name="doc_insert_date">आज की तारीख</string>
+    <string name="doc_insert_signature">हस्ताक्षर</string>
+    <string name="doc_insert_page">नया पेज</string>
+    <string name="doc_insert_page_hint">इस पेज के बाद एक खाली पेज</string>
+    <string name="doc_insert_rows">पंक्तियाँ</string>
+    <string name="doc_insert_columns">कॉलम</string>
+    <string name="doc_insert_less">%1$s: एक कम</string>
+    <string name="doc_insert_more">%1$s: एक ज़्यादा</string>
+    <string name="doc_insert_add_table">टेबल जोड़ें</string>
+    <string name="doc_table_this">यह टेबल</string>
+    <string name="doc_table_add_row">नीचे एक पंक्ति जोड़ें</string>
+    <string name="doc_table_add_column">दाईं ओर एक कॉलम जोड़ें</string>
+    <string name="doc_table_delete_row">यह पंक्ति हटाएँ</string>
+    <string name="doc_table_delete_column">यह कॉलम हटाएँ</string>
+    <string name="doc_table_delete">टेबल हटाएँ</string>
+    <string name="doc_table_no_room">इस पेज पर एक और पंक्ति के लिए जगह नहीं है।</string>
+    <string name="doc_table_cannot">इस टेबल को इस तरह नहीं बदला जा सकता: इसके कुछ खाने जुड़े हुए हैं या इसमें कुछ और बना है।</string>
+    <string name="doc_insert_no_table">स्कैन किए गए पेज पर टेबल नहीं जोड़ी जा सकती।</string>
+</resources>

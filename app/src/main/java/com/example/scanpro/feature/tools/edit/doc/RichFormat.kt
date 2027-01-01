@@ -230,6 +230,9 @@ internal object RichFormat {
         else -> p.listMarker
     }
 
+    /** Which of [paragraphs] the place [offset] in their text is in. */
+    fun paragraphAt(paragraphs: List<DocParagraph>, offset: Int): Int = bounds(paragraphs).indexOfFirst { offset <= end(it) }.takeIf { it >= 0 } ?: paragraphs.lastIndex
+
     /**
      * [paragraphs] cut at [offset] into what stays and what goes on in a new block; null at the very start or end (nothing
      * to split off). The second part starts like the paragraph it came from, without its extracted baseline.

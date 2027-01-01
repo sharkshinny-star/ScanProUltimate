@@ -383,7 +383,7 @@ internal fun DocPageView(
         // (Looked up by number in a map kept for the page: this runs on every frame of a drag.)
         val firstImages = remember(before) { before?.images.orEmpty().associateBy { it.id } }
         val firstRects = remember(before) { before?.images.orEmpty().associate { it.id to it.rect } }
-        val pictures = current.images.filter { i -> i.lock == null && firstImages[i.id].let { it != null && it != i } }
+        val pictures = current.images.filter { i -> i.lock == null && if (i.isNew) !i.deleted else firstImages[i.id].let { it != null && it != i } }
         LaunchedEffect(dirty, pictures, focused == null, renderWidth) {
             if (dirty.isEmpty() && pictures.isEmpty()) { recut = null; return@LaunchedEffect }
             if (recut?.changed == dirty.associateBy { it.id } && recut?.images == pictures) return@LaunchedEffect
@@ -418,10 +418,11 @@ internal fun DocPageView(
         val shownImages = remember(shown) { shown.images.associateBy { it.id } }
         val pending = current.images.mapNotNull { now ->
             if (now.lock != null) return@mapNotNull null
-            val was = shownImages[now.id] ?: firstImages[now.id] ?: return@mapNotNull null
+            val was = shownImages[now.id] ?: firstImages[now.id]
+            if (was == null && (!now.isNew || now.deleted)) return@mapNotNull null
             val rest = live.region(now)
             val at = if (now.id == inHand?.id) frameBox ?: rest else rest
-            if (was == now && at == rest) null else PendingImage(was.copy(rect = live.region(was)), now, at)
+            if (was == now && at == rest) null else PendingImage(was?.let { it.copy(rect = live.region(it)) }, now, at)
         }
         if (pending.isNotEmpty()) DocImagesPending(pending, original0, firstRects, page.width, scale)
 

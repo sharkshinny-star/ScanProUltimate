@@ -3,7 +3,13 @@ package com.example.scanpro.feature.tools.edit.doc
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocAlign
+import com.example.scanpro.imaging.doc.DocImage
 import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.NewGrid
+import com.example.scanpro.imaging.doc.TableChange
+import com.example.scanpro.imaging.doc.TableOp
+import com.example.scanpro.imaging.doc.rebuiltPages
+import com.example.scanpro.imaging.doc.withNewImage
 import com.example.scanpro.imaging.doc.DocParagraph
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.DocRun
@@ -27,7 +33,7 @@ import org.json.JSONObject
  */
 internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val original: DocModel) {
     val current: DocModel get() = models[index]
-    val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty() && current.changedImages(original).isEmpty()
+    val isEmpty: Boolean get() = current.changedBlocks(original).isEmpty() && current.changedImages(original).isEmpty() && current.rebuiltPages().isEmpty()
 
     fun encode(): String = JSONObject()
         .put("index", index).put("v", VERSION)
@@ -51,6 +57,11 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                 // Where the PDF has it: a picture is known by its number on the page alone, so this tells whether it is still the same one.
                 .apply { original.image(page, image.id)?.let { put("was", rect(it.rect)) } }
         )
+        // What the person did to a page's build (F1036, F1037).
+        for (p in model.pages) {
+            if (p.blanksAfter > 0) arr.put(JSONObject().put("page", p.index).put("blanks", p.blanksAfter))
+            for (t in p.tables) t.change?.let { arr.put(JSONObject().put("page", p.index).put("table", t.id).put("region", rect(t.region)).put("op", it.op.name).put("at", it.at)) }
+        }
     }
 
     companion object {
@@ -59,9 +70,10 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
          * 3: a table without rules has a block for each cell, so the blocks after it on its page have other numbers than
          * they had: steps kept by 1 or 2 find their blocks by the words they were made of ([blockNow]), not by number.
          * 4: the blocks are in a list of their own, and a step names them by their place in it.
+         * 5: a drawn grid with nothing in it is a table too, so the blocks after it have other numbers again.
          */
-        private const val VERSION = 4
-        private const val CELLS = 3
+        private const val VERSION = 5
+        private const val CELLS = 5
         private const val MEASURED = 2
 
         /** The snapshots of [json] over [original]; null when it cannot be read. */
@@ -74,6 +86,11 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
             val added = HashMap<Pair<Int, Int>, Int>()
             var free = (original.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
             val blocks = o.optJSONArray("blocks")
+            /** [was] with the number it has on [page] now; null when the page no longer has it. */
+            fun numbered(page: Int, was: TextBlock): TextBlock? = if (!renumbered) was else {
+                val id = blockNow(original, page, was) ?: if (was.sourceSpans.isEmpty() && was.kind != BlockKind.CELL) added.getOrPut(page to was.id) { free++ } else null
+                id?.let { was.copy(id = it) }
+            }
             val read = arrayOfNulls<Pair<Int, TextBlock>>(blocks?.length() ?: 0)
             val models = (0 until steps.length()).map { i ->
                 var m = original
@@ -82,14 +99,29 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                 for (k in 0 until arr.length()) {
                     val number = arr.opt(k) as? Int
                     if (number != null) {
-                        val (page, block) = read[number] ?: decodeBlock(blocks!!.getJSONObject(number)).let { (p, b) -> p to onPage(b, original.textBlock(p, b.id), false) }.also { read[number] = it }
+                        val (page, block) = read[number] ?: (decodeBlock(blocks!!.getJSONObject(number)).let { (p, b) -> numbered(p, b)?.let { p to onPage(it, original.textBlock(p, it.id), false) } } ?: continue).also { read[number] = it }
                         if (original.textBlock(page, block.id) != null) shared.getOrPut(page) { HashMap() }[block.id] = block else m = m.withNewBlock(page, block)
                         continue
                     }
                     val entry = arr.getJSONObject(k)
+                    if (entry.has("blanks")) {
+                        m = m.copy(pages = m.pages.map { if (it.index == entry.getInt("page")) it.copy(blanksAfter = entry.getInt("blanks")) else it })
+                        continue
+                    }
+                    if (entry.has("op")) {
+                        val at = entry.getInt("page")
+                        val t = m.pages.firstOrNull { it.index == at }?.tables?.firstOrNull { it.id == entry.getInt("table") }?.takeIf { sameBox(it.region, rect(entry.getJSONArray("region"))) } ?: continue
+                        m = m.withBlock(at, t.copy(change = TableChange(TableOp.valueOf(entry.getString("op")), entry.getInt("at"))))
+                        continue
+                    }
                     if (entry.has("image")) {
                         // A picture as it was left: over the page's own, when the page still has it.
                         val at = entry.getInt("page")
+                        if (entry.getInt("image") >= DocImage.NEW) {
+                            // One the person put in: all there is to know of it is here.
+                            m = m.withNewImage(at, DocImage(entry.getInt("image"), rect(entry.getJSONArray("rect")), replacement = entry.optString("file")))
+                            continue
+                        }
                         val own = original.image(at, entry.getInt("image")) ?: continue
                         // Kept with where the picture was. If the page's picture of that number is elsewhere now, the PDF
                         // has changed since and this is another picture: the step is left out rather than done to it.
@@ -99,10 +131,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                         continue
                     }
                     val (page, was) = decodeBlock(entry)
-                    val kept = if (!renumbered) was else {
-                        val id = blockNow(original, page, was) ?: if (was.sourceSpans.isEmpty() && was.kind != BlockKind.CELL) added.getOrPut(page to was.id) { free++ } else continue
-                        was.copy(id = id)
-                    }
+                    val kept = numbered(page, was) ?: continue
                     val block = onPage(kept, original.textBlock(page, kept.id), old)
                     m = if (m.textBlock(page, block.id) != null) m.withBlock(page, block) else m.withNewBlock(page, block)
                 }
@@ -168,6 +197,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
             .put("list", p.list.name).put("marker", p.listMarker).put("level", p.listLevel).put("heading", p.headingLevel)
             .apply {
                 p.markerStyle?.let { put("ms", encodeRun(DocRun("", it))) }
+                p.grid?.let { put("rows", it.rows).put("cols", it.cols) }
                 if (p.tabs.isNotEmpty()) put("tabs", JSONArray().also { a -> p.tabs.forEach { a.put(it.toDouble()) } })
             }
             .put("lines", p.lineCount).putF("baseline", p.baseline).putF("gap", p.gapBefore).putF("last", p.lastBaseline).putF("fs", p.firstSize)
@@ -191,7 +221,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
         }
 
         private fun decodeParagraph(o: JSONObject) = DocParagraph(
-            firstSize = o.getF("fs"),
+            firstSize = o.getF("fs"), grid = if (o.has("rows")) NewGrid(o.getInt("rows"), o.getInt("cols")) else null,
             runs = o.getJSONArray("runs").let { a -> (0 until a.length()).map { decodeRun(a.getJSONObject(it)) } },
             region = rect(o.getJSONArray("region")), align = DocAlign.valueOf(o.getString("align")),
             indentLeft = o.getF("il", 0f), indentRight = o.getF("ir", 0f), firstIndent = o.getF("fi", 0f),
