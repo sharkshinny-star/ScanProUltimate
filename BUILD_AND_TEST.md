@@ -1,6 +1,8 @@
 # Build and test
 
-Last updated: 2027-01-01 (F1052 to F1059: on `1076c05e`: whole suite 7,406 tests, 0 failed, 213 skipped, 1,045 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.5 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
+Last updated: 2027-01-01 (F1060 with F1052 to F1059 merged: whole suite on `83bc955d` (both sessions merged): 7,417 tests, 1 failed, 213 skipped; the one, `ToolPagesLayoutSweepTest` for Images to PDF in Tamil with text at 2x ("still more below after scrolling to the end"), passed when its class ran alone (84 tests, 0 failed), so not one clean pass (R456); `lintDebug` 0 errors, 240 warnings; source audit PASS. The release variant was compiled on `999b2f53` and searched: no new-look class, word or manifest entry. Scan floors not run (no image or page-finder change). Not run: a release bundle, a phone, CI.)
+
+Earlier: 2027-01-01 (F1052 to F1059: on `1076c05e`: whole suite 7,406 tests, 0 failed, 213 skipped, 1,045 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.5 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
 
 Last updated: 2027-01-01 (F1049, F1050, F1051: whole suite on `3e8a8a87`, the same app code as `99fa917a`: 7,377 tests, 2 failed, 213 skipped, 1,042 classes, in one pass; both failures are one test, `PickedFilePreviewTest.theHandShowsOnceAndATapOpensTheFile`, whose test clock ran 13 s ahead on a busy computer; the test steps its clock by hand since `99fa917a` and its class passed three times under load, the whole suite was not run again after that; on `99fa917a`: `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
 

@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-282 open items: 1 P0, 88 P1, 127 P2, 66 P3.
+283 open items: 1 P0, 88 P1, 127 P2, 67 P3.
 
 ### P0
 
@@ -512,6 +512,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: If it comes back: note the tool's id in `problem()` (as done for the 40 repeats), then read that screen for state changed on every frame.
 - **R454** (Edit PDF: bookmark titles and document details that quote removed words are cleaned without the question when a table, page or row was put in first; F1054). `feature/tools/edit/EditPdfSessionViewModel.kt` `rebuild`: the working copy is written with the switch at its default (clean), so the save step has nothing left to ask.
   - Next: Write working copies without cleaning, carry the removed words along (also over a restart, never for a locked PDF) and clean at the save.
+- **R456** (One-off: `ToolPagesLayoutSweepTest` failed once for Images to PDF (360 x 640, Tamil, text 2x); `feature/tools` (test)). In one whole run on `83bc955d` the page still had more below after the test scrolled to its end; the class alone passed at once (84 tests).
+  - Next: If it comes back: see whether the page's length changes after the scroll (a box that gets its height late), and wait for it in the test rather than raise any limit.
 - **R426** (Known limits left by F881-F899, F958-F988; F887, F889, F890). Batch's Cancel waits for the file being copied; the password check and Sign's picture read by themselves, so Stop waits for them; opening a document still loads the list of all documents for Merge in the background; Edit text shows a moved picture's frame up to about half a second late.
   - Next: Only if a tester meets one of them.
 - **R427** (Edit PDF: a rare side effect seen in the trial edits on real PDFs; F989, F990). Left as it is: a word split at a line's end that is changed so that it can no longer be split needs one more line. (The moved root line and the tick boxes noted here before are fixed by F990.)
