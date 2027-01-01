@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.graphics.Bitmap
+import android.graphics.Matrix
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
@@ -400,6 +401,9 @@ fun ScanReviewScreen(
     val inCrop = step == STEP_MAIN && panel == PANEL_CROP
     // Bumped after a rotation so the page is decoded again from the same file.
     var rotationTick by remember { mutableIntStateOf(0) }
+    // Keeps the already-cropped preview turned immediately after Rotate, so the stage neither flashes blank while
+    // re-decoding nor flashes the uncropped raw photo while the new cropped preview renders.
+    var rotatedPlaceholder by remember(key) { mutableStateOf<Bitmap?>(null) }
     val blocked = working || processing
     // Turned sideways there is not room for the page and every control in one column: the controls move beside it.
     val landscape = sidePanelFits()
@@ -422,6 +426,7 @@ fun ScanReviewScreen(
         value = null
         value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(uri.path.orEmpty(), 1800) }
         decodeFailed = value == null
+        if (value == null) rotatedPlaceholder = null
     }
 
     // R153: pages are fingerprinted in the background (each once, see PageFingerprintCache); a page that looks like an earlier one gets
@@ -571,7 +576,7 @@ fun ScanReviewScreen(
                     if (base != null) ImageProcessor.renderLookPreview(base, filter, adjusted)
                     else ImageProcessor.renderPreview(File(uri.path.orEmpty()), filter, 0, quad, adjusted, maxDimension = REVIEW_PREVIEW_MAX_SIDE)
                 }.getOrNull()
-            }?.let { resultPreview = it; resultAdjustments = adjusted; resultFrom.rendered = inputs } } finally { resultRendering = false }
+            }?.let { resultPreview = it; resultAdjustments = adjusted; resultFrom.rendered = inputs; rotatedPlaceholder = null } } finally { resultRendering = false }
             delay(PREVIEW_REST)
         }
     }
@@ -664,6 +669,9 @@ fun ScanReviewScreen(
                 }
             }
             result.onSuccess {
+                val turnedPreview = (resultPreview ?: rotatedPlaceholder)?.let { shown ->
+                    withContext(Dispatchers.Default) { rotatePreviewBitmap(shown, clockwise) }
+                }
                 quads[key]?.let { quads[key] = rotateQuad(it, clockwise) }
                 // A turn is in the photo itself and cannot be undone by the chip: it turns the chip's outlines with it
                 // and offers nothing for the turn.
@@ -671,6 +679,7 @@ fun ScanReviewScreen(
                 // Previews made before the turn are of the photo as it was: a full-frame outline is the same after a
                 // turn, so a review opened again would have shown them (T55-09).
                 FilterPreviewMemory.clear()
+                rotatedPlaceholder = turnedPreview
                 rotationTick++
                 onRotated(listOf(uri))
             }.onFailure { message = resources.getString(R.string.scan_review_rotate_failed) }
@@ -694,8 +703,12 @@ fun ScanReviewScreen(
             // must then be found on the turned photo.
             if (turned.isNotEmpty()) onRotated(turned)
             if (uri in turned) {
+                val turnedPreview = (resultPreview ?: rotatedPlaceholder)?.let { shown ->
+                    withContext(Dispatchers.Default) { rotatePreviewBitmap(shown, true) }
+                }
                 // R1: the chip's outlines turn with the photo, as in rotate(); otherwise Undo wrote an unturned outline back.
                 turnChipOutlines(true)
+                rotatedPlaceholder = turnedPreview
             }
             if (turned.size < all.size) message = resources.getString(R.string.scan_review_rotate_failed)
             if (turned.isNotEmpty()) FilterPreviewMemory.clear()
@@ -1093,9 +1106,10 @@ fun ScanReviewScreen(
         ) {
             val image = bitmap
             val quad = quads[key]
-            if (image == null || quad == null) {
+            val keepRotated = panel != PANEL_CROP && !decodeFailed && rotatedPlaceholder != null && quad != null
+            if ((image == null && !keepRotated) || quad == null) {
                 PagePictureWait(decodeFailed)
-            } else if (panel == PANEL_CROP) {
+            } else if (panel == PANEL_CROP && image != null) {
                 CropCanvas(
                     image = image,
                     display = filteredView ?: image,
@@ -1103,7 +1117,7 @@ fun ScanReviewScreen(
                     curveMode = curveMode,
                     enabled = !blocked,
                     accent = primary,
-                    onCropChange = { quads[key] = it; onCropEdited?.invoke(key) }
+                    onCropChange = { quads[key] = it; rotatedPlaceholder = null; onCropEdited?.invoke(key) }
                 )
             } else {
                 // The finished page (R27); pinch to zoom, double tap to zoom, pan when zoomed, and press/tap to compare Original.
@@ -1111,7 +1125,7 @@ fun ScanReviewScreen(
                 var holdingOriginal by remember(key, panel) { mutableStateOf(false) }
                 var lockedOriginal by remember(key, panel) { mutableStateOf(false) }
                 val comparing = canCompare && (holdingOriginal || lockedOriginal)
-                val shownBitmap = if (comparing) warpedPreviewBase else (resultPreview ?: filteredView ?: image)
+                val shownBitmap = reviewShownBitmap(comparing, warpedPreviewBase, resultPreview, rotatedPlaceholder, filteredView, image)
                 if (shownBitmap != null) {
                     Box(Modifier.fillMaxSize()) {
                         Box(
@@ -1827,3 +1841,27 @@ internal fun reviewNameShown(typed: String, suggested: String?, automatic: Strin
  */
 internal fun showFolderSuggestion(suggested: String?, folders: List<String>, chosen: String, choiceSeen: Boolean): Boolean =
     !suggested.isNullOrBlank() && chosen.isBlank() && !choiceSeen && folders.contains(suggested)
+
+/**
+ * Chooses the bitmap shown on the review stage outside Crop. After a rotation, [rotatedPlaceholder] holds the
+ * already-cropped preview turned immediately so the stage neither flashes blank while re-decoding nor flashes
+ * [rawImage] (uncropped) while the fresh [resultPreview] renders.
+ */
+internal fun reviewShownBitmap(
+    comparing: Boolean,
+    warpedPreviewBase: Bitmap?,
+    resultPreview: Bitmap?,
+    rotatedPlaceholder: Bitmap?,
+    filteredView: Bitmap?,
+    rawImage: Bitmap?
+): Bitmap? = if (comparing) {
+    warpedPreviewBase
+} else {
+    resultPreview ?: rotatedPlaceholder ?: filteredView ?: rawImage
+}
+
+/** Turns a preview bitmap by a quarter turn so its dimensions swap and ContentScale.Fit matches the final render. */
+internal fun rotatePreviewBitmap(source: Bitmap, clockwise: Boolean): Bitmap? = runCatching {
+    val matrix = Matrix().apply { postRotate(if (clockwise) 90f else -90f) }
+    Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+}.getOrNull()

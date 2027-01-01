@@ -42,25 +42,40 @@ import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.FormatUnderlined
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.cappedFontScale
@@ -69,6 +84,7 @@ import com.example.scanpro.imaging.doc.DocAlign
 
 internal const val DOC_FORMAT_BAR_TAG = "doc_format_bar"
 internal const val DOC_DONE_TAG = "doc_format_done"
+internal const val DOC_SIZE_FIELD_TAG = "doc_format_size_field"
 
 /** The colours the bar offers, besides the block's own: black, dark grey, red, blue and green (0xRRGGBB). */
 internal val DOC_PALETTE = listOf(
@@ -80,7 +96,7 @@ internal val DOC_PALETTE = listOf(
 private enum class Choices { FONT, COLOUR, ALIGN, LIST, PARAGRAPH }
 
 private val TARGET = 48.dp
-private val SIZE_VALUE = 40.dp
+private val SIZE_VALUE = 48.dp
 
 /**
  * The formatting bar (R4, plan §3): shown only while a block is being typed in, right above the keyboard (the screen keeps
@@ -95,18 +111,65 @@ internal fun DocFormatBar(
     state: FormatState, ownColour: Int?, onOp: (FormatOp) -> Unit, ownStyles: List<RunStyle> = emptyList(),
     /** Typing is over: the keyboard goes, the text stays. */
     onDone: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Identifies the block being edited so switching blocks resets any open size input. */
+    blockKey: Any = Unit,
+    /** Called just before the bar's size field borrows focus from the document text field. */
+    onBorrowFocus: () -> Unit = {},
+    /** Called when the size field finishes; when true, focus and selection return to the block. */
+    onReleaseFocus: (restore: Boolean) -> Unit = {}
 ) {
     var choices by remember { mutableStateOf<Choices?>(null) }
+    var editingSize by remember(blockKey) { mutableStateOf(false) }
+    val sizeField = remember(blockKey) { TextFieldState() }
+    var sizeInitial by remember(blockKey) { mutableStateOf("") }
+    // Cancel an in-progress size edit if the size changes externally (for instance via Undo/Redo).
+    LaunchedEffect(state.size) {
+        if (editingSize) { editingSize = false; onReleaseFocus(false) }
+    }
+
+    fun startSizeEdit() {
+        onBorrowFocus()
+        val initial = sizeWords(state.size)
+        sizeInitial = initial
+        sizeField.edit { replace(0, length, initial); selection = TextRange(0, initial.length) }
+        editingSize = true
+    }
+
+    fun commitSizeEdit(returnFocus: Boolean) {
+        if (!editingSize) return
+        editingSize = false
+        val text = sizeField.text.toString()
+        val typed = parseTypedSize(text)
+        if (typed != null && text != sizeInitial) onOp(FormatOp.SizeTo(typed))
+        onReleaseFocus(returnFocus)
+    }
+
+    fun stepSizeFromBar(delta: Float) {
+        if (editingSize) {
+            val base = parseTypedSize(sizeField.text.toString()) ?: state.size
+            editingSize = false
+            val target = (base + delta).coerceIn(RichFormat.MIN_SIZE, RichFormat.MAX_SIZE)
+            if (target != state.size) onOp(FormatOp.SizeTo(target))
+            onReleaseFocus(true)
+        } else {
+            onOp(FormatOp.SizeBy(delta))
+        }
+    }
+
     Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
         BoxWithConstraints(Modifier.fillMaxWidth().requiredHeight(TARGET).testTag(DOC_FORMAT_BAR_TAG)) {
             // Room for minus, value and plus on the bar itself; and for alignment and lists as two buttons.
             val sizeInline = maxWidth >= TARGET * 10 + SIZE_VALUE
             val listApart = maxWidth >= TARGET * 8
-            val pick: (FormatOp) -> Unit = { choices = null; onOp(it) }
+            val pick: (FormatOp) -> Unit = { commitSizeEdit(returnFocus = true); choices = null; onOp(it) }
+            val runOp: (FormatOp) -> Unit = { commitSizeEdit(returnFocus = true); onOp(it) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Outside the row that scrolls: the fonts are longer than a phone is wide, and the way back must not scroll off.
-                if (choices != null) Press(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.doc_fmt_other_buttons, true) { choices = null }
+                if (choices != null) Press(Icons.AutoMirrored.Filled.KeyboardArrowLeft, R.string.doc_fmt_other_buttons, true) {
+                    commitSizeEdit(returnFocus = true)
+                    choices = null
+                }
                 // Scrolls only on a screen narrower than any phone's (a split window): Done stays in place.
                 Row(
                     Modifier.weight(1f).horizontalScroll(remember(choices) { ScrollState(0) }).widthIn(min = if (choices == null) this@BoxWithConstraints.maxWidth - TARGET else 0.dp),
@@ -115,25 +178,37 @@ internal fun DocFormatBar(
                 ) {
                     when (choices) {
                         null -> {
-                            Toggle(Icons.Default.FormatBold, R.string.doc_fmt_bold, state.bold) { onOp(FormatOp.Bold) }
-                            Toggle(Icons.Default.FormatItalic, R.string.doc_fmt_italic, state.italic) { onOp(FormatOp.Italic) }
-                            Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { onOp(FormatOp.Underline) }
-                            FontButton(state, withSize = !sizeInline) { choices = Choices.FONT }
-                            if (sizeInline) SizeSteps(state.size, onOp)
-                            ColourButton(state.colour) { choices = Choices.COLOUR }
+                            Toggle(Icons.Default.FormatBold, R.string.doc_fmt_bold, state.bold) { runOp(FormatOp.Bold) }
+                            Toggle(Icons.Default.FormatItalic, R.string.doc_fmt_italic, state.italic) { runOp(FormatOp.Italic) }
+                            Toggle(Icons.Default.FormatUnderlined, R.string.doc_fmt_underline, state.underline) { runOp(FormatOp.Underline) }
+                            FontButton(state, withSize = !sizeInline) { commitSizeEdit(returnFocus = true); choices = Choices.FONT }
+                            if (sizeInline) SizeSteps(
+                                state.size, editingSize, sizeField,
+                                onStartEdit = ::startSizeEdit,
+                                onCommitEdit = { commitSizeEdit(returnFocus = true) },
+                                onFocusLost = { commitSizeEdit(returnFocus = false) },
+                                onStep = ::stepSizeFromBar
+                            )
+                            ColourButton(state.colour) { commitSizeEdit(returnFocus = true); choices = Choices.COLOUR }
                             val align = alignIcon(state.align)
                             if (listApart) {
-                                Press(align, R.string.doc_fmt_align, true) { choices = Choices.ALIGN }
+                                Press(align, R.string.doc_fmt_align, true) { commitSizeEdit(returnFocus = true); choices = Choices.ALIGN }
                                 Press(
                                     if (state.list == ListStyle.NUMBER) Icons.Default.FormatListNumbered else Icons.Default.FormatListBulleted,
                                     R.string.doc_fmt_list, true, on = state.list == ListStyle.BULLET || state.list == ListStyle.NUMBER
-                                ) { choices = Choices.LIST }
-                            } else Press(align, R.string.doc_fmt_paragraph, true) { choices = Choices.PARAGRAPH }
+                                ) { commitSizeEdit(returnFocus = true); choices = Choices.LIST }
+                            } else Press(align, R.string.doc_fmt_paragraph, true) { commitSizeEdit(returnFocus = true); choices = Choices.PARAGRAPH }
                         }
                         Choices.FONT -> {
-                            if (!sizeInline) SizeSteps(state.size, onOp)
+                            if (!sizeInline) SizeSteps(
+                                state.size, editingSize, sizeField,
+                                onStartEdit = ::startSizeEdit,
+                                onCommitEdit = { commitSizeEdit(returnFocus = true) },
+                                onFocusLost = { commitSizeEdit(returnFocus = false) },
+                                onStep = ::stepSizeFromBar
+                            )
                             // Stays open, as the size steps do, so fonts can be compared on the page.
-                            FontChoices(state.family) { onOp(FormatOp.Font(it, ownStyles)) }
+                            FontChoices(state.family) { commitSizeEdit(returnFocus = true); onOp(FormatOp.Font(it, ownStyles)) }
                         }
                         Choices.COLOUR -> ColourChoices(state.colour, ownColour) { pick(FormatOp.Colour(it)) }
                         Choices.ALIGN -> AlignChoices(state.align) { pick(FormatOp.Align(it)) }
@@ -145,7 +220,7 @@ internal fun DocFormatBar(
                     }
                 }
                 // While choices are open they need the width of a narrow phone; Back or a choice brings Done back.
-                if (choices == null || listApart) DoneButton(onDone)
+                if (choices == null || listApart) DoneButton { commitSizeEdit(returnFocus = false); onDone() }
             }
         }
     }
@@ -174,14 +249,110 @@ private fun ListChoices(now: ListStyle?, onPick: (ListStyle) -> Unit) {
 
 private fun sizeWords(size: Float) = if (size % 1f == 0f) size.toInt().toString() else "%.1f".format(size)
 
-@Composable
-private fun SizeSteps(size: Float, onOp: (FormatOp) -> Unit) {
-    Press(Icons.Default.Remove, R.string.doc_fmt_size_down, size > RichFormat.MIN_SIZE) { onOp(FormatOp.SizeBy(-1f)) }
-    val spoken = stringResource(R.string.doc_fmt_size_value, sizeWords(size))
-    Box(Modifier.requiredHeight(TARGET).widthIn(min = SIZE_VALUE).semantics { contentDescription = spoken }, contentAlignment = Alignment.Center) {
-        Text(sizeWords(size), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1)
+private fun parseTypedSize(text: String): Float? =
+    text.replace(',', '.').toFloatOrNull()?.coerceIn(RichFormat.MIN_SIZE, RichFormat.MAX_SIZE)
+
+private fun filterSizeInput(raw: String): String {
+    var dot = false
+    val out = StringBuilder(raw.length)
+    for (c in raw) {
+        when {
+            c in '0'..'9' -> out.append(c)
+            (c == '.' || c == ',') && !dot -> { dot = true; out.append('.') }
+        }
     }
-    Press(Icons.Default.Add, R.string.doc_fmt_size_up, size < RichFormat.MAX_SIZE) { onOp(FormatOp.SizeBy(1f)) }
+    return if (out.length > 5) out.substring(0, 5) else out.toString()
+}
+
+@Composable
+private fun SizeSteps(
+    size: Float,
+    editing: Boolean,
+    field: TextFieldState,
+    onStartEdit: () -> Unit,
+    onCommitEdit: () -> Unit,
+    onFocusLost: () -> Unit,
+    onStep: (Float) -> Unit
+) {
+    val shownSize = if (editing) parseTypedSize(field.text.toString()) ?: size else size
+    Press(Icons.Default.Remove, R.string.doc_fmt_size_down, shownSize > RichFormat.MIN_SIZE) { onStep(-1f) }
+    val spoken = stringResource(R.string.doc_fmt_size_value, sizeWords(size))
+    if (editing) {
+        val requester = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
+        var hasFocus by remember { mutableStateOf(false) }
+        var hadFocus by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            runCatching { requester.requestFocus() }
+            keyboard?.show()
+        }
+        LaunchedEffect(hasFocus) {
+            if (hadFocus && !hasFocus) onFocusLost()
+        }
+        Box(
+            Modifier.requiredHeight(TARGET).widthIn(min = SIZE_VALUE).padding(horizontal = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .requiredHeight(36.dp)
+                    .widthIn(min = 44.dp, max = 60.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surface)
+                    .border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                BasicTextField(
+                    state = field,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = InputTransformation {
+                        val filtered = filterSizeInput(toString())
+                        if (filtered != toString()) replace(0, length, filtered)
+                    },
+                    textStyle = MaterialTheme.typography.labelLarge.cappedFontScale().copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    onKeyboardAction = { onCommitEdit() },
+                    modifier = Modifier
+                        .widthIn(min = 32.dp, max = 48.dp)
+                        .focusRequester(requester)
+                        .onFocusChanged {
+                            hasFocus = it.hasFocus
+                            if (it.hasFocus) hadFocus = true
+                        }
+                        .semantics { contentDescription = spoken }
+                        .testTag(DOC_SIZE_FIELD_TAG)
+                )
+            }
+        }
+    } else {
+        Box(
+            Modifier
+                .requiredHeight(TARGET)
+                .widthIn(min = SIZE_VALUE)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = onStartEdit)
+                .semantics { contentDescription = spoken }
+                .padding(horizontal = 2.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .requiredHeight(36.dp)
+                    .widthIn(min = 44.dp)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(sizeWords(size), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1, softWrap = false)
+            }
+        }
+    }
+    Press(Icons.Default.Add, R.string.doc_fmt_size_up, shownSize < RichFormat.MAX_SIZE) { onStep(1f) }
 }
 
 /** The font (a sample in it) and, [withSize], the size, in a frame that says it can be tapped; opens their choices. */

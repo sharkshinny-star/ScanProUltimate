@@ -8,9 +8,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -141,6 +144,24 @@ open class DocFormatBarLayoutTest {
         assertEquals(before, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style)
     }
 
+    @Test fun theSevenNewFontsAreOfferedAndChosenFromTheBar() {
+        show(1f)
+        rule.onNodeWithContentDescription(fontAndSize("12")).performClick()
+        val added = listOf(
+            "Arimo" to PdfTextEditor.Family.ARIMO,
+            "Tinos" to PdfTextEditor.Family.TINOS,
+            "Carlito" to PdfTextEditor.Family.CARLITO,
+            "Caladea" to PdfTextEditor.Family.CALADEA,
+            "Open Sans" to PdfTextEditor.Family.OPEN_SANS,
+            "Poppins" to PdfTextEditor.Family.POPPINS,
+            "Dancing Script" to PdfTextEditor.Family.DANCING_SCRIPT,
+        )
+        for ((label, family) in added) {
+            rule.onNodeWithText(label).performScrollTo().performClick().assertIsSelected()
+            assertEquals(family, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.family)
+        }
+    }
+
     @Test fun theSizeStepsChangeTheSizeAndStayOpen() {
         show(1f)
         rule.runOnIdle { vm.focusBlock(0, 1, selection = androidx.compose.ui.text.TextRange(0, 5)) }
@@ -150,6 +171,46 @@ open class DocFormatBarLayoutTest {
         tap(R.string.doc_fmt_size_down)
         assertEquals(13f, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.size)
         rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "13")).assertIsDisplayed()
+    }
+
+    @Test fun tappingTheSizeOpensNumericInputAndAppliesTypedValue() {
+        show(1f)
+        rule.runOnIdle { vm.focusBlock(0, 1, selection = androidx.compose.ui.text.TextRange(0, 5)) }
+        rule.onNodeWithContentDescription(fontAndSize("12")).performClick()
+        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "12")).performClick()
+        rule.waitForIdle()
+        val field = rule.onNodeWithTag(DOC_SIZE_FIELD_TAG)
+        field.assertIsDisplayed().assertIsFocused()
+        field.performTextReplacement("50.7")
+        field.performImeAction()
+        rule.waitForIdle()
+        assertEquals(50.7f, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.size, 0.01f)
+        rule.onNodeWithTag(DOC_SIZE_FIELD_TAG).assertDoesNotExist()
+        rule.onNodeWithTag(DOC_SIZE_FIELD_TAG).assertDoesNotExist()
+        rule.onNodeWithTag(DOC_FIELD_TAG).assertIsFocused()
+        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "50.7")).assertIsDisplayed()
+        // Plus and minus still work afterwards, and tapping plus while editing commits and steps.
+        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "50.7")).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(DOC_SIZE_FIELD_TAG).performTextReplacement("50")
+        tap(R.string.doc_fmt_size_up)
+        assertEquals(51f, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.size, 0.01f)
+        tap(R.string.doc_fmt_size_down)
+        assertEquals(50f, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.size, 0.01f)
+    }
+
+    @Test @Config(qualifiers = "w804dp-h360dp-land-xxhdpi") fun tappingInlineSizeInLandscapeAppliesTypedValue() {
+        show(1f)
+        rule.runOnIdle { vm.focusBlock(0, 1, selection = androidx.compose.ui.text.TextRange(0, 5)) }
+        rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_size_value, "12")).performClick()
+        rule.waitForIdle()
+        val field = rule.onNodeWithTag(DOC_SIZE_FIELD_TAG)
+        field.assertIsDisplayed().assertIsFocused()
+        field.performTextReplacement("28")
+        field.performImeAction()
+        rule.waitForIdle()
+        assertEquals(28f, vm.model!!.textBlock(0, 1)!!.paragraphs.first().runs.first().style.size, 0.01f)
+        rule.onNodeWithTag(DOC_FIELD_TAG).assertIsFocused()
     }
 
     @Test fun doneEndsTypingAndKeepsTheText() {

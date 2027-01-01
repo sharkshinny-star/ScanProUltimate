@@ -76,7 +76,9 @@ class DocFormatRoundTripTest {
         val expected = mapOf(
             PdfTextEditor.Family.SANS to "Helvetica", PdfTextEditor.Family.SERIF to "Times", PdfTextEditor.Family.MONO to "Courier",
             PdfTextEditor.Family.ROBOTO to "Roboto", PdfTextEditor.Family.INTER to "Inter", PdfTextEditor.Family.GELASIO to "Gelasio",
-            PdfTextEditor.Family.MONTSERRAT to "Montserrat"
+            PdfTextEditor.Family.MONTSERRAT to "Montserrat", PdfTextEditor.Family.ARIMO to "Arimo", PdfTextEditor.Family.TINOS to "Tinos",
+            PdfTextEditor.Family.CARLITO to "Carlito", PdfTextEditor.Family.CALADEA to "Caladea", PdfTextEditor.Family.OPEN_SANS to "OpenSans",
+            PdfTextEditor.Family.POPPINS to "Poppins", PdfTextEditor.Family.DANCING_SCRIPT to "DancingScript"
         )
         for ((family, name) in expected) {
             val paragraphs = block.paragraphs.map { p -> if ("Bravo" in p.text) p.copy(runs = p.runs.map { it.copy(style = it.style.copy(fontRef = "", family = family)) }) else p }

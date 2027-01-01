@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools.edit.doc
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
@@ -29,7 +30,30 @@ internal class RichBlockState(val page: Int, val blockId: Int, text: String, sel
 
     /** The pending style while the cursor is still where it was chosen. */
     fun pendingAtCursor(): RunStyle? = pending?.takeIf { field.selection.collapsed && field.selection.start == pendingAt }
+
+    /** Selection saved while the format bar's size field borrows focus, so Compose collapsing it on blur does not lose it. */
+    var borrowedSelection: TextRange? by mutableStateOf(null)
+        private set
+
+    fun borrowSelection() { borrowedSelection = field.selection }
+
+    fun restoreSelection() {
+        borrowedSelection?.let { saved ->
+            borrowedSelection = null
+            field.edit { selection = saved.coerceIn(length) }
+        }
+    }
+
+    fun clearBorrowedSelection() { borrowedSelection = null }
+
+    /** Incremented when focus should return to this block's text field (e.g. after typing a font size). */
+    var focusTick by mutableIntStateOf(0)
+        private set
+
+    fun requestFocus() { focusTick++ }
 }
+
+private fun TextRange.coerceIn(length: Int) = TextRange(start.coerceIn(0, length), end.coerceIn(0, length))
 
 /** Text typed into a block, written back onto its paragraphs. Pure Kotlin: tested without a screen. */
 internal object RichText {

@@ -14,6 +14,7 @@ internal sealed interface FormatOp {
     data object Italic : FormatOp
     data object Underline : FormatOp
     data class SizeBy(val delta: Float) : FormatOp
+    data class SizeTo(val size: Float) : FormatOp
     data class Colour(val rgb: Int) : FormatOp
     /** The letters' font. [Family.ORIGINAL][PdfTextEditor.Family.ORIGINAL] is the PDF's own again, looked up in [own] by weight and slant. */
     data class Font(val family: PdfTextEditor.Family, val own: List<RunStyle> = emptyList()) : FormatOp
@@ -119,12 +120,16 @@ internal object RichFormat {
         return b[hit.first()].first..b[hit.last()].last
     }
 
+    /** [style] with letters [size] high: raised ones stay as far up for their size (F897). */
+    private fun sized(style: RunStyle, size: Float): RunStyle = size.coerceIn(MIN_SIZE, MAX_SIZE).let { style.copy(size = it, rise = style.rise * it / style.size) }
+
     /** [op]'s character change applied to [style]; [on] is the toggled state to move to. */
     fun apply(op: FormatOp, style: RunStyle, on: Boolean): RunStyle = when (op) {
         FormatOp.Bold -> style.copy(bold = on)
         FormatOp.Italic -> style.copy(italic = on)
         FormatOp.Underline -> style.copy(underline = on)
-        is FormatOp.SizeBy -> (style.size + op.delta).coerceIn(MIN_SIZE, MAX_SIZE).let { style.copy(size = it, rise = style.rise * it / style.size) }
+        is FormatOp.SizeBy -> sized(style, style.size + op.delta)
+        is FormatOp.SizeTo -> sized(style, op.size)
         is FormatOp.Colour -> style.copy(colour = op.rgb and 0xFFFFFF)
         is FormatOp.Font -> font(op, style)
         else -> style

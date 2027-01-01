@@ -100,9 +100,93 @@
       ]
     },
     {
+      "id": "font:arimo",
+      "name": "Arimo (document font)",
+      "version": "bundled TTFs",
+      "licence": "SIL Open Font License 1.1",
+      "notice": "Copyright 2026 The Arimo Project Authors (https://github.com/googlefonts/arimo).",
+      "texts": [
+        "Arimo-OFL-1.1"
+      ],
+      "modules": [
+        "app",
+        "translate"
+      ]
+    },
+    {
+      "id": "font:tinos",
+      "name": "Tinos (document font)",
+      "version": "bundled TTFs",
+      "licence": "SIL Open Font License 1.1",
+      "notice": "Copyright 2026 The Tinos Project Authors (https://github.com/googlefonts/tinos).",
+      "texts": [
+        "Tinos-OFL-1.1"
+      ],
+      "modules": [
+        "app",
+        "translate"
+      ]
+    },
+    {
+      "id": "font:carlito",
+      "name": "Carlito (document font)",
+      "version": "bundled TTFs",
+      "licence": "SIL Open Font License 1.1",
+      "notice": "Copyright 2013 The Carlito Project Authors (https://github.com/googlefonts/carlito), with Reserved Font Name \"Carlito\".",
+      "texts": [
+        "Carlito-OFL-1.1"
+      ],
+      "modules": [
+        "app",
+        "translate"
+      ]
+    },
+    {
+      "id": "font:caladea",
+      "name": "Caladea (document font)",
+      "version": "bundled TTFs",
+      "licence": "SIL Open Font License 1.1",
+      "notice": "Copyright 2012 The Caladea Project Authors (https://github.com/huertatipografica/Caladea).",
+      "texts": [
+        "Caladea-OFL-1.1"
+      ],
+      "modules": [
+        "app",
+        "translate"
+      ]
+    },
+    {
+      "id": "font:open-sans",
+      "name": "Open Sans (document font)",
+      "version": "bundled TTFs",
+      "licence": "SIL Open Font License 1.1",
+      "notice": "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans).",
+      "texts": [
+        "Open-Sans-OFL-1.1"
+      ],
+      "modules": [
+        "app",
+        "translate"
+      ]
+    },
+    {
+      "id": "font:poppins",
+      "name": "Poppins (document font)",
+      "version": "bundled TTFs",
+      "licence": "SIL Open Font License 1.1",
+      "notice": "Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins).",
+      "texts": [
+        "Poppins-OFL-1.1"
+      ],
+      "modules": [
+        "app",
+        "translate"
+      ]
+    },
+    {
       "id": "font:dancing-script",
-      "name": "Dancing Script (signature font)",
-      "version": "bundled TTF",
+      "name": "Dancing Script (signature and document font)",
+      "version": "bundled TTFs",
       "licence": "SIL Open Font License 1.1",
       "notice": "Copyright 2016 The Dancing Script Project Authors (https://github.com/googlefonts/DancingScript), with Reserved Font Name \"Dancing Script\".",
       "texts": [
