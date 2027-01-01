@@ -42,7 +42,7 @@ import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.ocr.OcrLanguageTiers
 import com.example.scanpro.ocr.OcrTier
 import com.example.scanpro.model.CAMERA_SCAN_MODES
-import com.example.scanpro.core.util.googlePlayServicesAvailable
+import com.example.scanpro.core.util.googleScannerOffered
 
 /** Scanning: how the camera starts, how scans are saved, and (under Advanced) the name pattern. */
 @Composable
@@ -209,11 +209,11 @@ internal fun ScanningPage(
     }
 }
 
-/** Whether Google ML Kit AI Scanner can run on this phone (Google Play services present); worked out once per screen. */
+/** Whether Google ML Kit AI Scanner can be chosen on this phone (it has Google Play services); worked out once per screen. */
 @Composable
 internal fun rememberMlKitAvailable(): Boolean {
     val context = LocalContext.current
-    return remember { googlePlayServicesAvailable(context) }
+    return remember { googleScannerOffered(context) }
 }
 
 /** A language name in the OCR picker, followed by its measured tier when there is one ("Latin · Experimental"). */

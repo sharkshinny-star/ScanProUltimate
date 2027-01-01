@@ -791,6 +791,11 @@ class MainActivity : FragmentActivity() {
                 override fun playServicesFixable() =
                     com.example.scanpro.core.util.googlePlayServicesState(this@MainActivity) != com.example.scanpro.core.util.PlayServicesState.MISSING
 
+                override fun playServicesUpdating() =
+                    com.example.scanpro.core.util.googlePlayServicesState(this@MainActivity) == com.example.scanpro.core.util.PlayServicesState.UPDATING
+
+                override fun offerFix() = com.example.scanpro.core.util.offerPlayServicesFix(this@MainActivity)
+
                 override fun checkModule(onResult: (Boolean?) -> Unit) {
                     ModuleInstall.getClient(applicationContext)
                         .areModulesAvailable(compatibilityScanner)

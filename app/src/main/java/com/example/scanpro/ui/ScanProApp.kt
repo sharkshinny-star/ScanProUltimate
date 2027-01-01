@@ -97,7 +97,7 @@ import com.example.scanpro.feature.settings.HomeScreenPins
 import com.example.scanpro.feature.settings.SettingsDeepLink
 import com.example.scanpro.feature.settings.SettingsPage
 import com.example.scanpro.navigation.isWideWindow
-import com.example.scanpro.core.util.googlePlayServicesAvailable
+import com.example.scanpro.core.util.googleScannerOffered
 import com.example.scanpro.scanner.startScan
 import com.example.scanpro.scanner.ScanDestination
 import com.example.scanpro.scanner.scanRequestDestination
@@ -145,7 +145,7 @@ fun ScanProApp(
      */
     fun scanFromShell(engine: ScannerEngine) = startScan(
         engine = engine,
-        playServicesAvailable = googlePlayServicesAvailable(context),
+        playServicesAvailable = googleScannerOffered(context),
         notice = com.example.scanpro.scanner.sharedNoPlayNotice,
         explainNativeUsed = { viewModel.showMessage(shellResources.getString(R.string.scan_native_used_no_play)) },
         openCamera = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
@@ -301,7 +301,7 @@ fun ScanProApp(
                         val engine = viewModel.currentScannerEngine()
                         val mode = viewModel.scanRequestMode.value
                         viewModel.clearScanRequest()
-                        when (scanRequestDestination(mode, engine, googlePlayServicesAvailable(context))) {
+                        when (scanRequestDestination(mode, engine, googleScannerOffered(context))) {
                             ScanDestination.ML_KIT -> onFallbackScanner(null)
                             ScanDestination.NATIVE_CAMERA -> {
                                 if (mode.isBlank()) scanFromShell(engine)
@@ -462,7 +462,7 @@ fun ScanProApp(
                                 onScan = {
                                     startScan(
                                         engine = scannerEngine,
-                                        playServicesAvailable = googlePlayServicesAvailable(context),
+                                        playServicesAvailable = googleScannerOffered(context),
                                         notice = railNoPlayNotice,
                                         explainNativeUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
                                         openCamera = { navController.navigate(ScanProDestinations.CAMERA) { launchSingleTop = true } },
@@ -501,7 +501,7 @@ fun ScanProApp(
                                 defaultFilter = viewModel.defaultFilter.collectAsStateWithLifecycle().value,
                                 reviewMode = viewModel.reviewMode.collectAsStateWithLifecycle().value,
                                 scannerEngine = scannerEngine,
-                                playServicesAvailable = { googlePlayServicesAvailable(context) },
+                                playServicesAvailable = { googleScannerOffered(context) },
                                 onNativeCameraUsed = { viewModel.showMessage(appResources.getString(R.string.scan_native_used_no_play)) },
                                 takeIncomingPhotos = viewModel::takePhotosToReview,
                                 takeGooglePages = viewModel::takeGooglePagesToReview,

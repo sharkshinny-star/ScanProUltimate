@@ -30,7 +30,27 @@ internal fun playServicesStateOf(code: Int): PlayServicesState = when (code) {
 
 internal fun googlePlayServicesState(context: Context): PlayServicesState = runCatching {
     playServicesStateOf(GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context))
-}.getOrDefault(PlayServicesState.MISSING)
+}.getOrElse {
+    // Google's check itself failed (seen with some makers' package managers): what the phone lists decides, not the failure.
+    val listed = runCatching { context.packageManager.getApplicationInfo(GoogleApiAvailability.GOOGLE_PLAY_SERVICES_PACKAGE, 0).enabled }.getOrNull()
+    when (listed) { null -> PlayServicesState.MISSING; true -> PlayServicesState.READY; false -> PlayServicesState.NEEDS_USER }
+}
+
+/**
+ * Whether Google AI Scanner is shown and can be chosen (F1039): on every phone that has Google Play services, also while they are
+ * being updated, out of date or turned off. Hidden then, it looked as if makers such as realme did not have it; a tap now
+ * offers to put that right ([offerPlayServicesFix]).
+ */
+internal fun googleScannerOffered(context: Context): Boolean = googlePlayServicesState(context) != PlayServicesState.MISSING
+
+/** Google's own dialog to update or turn on Play services; false when it has none for what is wrong. */
+internal fun offerPlayServicesFix(activity: android.app.Activity): Boolean = runCatching {
+    val google = GoogleApiAvailability.getInstance()
+    val code = google.isGooglePlayServicesAvailable(activity)
+    val dialog = if (google.isUserResolvableError(code)) google.getErrorDialog(activity, code, 0) else null
+    dialog?.show()
+    dialog != null
+}.getOrDefault(false)
 
 /** True when Google Play services is installed, enabled and recent enough for the scanner (false on Huawei and many China ROMs). */
 internal fun googlePlayServicesAvailable(context: Context): Boolean = googlePlayServicesState(context) == PlayServicesState.READY

@@ -33,6 +33,10 @@ internal interface CompatScannerBackend {
     fun playServicesAvailable(): Boolean
     /** Play services is on the phone but turned off or out of date: the user can mend that, so it is not called missing. */
     fun playServicesFixable(): Boolean = false
+    /** They are being updated at this moment: worth trying again shortly. */
+    fun playServicesUpdating(): Boolean = false
+    /** Shows Google's own way to mend that; false when there is none. */
+    fun offerFix(): Boolean = false
     /** True when the scanner component is on the phone, false when it must be downloaded, null when that could not be found out. */
     fun checkModule(onResult: (Boolean?) -> Unit)
     /**
@@ -168,7 +172,12 @@ internal class CompatScannerFlow(
         val ready = runCatching { backend.playServicesAvailable() }.getOrDefault(false)
         if (!ready) {
             val fixable = runCatching { backend.playServicesFixable() }.getOrDefault(false)
-            say(if (fixable) R.string.main_compat_scanner_play_services_off else R.string.main_compat_scanner_no_play_services)
+            when {
+                !fixable -> say(R.string.main_compat_scanner_no_play_services)
+                runCatching { backend.playServicesUpdating() }.getOrDefault(false) -> waiting(R.string.main_compat_scanner_download_pending)
+                // With the way to ScanAnyTime Scanner, so that Scan is never without an answer.
+                else -> { runCatching { backend.offerFix() }; waiting(R.string.main_compat_scanner_play_services_off) }
+            }
             return
         }
         val asked = runCatching {
@@ -222,7 +231,10 @@ internal class CompatScannerFlow(
 /** Where the Scan button goes (T54-02). */
 internal enum class ScanDestination { NATIVE_CAMERA, ML_KIT }
 
-/** The chosen engine, unless it is ML Kit on a phone without Google Play services: then ScanPro Native Camera. */
+/**
+ * The chosen engine, unless it is ML Kit on a phone without Google Play services: then ScanPro Native Camera. Services that are
+ * only out of date or turned off count as there: [CompatScannerFlow] then says so and offers both ways on (F1039).
+ */
 internal fun scanDestination(engine: ScannerEngine, playServicesAvailable: Boolean): ScanDestination =
     if (engine == ScannerEngine.GOOGLE_ML_KIT && playServicesAvailable) ScanDestination.ML_KIT else ScanDestination.NATIVE_CAMERA
 

@@ -57,6 +57,30 @@ class CompatScannerFlowTest {
         assertEquals(listOf(R.string.main_compat_scanner_play_services_off), said)
     }
 
+    /** F1039: out of date or turned off, Google's own fix is offered and the message leads to ScanAnyTime Scanner as well. */
+    @Test fun playServicesOutOfDateOfferTheFixAndTheWayOn() {
+        var offered = 0
+        val fake = object : CompatScannerBackend by Fake(playServices = false, intent = sender) {
+            override fun playServicesFixable() = true
+            override fun offerFix(): Boolean { offered++; return true }
+        }
+        val waiting = mutableListOf<Int>()
+        CompatScannerFlow(fake, say = { error("no dead end") }, launch = { error("not opened") }, waiting = { waiting += it }).start()
+        assertEquals(1, offered)
+        assertEquals(listOf(R.string.main_compat_scanner_play_services_off), waiting)
+    }
+
+    @Test fun playServicesBeingUpdatedAreWaitedFor() {
+        val fake = object : CompatScannerBackend by Fake(playServices = false, intent = sender) {
+            override fun playServicesFixable() = true
+            override fun playServicesUpdating() = true
+            override fun offerFix(): Boolean = error("nothing to fix")
+        }
+        val waiting = mutableListOf<Int>()
+        CompatScannerFlow(fake, say = { error("no dead end") }, launch = { error("not opened") }, waiting = { waiting += it }).start()
+        assertEquals(listOf(R.string.main_compat_scanner_download_pending), waiting)
+    }
+
     @Test fun withoutPlayServicesItSaysSoAndTouchesNothingElse() {
         val fake = Fake(playServices = false, intent = sender)
         val out = run(fake)

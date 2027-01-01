@@ -461,8 +461,11 @@ fun CameraScannerScreen(
     val newPageAdjustments = PageAdjustments.DEFAULT
     // The compatibility scanner needs Google Play services: on phones without them (Huawei, some other makers) its
     // buttons are hidden rather than offering a scanner that can only say it is missing (T51 finding, T52).
-    val playServices = remember(context) { googlePlayServicesState(context) }
-    val showCompatScanner = compatScannerAvailable ?: (playServices == PlayServicesState.READY)
+    // Out of date, turned off or being updated they are there all the same, and the button offers to put that right (F1039).
+    // Asked again on coming back to the app: they may have been updated meanwhile.
+    var playServices by remember(context) { mutableStateOf(googlePlayServicesState(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(context) { playServices = googlePlayServicesState(context); onPauseOrDispose {} }
+    val showCompatScanner = compatScannerAvailable ?: (playServices != PlayServicesState.MISSING)
     // The Play build reads QR codes through Play services: without them (Huawei, many China-market phones) the reader
     // never starts, and "still downloading" would wait forever. Say so instead (OEM row 1).
     // While they are being updated the reader is only late, so that case keeps the "still downloading" words.
@@ -470,7 +473,7 @@ fun CameraScannerScreen(
     var qrReaderAnswers by remember { mutableStateOf<Boolean?>(null) }
     val qrProblem = qrReaderProblem(
         bundled = com.example.scanpro.BuildConfig.BUNDLED_ML,
-        playServices = if (showCompatScanner) PlayServicesState.READY else playServices,
+        playServices = if (compatScannerAvailable == true) PlayServicesState.READY else playServices,
         readerAnswers = qrReaderAnswers
     )
     val resources = LocalResources.current
