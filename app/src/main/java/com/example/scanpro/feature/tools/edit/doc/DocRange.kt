@@ -24,8 +24,11 @@ internal data class DocMatch(val page: Int, val block: Int, val from: Int, val t
 /** The document's text as one text to read, select and search in: its blocks in reading order, page after page. Pure Kotlin. */
 internal object DocRange {
     /** The text blocks of [page] in reading order; OCR text only on a scan (R6), and none that were deleted or joined into another (F919). */
-    fun order(page: DocPage): List<TextBlock> =
-        page.editBlocks.filter { editableKind(page, it) && it.paragraphs.isNotEmpty() }.sortedWith(compareBy({ it.order }, { it.region.top }, { it.region.left }))
+    fun order(page: DocPage): List<TextBlock> {
+        // A table row by row: words in the middle or at the foot of their cell are not after those of a taller one beside it (F1059).
+        val rows = page.tables.flatMap { t -> t.cells.map { it.blockId to t.rowEdges[it.row] } }.toMap()
+        return page.editBlocks.filter { editableKind(page, it) && it.paragraphs.isNotEmpty() }.sortedWith(compareBy({ it.order }, { rows[it.id] ?: it.region.top }, { it.region.left }))
+    }
 
     /** The blocks a selection runs through: not the running heads and feet, as in a word processor. */
     private fun flow(page: DocPage): List<TextBlock> = order(page).filter { it.kind != BlockKind.HEADER_FOOTER }
@@ -67,7 +70,7 @@ internal object DocRange {
             if (i > 0) {
                 val a = parts[i - 1].block; val b = p.block
                 val sameRow = a.kind == BlockKind.CELL && b.kind == BlockKind.CELL && parts[i - 1].page == p.page &&
-                    a.region.top < b.region.bottom && b.region.top < a.region.bottom && b.region.left >= a.region.right - 1f
+                    (a.band ?: a.region).let { r -> (b.band ?: b.region).let { s -> r.top < s.bottom - 1f && s.top < r.bottom - 1f } } && b.region.left >= a.region.right - 1f
                 append(if (sameRow) '\t' else '\n')
             }
             append(p.text)

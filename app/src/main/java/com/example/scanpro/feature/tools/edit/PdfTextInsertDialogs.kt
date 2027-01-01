@@ -157,7 +157,7 @@ internal fun PdfToTextDialog(
                 TextExportFormat.TEXT -> stringResource(R.string.cvt_text_after_text)
                 TextExportFormat.POWERPOINT -> stringResource(R.string.cvt_text_after_pptx)
             }
-            PdfOutcomeRow(before, if (result == null) null else PdfOutcome(pages = pages, bytes = null, pagesLabel = label))
+            PdfOutcomeRow(before, if (result == null) null else PdfOutcome(pages = pages, bytes = null, pagesLabel = label), sized = false)
         }
         if (survey != null) {
             FactsCard {

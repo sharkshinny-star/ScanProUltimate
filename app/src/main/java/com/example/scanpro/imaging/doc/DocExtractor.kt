@@ -32,8 +32,9 @@ internal object DocExtractor {
         val images: List<DocImage> = emptyList()
     )
 
-    fun extract(doc: PDDocument, options: Options = Options()): DocModel =
-        build((0 until doc.numberOfPages).map { raw(doc, it, options) }, options)
+    /** [how]: as this very PDF was read before, so that its blocks get the same numbers ([DocModel.reading]). */
+    fun extract(doc: PDDocument, options: Options = Options(), how: DocReading? = null): DocModel =
+        build((0 until doc.numberOfPages).map { raw(doc, it, options) }, options, how)
 
     /** One page alone (headers and footers need the other pages, so only page numbers are found as such). */
     fun extractPage(doc: PDDocument, pageIndex: Int, options: Options = Options()): DocPage = build(listOf(raw(doc, pageIndex, options)), options).pages.single()
@@ -126,10 +127,13 @@ internal object DocExtractor {
         return Raw(index, width, height, 0, PdfTextEditor.joinLines(index, pieces), emptyList())
     }
 
-    internal fun build(raws: List<Raw>, options: Options = Options()): DocModel {
-        val bodySize = bodySize(raws.flatMap { it.lines })
-        val running = runningLines(raws)
-        return DocModel(raws.map { page(it, bodySize, running, options) })
+    internal fun build(raws: List<Raw>, options: Options = Options(), how: DocReading? = null): DocModel {
+        val bodySize = how?.bodySize?.takeIf { it.isFinite() } ?: bodySize(raws.flatMap { it.lines })
+        val found by lazy(LazyThreadSafetyMode.NONE) { runningLines(raws) }
+        return DocModel(raws.map { raw ->
+            val running = how?.running?.get(raw.index)?.let { spans -> raw.lines.filter { l -> l.runs.any { it.span.index in spans } }.toSet() } ?: found
+            page(raw, bodySize, running, options)
+        }, bodySize)
     }
 
     /** What words typed in an empty table are set in: as most of the page's plain words are. */
@@ -141,15 +145,17 @@ internal object DocExtractor {
 
     /**
      * [extract] for a PDF most of whose pages are known: [known] (by page number) are taken as they are, the others are read, with a
-     * few known ones beside them, so that the heads and feet they have in common are still found.
+     * few known ones beside them, so that the heads and feet they have in common are still found. [bodySize]: of the model the
+     * known ones are from.
      */
-    fun extractRest(doc: PDDocument, known: Map<Int, DocPage>, options: Options = Options()): DocModel {
+    fun extractRest(doc: PDDocument, known: Map<Int, DocPage>, options: Options = Options(), bodySize: Float = Float.NaN): DocModel {
         val all = 0 until doc.numberOfPages
         val missing = all.filter { it !in known }
-        if (missing.isEmpty()) return DocModel(all.map { known.getValue(it) })
+        if (missing.isEmpty()) return DocModel(all.map { known.getValue(it) }, bodySize)
         val beside = all.filter { it in known }.sortedBy { i -> missing.minOf { abs(it - i) } }.take(4)
-        val read = build((missing + beside).sorted().map { raw(doc, it, options) }, options).pages.associateBy { it.index }
-        return DocModel(all.map { known[it] ?: read.getValue(it) })
+        val read = build((missing + beside).sorted().map { raw(doc, it, options) }, options, DocReading(bodySize, emptyMap()))
+        val pages = read.pages.associateBy { it.index }
+        return DocModel(all.map { known[it] ?: pages.getValue(it) }, read.bodySize)
     }
 
     /** The size most letters are set in. */

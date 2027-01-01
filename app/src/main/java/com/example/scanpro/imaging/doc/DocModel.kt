@@ -10,11 +10,25 @@ import kotlin.math.abs
  *
  * Coordinates are display points from the shown page's top-left corner, as [PdfTextEditor.Span] uses.
  */
-internal data class DocModel(val pages: List<DocPage>) {
+internal data class DocModel(
+    val pages: List<DocPage>,
+    /** The size most of its letters are set in, as it was read (NaN: not said). */
+    val bodySize: Float = Float.NaN
+) {
+    /** How it was read, for reading the same PDF again so that every block has the number it has here. */
+    val reading: DocReading get() = DocReading(bodySize, pages.associate { p -> p.index to p.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }.flatMap { it.sourceSpans }.toSet() })
+
     val paragraphCount: Int get() = pages.sumOf { p -> p.textBlocks.sumOf { it.paragraphs.size } }
     val tableCount: Int get() = pages.sumOf { it.tables.size }
     val imageCount: Int get() = pages.sumOf { p -> p.fixed.count { it is FixedItem.Image } }
 }
+
+/**
+ * What the numbers of a page's blocks follow from besides the page itself: the PDF's usual letter size, and which words of each
+ * page ([running], by its number) are its running head and foot. Both are found by looking at all pages, and a working copy
+ * of which only the changed pages were read has others than the same file read from end to end (F1054).
+ */
+internal class DocReading(val bodySize: Float, val running: Map<Int, Set<Int>>)
 
 internal data class DocRect(val left: Float, val top: Float, val right: Float, val bottom: Float) {
     val width: Float get() = right - left
@@ -158,7 +172,11 @@ internal data class DocParagraph(
 
     /** True when the user left it as [extracted], the paragraph of the page on the same baseline: it can stay as drawn there. */
     fun unchangedFrom(extracted: DocParagraph): Boolean =
-        samePlace(extracted) && runs == extracted.runs && align == extracted.align && list == extracted.list && listMarker == extracted.listMarker
+        samePlace(extracted) && runs == extracted.runs && align == extracted.align && list == extracted.list && listMarker == extracted.listMarker &&
+            lineSpacing == extracted.lineSpacing && setIn(extracted)
+
+    /** True when it is as far in from the column's sides as [other] is. */
+    fun setIn(other: DocParagraph): Boolean = indentLeft == other.indentLeft && indentRight == other.indentRight && firstIndent == other.firstIndent
 
     /**
      * True when it is [extracted], the user's changes aside: the paragraph that starts on the same baseline of the page, and in

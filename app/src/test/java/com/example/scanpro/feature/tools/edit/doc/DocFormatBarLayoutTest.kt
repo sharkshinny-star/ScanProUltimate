@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
@@ -116,8 +117,56 @@ open class DocFormatBarLayoutTest {
             R.string.doc_fmt_other_buttons, R.string.doc_fmt_align_left, R.string.doc_fmt_align_centre, R.string.doc_fmt_align_right,
             R.string.doc_fmt_align_justify, R.string.doc_fmt_bullets, R.string.doc_fmt_numbers
         ).map(::text))
+        // A swipe away on a narrow phone, and half of it in sight: that there is more can be seen.
+        val spacing = rule.onNodeWithContentDescription(text(R.string.doc_fmt_spacing)).fetchSemanticsNode().boundsInRoot
+        assertTrue("$spacing", spacing.left < bar.right - 16f * density)
+        rule.onNodeWithContentDescription(text(R.string.doc_fmt_spacing)).performScrollTo().performClick()
+        rule.waitForIdle()
+        allInTheBar("spacing and indent", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_indent_less, R.string.doc_fmt_indent_more).map(::text) +
+            listOf("1", "1.15", "1.5", "2").map { context.getString(R.string.doc_fmt_spacing_value, it) })
         val after = rule.onNodeWithTag(DOC_FORMAT_BAR_TAG).fetchSemanticsNode().boundsInRoot
         assertEquals("the bar keeps its height with choices open", bar.height, after.height, 0.5f)
+    }
+
+    /** F1052: the paragraph follows the buttons, the bar shows what it has now and stays open. */
+    @Test fun spacingAndIndentChangeTheParagraphAndStayOpen() {
+        show(1f)
+        fun now() = vm.model!!.textBlock(0, 1)!!.paragraphs.first()
+        fun spacing(n: String) = rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_spacing_value, n))
+        tap(R.string.doc_fmt_paragraph)
+        rule.onNodeWithContentDescription(text(R.string.doc_fmt_spacing)).performScrollTo().performClick()
+        rule.waitForIdle()
+        spacing("1").assertIsSelected()
+        spacing("1.5").performClick()
+        rule.waitForIdle()
+        spacing("1.5").assertIsSelected()
+        assertEquals(1.8f, now().lineSpacing, 0.001f)
+        rule.onNodeWithContentDescription(text(R.string.doc_fmt_indent_less)).assertIsNotEnabled()
+        tap(R.string.doc_fmt_indent_more); tap(R.string.doc_fmt_indent_more)
+        assertEquals(36f, now().indentLeft, 0f)
+        // The cursor is still in the text, and the field is where its words are now.
+        assertTrue(vm.focus != null)
+        tap(R.string.doc_fmt_indent_less); tap(R.string.doc_fmt_indent_less)
+        rule.onNodeWithContentDescription(text(R.string.doc_fmt_indent_less)).assertIsNotEnabled()
+        assertEquals(0f, now().indentLeft, 0f)
+    }
+
+    @Test @Config(qualifiers = "w320dp-h640dp-xxhdpi") fun theNarrowestPhoneHasSpacingAndIndentToo() {
+        show(2f)
+        tap(R.string.doc_fmt_paragraph)
+        rule.onNodeWithContentDescription(text(R.string.doc_fmt_spacing)).performScrollTo().performClick()
+        rule.waitForIdle()
+        allInTheBar("320 dp", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_indent_less, R.string.doc_fmt_indent_more).map(::text) +
+            listOf("1", "1.15").map { context.getString(R.string.doc_fmt_spacing_value, it) })
+        val two = rule.onNodeWithContentDescription(context.getString(R.string.doc_fmt_spacing_value, "2")).performScrollTo().assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue("$two", two.width >= 143f && two.height >= 143f)
+    }
+
+    @Test @Config(qualifiers = "w480dp-h1000dp-xxhdpi") fun aWidePhoneHasSpacingWithTheAlignmentsInOneView() {
+        show(1f)
+        tap(R.string.doc_fmt_align)
+        allInTheBar("480 dp", listOf(R.string.doc_fmt_other_buttons, R.string.doc_fmt_align_left, R.string.doc_fmt_align_centre, R.string.doc_fmt_align_right,
+            R.string.doc_fmt_align_justify, R.string.doc_fmt_spacing, R.string.common_done).map(::text))
     }
 
     /** Wider phones have Underline on the bar, and wider still alignment and lists apart; a tablet or a phone on its side has the size steps on the bar too. */

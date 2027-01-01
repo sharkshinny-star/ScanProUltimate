@@ -454,11 +454,18 @@ internal fun OutcomePair(now: @Composable () -> Unit, after: @Composable () -> U
 @Composable
 internal fun OutcomeColumn(
     label: String, size: String, /** Null while it is worked out: said to a screen reader, not shown. */ detail: String?, modifier: Modifier = Modifier,
-    /** A text whose height [detail] always has at least. */ room: String? = null
+    /** A text whose height [detail] always has at least. */ room: String? = null,
+    /** And one for [size]: "12 pages" can take two lines where "…" takes one. */ sizeRoom: String? = null
 ) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(size, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 5, overflow = TextOverflow.Ellipsis)
+        Box {
+            val line = @Composable { text: String, modifier: Modifier ->
+                Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 5, overflow = TextOverflow.Ellipsis, modifier = modifier)
+            }
+            if (sizeRoom != null) line(sizeRoom, Modifier.alpha(0f).clearAndSetSemantics {})
+            line(size, Modifier)
+        }
         Box {
             val waiting = stringResource(R.string.img_tool_estimating)
             val line = @Composable { text: String, modifier: Modifier ->

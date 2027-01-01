@@ -5,10 +5,14 @@
     <string name="edit_mode_short_mark_up">గుర్తు</string>
     <string name="edit_mode_short_image">చిత్రం</string>
     <string name="edit_mode_short_sign">సంతకం</string>
-    <string name="doc_fmt_align">అమరిక</string>
+    <string name="doc_fmt_align">అమరిక, అంతరం</string>
     <string name="doc_fmt_list">జాబితాలు</string>
-    <string name="doc_fmt_paragraph">అమరిక, జాబితాలు</string>
+    <string name="doc_fmt_paragraph">అమరిక, జాబితాలు, అంతరం</string>
     <string name="doc_fmt_other_buttons">మిగతా బటన్లకు తిరిగి</string>
+    <string name="doc_fmt_spacing">లైన్ అంతరం, ఇండెంట్</string>
+    <string name="doc_fmt_spacing_value">లైన్ అంతరం %1$s</string>
+    <string name="doc_fmt_indent_less">ఇండెంట్ తగ్గించు</string>
+    <string name="doc_fmt_indent_more">ఇండెంట్ పెంచు</string>
     <string name="annotate_colour_now">రంగు, ఇప్పుడు %1$s</string>
     <string name="annotate_width_now">గీత మందం, ఇప్పుడు %1$s</string>
     <string name="annotate_size_now">అక్షరాల పరిమాణం, ఇప్పుడు %1$s</string>

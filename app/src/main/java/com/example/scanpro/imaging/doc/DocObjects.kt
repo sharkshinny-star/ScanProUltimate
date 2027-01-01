@@ -164,15 +164,15 @@ internal object DocObjects {
     }
 
     /**
-     * Draws [obj] (whose instructions [tokens] came from page [from]) on page [to], [dy] display points lower: a picture
+     * Draws [obj] (whose instructions [tokens] came from page [from]) on page [to], [dy] display points lower and [dx] to the right: a picture
      * with its transformation (the picture put in [to]'s resources), a path with its transformation, colours and line
      * width. The other kinds are not drawn.
      */
-    fun drawCopy(from: PDPage, to: PDPage, obj: PageObject, tokens: List<Any>, dy: Float): ByteArray? {
+    fun drawCopy(from: PDPage, to: PDPage, obj: PageObject, tokens: List<Any>, dy: Float, dx: Float = 0f): ByteArray? {
         if (!obj.movable) return null
         val shape = Shape(to)
         val (sx, sy) = shape.page(0f, 0f)
-        val (tx, ty) = shape.page(0f, dy)
+        val (tx, ty) = shape.page(dx, dy)
         val moved = Matrix.concatenate(Matrix.getTranslateInstance(tx - sx, ty - sy), obj.ctm)
         val body = ArrayList<Any>()
         body += Operator.getOperator("q")

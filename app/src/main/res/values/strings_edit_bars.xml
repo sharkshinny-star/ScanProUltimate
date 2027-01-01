@@ -5,10 +5,14 @@
     <string name="edit_mode_short_mark_up">Mark up</string>
     <string name="edit_mode_short_image">Image</string>
     <string name="edit_mode_short_sign">Sign</string>
-    <string name="doc_fmt_align">Alignment</string>
+    <string name="doc_fmt_align">Alignment and spacing</string>
     <string name="doc_fmt_list">Lists</string>
-    <string name="doc_fmt_paragraph">Alignment and lists</string>
+    <string name="doc_fmt_paragraph">Alignment, lists and spacing</string>
     <string name="doc_fmt_other_buttons">Back to the other buttons</string>
+    <string name="doc_fmt_spacing">Line spacing and indent</string>
+    <string name="doc_fmt_spacing_value">Line spacing %1$s</string>
+    <string name="doc_fmt_indent_less">Less indent</string>
+    <string name="doc_fmt_indent_more">More indent</string>
     <string name="annotate_colour_now">Colour, now %1$s</string>
     <string name="annotate_width_now">Line thickness, now %1$s</string>
     <string name="annotate_size_now">Text size, now %1$s</string>

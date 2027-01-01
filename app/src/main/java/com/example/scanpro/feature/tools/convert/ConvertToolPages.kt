@@ -680,7 +680,7 @@ internal fun RepairPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit) 
         PickedFileRow(uri)
         val before = facts
         if (before != null && found != null && !found.locked && !nothing) {
-            PdfOutcomeRow(before, PdfOutcome(pages = found.expected, bytes = null))
+            PdfOutcomeRow(before, PdfOutcome(pages = found.expected, bytes = null), sized = false)
         }
         if (found != null) {
             FactsCard {

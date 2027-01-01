@@ -297,7 +297,7 @@ class EditPdfSessionViewModel @Inject constructor(
                         // Only the pages that changed are read again.
                         val was = pending.snapshot.original.pages.associateBy { it.index }
                         val known = said?.untouched.orEmpty().mapNotNull { (now, before) -> was[before]?.let { now to it.copy(index = now) } }.toMap()
-                        val model = withContext(Dispatchers.Default) { PdfToolsEngine.openPdf(out).use { com.example.scanpro.imaging.doc.DocExtractor.extractRest(it, known, DocEditTool.READ) } }
+                        val model = withContext(Dispatchers.Default) { PdfToolsEngine.openPdf(out).use { com.example.scanpro.imaging.doc.DocExtractor.extractRest(it, known, DocEditTool.READ, pending.snapshot.original.bodySize) } }
                         Triple(pending.snapshot.encode(), made.warnings.orEmpty(), model)
                     }
                 }.onFailure { out.delete() }

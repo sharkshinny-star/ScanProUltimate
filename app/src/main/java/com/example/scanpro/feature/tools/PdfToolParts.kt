@@ -57,8 +57,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -143,15 +147,20 @@ internal class PdfOutcome(
 
 /**
  * Now → After for a PDF tool: pages and size of the picked file against what the tool will make, with the size change
- * as a badge. Shows "…" while [after] is still being worked out.
+ * as a badge. Shows "…" while [after] is still being worked out. [sized]: false where the tool never knows the size beforehand.
+ * The choices are under it, so it stays as tall as it has been: they do not move when the result is there or a choice has less to
+ * say (F1003, F1053).
  */
 @Composable
-internal fun PdfOutcomeRow(before: PdfFacts, after: PdfOutcome?) {
+internal fun PdfOutcomeRow(before: PdfFacts, after: PdfOutcome?, sized: Boolean = true) {
     val context = LocalContext.current
+    var tallest by remember { mutableIntStateOf(0) }
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+        modifier = Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { tallest.toDp() })
+            .onSizeChanged { if (it.height > tallest) tallest = it.height }
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
     ) {
         OutcomePair(now = {
             OutcomeColumn(
@@ -161,28 +170,26 @@ internal fun PdfOutcomeRow(before: PdfFacts, after: PdfOutcome?) {
                 detail = if (before.sizeBytes > 0) formatBytes(context, before.sizeBytes) else ""
             )
         }, after = {
-            if (after == null) {
-                OutcomeColumn(stringResource(R.string.img_tool_after), "…", stringResource(R.string.img_tool_estimating))
-            } else {
-                val pages = after.pages?.let { after.pagesLabel ?: pluralStringResource(R.plurals.pdf_outcome_pages, it, it) } ?: "—"
-                val headline = if (after.files > 1) pluralStringResource(R.plurals.pdf_outcome_files, after.files, after.files) else pages
-                val sizeText = after.bytes?.let {
-                    val formatted = formatBytes(context, it)
-                    if (after.approximate) stringResource(R.string.img_tool_about, formatted) else formatted
-                } ?: stringResource(R.string.pdf_outcome_size_unknown)
-                OutcomeColumn(
-                    label = stringResource(R.string.img_tool_after),
-                    size = headline,
-                    detail = if (after.files > 1) "$pages · $sizeText" else sizeText
-                )
-                val bytes = after.bytes
-                if (bytes != null && before.sizeBytes > 0) {
-                    val change = ((bytes - before.sizeBytes) * 100f / before.sizeBytes).roundToInt()
-                    if (change != 0) {
-                        Spacer(Modifier.height(6.dp))
-                        ChangeBadge(change)
-                    }
-                }
+            // What was said while waiting took two lines and the result one; now it has the room of a size, and of the badge.
+            val about = @Composable { bytes: Long, near: Boolean -> formatBytes(context, bytes).let { if (near) stringResource(R.string.img_tool_about, it) else it } }
+            val pages = after?.pages?.let { after.pagesLabel ?: pluralStringResource(R.plurals.pdf_outcome_pages, it, it) } ?: "—"
+            val sizeText = after?.let { a -> a.bytes?.let { about(it, a.approximate) } ?: stringResource(R.string.pdf_outcome_size_unknown) }
+            OutcomeColumn(
+                label = stringResource(R.string.img_tool_after),
+                size = when {
+                    after == null -> "…"
+                    after.files > 1 -> pluralStringResource(R.plurals.pdf_outcome_files, after.files, after.files)
+                    else -> pages
+                },
+                detail = if (after != null && after.files > 1) "$pages · $sizeText" else sizeText,
+                room = if (sized) about(before.sizeBytes.coerceAtLeast(1), true) else stringResource(R.string.pdf_outcome_size_unknown),
+                sizeRoom = before.pageCount?.let { pluralStringResource(R.plurals.pdf_outcome_pages, it, it) }
+            )
+            if (before.sizeBytes > 0) {
+                val change = after?.bytes?.let { ((it - before.sizeBytes) * 100f / before.sizeBytes).roundToInt() } ?: 0
+                val keeps = sized && (after == null || after.bytes != null && after.bytes != before.sizeBytes)
+                if (change != 0 || keeps) Spacer(Modifier.height(6.dp))
+                if (change != 0) ChangeBadge(change) else if (keeps) Box(Modifier.alpha(0f).clearAndSetSemantics {}) { ChangeBadge(-50) }
             }
         })
     }

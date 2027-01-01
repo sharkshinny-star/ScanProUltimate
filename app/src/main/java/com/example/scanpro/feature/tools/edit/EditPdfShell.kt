@@ -360,7 +360,8 @@ internal fun EditPdfShell(
             stateFile = if (state.locked) null else java.io.File(context.cacheDir, DocEditViewModel.STATE_PATH),
             pictureDir = session.pictureFolder(),
             larger = typeLarger,
-            onLarger = { typeLarger = it; com.example.scanpro.feature.tools.saveToolBool(context, com.example.scanpro.feature.tools.PREF_EDIT_LARGER, it) }
+            onLarger = { typeLarger = it; com.example.scanpro.feature.tools.saveToolBool(context, com.example.scanpro.feature.tools.PREF_EDIT_LARGER, it) },
+            writing = busy
         )
         EditorKind.TEXT -> EditPdfTextEditor(
             uri = base,
