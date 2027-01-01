@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <!-- F1020 Extract text; F1021 a copy of new files on the phone. -->
     <string name="text_mode_get_text">ಪಠ್ಯ ತೆಗೆಯಿರಿ</string>
     <string name="text_mode_reading_title">ಪಠ್ಯ ಓದಲಾಗುತ್ತಿದೆ</string>
     <string name="text_mode_almost">ಬಹುತೇಕ ಮುಗಿದಿದೆ…</string>

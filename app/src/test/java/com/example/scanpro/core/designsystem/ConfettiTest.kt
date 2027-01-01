@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** F985: confetti over the first saved scan and after four or five stars; never otherwise, and not with animations off. */
+/** F1028: confetti over the first saved scan and after four or five stars; never otherwise, and not with animations off. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xhdpi")

@@ -111,7 +111,7 @@ object ImageProcessor {
     }
 
     /**
-     * Turns a finished page a quarter clockwise as it is (F973): a turn needs no new cut, filter or clean-up, which took seconds.
+     * Turns a finished page a quarter clockwise as it is (F1016): a turn needs no new cut, filter or clean-up, which took seconds.
      * False when the picture cannot be turned here (unreadable, or too large for the memory left); the page is then drawn afresh.
      */
     fun turnPage(page: File): Boolean {
@@ -239,8 +239,7 @@ object ImageProcessor {
         maxDimension: Int = 4200
     ) {
         // A tall or wide picture keeps its short side (C02), and a mirrored one is shown the right way round (F290).
-        var bitmap = decodePageScaled(source.absolutePath, maxDimension)?.let(PdfExporter::onWhite)
-            ?: userError(R.string.err_could_not_decode_image, source.name)
+        var bitmap = decodePageScaled(source.absolutePath, maxDimension)?.let(PdfExporter::onWhite) ?: noPicture(source)
         uprightMatrix(source.absolutePath)?.let { m -> bitmap = bitmap.then { transform(it, m) } }
         bitmap = applyLook(bitmap, filter, adjustments)
         try {
@@ -284,8 +283,7 @@ object ImageProcessor {
             PdfExporter.onWhite(area.first)
         } else {
             // A long receipt photographed or imported on its own keeps its short side (S4); a photo up to 2:1 is unchanged.
-            val whole = decodeScaled(source.absolutePath, readUpTo, stripPixelBudget(readUpTo))?.let(PdfExporter::onWhite)
-                ?: userError(R.string.err_could_not_decode_image, source.name)
+            val whole = decodeScaled(source.absolutePath, readUpTo, stripPixelBudget(readUpTo))?.let(PdfExporter::onWhite) ?: noPicture(source)
             if (exifRotation != 0) whole.then { rotate(it, exifRotation) } else whole
         }
         try {
@@ -626,6 +624,17 @@ object ImageProcessor {
         return max(maxDimension, minOf(byArea, halfShortSide, MAX_LONG_SIDE))
     }
 
+    /**
+     * Ends a page whose picture [source] gave nothing to work with. When a very small copy of it can be read, the picture is
+     * sound and only the memory ran out: thrown as such, so the page is tried again smaller, and failing that the scan stays
+     * under "Unsaved scans". It used to count as a photo nobody can read, which is left out of the document (F886).
+     */
+    private fun noPicture(source: File): Nothing {
+        val small = decodeScaled(source.absolutePath, READABLE_CHECK_SIDE) ?: userError(R.string.err_could_not_decode_image, source.name)
+        small.recycle()
+        throw OutOfMemoryError("No room for the picture ${source.name}")
+    }
+
     fun decodeScaled(path: String, maxDimension: Int, pixelBudget: Long = 0L): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
@@ -639,27 +648,20 @@ object ImageProcessor {
             max(bounds.outWidth, bounds.outHeight) / sample > allowed * 2 ||
             (bounds.outWidth.toLong() / sample) * (bounds.outHeight.toLong() / sample) > MAX_DECODE_PIXELS
         ) sample *= 2
-        val decoded = try {
+        // Too little memory is an OutOfMemoryError up to Android 7 and a plain null from Android 8 on, where bitmaps live
+        // outside the Java heap: both get the second try at half the size (F886).
+        fun read(at: Int): Bitmap? = try {
             BitmapFactory.decodeFile(
                 path,
                 BitmapFactory.Options().apply {
-                    inSampleSize = sample
+                    inSampleSize = at
                     inPreferredConfig = Bitmap.Config.ARGB_8888
                 }
             )
         } catch (_: OutOfMemoryError) {
-            try {
-                BitmapFactory.decodeFile(
-                    path,
-                    BitmapFactory.Options().apply {
-                        inSampleSize = sample * 2
-                        inPreferredConfig = Bitmap.Config.ARGB_8888
-                    }
-                )
-            } catch (_: OutOfMemoryError) {
-                null
-            }
-        } ?: return null
+            null
+        }
+        val decoded = read(sample) ?: read(sample * 2) ?: return null
 
         val largest = max(decoded.width, decoded.height)
         if (largest <= allowed) return decoded
@@ -764,7 +766,8 @@ object ImageProcessor {
 
     private fun rotate(source: Bitmap, degrees: Int): Bitmap {
         val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
-        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, true)
+        // A quarter turn puts every pixel exactly on another's place: there is nothing to smooth.
+        return Bitmap.createBitmap(source, 0, 0, source.width, source.height, matrix, degrees % 90 != 0)
     }
 
     /**
@@ -788,7 +791,7 @@ object ImageProcessor {
     private fun cropPage(source: Bitmap, crop: CropQuad, fit: PageFit, free: Boolean = false): Bitmap =
         withoutRim(if (crop.isCurved) curvedCrop(source, crop, fit, free) else perspectiveCrop(source, crop, fit, free))
 
-    /** What the page lay on, where a little of it was cut out with the page (F975). The page as it is when that cannot be looked for. */
+    /** What the page lay on, where a little of it was cut out with the page (F1018). The page as it is when that cannot be looked for. */
     private fun withoutRim(page: Bitmap): Bitmap = try {
         PageRim.clean(page)
     } catch (_: OutOfMemoryError) {
@@ -1480,6 +1483,9 @@ object ImageProcessor {
 
 /** Longest side kept when a mirrored photo is rewritten upright (the same ceiling as an HD page). */
 private const val MIRRORED_FIX_MAX_SIDE = 4600
+
+/** Long side, in pixels, of the copy that tells a sound picture from one that cannot be read ([ImageProcessor.renderPage]). */
+private const val READABLE_CHECK_SIDE = 64
 private const val MIN_TEXT_SIZE = 22f
 
 /** Typed text starts at this share of its box's height (see ImageProcessor.textPaint). */

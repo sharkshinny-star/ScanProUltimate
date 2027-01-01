@@ -147,7 +147,8 @@ object PageQuality {
         val mean = MatOfDouble()
         val deviation = MatOfDouble()
         try {
-            Imgproc.Laplacian(sub, laplacian, CvType.CV_64F)
+            // Whole numbers from -1020 to 1020: 16 bits hold them exactly, in a quarter of the memory of doubles (F887).
+            Imgproc.Laplacian(sub, laplacian, CvType.CV_16S)
             Core.meanStdDev(laplacian, mean, deviation)
             val sd = deviation.toArray().firstOrNull() ?: 0.0
             return sd * sd

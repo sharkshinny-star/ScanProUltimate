@@ -155,7 +155,7 @@ object TranslationRules {
     /**
      * Whether [text], guessed to be in another language than the document's [source], is to be left alone. In the same letters
      * only when there is a good deal of it: names, places and a form's labels are easily taken for another language, and
-     * were then left in English (F984).
+     * were then left in English (F1027).
      */
     fun leaveAsIs(text: String, source: String): Boolean {
         val letters = text.count { it.isLetter() }

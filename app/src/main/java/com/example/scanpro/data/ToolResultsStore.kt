@@ -53,11 +53,16 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
      * Moves a finished output into the results folder and returns where it now is. A name already taken gets " (2)",
      * so an earlier result is never replaced. Anything already kept, or that is not a plain file, is left where it is.
      */
+    fun keep(output: File): File = keepAll(listOf(output)).first()
+
+    /** [keep] for every file of a result. The folder is listed once at the end: after each part of a split into hundreds it took ever longer. */
+    fun keepAll(outputs: List<File>): List<File> = try { outputs.map(::moveIn) } finally { refresh() }
+
     @Synchronized
-    fun keep(output: File): File {
+    private fun moveIn(output: File): File {
         if (!output.isFile) return output
         val dir = dir()
-        if (output.parentFile?.canonicalPath == dir.canonicalPath) return output.also { refresh() }
+        if (output.parentFile?.canonicalPath == dir.canonicalPath) return output
         // Copied, not renamed: a rename keeps the cache folder's storage group, so Android would go on counting the
         // file as cache in the app's storage figures. The copy has a hidden name until it is whole, so a process that ends
         // half-way never leaves a cut-off file in the list; CacheCleaner removes what is left of it.
@@ -67,9 +72,7 @@ class ToolResultsStore @Inject constructor(@ApplicationContext private val conte
         if (kept != null) output.delete() else partial.delete()
         // The copy needs the file's size free a second time. On a nearly full phone the file itself is moved instead (same
         // volume, no extra space): counted as cache in the storage figures, but not deleted with the cache after a day.
-        val result = kept ?: place(output, dir, output.name) ?: output
-        refresh()
-        return result
+        return kept ?: place(output, dir, output.name) ?: output
     }
 
     /** Renames [from] into [dir] under a free version of [name]; null, with [from] left as it was, if that fails. */

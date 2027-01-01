@@ -167,7 +167,8 @@ internal object ShapedTextLayer {
         return out
     }
 
-    private fun isRightToLeft(text: String): Boolean {
+    /** True when [text] starts with letters that read from right to left. */
+    internal fun isRightToLeft(text: String): Boolean {
         for (ch in text) {
             when (Character.getDirectionality(ch)) {
                 Character.DIRECTIONALITY_RIGHT_TO_LEFT, Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return true

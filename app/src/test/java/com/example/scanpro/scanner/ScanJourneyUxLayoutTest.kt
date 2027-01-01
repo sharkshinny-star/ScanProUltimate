@@ -181,7 +181,7 @@ class ScanJourneyUxLayoutTest {
         // ---- Filters editor
         tap(REVIEW_ACTION_FILTERS_TAG)
         compose.waitUntil(10_000) { exists(com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG) }
-        assertTipThenDismiss(another = true) // F967: "Pinch to zoom"
+        assertTipThenDismiss(another = true) // F1010: "Pinch to zoom"
         assertTipThenDismiss() // "Hold Original to compare. Double-tap a slider to reset it."
         listOf(REVIEW_EDITOR_PREVIOUS_TAG, REVIEW_EDITOR_NEXT_PAGE_TAG, REVIEW_UNDO_TAG, REVIEW_REDO_TAG).forEach { tag ->
             val b = bounds(tag)

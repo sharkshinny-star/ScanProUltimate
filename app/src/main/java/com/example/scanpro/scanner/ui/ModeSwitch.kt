@@ -16,7 +16,7 @@ internal enum class ModeSwitch { GO, ASK, STAY, LOCKED }
 internal const val WANTED_QR = "QR"
 
 /**
- * Whether the camera may go from mode [from] to [to] (null: the QR tab) with [pages] taken (F961). Document, Book and Extract
+ * Whether the camera may go from mode [from] to [to] (null: the QR tab) with [pages] taken (F1004). Document, Book and Extract
  * text take pages the same way, so they go on in the same scan. An ID card (two sides on one page) and a QR code are scans
  * of their own: what is there is saved or deleted first. Nothing changes while a page is being [retaking] or a shot is under way.
  */

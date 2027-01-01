@@ -1,5 +1,6 @@
 package com.example.scanpro.imaging.doc
 
+import com.example.scanpro.imaging.PdfOwnLetters
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import kotlin.math.roundToInt
 
@@ -10,8 +11,8 @@ internal object DocTranslate {
         for (page in model.pages) for (block in page.blocks) {
             if (length >= max) return@buildString
             when (block) {
-                is TextBlock -> append(block.text).append('\n')
-                is DocTable -> block.cells.forEach { append(it.text).append('\n') }
+                is TextBlock -> append(PdfOwnLetters.named(block.text)).append('\n')
+                is DocTable -> block.cells.forEach { append(PdfOwnLetters.named(it.text)).append('\n') }
             }
         }
     }
@@ -28,7 +29,7 @@ internal object DocTranslate {
                     is TextBlock -> words(block, translate)
                     // Cells with no block of their own (columns not sure enough to edit) still go into Word and plain text.
                     is DocTable -> block.cellBlocks.fold(
-                        block.copy(cells = block.cells.map { if (it.blockId >= 0 || it.text.isBlank()) it else it.copy(text = translate(it.text)) })
+                        block.copy(cells = block.cells.map { if (it.blockId >= 0 || it.text.isBlank()) it else it.copy(text = translate(PdfOwnLetters.named(it.text))) })
                     ) { table, cell ->
                         val next = words(cell, translate)
                         if (next === cell) table else table.withCellBlock(next)
@@ -38,7 +39,7 @@ internal object DocTranslate {
         })
 
     /**
-     * [model] with letters made smaller where the new words need more room than the old ones had (F984): a form's cell until it fits
+     * [model] with letters made smaller where the new words need more room than the old ones had (F1027): a form's cell until it fits
      * its place, running text a little on the whole page when that saves it from spilling on to a new one.
      */
     fun fitted(doc: PDDocument, model: DocModel, options: DocSaver.Options): DocModel {
@@ -87,9 +88,12 @@ internal object DocTranslate {
     )
 
     private suspend fun words(block: TextBlock, translate: suspend (String) -> String): TextBlock {
+        // Words that do not read across the page cannot be laid out again: they stay as they are (F976).
+        if (block.kind == BlockKind.TURNED) return block
         var changed = false
         val paragraphs = block.paragraphs.map { paragraph ->
-            val text = paragraph.text
+            // Shapes the PDF has no letter for are none in another language either (F982).
+            val text = PdfOwnLetters.named(paragraph.text)
             val next = if (text.isBlank()) text else translate(text)
             if (next == text) paragraph
             else {

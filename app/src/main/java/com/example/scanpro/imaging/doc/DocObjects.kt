@@ -2,10 +2,12 @@ package com.example.scanpro.imaging.doc
 
 import android.graphics.Path
 import android.graphics.PointF
+import com.example.scanpro.imaging.PageInk
 import com.tom_roush.pdfbox.contentstream.PDFGraphicsStreamEngine
 import com.tom_roush.pdfbox.contentstream.operator.Operator
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSName
+import com.tom_roush.pdfbox.cos.COSNumber
 import com.tom_roush.pdfbox.pdfparser.PDFStreamParser
 import com.tom_roush.pdfbox.pdfwriter.ContentStreamWriter
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -24,10 +26,14 @@ import kotlin.math.abs
  * The drawn things of a page's own content that are not text (document mode reflow, R2): pictures, paths, drawings
  * (form XObjects), shadings and clips, each with the instructions that draw it and its box in display points. Pictures
  * and paths can be moved down or up with the text they sit among (wrapped in `q … cm … Q`), taken out, or drawn again
- * on a continuation page; the rest only stop the flow.
+ * on a continuation page; paths and clips can be made taller or shorter where they are ([Stretch]), and clips moved with
+ * what is drawn under them. Drawings and shadings only stop the flow.
  */
 internal object DocObjects {
     enum class Kind { IMAGE, PATH, FORM, SHADING, CLIP }
+
+    /** A box this thin (points) is a line. */
+    private const val THIN = 2.5f
 
     /**
      * Instructions [firstOp] to [lastOp] (counted as the page's content parser counts them) drawing one thing at [rect].
@@ -43,10 +49,17 @@ internal object DocObjects {
         /** For a picture: the box of the clip in force when it is drawn, when that leaves part of the page out; else null. */
         val clip: DocRect? = null,
         /** For a picture whose only clip is its own: the group that sets it, which is moved and resized with the picture. */
-        val group: ClipGroup? = null
+        val group: ClipGroup? = null,
+        /** For a clip: whether it leaves part of the page out. */
+        val narrow: Boolean = false,
+        /** For a path or a clip: one rectangle and nothing else. */
+        val single: Boolean = false
     ) {
+        /** For a clip: the last instruction it is in force for (the `Q` of its group; none for one set outside any). */
+        var until: Int = Int.MAX_VALUE
+            internal set
         /** A line or a thin box: a rule, as [FixedItem.Rule] counts one. */
-        val thin: Boolean get() = kind == Kind.PATH && minOf(rect.width, rect.height) <= 2.5f
+        val thin: Boolean get() = kind == Kind.PATH && minOf(rect.width, rect.height) <= THIN
         val movable: Boolean get() = kind == Kind.IMAGE || kind == Kind.PATH
         override fun toString() = "$kind $rect ops $firstOp..$lastOp"
     }
@@ -57,6 +70,14 @@ internal object DocObjects {
      * from outside. [qOp] is the instruction number of the group's `q`, [ctm] the transformation in force at it.
      */
     class ClipGroup(val qOp: Int, val ctm: Matrix)
+
+    /**
+     * How a path of level and upright lines and boxes ([PageObject.simple]) is written again where it stands among the page's
+     * instructions, in the same colours (F898): [y] is where each height of a piece of it goes, given the piece's box too (in
+     * display points), and pieces for whose box [keeps] is false are left out (an underline goes with its words). A thin box
+     * keeps its thickness.
+     */
+    class Stretch(val keeps: (DocRect) -> Boolean = { true }, val y: (Float, DocRect) -> Float)
 
     fun scan(doc: PDDocument, pageIndex: Int): List<PageObject> {
         val page = doc.getPage(pageIndex)
@@ -75,14 +96,13 @@ internal object DocObjects {
 
     /**
      * Rewrites page [pageIndex]'s content: each object of [moves] (from [scan] on the content as it is now) moved by its
-     * display points down, those in [remove] taken out. Returns the instructions of each removed object, for [drawCopy].
+     * display points down, those in [remove] taken out, those in [stretches] (a table's lines and shading, a clip, the box
+     * behind some words) written again with their new heights. Returns the instructions of each removed object, for [drawCopy].
      */
     fun rewrite(
-        doc: PDDocument, pageIndex: Int, moves: Map<PageObject, Float>, remove: Collection<PageObject>,
-        /** Filled boxes (display points, 0xRRGGBB) drawn where the first removed object was: a table's rules and shading in their new places (R7). */
-        redraw: List<Pair<DocRect, Int>> = emptyList()
+        doc: PDDocument, pageIndex: Int, moves: Map<PageObject, Float>, remove: Collection<PageObject>, stretches: Map<PageObject, Stretch> = emptyMap()
     ): Map<PageObject, List<Any>> {
-        if (moves.isEmpty() && remove.isEmpty()) return emptyMap()
+        if (moves.isEmpty() && remove.isEmpty() && stretches.isEmpty()) return emptyMap()
         val page = doc.getPage(pageIndex)
         val parser = PDFStreamParser(page)
         parser.parse()
@@ -102,15 +122,27 @@ internal object DocObjects {
             copies[o] = tokens.subList(opStart[o.firstOp], opAt[o.lastOp] + 1).toList()
             for (k in opStart[o.firstOp]..opAt[o.lastOp]) dropped += k
         }
-        if (redraw.isNotEmpty()) {
-            val at = remove.filter { it.firstOp in opAt.indices }.minByOrNull { it.firstOp }
-            if (at != null) before.getOrPut(opStart[at.firstOp]) { ArrayList() }.addAll(boxTokens(page, redraw))
+        for ((o, stretch) in stretches) {
+            if (o in remove || o.firstOp !in opAt.indices || o.lastOp !in opAt.indices) continue
+            val from = opStart[o.firstOp]
+            val to = opAt[o.lastOp]
+            val again = stretched(tokens.subList(from, to + 1), o, shape, stretch) ?: continue
+            before.getOrPut(from) { ArrayList() }.addAll(again)
+            for (k in from..to) dropped += k
         }
         for ((o, dy) in moves) {
-            if (o in remove || dy == 0f || o.firstOp !in opAt.indices || o.lastOp !in opAt.indices) continue
+            if (o in remove || o in stretches || dy == 0f || o.firstOp !in opAt.indices || o.lastOp !in opAt.indices) continue
             val (u, v) = userShift(o.ctm, shape, dy) ?: continue
-            before.getOrPut(opStart[o.firstOp]) { ArrayList() }.addAll(listOf(Operator.getOperator("q"), *numbers(1f, 0f, 0f, 1f, u, v), Operator.getOperator("cm")))
-            after.getOrPut(opAt[o.lastOp]) { ArrayList() } += Operator.getOperator("Q")
+            val start = before.getOrPut(opStart[o.firstOp]) { ArrayList() }
+            val end = after.getOrPut(opAt[o.lastOp]) { ArrayList() }
+            if (o.kind == Kind.CLIP) {
+                // In force until its group ends, so it can't have a group of its own: moved there and back instead.
+                start.addAll(listOf(*numbers(1f, 0f, 0f, 1f, u, v), Operator.getOperator("cm")))
+                end.addAll(listOf(*numbers(1f, 0f, 0f, 1f, -u, -v), Operator.getOperator("cm")))
+            } else {
+                start.addAll(listOf(Operator.getOperator("q"), *numbers(1f, 0f, 0f, 1f, u, v), Operator.getOperator("cm")))
+                end += Operator.getOperator("Q")
+            }
         }
         val out = ArrayList<Any>(tokens.size + 16)
         tokens.forEachIndexed { i, t ->
@@ -159,18 +191,61 @@ internal object DocObjects {
         return bytes.toByteArray()
     }
 
-    /** `q r g b rg x y w h re f Q` for each of [boxes] (display points on [page]). */
-    private fun boxTokens(page: PDPage, boxes: List<Pair<DocRect, Int>>): List<Any> {
-        val shape = Shape(page)
+    /** The instructions [tokens] that draw [o], with the heights [stretch] gives; null when the path can't be written again. */
+    private fun stretched(tokens: List<Any>, o: PageObject, shape: Shape, stretch: Stretch): List<Any>? {
+        val m = o.ctm
+        val a = m.scaleX; val b = m.shearY; val c = m.shearX; val d = m.scaleY; val e = m.translateX; val f = m.translateY
+        val det = a * d - b * c
+        if (abs(det) < 1e-9f) return null
+        fun shown(x: Float, y: Float) = shape.point(a * x + c * y + e, b * x + d * y + f)
+        fun user(x: Float, y: Float): Pair<Float, Float> {
+            val (px, py) = shape.page(x, y)
+            return ((d * (px - e) - c * (py - f)) / det) to ((a * (py - f) - b * (px - e)) / det)
+        }
         val out = ArrayList<Any>()
-        for ((r, colour) in boxes) {
-            val (ax, ay) = shape.page(r.left, r.top)
-            val (bx, by) = shape.page(r.right, r.bottom)
-            out += Operator.getOperator("q")
-            out.addAll(rgb(colour)); out += Operator.getOperator("rg")
-            out.addAll(numbers(minOf(ax, bx), minOf(ay, by), abs(bx - ax), abs(by - ay))); out += Operator.getOperator("re")
-            out += Operator.getOperator("f")
-            out += Operator.getOperator("Q")
+        var drawn = false
+        // The lines since the last point the pen was put down at.
+        val line = ArrayList<Pair<Operator, FloatArray>>()
+        fun endLine() {
+            val points = line.flatMap { (_, v) -> (0 until v.size / 2).map { shown(v[2 * it], v[2 * it + 1]) } }
+            val box = if (points.isEmpty()) null else DocRect(points.minOf { it.first }, points.minOf { it.second }, points.maxOf { it.first }, points.maxOf { it.second })
+            if (box != null && stretch.keeps(box)) {
+                for ((operator, v) in line) {
+                    for (k in 0 until v.size / 2) { val (x, y) = shown(v[2 * k], v[2 * k + 1]); val (u, w) = user(x, stretch.y(y, box)); out.addAll(numbers(u, w)) }
+                    out += operator
+                }
+                drawn = true
+            }
+            line.clear()
+        }
+        val operands = ArrayList<Any>()
+        fun values(): FloatArray? = operands.map { (it as? COSNumber)?.floatValue() ?: return null }.toFloatArray()
+        for (token in tokens) {
+            if (token !is Operator) { operands += token; continue }
+            when (token.name) {
+                "re" -> {
+                    endLine()
+                    val (x, y, w, h) = values()?.takeIf { it.size == 4 } ?: return null
+                    val (ax, ay) = shown(x, y)
+                    val (bx, by) = shown(x + w, y + h)
+                    val box = DocRect(minOf(ax, bx), minOf(ay, by), maxOf(ax, bx), maxOf(ay, by))
+                    if (stretch.keeps(box)) {
+                        val thin = box.height <= THIN && box.width >= box.height
+                        val by0 = if (thin) stretch.y(box.centreY, box) + ay - box.centreY else stretch.y(ay, box)
+                        val by1 = if (thin) stretch.y(box.centreY, box) + by - box.centreY else stretch.y(by, box)
+                        val (u0, v0) = user(ax, by0)
+                        val (u1, v1) = user(bx, by1)
+                        out.addAll(numbers(u0, v0, u1 - u0, v1 - v0))
+                        out += token
+                        drawn = true
+                    }
+                }
+                "m" -> { endLine(); line += token to (values() ?: return null) }
+                "l", "c", "v", "y", "h" -> line += token to (values() ?: return null)
+                // What paints the path or makes it a clip needs one; a colour set among its lines is not the path's own.
+                else -> { endLine(); if (operands.isNotEmpty()) { out.addAll(operands); out += token } else if (drawn) out += token }
+            }
+            operands.clear()
         }
         return out
     }
@@ -219,6 +294,8 @@ internal object DocObjects {
     }
 
     private class Engine(page: PDPage, val out: MutableList<PageObject>, val inner: MutableList<DocRect>?) : PDFGraphicsStreamEngine(page) {
+        init { PageInk.listen(this) }
+
         private val shape = Shape(page)
         private var op = -1
         private var depth = 0
@@ -244,6 +321,8 @@ internal object DocObjects {
             var clips = 0
             var plain = false
             var painted = 0
+            /** The clips set in it, which end with it. */
+            val set = ArrayList<PageObject>()
         }
         private val levels = ArrayList<Level>()
 
@@ -263,7 +342,7 @@ internal object DocObjects {
                 drawingName = if (operator.name == "Do") operands?.firstOrNull() as? COSName else null
                 when (operator.name) {
                     "q" -> levels += Level(op, graphicsState.currentTransformationMatrix.clone(), clip, narrow)
-                    "Q" -> levels.removeLastOrNull()?.let { clip = it.clip; narrow = it.narrow }
+                    "Q" -> levels.removeLastOrNull()?.let { clip = it.clip; narrow = it.narrow; for (c in it.set) c.until = op }
                     "Tj", "TJ", "'", "\"" -> painted()
                 }
             }
@@ -368,6 +447,8 @@ internal object DocObjects {
         override fun appendRectangle(p0: PointF, p1: PointF, p2: PointF, p3: PointF) {
             for (p in listOf(p0, p1, p2, p3)) point(p.x, p.y)
             if (depth == 0) boxes++
+            // Drawn at a slant, it is no box of the page's.
+            if (abs(p1.x - p0.x) > 0.01f && abs(p1.y - p0.y) > 0.01f) complex = true
             current = PointF(p0.x, p0.y); start = current
         }
         override fun moveTo(x: Float, y: Float) { point(x, y); if (depth == 0) pieces++; current = PointF(x, y); start = current }
@@ -394,11 +475,14 @@ internal object DocObjects {
                 val m = graphicsState.currentTransformationMatrix.clone()
                 val rect = rectOf(xs, ys)
                 val kind = if (clipping) Kind.CLIP else Kind.PATH
+                val single = !complex && boxes == 1 && pieces == 0
+                var leavesOut = false
                 if (clipping) {
                     val c = clip
                     clip = if (c == null) rect else DocRect(maxOf(c.left, rect.left), maxOf(c.top, rect.top), minOf(c.right, rect.right), minOf(c.bottom, rect.bottom))
                     // Anything but one rectangle that covers the page leaves part of it out.
-                    if (complex || boxes != 1 || pieces != 0 || !wholePage(rect)) narrow = true
+                    leavesOut = !single || !wholePage(rect)
+                    if (leavesOut) narrow = true
                     levels.lastOrNull()?.let { it.clips++; it.plain = it.clips == 1 && boxes == 1 && pieces == 0 && !complex }
                 }
                 if (stroke || fill) painted()
@@ -406,12 +490,14 @@ internal object DocObjects {
                 val half = if (stroke) graphicsState.lineWidth * maxOf(abs(m.scaleX), abs(m.scaleY)) / 2f else 0f
                 val r = DocRect(rect.left - half, rect.top - half, rect.right + half, rect.bottom + half)
                 if (kind == Kind.CLIP || stroke || fill) {
-                    out += PageObject(
+                    val made = PageObject(
                         kind, r, pathStart, op, m,
                         stroke = if (stroke) runCatching { graphicsState.strokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0) else null,
                         fill = if (fill) runCatching { graphicsState.nonStrokingColor.toRGB() and 0xFFFFFF }.getOrDefault(0) else null,
-                        lineWidth = graphicsState.lineWidth, simple = !complex
+                        lineWidth = graphicsState.lineWidth, simple = !complex, narrow = leavesOut, single = single
                     )
+                    if (kind == Kind.CLIP) levels.lastOrNull()?.set?.add(made)
+                    out += made
                 }
             }
             if (depth == 0) { pathStart = -1; clipping = false; complex = false; boxes = 0; pieces = 0; xs.clear(); ys.clear() }

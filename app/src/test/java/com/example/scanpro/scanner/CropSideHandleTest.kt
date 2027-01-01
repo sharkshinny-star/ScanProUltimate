@@ -59,7 +59,7 @@ class CropSideHandleTest {
             }
         }
         compose.onNodeWithContentDescription(description).performTouchInput {
-            // Where the page stands on the canvas (F971). One move, so the whole drag is one step.
+            // Where the page stands on the canvas (F1014). One move, so the whole drag is one step.
             val place = CropView.place(square, Size(100f, 100f), Size(width.toFloat(), height.toFloat()), 18.dp.toPx(), 30.dp.toPx())
             down(place.at(NormalizedPoint(0.5f, 0.1f)))
             moveTo(place.at(NormalizedPoint(0.5f, 0.3f)))

@@ -64,6 +64,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.example.scanpro.core.ui.StrokeShapes
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.model.AnnotationType
@@ -115,6 +116,7 @@ fun PenDialog(
     // Saved across rotation and theme changes; Back asks before throwing a drawing away.
     val strokes = rememberSaveable(saver = InkStrokesSaver) { mutableStateListOf<InkStroke>() }
     var current by remember { mutableStateOf<List<NormalizedPoint>>(emptyList()) }
+    val shapes = remember { StrokeShapes() }
     var colour by rememberSaveable { mutableStateOf(PenColour.BLUE) }
     var width by rememberSaveable { mutableStateOf(PenWidth.MEDIUM) }
     val apply = {
@@ -188,20 +190,19 @@ fun PenDialog(
                                 }
                         ) {
                             drawImage(image.asImageBitmap(), dstOffset = IntOffset.Zero, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-                            fun draw(points: List<NormalizedPoint>, ink: Color, w: Float) {
-                                val px = points.map { Offset(it.x * size.width, it.y * size.height) }
-                                if (px.size == 1) {
-                                    drawCircle(ink, radius = w / 2f, center = px[0])
-                                } else {
-                                    val path = Path().apply {
-                                        moveTo(px[0].x, px[0].y)
-                                        px.drop(1).forEach { lineTo(it.x, it.y) }
-                                    }
-                                    drawPath(path, ink, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                            fun draw(points: List<NormalizedPoint>, ink: Color, w: Float, finished: Boolean) {
+                                if (points.size == 1) {
+                                    drawCircle(ink, radius = w / 2f, center = Offset(points[0].x * size.width, points[0].y * size.height))
+                                    return
                                 }
+                                fun Path.trace() = points.forEachIndexed { i, it ->
+                                    if (i == 0) moveTo(it.x * size.width, it.y * size.height) else lineTo(it.x * size.width, it.y * size.height)
+                                }
+                                val path = if (finished) shapes.of(points, size.width, size.height) { trace() } else Path().apply { trace() }
+                                drawPath(path, ink, style = Stroke(w, cap = StrokeCap.Round, join = StrokeJoin.Round))
                             }
-                            strokes.forEach { draw(it.points, Color(it.color), it.width * size.width) }
-                            if (current.isNotEmpty()) draw(current, colour.color, width.size * size.width)
+                            strokes.forEach { draw(it.points, Color(it.color), it.width * size.width, finished = true) }
+                            if (current.isNotEmpty()) draw(current, colour.color, width.size * size.width, finished = false)
                         }
                     }
                 }

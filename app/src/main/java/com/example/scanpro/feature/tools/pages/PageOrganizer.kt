@@ -142,7 +142,6 @@ import com.example.scanpro.core.designsystem.DarkChrome
 import androidx.compose.runtime.produceState
 import com.example.scanpro.imaging.PageSpec
 import com.example.scanpro.imaging.PdfPreviewSession
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.WindowInsets
@@ -154,7 +153,6 @@ import com.example.scanpro.core.designsystem.DragHintLayout
 import com.example.scanpro.core.util.formatBytes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import com.example.scanpro.core.designsystem.MainButton
 
 internal data class ThumbnailPageModel(
@@ -248,14 +246,8 @@ internal fun PdfPageOrganizerSheet(
         var opened: PdfPreviewSession? = null
         val job = scope.launch {
             try {
-                val preview = withContext(NonCancellable + Dispatchers.IO) {
-                    PdfPreviewSession.open(context, uri)
-                }
-                if (!isActive) {
-                    // The sheet closed while the file was opening; nothing will close this later.
-                    Thread { preview.close() }.start()
-                    return@launch
-                }
+                // Closes what it opened itself when the page is left meanwhile (F962).
+                val preview = PdfPreviewSession.open(context, uri)
                 opened = preview
                 session = preview
                 // A kept arrangement on a PDF that changed since: pages it no longer has go, new ones come last.

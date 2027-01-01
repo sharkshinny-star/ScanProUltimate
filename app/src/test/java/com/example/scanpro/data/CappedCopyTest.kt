@@ -5,6 +5,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -33,6 +34,25 @@ class CappedCopyTest {
         val endless = object : java.io.InputStream() { override fun read() = 7 }
         assertThrows(UserFacingException::class.java) { copyStreamCapped(endless, out, maxBytes = 100_000) }
         assertFalse(out.exists())
+    }
+
+    /** F886: closed by Android in the middle of a copy, the app found half a photo under the photo's name. */
+    @Test fun untilTheCopyIsWholeItHasAnotherName() {
+        val out = target()
+        var seen: List<String>? = null
+        val slow = object : java.io.InputStream() {
+            private var left = 3
+            override fun read(): Int = -1
+            override fun read(into: ByteArray, from: Int, most: Int): Int {
+                if (left-- == 0) return -1
+                seen = out.parentFile!!.list()!!.toList()
+                return minOf(most, 100)
+            }
+        }
+        copyStreamCapped(slow, out, maxBytes = 2000)
+        assertEquals(listOf("out.bin.part"), seen)
+        assertEquals(listOf("out.bin"), out.parentFile!!.list()!!.toList())
+        assertEquals(300, out.length())
     }
 
     @Test fun nullStreamIsAUserErrorAndLeavesNothing() {

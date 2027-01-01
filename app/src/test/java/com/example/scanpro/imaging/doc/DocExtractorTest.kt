@@ -141,6 +141,30 @@ class DocExtractorTest {
         assertTrue(page.textBlocks.joinToString(" ") { it.text }.contains(DocFixtures.SCANNED_TEXT))
     }
 
+    /**
+     * F890: text typed on to a scan whose words were recognised. In one block with the hidden words, changing it printed those
+     * over the photo.
+     */
+    @Test
+    fun printedLinesAndHiddenWordsAreNeverOneBlock() {
+        val page = model(DocFixtures.typedOnAScan(dir)).pages[0]
+        assertEquals(PageKind.MIXED, page.kind)
+        fun texts(kind: BlockKind) = page.textBlocks.filter { it.kind == kind }.map { it.text }
+        assertEquals(listOf("Ravi Kumar", "12 Hill Road Mysuru"), texts(BlockKind.BODY).map { it.trim().replace('\n', ' ') })
+        val hidden = texts(BlockKind.OCR).joinToString(" ")
+        for (word in listOf("Name", "Address", "Signature")) assertTrue("$word in $hidden", word in hidden)
+    }
+
+    /** A page recognised although it had its text: every line is there twice, over the same place. The printed ones stay together. */
+    @Test
+    fun aPageWithItsTextTwiceKeepsThePrintedParagraphWhole() {
+        val page = model(DocFixtures.recognisedAgain(dir)).pages[0]
+        val body = page.textBlocks.filter { it.kind == BlockKind.BODY }
+        assertEquals(1, body.size)
+        assertEquals(DocFixtures.LOREM, body.single().text.replace('\n', ' '))
+        assertTrue(page.textBlocks.any { it.kind == BlockKind.OCR })
+    }
+
     @Test
     fun runningHeaderAndPageNumberFooterAreFoundOnEveryPage() {
         val m = model(DocFixtures.report(dir))

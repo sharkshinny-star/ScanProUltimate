@@ -15,6 +15,7 @@ import com.example.scanpro.feature.tools.ToolHint
 import com.example.scanpro.feature.tools.ToolPage
 import com.example.scanpro.feature.tools.ToolSection
 import com.example.scanpro.feature.tools.edit.HeaderFooterRoomRow
+import com.example.scanpro.feature.tools.edit.drawWithRoom
 import com.example.scanpro.feature.tools.edit.fontOf
 import com.example.scanpro.feature.tools.edit.labelRes
 import com.example.scanpro.feature.tools.image.ImageToolNotice
@@ -332,10 +333,11 @@ internal fun PageNumbersPdfDialog(
         PdfResultPreview(
             onOpen = if (problem == null) ({ reviewing = true }) else null,
             facts = shownFacts,
-            result = { page, _ ->
-                // The same text, size and place as the engine: points scaled to the page as drawn.
+            resultOnPage = { shown, _, picture ->
+                // The same text, size and place as the engine: points scaled to the page as drawn, once room was made on it.
                 val widthPt = (loaded?.pageWidthPt ?: 0).takeIf { it > 0 }?.toFloat() ?: 595f
                 val heightPt = (loaded?.pageHeightPt ?: 0).takeIf { it > 0 }?.toFloat() ?: 842f
+                val page = drawWithRoom(shown, picture, widthPt, heightPt, roomPlan)
                 val pxPerPt = page.width / widthPt
                 val grow = PageNumberGeometry.sizeScale(widthPt, heightPt)
                 val margin = config.marginPt * grow
@@ -418,7 +420,6 @@ internal fun PageNumbersPdfDialog(
                     startValid = batesFirst != null
                 )
             }
-            ToolHint(stringResource(R.string.pages_numbers_latin_note))
         }
 
         // Leaving the cover plain is a rarer wish: folded away, still applied while folded.
@@ -464,7 +465,7 @@ internal fun PageNumbersPdfDialog(
                     }
                 }
             }
-            HeaderFooterRoomRow(room) { room = it }
+            HeaderFooterRoomRow(room, stringResource(R.string.pn_room_section), stringResource(R.string.pn_room_hint)) { room = it }
         }
 
         if (loaded != null) {

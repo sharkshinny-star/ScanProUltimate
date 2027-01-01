@@ -286,7 +286,7 @@ fun CropEditorDialog(
                     // short landscape window can't push a corner handle off-screen or under the edge of the canvas.
                     val handleInset = minOf(18.dp, maxWidth / 10f, maxHeight / 10f)
                     val insetPx = with(LocalDensity.current) { handleInset.toPx() }
-                    // F971: the outlined page fills the view.
+                    // F1014: the outlined page fills the view.
                     val place by rememberCropPlace(
                         crop, draggingCorner, Size(image.width.toFloat(), image.height.toFloat()), Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
                         insetPx, with(LocalDensity.current) { minOf(30.dp, maxWidth / 8f, maxHeight / 8f).toPx() }
@@ -454,7 +454,7 @@ fun CropEditorDialog(
                             drawLine(Color.White, Offset(center.x, center.y - 16.dp.toPx()), Offset(center.x, center.y + 16.dp.toPx()), strokeWidth = 2f)
                         }
                     }
-                    // Once, for someone new: the corners can be dragged (F962).
+                    // Once, for someone new: the corners can be dragged (F1005).
                     val hintContext = LocalContext.current
                     var cornerHint by rememberSaveable { mutableStateOf(FirstRunHints.isDue(hintContext, FirstRunHints.CROP_CORNER)) }
                     if (cornerHint) {

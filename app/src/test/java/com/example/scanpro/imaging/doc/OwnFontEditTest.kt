@@ -192,7 +192,7 @@ class OwnFontEditTest {
         assertTrue("in the file: ${unlike(cut(before), cut(after))}", unlike(cut(before), cut(after)) < 0.05f)
     }
 
-    /** F958, the owner's videos: words drawn as a smear or on one spot, and the selection beside them. */
+    /** F1001, the owner's videos: words drawn as a smear or on one spot, and the selection beside them. */
     @Test fun aFontFileWithoutWidthsIsShownAsThePdfSays() {
         val cache = DocFontCache(File(dir, "fonts"))
         val file = OwnFontPdfs.page(File(dir, "z.pdf"), words, font = { OwnFontPdfs.widthless(context, it) })
@@ -231,4 +231,45 @@ class OwnFontEditTest {
     }
     /** How many separate dark stretches the row through the letters' middle has. */
     private fun bars(b: Bitmap): Int = (0 until b.height).maxOf { y -> (1 until b.width).count { x -> dark(b, x, y) && !dark(b, x - 1, y) } }
+
+    /**
+     * F895: the spaces of a justified line are widened, not the letter that happens to have number 32 in the PDF's font. A
+     * paragraph from LibreOffice came back with a gap behind every "F" and lines that ended short of the margin.
+     */
+    @Test fun aJustifiedParagraphInANumberedFontStaysJustified() {
+        val words = "Final notes for the Fjord house and the Friday walk with Frida and the small Ferry to the Far side of the Fjord at First light, then Food for us all."
+        // "F" is letter number 32, as it can be in such a font; the space is number 5.
+        val rest = (words + "again").toSortedSet().filter { it != ' ' && it != 'F' }.joinToString("")
+        val letters = (rest.take(4) + " " + rest.drop(4) + ('G'..'Z').filter { it !in rest }.joinToString("")).take(31) + "F"
+        assertTrue((words + "again").all { it in letters })
+        val file = OwnFontPdfs.justified(context, File(dir, "just.pdf"), letters, words)
+        val model = PDDocument.load(file).use { DocExtractor.extract(it) }
+        val block = model.pages[0].textBlocks.single()
+        // The gap beside a space is not read as a second space.
+        assertEquals(words, block.text)
+        assertEquals(DocAlign.JUSTIFY, block.paragraphs.single().align)
+        val changed = block.edited(block.paragraphs.map { p -> p.copy(runs = p.runs.map { it.copy(text = it.text.replace("us all", "us all again")) }) })
+        val out = File(dir, "just_saved.pdf")
+        DocSaver.saveTo(file, model.withBlock(0, changed), out, DocSaver.Options(), model)
+        /** The letters of each line of [pdf]. */
+        fun rows(pdf: File): List<List<com.tom_roush.pdfbox.text.TextPosition>> {
+            val seen = ArrayList<com.tom_roush.pdfbox.text.TextPosition>()
+            PDDocument.load(pdf).use { d ->
+                object : com.tom_roush.pdfbox.text.PDFTextStripper() {
+                    override fun writeString(text: String, positions: List<com.tom_roush.pdfbox.text.TextPosition>) { seen += positions }
+                }.writeText(d, java.io.StringWriter())
+            }
+            return seen.groupBy { Math.round(it.yDirAdj) }.toSortedMap().values.toList()
+        }
+        fun text(row: List<com.tom_roush.pdfbox.text.TextPosition>) = row.joinToString("") { it.unicode }
+        fun end(row: List<com.tom_roush.pdfbox.text.TextPosition>) = row.last().let { it.xDirAdj + it.widthDirAdj }
+        val before = rows(file)
+        val after = rows(out)
+        assertTrue("several lines", before.size >= 4)
+        assertEquals(before.dropLast(1).map(::text) + text(before.last()).replace("us all", "us all again"), after.map(::text))
+        for (k in 0 until before.lastIndex) assertEquals("line $k reaches the margin", end(before[k]), end(after[k]), 0.6f)
+        for (row in after) row.zipWithNext { a, b ->
+            if (a.unicode != " " && b.unicode != " ") assertEquals("${a.unicode}${b.unicode}", a.xDirAdj + a.widthDirAdj, b.xDirAdj, 0.1f)
+        }
+    }
 }

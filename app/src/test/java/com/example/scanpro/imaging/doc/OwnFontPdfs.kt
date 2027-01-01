@@ -56,7 +56,7 @@ internal object OwnFontPdfs {
 
     /**
      * Inter with ordinary letters, but a font file that says every letter is 0 wide (the space aside), while the PDF has the
-     * right widths: a PDF reader shows it well. Seen in a CV made with an office program (F958).
+     * right widths: a PDF reader shows it well. Seen in a CV made with an office program (F1001).
      */
     fun widthless(context: Context, doc: PDDocument): PDFont {
         val whole = inter(context)
@@ -76,9 +76,22 @@ internal object OwnFontPdfs {
         })
     }
 
+    /**
+     * Inter cut down to [letters] with joined shapes, as LibreOffice cuts Carlito: after the letters come the codes of [groups]
+     * ("ti"), each drawn as the letter given with it, so a test can tell the joined shape from its letters side by side.
+     */
+    fun joining(context: Context, doc: PDDocument, letters: String, groups: List<Pair<String, Char>>): PDFont =
+        embedded(inter(context), doc, letters + groups.joinToString("") { it.second.toString() }, 1, reads = letters.map { it.toString() } + groups.map { it.first }) { glyphs ->
+            ByteBuffer.allocate(12 + 10 + 2 * (glyphs.size + 1)).apply {
+                putShort(0); putShort(1); putShort(1); putShort(0); putInt(12)
+                putShort(6); putShort((10 + 2 * (glyphs.size + 1)).toShort()); putShort(0); putShort(0); putShort((glyphs.size + 1).toShort())
+                putShort(0); glyphs.forEach { putShort(it.toShort()) }
+            }.array()
+        }
+
     fun inter(context: Context): ByteArray = context.resources.openRawResource(R.font.inter_regular).use { it.readBytes() }
 
-    private fun embedded(whole: ByteArray, doc: PDDocument, letters: String, first: Int, name: String = "Inter-Regular", tableOf: (List<Int>) -> ByteArray): PDFont {
+    private fun embedded(whole: ByteArray, doc: PDDocument, letters: String, first: Int, name: String = "Inter-Regular", reads: List<String> = letters.map { it.toString() }, tableOf: (List<Int>) -> ByteArray): PDFont {
         val parsed = TTFParser(true).parse(ByteArrayInputStream(whole))
         val map = parsed.getUnicodeCmap(true)
         val glyphs = letters.map { map.getGlyphId(it.code) }
@@ -90,7 +103,7 @@ internal object OwnFontPdfs {
             setInt(COSName.FIRST_CHAR, first - 1); setInt(COSName.LAST_CHAR, first - 1 + letters.length)
             setItem(COSName.WIDTHS, COSArray().apply { add(COSInteger.get(0)); widths.forEach { add(COSFloat(it)) } })
             setItem(COSName.FONT_DESC, descriptor("BAAAAA+$name", 4).apply { setItem(COSName.FONT_FILE2, PDStream(doc, ByteArrayInputStream(replaced(whole, mapOf("cmap" to table, "post" to post))))) })
-            setItem(COSName.TO_UNICODE, PDStream(doc, ByteArrayInputStream(toUnicode(letters, first).toByteArray())))
+            setItem(COSName.TO_UNICODE, PDStream(doc, ByteArrayInputStream(toUnicode(reads, first).toByteArray())))
         }
         return PDFontFactory.createFont(font)
     }
@@ -111,9 +124,9 @@ internal object OwnFontPdfs {
         setItem(COSName.FONT_BBOX, COSArray().apply { listOf(-200f, -250f, 1200f, 950f).forEach { add(COSFloat(it)) } })
     }
 
-    private fun toUnicode(letters: String, first: Int) = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n" +
-        "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n" + letters.withIndex().chunked(90).joinToString("") { part ->
-            "${part.size} beginbfchar\n" + part.joinToString("") { (i, c) -> "<%02X> <%04X>\n".format(i + first, c.code) } + "endbfchar\n"
+    private fun toUnicode(reads: List<String>, first: Int) = "/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n" +
+        "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n" + reads.withIndex().chunked(90).joinToString("") { part ->
+            "${part.size} beginbfchar\n" + part.joinToString("") { (i, text) -> "<%02X> <%s>\n".format(i + first, text.map { "%04X".format(it.code) }.joinToString("")) } + "endbfchar\n"
         } + "endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n"
 
     /** The font file [ttf] with some of its tables replaced. */
@@ -152,6 +165,35 @@ internal object OwnFontPdfs {
                     s.appendRawCommands("BT /F1 ${size / scale} Tf 1 0 0 -1 ${left / scale} ${top / scale} Tm <$hex> Tj ET\n")
                 }
                 s.restoreGraphicsState()
+            }
+            doc.save(file)
+        }
+        return file
+    }
+
+    /**
+     * [text] in a font that numbers its letters ([numbered]), wrapped at [width] and all lines but the last stretched to it as
+     * LibreOffice does it: the room between two words is split, half of it before the space and half behind it.
+     */
+    fun justified(context: Context, file: File, letters: String, text: String, left: Float = 60f, width: Float = 230f, size: Float = 11f): File {
+        PDDocument().use { doc ->
+            val page = PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(595f, 842f)).also { doc.addPage(it) }
+            val f = numbered(context, doc, letters)
+            val own = com.example.scanpro.imaging.PdfOwnLetters.writable(f)
+            page.resources = PDResources().also { it.put(COSName.getPDFName("F1"), f) }
+            fun wide(line: String) = own.getStringWidth(line) / 1000f * size
+            val lines = text.split(' ').fold(listOf<String>()) { all, word ->
+                val longer = all.lastOrNull()?.let { "$it $word" }
+                if (longer != null && wide(longer) <= width) all.dropLast(1) + longer else all + word
+            }
+            PDPageContentStream(doc, page, PDPageContentStream.AppendMode.OVERWRITE, false).use { s ->
+                lines.forEachIndexed { k, line ->
+                    val room = if (k == lines.lastIndex) 0f else (width - wide(line)) / line.count { it == ' ' }
+                    val half = -room / 2f * 1000f / size
+                    val array = line.split(' ').joinToString(" $half <%02X> $half ".format(letters.indexOf(' ') + 1)) { w -> "<" + w.map { "%02X".format(letters.indexOf(it) + 1) }.joinToString("") + ">" }
+                    @Suppress("DEPRECATION")
+                    s.appendRawCommands("BT /F1 $size Tf 1 0 0 1 $left ${700f - 13f * k} Tm [$array] TJ ET\n")
+                }
             }
             doc.save(file)
         }

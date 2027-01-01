@@ -153,6 +153,38 @@ class ToolTurnsTest : RepositoryTestBase() {
         assertNull(vm.waiting.value)
     }
 
+    /** F884: the question names a job that then gives its turn away: Stop it did nothing. */
+    @Test fun stopItStopsTheTranslationItNamesAlsoWhenThatWaitsByThen() {
+        val vm = viewModel()
+        vm.translate()
+        waitFor("the download") { vm.progress.value?.subtitle?.contains("40") == true }
+        vm.split(pdf(), SplitMode.SINGLE_PAGES, "", 1)
+        val question = vm.stillWorking.value!!
+        vm.keepUsingTheApp()
+        waitFor("the turn to be given away") { vm.waiting.value != null }
+        question.stop()
+        waitFor("the translation to stop") { vm.waiting.value == null }
+    }
+
+    /** What the result page offers belongs to the tool that ran, not to the one opened since. */
+    @Test fun theResultIsAboutTheTranslationNotTheToolOpenedMeanwhile() {
+        val vm = viewModel()
+        val source = pdf()
+        vm.openedTool = { OpenedTool(TRANSLATE_ID, source) }
+        vm.translate(source)
+        waitFor("the download") { vm.progress.value?.subtitle?.contains("40") == true }
+        vm.keepUsingTheApp()
+        waitFor("the turn to be given away") { vm.waiting.value != null }
+        vm.openedTool = { OpenedTool("split", null) }
+        vm.split(pdf(), SplitMode.SINGLE_PAGES, "", 1)
+        waitFor("the split") { vm.result.value != null && vm.progress.value == null }
+        assertEquals("split", vm.ranTool.value?.tool)
+        vm.clearResult()
+        pack.complete(Unit)
+        waitFor("the translation") { vm.result.value != null && vm.progress.value == null }
+        assertEquals(OpenedTool(TRANSLATE_ID, source), vm.ranTool.value)
+    }
+
     @Test fun aSecondTranslationIsRefusedAndNamesTheFirst() {
         val vm = waitingTranslation()
         vm.translate()
@@ -183,5 +215,8 @@ class ToolTurnsTest : RepositoryTestBase() {
         vm.clearStillWorking()
         pack.complete(Unit)
         waitFor("the translation") { vm.result.value != null }
+        // F883: text cannot be locked, and this said nothing of it, as PDF to text and the picture tools do.
+        val note = context.getString(R.string.msg_pdf_text_unprotected)
+        assertTrue(vm.result.value!!.message, vm.result.value!!.message.endsWith(note))
     }
 }

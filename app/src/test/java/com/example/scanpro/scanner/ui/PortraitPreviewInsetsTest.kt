@@ -54,7 +54,7 @@ class PortraitPreviewInsetsTest {
         assertTrue(pageStripFits(568.dp, 264.dp, 24.dp, withTip = true))
     }
 
-    /** F976: the owner's phone (895 x 2000 px, buttons end at 228): no black band between the buttons and the picture. */
+    /** F1019: the owner's phone (895 x 2000 px, buttons end at 228): no black band between the buttons and the picture. */
     @Test fun onATallPhoneThePictureReachesTheButtons() {
         val insets = portraitPreviewInsets(895, 2000, 498, maxRise).grownTo(244f, 895, 2000, 498)
         assertEquals(244f, insets.top, 0.5f)

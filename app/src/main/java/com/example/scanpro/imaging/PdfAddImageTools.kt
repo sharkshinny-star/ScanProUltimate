@@ -73,7 +73,11 @@ object PdfAddImageTools {
         /** 0.1 to 1. */
         val opacity: Float = 1f,
         /** Draw the mark under the page's own content instead of over it. */
-        val behind: Boolean = false
+        val behind: Boolean = false,
+        /** The Watermark tool's picture: labelled as a watermark, so it can be removed or replaced later as its words can (F899). */
+        val watermark: Boolean = false,
+        /** Takes the watermarks labelled as such off each page first. */
+        val replaceExisting: Boolean = false
     )
 
     // ---- The stamp's shape ------------------------------------------------------------------------------------------
@@ -287,9 +291,11 @@ object PdfAddImageTools {
             val scale = targetWidth / prepared.width
             val cx = placement.centreX * shape.displayWidth
             val cy = (1f - placement.centreY) * shape.displayHeight
+            if (options.replaceExisting) PdfStampTools.removeLabelledWatermarks(doc, page)
             PdfStampTools.markStream(doc, page, options.behind).use { cs ->
                 cs.saveGraphicsState()
-                cs.beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(COSDictionary().apply {
+                if (options.watermark) with(PdfStampTools) { cs.beginStamp(watermark = true) }
+                else cs.beginMarkedContent(COSName.ARTIFACT, PDPropertyList.create(COSDictionary().apply {
                     setItem(COSName.TYPE, LAYOUT)
                     setItem(COSName.SUBTYPE, STAMP)
                 }))

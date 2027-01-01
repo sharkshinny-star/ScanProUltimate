@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="main_compat_scanner_no_pages">Google AI ಸ್ಕ್ಯಾನರ್ ಯಾವುದೇ ಪುಟಗಳನ್ನು ಹಿಂತಿರುಗಿಸಲಿಲ್ಲ</string>
     <string name="main_screen_lock_removed">ಈ ಸಾಧನದಲ್ಲಿ ಈಗ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಇಲ್ಲ, ಹಾಗಾಗಿ ಆ್ಯಪ್ ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ</string>
     <string name="main_compat_scanner_unavailable">ಈ ಸಾಧನದಲ್ಲಿ Google AI ಸ್ಕ್ಯಾನರ್ ಲಭ್ಯವಿಲ್ಲ. ಬದಲಿಗೆ ScanAnyTime ಸ್ಕ್ಯಾನರ್ ಬಳಸಿ.</string>
     <string name="main_compat_scanner_open_native">ScanAnyTime ಸ್ಕ್ಯಾನರ್ ತೆರೆಯಿರಿ</string>
@@ -276,7 +275,6 @@
     <string name="scan_mode_locked">ಮೋಡ್ ಬದಲಾಯಿಸಲು ಈ ಸ್ಕ್ಯಾನ್ ಮುಗಿಸಿ ಅಥವಾ ತ್ಯಜಿಸಿ</string>
     <string name="scan_review_name_label">ಹೆಸರು</string>
     <string name="scan_review_name_auto">ಸ್ವಯಂಚಾಲಿತ</string>
-    <string name="scan_review_name_dialog_title">ಈ ಸ್ಕ್ಯಾನ್‌ಗೆ ಹೆಸರಿಡಿ</string>
     <string name="scan_review_folder_label">ಫೋಲ್ಡರ್</string>
     <string name="scan_review_folder_dialog_title">ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಉಳಿಸಿ</string>
     <string name="scan_review_reorder">ಕ್ರಮ ಬದಲಿಸಿ</string>
@@ -294,10 +292,7 @@
     <string name="scan_review_action_delete">ಅಳಿಸಿ</string>
     <string name="scan_review_action_retake">ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
     <string name="scan_review_save_summary">%1$s · ಸುಮಾರು %2$s</string>
-    <string name="scan_review_next">ಮುಂದೆ</string>
     <string name="scan_review_apply_all">ಎಲ್ಲಾ ಪುಟಗಳಿಗೆ ಅನ್ವಯಿಸಿ</string>
     <string name="scan_review_save_title">ದಸ್ತಾವೇಜನ್ನು ಉಳಿಸಿ</string>
-    <string name="scan_review_editor_cancel">ಬದಲಾವಣೆಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ</string>
-    <string name="scan_review_editor_done">ಅನ್ವಯಿಸಿ ಮತ್ತು ಮುಚ್ಚಿ</string>
     <string name="main_backup_in_progress">ScanAnyTime ಅನ್ನು ಬ್ಯಾಕಪ್ ಮಾಡಲಾಗುತ್ತಿದೆ ಅಥವಾ ಬೇರೆ ಫೋನ್‌ಗೆ ವರ್ಗಾಯಿಸಲಾಗುತ್ತಿದೆ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
 </resources>

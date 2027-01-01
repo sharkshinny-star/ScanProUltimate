@@ -12,7 +12,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -119,6 +119,8 @@ class ViewerBarsLayoutTest(private val language: String, private val scale: Floa
         assertTrue("the bar ${bar.bottom - bar.top} leaves the page its room", bar.bottom - bar.top <= if (scale == 1f) 72.dp else 104.dp)
         shot("bar")
         rule.onNodeWithTag(viewerBarTag("markup")).performClick()
+        // The PDF is asked first whether it may be marked up; that is read off the main thread, which waitForIdle does not wait for.
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(MARKUP_TOOLBAR_TAG)).fetchSemanticsNodes().isNotEmpty() }
         rule.waitForIdle()
         rule.onNodeWithTag(MARKUP_TOOLBAR_TAG).assertIsDisplayed()
         rule.onAllNodes(hasTestTag(VIEWER_BAR_TAG)).assertCountEquals(0)

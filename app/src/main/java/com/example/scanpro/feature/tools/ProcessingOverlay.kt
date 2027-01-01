@@ -363,7 +363,7 @@ internal fun ToolTaskBanner(
     val job = running
     Column(modifier) {
         if (inBackground && job != null && job.finishMillis == 0) {
-            TaskBanner(status = job.subtitle?.takeIf { it.isNotBlank() } ?: job.title, onStop = onStop)
+            TaskBanner(status = job.subtitle?.takeIf { it.isNotBlank() } ?: job.title, onStop = onStop, progress = job.fraction)
         }
         // A translation whose language pack is being downloaded, next to whatever tool runs meanwhile.
         waits?.let { TaskBanner(status = it.status, onStop = { it.job.cancel() }, modifier = Modifier.testTag("waiting_tool_banner")) }

@@ -35,6 +35,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -104,7 +105,7 @@ internal fun SignTextDialog(
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE) }
     var text by rememberSaveable { mutableStateOf(initial) }
-    var colourArgb by rememberSaveable { mutableStateOf(prefs.getInt(KEY_COLOUR, InkColors.first().second.toArgb())) }
+    var colourArgb by rememberSaveable { mutableIntStateOf(prefs.getInt(KEY_COLOUR, InkColors.first().second.toArgb())) }
     var fontId by rememberSaveable { mutableStateOf(prefs.getString(KEY_FONT, SignFonts.first().id) ?: SignFonts.first().id) }
     var match by rememberSaveable { mutableStateOf(offerMatch) }
     var save by rememberSaveable { mutableStateOf(false) }

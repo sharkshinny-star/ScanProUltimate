@@ -18,7 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** F975: no strip of the table along a cropped page, and nothing of the page itself lost. Every page here is drawn. */
+/** F1018: no strip of the table along a cropped page, and nothing of the page itself lost. Every page here is drawn. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class)

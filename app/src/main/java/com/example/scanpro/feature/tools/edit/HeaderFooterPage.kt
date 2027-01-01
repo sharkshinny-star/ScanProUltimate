@@ -81,19 +81,44 @@ internal val RoomMode.labelRes: Int
         RoomMode.OVERLAY -> R.string.edit_hf_room_overlay
     }
 
-/** "Space for header/footer": what to do when the page already has text where the line goes. Wraps on narrow screens. */
+/**
+ * "Space for header/footer": what to do when the page already has text where the line goes. Wraps on narrow screens.
+ * [title] and [hint]: in the words of the tool it is on (Page numbers has its own).
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun HeaderFooterRoomRow(selected: RoomMode, onSelect: (RoomMode) -> Unit) {
+internal fun HeaderFooterRoomRow(
+    selected: RoomMode,
+    title: String = stringResource(R.string.edit_hf_room_section),
+    hint: String = stringResource(R.string.edit_hf_room_hint),
+    onSelect: (RoomMode) -> Unit
+) {
     androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.edit_hf_room_section), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
             RoomMode.entries.forEach { mode ->
                 FilterChip(selected = selected == mode, onClick = { onSelect(mode) }, label = { Text(stringResource(mode.labelRes), maxLines = 1) })
             }
         }
-        ToolHint(stringResource(R.string.edit_hf_room_hint))
+        ToolHint(hint)
     }
+}
+
+/**
+ * Draws [picture], of a page [widthPt] × [heightPt] points, over [page] as it will be once room was made ([plan]): the content
+ * smaller, or the page taller. Gives the new paper, on which the new line is placed.
+ */
+internal fun DrawScope.drawWithRoom(page: Rect, picture: Bitmap, widthPt: Float, heightPt: Float, plan: RoomPlan): Rect {
+    if (!plan.any || widthPt <= 0f || heightPt <= 0f) return page
+    val s = if (plan.extends) page.height / (heightPt + plan.extendTopPt + plan.extendBottomPt) else page.width / widthPt * plan.scale
+    val contentW = widthPt * s
+    val contentH = heightPt * s
+    val x = page.left + (page.width - contentW) / 2f
+    val y = if (plan.extends) page.top + plan.extendTopPt * s else page.top + (page.height - contentH) / 2f
+    drawRect(Color.White, page.topLeft, page.size)
+    drawIntoCanvas { it.nativeCanvas.drawBitmap(picture, null, android.graphics.RectF(x, y, x + contentW, y + contentH), null) }
+    // The paper keeps its size when the content shrinks; with a strip added it is as wide as the content.
+    return if (plan.extends) Rect(x, page.top, x + contentW, page.bottom) else page
 }
 
 /** One header or footer line on the first page, as the tool will place it (display points, top-left origin). */
@@ -222,20 +247,8 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
             // The first page can be left out; the lines go on every other page (T3: each page shows its own result).
             if (skipFirst && index == 0) return
             // The paper as it will be, on every page: the content smaller, or the page taller, before the lines go on.
-            var s = page.width / widthPt
-            var left = page.left
-            if (roomPlan.any) {
-                s = if (roomPlan.extends) page.height / newHeight else s * roomPlan.scale
-                val contentW = widthPt * s
-                val contentH = heightPt * s
-                val x = page.left + (page.width - contentW) / 2f
-                val y = if (roomPlan.extends) page.top + roomPlan.extendTopPt * s else page.top + (page.height - contentH) / 2f
-                drawRect(Color.White, page.topLeft, page.size)
-                drawIntoCanvas { it.nativeCanvas.drawBitmap(pageBitmap, null, android.graphics.RectF(x, y, x + contentW, y + contentH), null) }
-                // Lines are placed on the new paper: its size is the content's, or the content's plus the strip.
-                if (roomPlan.shrinks) s = page.width / widthPt
-                left = if (roomPlan.extends) x else page.left
-            }
+            val paper = drawWithRoom(page, pageBitmap, widthPt, heightPt, roomPlan)
+            val s = paper.width / widthPt
             drawIntoCanvas { canvas ->
                 lines.forEach { line ->
                     ink.textScaleX = 1f
@@ -243,7 +256,7 @@ internal fun HeaderFooterDialog(uri: Uri, onDismiss: () -> Unit, onConfirm: (Pdf
                     val measured = ink.measureText(line.text)
                     // Stretched to the width Helvetica gives it in the PDF, so the preview is as wide as the result.
                     if (measured > 0f && !line.picture) ink.textScaleX = (line.widthPt * s / measured).coerceIn(0.6f, 1.6f)
-                    canvas.nativeCanvas.drawText(line.text, left + line.xPt * s, page.top + line.baselinePt * s, ink)
+                    canvas.nativeCanvas.drawText(line.text, paper.left + line.xPt * s, paper.top + line.baselinePt * s, ink)
                 }
             }
         }

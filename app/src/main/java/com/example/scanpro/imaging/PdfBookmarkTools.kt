@@ -17,7 +17,6 @@ import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.P
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageXYZDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import java.util.Collections
@@ -244,7 +243,7 @@ object PdfBookmarkTools {
         val upright = page.rotation % 360 == 0
         val cropTop = page.cropBox.upperRightY
         val lines = ArrayList<TextLine>()
-        val stripper = object : PDFTextStripper() {
+        val stripper = object : PdfWordReader() {
             override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
                 val glyphs = textPositions.filter { it.unicode?.isNotBlank() == true }
                 if (glyphs.isEmpty()) return

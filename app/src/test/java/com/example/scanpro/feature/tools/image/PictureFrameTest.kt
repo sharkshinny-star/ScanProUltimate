@@ -1,5 +1,15 @@
 package com.example.scanpro.feature.tools.image
 
+import com.example.scanpro.feature.tools.LayoutAudit
+import com.example.scanpro.R
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -12,7 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -96,6 +106,26 @@ class PictureFrameTest {
         val b = rule.onNodeWithTag("image-preview").getUnclippedBoundsInRoot()
         assertEquals(16f / 9, b.width / b.height, 0.02f)
         assertTrue("photo ${photoShare("image-preview")} of the frame", photoShare("image-preview") > 0.97f)
+    }
+
+    /** F992: while the result is worked out its words stood beside Crop, too narrow for a Tamil word in the largest text. */
+    @Config(qualifiers = "ta-rIN-w360dp-h640dp-xhdpi")
+    @Test fun theWordsWhileAResultIsMadeAreWholeAndCropStaysPut() {
+        val bitmap = Bitmap.createBitmap(800, 450, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        val meta = com.example.scanpro.imaging.ImageMetadata(fileName = "a", width = 800, height = 450, sizeBytes = 1, mimeType = "image/jpeg")
+        val image = LoadedImage(meta, null, bitmap, false, 800, 450)
+        var loading by mutableStateOf(true)
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                MaterialTheme { Box(Modifier.width(328.dp)) { ImagePreviewCard(image, if (loading) null else ImageEstimate(1, 800, 450, bitmap, false), onCrop = {}, loading = loading) } }
+            }
+        }
+        rule.onNodeWithText(context.getString(R.string.img_tool_estimating)).assertExists()
+        assertEquals(emptyList<String>(), LayoutAudit(rule).defects().filter { "word broken" in it || "text cut" in it })
+        val before = rule.onNodeWithTag("image-crop").getUnclippedBoundsInRoot()
+        loading = false
+        rule.onNodeWithText(context.getString(R.string.img_tool_estimating)).assertDoesNotExist()
+        assertEquals(before, rule.onNodeWithTag("image-crop").getUnclippedBoundsInRoot())
     }
 
     /** Compress, Convert and Resize: the result stays up and keeps coming while a slider moves; it used to go at each step. */

@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** F984: a form (made-up names) is translated label by label: none skipped, none joined with its neighbour, all on the same page. */
+/** F1027: a form (made-up names) is translated label by label: none skipped, none joined with its neighbour, all on the same page. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class PdfTranslateFormTest {

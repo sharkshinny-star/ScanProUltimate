@@ -120,7 +120,7 @@ private fun readPickedFile(context: Context, uri: Uri): PickedFile {
 
 private val PICTURE_ENDINGS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
 
-/** The first time a file with pages to look at is shown, a hand taps it (F983). */
+/** The first time a file with pages to look at is shown, a hand taps it (F1026). */
 internal const val FILE_PREVIEW_HAND = "hand_file_preview"
 internal const val FILE_PREVIEW_HAND_TAG = "picked-file-hand"
 

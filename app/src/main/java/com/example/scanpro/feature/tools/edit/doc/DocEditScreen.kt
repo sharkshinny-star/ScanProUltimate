@@ -79,6 +79,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.scanpro.core.ui.launchOrExplain
 import com.example.scanpro.imaging.PdfTextEditor
+import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.doc.textBlock
@@ -139,7 +140,7 @@ internal fun DocEditScreen(
     val pagesComing by produceState(0, pages) { value = pages.pageCount() }
     var early by remember(uri) { mutableStateOf<EarlyTap?>(null) }
     val shown by remember { derivedStateOf { listState.pageShown() } }
-    // The pages the save will insert after each page for text that no longer fits, by page (F959): shown below it and counted.
+    // The pages the save will insert after each page for text that no longer fits, by page (F1002): shown below it and counted.
     val inserted = remember(uri) { mutableStateMapOf<Int, Int>() }
     LaunchedEffect(shown) { host.onPage(shown) }
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
@@ -399,7 +400,7 @@ private fun isTyping(focused: Boolean): Boolean {
 /** The block of [page] under a tap made before it was known: the smallest of those the tap is in or right beside. */
 internal fun blockUnder(page: com.example.scanpro.imaging.doc.DocPage, tap: EarlyTap): Int? {
     val x = tap.x * page.width; val y = tap.y * page.height
-    return page.editBlocks.filter { it.region.contains(x, y, slack = 6f) }.minByOrNull { it.region.width * it.region.height }?.id
+    return page.editBlocks.filter { it.kind != BlockKind.TURNED && it.region.contains(x, y, slack = 6f) }.minByOrNull { it.region.width * it.region.height }?.id
 }
 
 /**
@@ -410,7 +411,7 @@ internal fun blockUnder(page: com.example.scanpro.imaging.doc.DocPage, tap: Earl
 internal fun styleNear(page: com.example.scanpro.imaging.doc.DocPage, x: Float, y: Float): RunStyle =
     page.editBlocks.minByOrNull { b -> val dx = x - b.region.centreX; val dy = y - b.region.centreY; dx * dx + dy * dy }
         ?.paragraphs?.flatMap { it.runs }?.filter { it.text.isNotBlank() }
-        ?.groupBy({ it.style.copy(underline = false, strike = false, highlight = null, script = PdfTextEditor.Script.NONE) }) { it.text.length }
+        ?.groupBy({ it.style.copy(underline = false, strike = false, highlight = null, script = PdfTextEditor.Script.NONE, rise = 0f) }) { it.text.length }
         ?.maxByOrNull { (_, letters) -> letters.sum() }?.key?.let { if (tooLight(it.colour)) it.copy(colour = 0) else it } ?: RunStyle.PLAIN
 
 /** Whether words in [colour] (0xRRGGBB) can hardly be seen on white. */

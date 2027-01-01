@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** F981: made-up sentences; only a plain answer counts. */
+/** F1024: made-up sentences; only a plain answer counts. */
 class LanguageGuessTest {
     private fun many(line: String) = List(6) { line }.joinToString("\n")
 

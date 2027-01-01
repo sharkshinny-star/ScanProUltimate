@@ -20,7 +20,7 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * The quarter turns asked for (F973): a page turns on the screen the moment Rotate is tapped, and its picture is saved behind it.
+ * The quarter turns asked for (F1016): a page turns on the screen the moment Rotate is tapped, and its picture is saved behind it.
  * Until the saved picture is on the screen, the old one is shown turned.
  */
 class PageTurns {

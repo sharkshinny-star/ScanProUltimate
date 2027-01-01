@@ -42,8 +42,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * Text pushed past the foot of a page is on the next page in the editor too (F959), and a font whose file has no letter widths is
- * drawn, selected and made larger as the save has it (F958). Made-up words.
+ * Text pushed past the foot of a page is on the next page in the editor too (F1002), and a font whose file has no letter widths is
+ * drawn, selected and made larger as the save has it (F1001). Made-up words.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

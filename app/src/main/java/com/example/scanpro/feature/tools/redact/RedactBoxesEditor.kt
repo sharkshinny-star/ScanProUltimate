@@ -110,8 +110,6 @@ import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.example.scanpro.core.designsystem.MainButton
@@ -219,18 +217,13 @@ internal fun RedactBoxesEditor(
     }
     val opened by produceState<PdfPreviewSession?>(null, uri) {
         if (images != null) return@produceState
-        val ready = withContext(NonCancellable + Dispatchers.IO) {
-            try {
-                PdfPreviewSession.open(context, uri)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Throwable) {
-                null
-            }
-        }
-        if (!isActive) {
-            if (ready != null) Thread { ready.close() }.start()
-            return@produceState
+        val ready = try {
+            // Closes what it opened itself when the page is left meanwhile (F962).
+            PdfPreviewSession.open(context, uri)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
         }
         value = ready
         session = ready

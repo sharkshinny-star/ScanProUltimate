@@ -1,7 +1,7 @@
 package com.example.scanpro.feature.library
 
 import android.app.Application
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.data.LibraryOverview

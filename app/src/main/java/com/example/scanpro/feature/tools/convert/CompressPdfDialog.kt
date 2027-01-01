@@ -145,7 +145,7 @@ internal fun CompressPdfDialog(
         else -> null
     }
     // On its own and not inside ToolPage(…) as `problem ?: when { … }`: the Compose compiler then opened the page's window
-    // again, scrolled to the top, whenever `problem` came or went (F960).
+    // again, scrolled to the top, whenever `problem` came or went (F1003).
     val support = when {
         problem != null -> problem
         est == null && failure == null -> stringResource(R.string.pages_compress_estimating)
@@ -187,7 +187,7 @@ internal fun CompressPdfDialog(
         if (est?.firstPage?.isNotEmpty() == true && (facts?.pageCount ?: 0) > 1) ToolHint(stringResource(R.string.tools_compress_page1_sample))
         val loaded = facts
         if (loaded != null) {
-// As tall as it has been, so what is below stays put when a choice has less to say (F960).
+// As tall as it has been, so what is below stays put when a choice has less to say (F1003).
             var tallest by remember { mutableIntStateOf(0) }
             Box(Modifier.heightIn(min = with(LocalDensity.current) { tallest.toDp() }).onSizeChanged { if (it.height > tallest) tallest = it.height }, propagateMinConstraints = true) {
                 PdfOutcomeRow(loaded, if (est == null || expected == null) null else PdfOutcome(pages = loaded.pageCount ?: est.pageCount, bytes = expected))
@@ -282,7 +282,7 @@ internal fun CompressPdfDialog(
                 if (textMayGo) ImageToolNotice(stringResource(R.string.pages_compress_target_text_warning))
             }
         }
-        // What the chosen level means for this file: under the levels, so choosing one never moves them (F960).
+        // What the chosen level means for this file: under the levels, so choosing one never moves them (F1003).
         when {
             locked -> Unit
             failure != null -> ImageToolNotice(stringResource(R.string.pages_compress_estimate_failed))

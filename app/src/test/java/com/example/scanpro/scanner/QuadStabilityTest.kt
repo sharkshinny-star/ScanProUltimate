@@ -36,7 +36,7 @@ class QuadStabilityTest {
 
     @Test
     fun `a card held close may tremble more than a page, but not move away`() {
-        // F969: the outline of a card held close jumps about 0.016 a frame though the hand holds it still.
+        // F1012: the outline of a card held close jumps about 0.016 a frame though the hand holds it still.
         val trembling = List(40) { i -> page(dx = if (i % 2 == 0) 0.008f else -0.008f) }
         fun steady(frames: List<CropQuad>, slack: Float): Boolean {
             val stability = QuadStability(); val hold = Steadiness()

@@ -239,7 +239,7 @@ internal suspend fun awaitShot(
 internal suspend fun androidx.camera.core.ImageCapture.shootInto(
     file: java.io.File,
     executor: Executor,
-    /** The camera is taking the photo now, which can be a second after the shutter was pressed (F970). */
+    /** The camera is taking the photo now, which can be a second after the shutter was pressed (F1013). */
     onTaking: () -> Unit = {},
 ): ImageCaptureException? = awaitShot(file) { answer ->
     takePicture(

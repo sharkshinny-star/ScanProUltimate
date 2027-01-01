@@ -1,7 +1,7 @@
 package com.example.scanpro.intelligence
 
 /**
- * The language a text is plainly written in, or null when it is not plain (F981). Translate PDF asks this before it starts: the
+ * The language a text is plainly written in, or null when it is not plain (F1024). Translate PDF asks this before it starts: the
  * translator's own language check comes with a part that may not be on the phone yet, and only runs once every page is read.
  * A null costs nothing: the translator still checks.
  */

@@ -29,7 +29,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** F983: a tap on the picked file shows it; a hand says so the first time, and the row keeps its size and its Change button. */
+/** F1026: a tap on the picked file shows it; a hand says so the first time, and the row keeps its size and its Change button. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xxhdpi")

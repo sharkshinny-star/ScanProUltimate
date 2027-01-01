@@ -22,13 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.scenes.FileLoadingState
 import com.example.scanpro.imaging.PageNumbersConfig
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfToolsEngine
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
@@ -36,7 +35,7 @@ import java.util.UUID
 internal suspend fun buildNumberedPreview(context: Context, uri: Uri, config: PageNumbersConfig): Pair<File, Int> {
     val out = File(context.cacheDir, "pn_preview_${UUID.randomUUID()}.pdf")
     try {
-        val result = PdfToolsEngine.addPageNumbers(context, uri, config, out)
+        val result = FileLimits.stoppable { PdfToolsEngine.addPageNumbers(context, uri, config, out) }
         return result.outputFile to result.pageCount
     } catch (error: Throwable) {
         out.delete()
@@ -95,7 +94,8 @@ internal fun PageNumbersResultPreview(
             dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.common_cancel)) } }
         )
         else -> {
-            val render: suspend (Int, Int) -> Bitmap? = { index, width -> withContext(Dispatchers.IO) { ready.session.render(index, width) } }
+            // The preview asks on its own low-priority threads; sent on to Dispatchers.IO, every page of a fling queued there.
+            val render: suspend (Int, Int) -> Bitmap? = { index, width -> ready.session.render(index, width) }
             ResultPreviewScreen(
                 title = stringResource(R.string.tools_card_page_numbers),
                 pageCount = ready.pageCount,

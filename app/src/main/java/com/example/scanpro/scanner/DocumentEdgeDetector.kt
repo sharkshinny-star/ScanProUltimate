@@ -251,6 +251,8 @@ object DocumentEdgeDetector {
     /** Canny limits for the faint-edge source, on a widely blurred copy where a 12-level step peaks near 5. */
     private const val FAINT_CANNY_LOW = 2.5
     private const val FAINT_CANNY_HIGH = 7.0
+    /** F986: the least weight of a [SheetFinder] sheet's page score; its fit makes up the rest. */
+    private const val SHEET_WEIGHT = 0.5
     /** Weight of an outline rebuilt from straight edges ([LineQuadFinder]), before its edge support. */
     private const val LINE_WEIGHT = 0.95
     /** T72: how much more of their length the recovered corner's sides must follow edges than the old sides did, and at least. */
@@ -1068,6 +1070,18 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // F986: the winner is only the coloured half of a page, or the whole pile the page lies on ([SheetFinder]): asked where the
+            // winner's own sides are hardly edged or run on past its corners, and taken only when the other sheet is much better.
+            if (mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
+                runCatching { SheetFinder.better(working, chosen.points) }.getOrNull()?.let { sheet ->
+                    scoreOf(sheet.points.toTypedArray(), SHEET_WEIGHT + (1 - SHEET_WEIGHT) * sheet.fit)?.let { spec ->
+                        best = chosen.copy(points = spec.ordered, score = spec.score, heuristicScore = spec.score, precise = false,
+                            areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
+                            edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
+                    }
+                }
+            }
+
             // F170: a winner from a half-size / ML source is up to a few px off at the analysis scale.
             // Each side is slid along its normal onto the strongest subpixel brightness + neural boundary peak;
             // a side with no clear step nearby stays where it was.
@@ -1080,7 +1094,7 @@ object DocumentEdgeDetector {
                 }
             }
 
-            // F963: a page on patterned cloth or carpet. The pattern has edges everywhere, so the outline found runs along the cloth or to
+            // F1006: a page on patterned cloth or carpet. The pattern has edges everywhere, so the outline found runs along the cloth or to
             // the photo's border, and the page alone is among no candidates. Paper is the large even area ([SmoothPaper]): looked for only
             // when the winner is doubtful, and taken only when what lies round it is busy and the winner is not as well edged.
             if (mode == com.example.scanpro.model.ScanMode.DOCUMENT && SmoothPaper.doubtful(best?.points?.let { sideSupports(it) }, best?.score ?: 0f, BORDER_SIDE_SUPPORT)) {
@@ -1298,7 +1312,8 @@ object DocumentEdgeDetector {
         val mean = MatOfDouble()
         val stdDev = MatOfDouble()
         try {
-            Imgproc.Laplacian(region, laplacian, CvType.CV_64F)
+            // Whole numbers from -1020 to 1020: 16 bits hold them exactly, in a quarter of the memory of doubles (F887).
+            Imgproc.Laplacian(region, laplacian, CvType.CV_16S)
             Core.meanStdDev(laplacian, mean, stdDev)
             return stdDev.toArray().firstOrNull()?.let { it * it } ?: 0.0
         } finally {

@@ -19,19 +19,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.designsystem.scenes.FileLoadingState
 import com.example.scanpro.feature.tools.SaveRequest
 import com.example.scanpro.feature.tools.SaveSheet
 import com.example.scanpro.imaging.PdfPreviewSession
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 import java.io.File
 import java.util.UUID
 
-/** The saved file as a temporary PDF in the cache, opened for page previews, and the pages that differ from the open file. */
-internal class ReviewBuild(val file: File, val session: PdfPreviewSession, val changed: Set<Int>) {
+/** The saved file as a temporary PDF in the cache, opened for page previews. */
+internal class ReviewBuild(val file: File, val session: PdfPreviewSession) {
     val pageCount: Int get() = session.pageCount
 
     /** Closes the previews and deletes the temporary file. Safe to call off the main thread. */
@@ -51,31 +55,49 @@ internal fun pageFingerprint(bitmap: Bitmap): Int {
 }
 
 /**
- * Writes the real output into a temporary file with [write] (the same code the save uses, so the pages shown are the pages
- * that will be saved), opens it, and finds which pages differ from [before]. When the page count differs every page counts
- * as changed. The file is deleted if anything fails.
+ * The pages (0-based) of [pageCount] that no longer look as they did, going by [fingerprint] of each page [before] and
+ * [after]. A page that cannot be drawn counts as changed. One page at a time, making way after each one: the same threads
+ * draw the pages on screen, which come first.
  */
-internal suspend fun buildReview(context: Context, before: Uri, write: suspend (File) -> Unit): ReviewBuild {
+internal suspend fun changedPages(pageCount: Int, before: (Int) -> Int?, after: (Int) -> Int?): Set<Int> {
+    val changed = LinkedHashSet<Int>()
+    for (index in 0 until pageCount) {
+        yield()
+        val was = before(index)
+        if (was == null || was != after(index)) changed += index
+    }
+    return changed
+}
+
+/** The pages of [review] that differ from [before]; every page when the page count is another one or [before] cannot be opened. */
+private suspend fun changedPagesOf(context: Context, before: Uri, review: PdfPreviewSession): Set<Int> = withContext(BackgroundWork.thumbnails) {
+    val old = PdfPreviewSession.openOrNull(context, before)
+    try {
+        if (old == null || old.pageCount != review.pageCount) (0 until review.pageCount).toSet()
+        else changedPages(
+            review.pageCount,
+            before = { old.render(it, FINGERPRINT_WIDTH)?.let(::pageFingerprint) },
+            after = { review.render(it, FINGERPRINT_WIDTH)?.let(::pageFingerprint) }
+        )
+    } finally {
+        old?.close()
+    }
+}
+
+/**
+ * Writes the real output into a temporary file with [write] (the same code the save uses, so the pages shown are the pages
+ * that will be saved) and opens it. The file is deleted if anything fails.
+ */
+internal suspend fun buildReview(context: Context, write: suspend (File) -> Unit): ReviewBuild {
     val out = File(context.cacheDir, "review_${UUID.randomUUID()}.pdf")
     var session: PdfPreviewSession? = null
     try {
-        write(out)
-        val after = withContext(Dispatchers.IO) { PdfPreviewSession.open(context, Uri.fromFile(out)) }
+        FileLimits.stoppable { write(out) }
+        val after = PdfPreviewSession.open(context, Uri.fromFile(out))
         session = after
-        val changed = withContext(Dispatchers.IO) {
-            val old = runCatching { PdfPreviewSession.open(context, before) }.getOrNull()
-            try {
-                (0 until after.pageCount).filter { index ->
-                    if (old == null || old.pageCount != after.pageCount) return@filter true
-                    val a = old.render(index, FINGERPRINT_WIDTH)
-                    val b = after.render(index, FINGERPRINT_WIDTH)
-                    a == null || b == null || pageFingerprint(a) != pageFingerprint(b)
-                }.toSet()
-            } finally {
-                old?.close()
-            }
-        }
-        return ReviewBuild(out, after, changed)
+        // Stopped as it opened: the file goes, as it does for any other failure.
+        currentCoroutineContext().ensureActive()
+        return ReviewBuild(out, after)
     } catch (error: Throwable) {
         runCatching { session?.close() }
         out.delete()
@@ -109,7 +131,7 @@ internal fun ReviewAndSave(
     var askSave by rememberSaveable { mutableStateOf(false) }
     val state by produceState<ReviewBuild?>(null, before) {
         value = try {
-            buildReview(context, before, write).also { built = it }
+            buildReview(context, write).also { built = it }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Throwable) {
@@ -125,6 +147,12 @@ internal fun ReviewAndSave(
         }
     }
     val ready = state
+    // Found while the pages are already on screen: before, the review of a long PDF opened only once every page had been
+    // drawn twice. Null until then; leaving the review stops it.
+    val changed by produceState<Set<Int>?>(null, ready) {
+        value = null
+        if (ready != null) value = changedPagesOf(context, before, ready.session)
+    }
     when {
         failed -> AlertDialog(
             onDismissRequest = onBack,
@@ -138,7 +166,8 @@ internal fun ReviewAndSave(
             dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.common_cancel)) } }
         )
         else -> {
-            val render: suspend (Int, Int) -> Bitmap? = { index, width -> withContext(Dispatchers.IO) { ready.session.render(index, width) } }
+            // The preview asks on its own low-priority threads; sent on to Dispatchers.IO, every page of a fling queued there.
+            val render: suspend (Int, Int) -> Bitmap? = { index, width -> ready.session.render(index, width) }
             ResultPreviewScreen(
                 title = stringResource(R.string.review_title),
                 pageCount = ready.pageCount,
@@ -147,7 +176,8 @@ internal fun ReviewAndSave(
                 onConfirm = { askSave = true },
                 onBack = onBack,
                 hint = stringResource(R.string.review_hint),
-                changedPages = ready.changed,
+                changedPages = changed,
+                findingChanges = changed == null,
                 onOpenPage = onOpenPage
             )
             if (askSave) {

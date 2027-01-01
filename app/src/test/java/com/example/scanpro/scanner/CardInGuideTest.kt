@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** The parts of finding a card in its guide that need no picture (F964, F965, F969). */
+/** The parts of finding a card in its guide that need no picture (F1007, F1008, F1012). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class)
 class CardInGuideTest {

@@ -9,7 +9,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,6 +34,7 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.rendering.PDFRenderer
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -186,5 +189,58 @@ class ReviewAndSaveLayoutTest(private val fontScale: Float, private val language
         rule.waitForIdle()
         rule.onNodeWithTag(PREVIEW_SAVE_TAG, useUnmergedTree = true).performClick()
         assertEquals(1, saved)
+    }
+
+    /** F887: the pages are there at once; which of them changed is found while they are looked at. */
+    @Test fun theFilterWaitsUntilTheChangedPagesAreKnownAndNothingMoves() {
+        val changed = androidx.compose.runtime.mutableStateOf<Set<Int>?>(null)
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                MaterialTheme {
+                    Box(Modifier.fillMaxSize()) {
+                        ResultPreviewScreen(
+                            title = "Review and save", pageCount = 3,
+                            render = { _, width -> Bitmap.createBitmap(width, width * 4 / 3, Bitmap.Config.ARGB_8888) },
+                            confirmLabel = RuntimeEnvironment.getApplication().getString(R.string.review_save_button),
+                            onConfirm = {}, onBack = {},
+                            changedPages = changed.value, findingChanges = changed.value == null, onOpenPage = {}
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val chip = rule.onNodeWithTag(REVIEW_CHANGED_ONLY_TAG, useUnmergedTree = true)
+        chip.assertIsNotEnabled()
+        val before = bounds(REVIEW_CHANGED_ONLY_TAG) to bounds(PREVIEW_SAVE_TAG)
+        changed.value = setOf(1)
+        rule.waitForIdle()
+        chip.assertIsEnabled()
+        assertEquals("nothing moves", before, bounds(REVIEW_CHANGED_ONLY_TAG) to bounds(PREVIEW_SAVE_TAG))
+    }
+}
+
+/** Which pages a review calls changed. */
+class ChangedPagesTest {
+    private fun changed(before: List<Int?>, after: List<Int?>) = runBlocking { changedPages(after.size, { before[it] }, { after[it] }) }
+
+    @Test fun onlyPagesThatLookDifferentAreChanged() {
+        assertEquals(setOf(1), changed(listOf(1, 2, 3), listOf(1, 5, 3)))
+        assertEquals(emptySet<Int>(), changed(listOf(1, 2), listOf(1, 2)))
+    }
+
+    /** Better one page too many to look at than one that is passed over. */
+    @Test fun aPageThatCannotBeDrawnCountsAsChanged() {
+        assertEquals(setOf(0, 1, 2), changed(listOf(null, 2, null), listOf(null, null, 3)))
+    }
+
+    /** Leaving the review stops the search between two pages. */
+    @Test fun leavingStopsTheSearch() {
+        var asked = 0
+        runBlocking {
+            val job = launch { changedPages(1000, { asked++; if (asked == 3) coroutineContext[kotlinx.coroutines.Job]!!.cancel(); 1 }, { 1 }) }
+            job.join()
+        }
+        assertEquals(3, asked)
     }
 }

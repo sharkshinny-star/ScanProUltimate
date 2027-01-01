@@ -6,6 +6,11 @@ import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.core.launchPreferenceWrite
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.DocumentScanner
+import androidx.compose.material.icons.rounded.Compress
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Checklist
@@ -75,7 +80,8 @@ internal fun ScanningPage(
             // Without Google Play services ML Kit cannot run: it stays visible but cannot be picked, with the reason (T54-02).
             disabledOptions = if (mlKitAvailable) emptySet() else setOf(ScannerEngine.GOOGLE_ML_KIT),
             disabledReason = stringResource(R.string.settings_scanner_engine_mlkit_unavailable),
-            example = { stringResource(it.subtitleRes) }
+            example = { stringResource(it.subtitleRes) },
+            optionIcon = { if (it == ScannerEngine.GOOGLE_ML_KIT) Icons.Rounded.AutoAwesome else Icons.Rounded.DocumentScanner }
         ) { stringResource(it.labelRes) }
 
         // Camera start mode: every mode in the camera's strip, QR code last.
@@ -106,6 +112,13 @@ internal fun ScanningPage(
             selected = reviewMode,
             onSelect = onReviewModeChange,
             explanation = stringResource(R.string.settings_review_mode_subtitle),
+            optionIcon = {
+                when (it) {
+                    ReviewMode.ALWAYS -> Icons.Rounded.Checklist
+                    ReviewMode.WHEN_NEEDED -> Icons.Rounded.Tune
+                    ReviewMode.NEVER -> Icons.Rounded.Bolt
+                }
+            },
             example = {
                 stringResource(
                     when (it) {
@@ -126,6 +139,13 @@ internal fun ScanningPage(
             selected = pdfQuality,
             onSelect = onPdfQualityChange,
             explanation = stringResource(R.string.settings_pdf_quality_body),
+            optionIcon = {
+                when (it) {
+                    PdfQuality.HIGH -> Icons.Rounded.HighQuality
+                    PdfQuality.BALANCED -> Icons.Rounded.Tune
+                    PdfQuality.SMALL -> Icons.Rounded.Compress
+                }
+            },
             example = {
                 stringResource(
                     when (it) {

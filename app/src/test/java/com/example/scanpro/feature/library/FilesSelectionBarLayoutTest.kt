@@ -9,7 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -115,7 +115,7 @@ class FilesSelectionBarLayoutTest {
         assertTrue(rule.onAllNodes(hasTestTag(SELECTION_ACTION_BAR_TAG)).fetchSemanticsNodes().isEmpty())
     }
 
-    /** F986: Select at the top starts with nothing ticked and the actions off; Select all is a word there; X and Deselect all end it. */
+    /** F1029: Select at the top starts with nothing ticked and the actions off; Select all is a word there; X and Deselect all end it. */
     @Test
     fun selectAtTheTopStartsSelectingAndSelectAllTakesEverything() {
         rule.setContent { val h = remember { FolderHarness() }; h.Screen(h.overview(listOf("Home"))) }

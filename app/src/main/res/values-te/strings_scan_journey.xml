@@ -13,7 +13,7 @@
     <string name="scan_quality_retake_page">పేజీ %1$d మళ్లీ తీయండి</string>
     <string name="scan_quality_keep_as_is">ఉన్నట్లే ఉంచు</string>
     <string name="scan_quality_glare_tip">ఫోన్‌ను కొంచెం వంచండి లేదా ఫ్లాష్ ఆపివేయండి.</string>
-    <!-- Another camera mode with pages taken (F961); the hands of the first visit (F962). -->
+    <!-- Another camera mode with pages taken (F1004); the hands of the first visit (F1005). -->
     <string name="scan_switch_title">%1$s కోసం కొత్త స్కాన్ ప్రారంభించాలా?</string>
     <plurals name="scan_switch_body">
         <item quantity="one">ఈ స్కాన్‌లో %1$d పేజీ ఉంది. ముందు దాన్ని సేవ్ చేయండి లేదా తొలగించండి.</item>

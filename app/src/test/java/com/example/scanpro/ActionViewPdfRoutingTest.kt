@@ -131,6 +131,23 @@ class ActionViewPdfRoutingTest : RepositoryTestBase() {
         assertNull(appViewModel.pendingExternalPdfView)
     }
 
+    /** F885: Scan, Tools or a finished document asked for from outside was built unseen behind the PDF that started the app. */
+    @Test
+    fun `the viewer-only screen gives way to whatever is asked for next`() {
+        val pdf = Uri.parse("content://com.other.files.provider/docs/3")
+        val asks = mapOf<String, () -> Unit>(
+            "the widget's Scan" to { appViewModel.requestScan() },
+            "the Tools shortcut" to { appViewModel.requestDestination("tools") },
+            "a notification's document" to { appViewModel.requestOpenDocument("d1") }
+        )
+        for ((what, ask) in asks) {
+            appViewModel.queueExternalPdfView(pdf, closeAppOnBack = true)
+            assertNotNull(appViewModel.standalonePdf.value)
+            ask()
+            assertNull(what, appViewModel.standalonePdf.value)
+        }
+    }
+
     @Test
     fun `photos from another app wait for the scan review, once`() {
         val photos = listOf(Uri.parse("content://com.other.files.provider/photos/1"), Uri.parse("content://com.other.files.provider/photos/2"))

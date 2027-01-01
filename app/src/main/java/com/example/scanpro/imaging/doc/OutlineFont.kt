@@ -15,12 +15,16 @@ internal object OutlineFont {
 
     private const val EM = 2048
 
-    /** The font file, or null when there is nothing to draw. [ascent] and [descent] (below 0) are parts of the letter's size. */
-    fun build(letters: Map<Int, Glyph>, bold: Boolean, italic: Boolean, ascent: Float, descent: Float): ByteArray? {
-        // The table of letters written here (format 4) holds the first 65,535 letters of Unicode: every one but emoji and rare scripts.
-        val own = letters.filterKeys { it in 0x20..0xFFFE }.toSortedMap()
+    /**
+     * The font file, or null when there is nothing to draw. [ascent] and [descent] (below 0) are parts of the letter's size.
+     * [joined]: shapes drawn in place of the letters they are for ("ti"), as the PDF draws them (F881).
+     */
+    fun build(letters: Map<Int, Glyph>, bold: Boolean, italic: Boolean, ascent: Float, descent: Float, joined: Map<String, Glyph> = emptyMap()): ByteArray? {
+        val own = letters.filterKeys { it in 0x20..0xFFFE || it >= 0x10000 }.toSortedMap()
+        // A letter the PDF has only inside a joined shape still needs a place, or the phone would not look for the shape.
+        for ((group, shape) in joined) for (c in group) own.getOrPut(c.code) { Glyph(emptyList(), shape.advance / group.length) }
         if (own.isEmpty() || own.size > 20_000) return null
-        val glyphs = listOf(Glyph(emptyList(), 0.5f)) + own.values
+        val glyphs = listOf(Glyph(emptyList(), 0.5f)) + own.values + joined.values
         val outlines = glyphs.map(::outline)
         val glyf = Bytes()
         val loca = Bytes()
@@ -48,7 +52,7 @@ internal object OutlineFont {
         val os2 = Bytes().apply {
             short(3); short(advances.average().roundToInt()); short(if (bold) 700 else 400); short(5); short(0)
             repeat(10) { short(0) }; short(0); repeat(10) { byte(0) }; repeat(4) { int(0) }; raw("SCAN".toByteArray())
-            short((if (bold) 0x20 else 0) or (if (italic) 1 else 0) or (if (!bold && !italic) 0x40 else 0)); short(own.firstKey()); short(own.lastKey())
+            short((if (bold) 0x20 else 0) or (if (italic) 1 else 0) or (if (!bold && !italic) 0x40 else 0)); short(own.firstKey().coerceAtMost(0xFFFF)); short(own.lastKey().coerceAtMost(0xFFFF))
             short(up); short(down); short(0); short(up); short(-down); int(1); int(0); short(EM / 2); short((EM * 0.7f).toInt()); short(0); short(0x20); short(0)
         }
         val post = Bytes().apply { int(0x00030000); int(0); short(-EM / 10); short(EM / 20); repeat(5) { int(0) } }
@@ -56,6 +60,7 @@ internal object OutlineFont {
             "OS/2" to os2, "cmap" to cmap(own.keys.toList()), "glyf" to glyf, "head" to head, "hhea" to hhea, "hmtx" to hmtx,
             "loca" to loca, "maxp" to maxp, "name" to name(), "post" to post
         )
+        if (joined.isNotEmpty()) tables["GSUB"] = joins(joined.keys.toList(), own.keys.withIndex().associate { (i, letter) -> letter to i + 1 }, own.size + 1)
         val out = Bytes()
         val power = Integer.highestOneBit(tables.size)
         out.int(0x00010000); out.short(tables.size); out.short(power * 16); out.short(Integer.numberOfTrailingZeros(power)); out.short(tables.size * 16 - power * 16)
@@ -93,14 +98,17 @@ internal object OutlineFont {
         return Outline(b.done(), all.size, shapes.size, xMin, yMin, xMax, yMax)
     }
 
-    /** The table of letters: format 4, one segment for each stretch of neighbouring letters; glyph 1 is the first letter. */
+    /**
+     * The table of letters: format 4, one segment for each stretch of neighbouring letters; glyph 1 is the first letter. It ends with the
+     * first 65,535 letters of Unicode: with others (mathematical letters, shapes without a name, F982) format 12 holds all of them as well.
+     */
     private fun cmap(letters: List<Int>): Bytes {
-        val segments = ArrayList<IntArray>()
+        val stretches = ArrayList<IntArray>()
         letters.forEachIndexed { i, l ->
-            val last = segments.lastOrNull()
-            if (last != null && last[1] == l - 1) last[1] = l else segments += intArrayOf(l, l, i + 1)
+            val last = stretches.lastOrNull()
+            if (last != null && last[1] == l - 1) last[1] = l else stretches += intArrayOf(l, l, i + 1)
         }
-        segments += intArrayOf(0xFFFF, 0xFFFF, 0)
+        val segments = stretches.filter { it[1] < 0xFFFF } + intArrayOf(0xFFFF, 0xFFFF, 0)
         val n = segments.size
         val power = Integer.highestOneBit(n)
         val table = Bytes().apply {
@@ -108,7 +116,39 @@ internal object OutlineFont {
             segments.forEach { short(it[1]) }; short(0); segments.forEach { short(it[0]) }
             segments.forEach { short(if (it[2] == 0) 1 else it[2] - it[0]) }; segments.forEach { _ -> short(0) }
         }
-        return Bytes().apply { short(0); short(2); short(0); short(3); int(20); short(3); short(1); int(20); raw(table.done()) }
+        if (segments.size > stretches.size) return Bytes().apply { short(0); short(2); short(0); short(3); int(20); short(3); short(1); int(20); raw(table.done()) }
+        val all = Bytes().apply { short(12); short(0); int(16 + 12 * stretches.size); int(0); int(stretches.size); stretches.forEach { int(it[0]); int(it[1]); int(it[2]) } }
+        return Bytes().apply { short(0); short(3); short(0); short(3); int(28); short(3); short(1); int(28); short(3); short(10); int(28 + table.size); raw(table.done()); raw(all.done()) }
+    }
+
+    /** The table of joined shapes: which glyphs in a row ([place] of each letter) are drawn as the glyphs from [first] on, one for each of [groups]. */
+    private fun joins(groups: List<String>, place: Map<Int, Int>, first: Int): Bytes {
+        // By the first letter, in the order of its glyph; of one letter's groups the longest is tried first.
+        val sets = groups.withIndex().groupBy({ place.getValue(it.value[0].code) }, { it.value to first + it.index }).toSortedMap()
+        val coverage = Bytes().apply { short(1); short(sets.size); sets.keys.forEach { short(it) } }.done()
+        val bodies = sets.values.map { of ->
+            val shapes = of.sortedByDescending { it.first.length }.map { (group, glyph) -> Bytes().apply { short(glyph); short(group.length); group.drop(1).forEach { short(place.getValue(it.code)) } }.done() }
+            Bytes().apply {
+                short(shapes.size)
+                var at = 2 + 2 * shapes.size
+                shapes.forEach { short(at); at += it.size }
+                shapes.forEach { raw(it) }
+            }.done()
+        }
+        val lookup = Bytes().apply {
+            short(1); short(6 + 2 * sets.size); short(sets.size)
+            var at = 6 + 2 * sets.size + coverage.size
+            bodies.forEach { short(at); at += it.size }
+            raw(coverage); bodies.forEach { raw(it) }
+        }.done()
+        return Bytes().apply {
+            int(0x00010000); short(10); short(36); short(50)
+            // Two scripts, any and Latin, with the same one feature; "liga" is on unless a text turns it off.
+            short(2); raw("DFLT".toByteArray()); short(14); raw("latn".toByteArray()); short(14)
+            short(4); short(0); short(0); short(0xFFFF); short(1); short(0)
+            short(1); raw("liga".toByteArray()); short(8); short(0); short(1); short(0)
+            short(1); short(4); short(4); short(0); short(1); short(8); raw(lookup)
+        }
     }
 
     private fun name(): Bytes {

@@ -120,13 +120,16 @@ internal object RichFormat {
         return b[hit.first()].first..b[hit.last()].last
     }
 
+    /** [style] with letters [size] high: raised ones stay as far up for their size (F897). */
+    private fun sized(style: RunStyle, size: Float): RunStyle = size.coerceIn(MIN_SIZE, MAX_SIZE).let { style.copy(size = it, rise = style.rise * it / style.size) }
+
     /** [op]'s character change applied to [style]; [on] is the toggled state to move to. */
     fun apply(op: FormatOp, style: RunStyle, on: Boolean): RunStyle = when (op) {
         FormatOp.Bold -> style.copy(bold = on)
         FormatOp.Italic -> style.copy(italic = on)
         FormatOp.Underline -> style.copy(underline = on)
-        is FormatOp.SizeBy -> style.copy(size = (style.size + op.delta).coerceIn(MIN_SIZE, MAX_SIZE))
-        is FormatOp.SizeTo -> style.copy(size = op.size.coerceIn(MIN_SIZE, MAX_SIZE))
+        is FormatOp.SizeBy -> sized(style, style.size + op.delta)
+        is FormatOp.SizeTo -> sized(style, op.size)
         is FormatOp.Colour -> style.copy(colour = op.rgb and 0xFFFFFF)
         is FormatOp.Font -> font(op, style)
         else -> style

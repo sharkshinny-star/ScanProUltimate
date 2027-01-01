@@ -108,6 +108,8 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.drawscope.withTransform
+import com.example.scanpro.core.ui.StrokeShapes
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.toArgb
@@ -923,6 +925,7 @@ private fun AnnotatePage(
         val eraseTrail = remember(page) { mutableStateListOf<Float>() }
         var fading by remember(page) { mutableStateOf<List<PageAnnotation>>(emptyList()) }
         val layouts = remember { TextLayouts() }
+        val inks = remember { StrokeShapes() }
         val tool = state.tool
         val words = state.words[page].orEmpty()
         // Read when a drag ends rather than restarting the gesture: the words of a page arrive a moment after it is
@@ -1106,21 +1109,21 @@ private fun AnnotatePage(
             val shownExisting = state.existing.getOrNull(state.selectedExisting)?.annotation
             state.untouchedExisting(page).forEach {
                 if (it.annotation == shownExisting) return@forEach
-                if (!it.hasAppearance) drawAnnotation(it.annotation, o, w, h, ptToPx, pageSize.first, layouts, 1f)
+                if (!it.hasAppearance) drawAnnotation(it.annotation, o, w, h, ptToPx, pageSize, layouts, inks, 1f)
             }
             state.annotations.forEachIndexed { i, a ->
                 if (a.page != page || a.removed) return@forEachIndexed
                 // The selected one is drawn where the finger has taken it.
                 if (i == state.selected && dragPreview != null) return@forEachIndexed
-                drawAnnotation(a, o, w, h, ptToPx, pageSize.first, layouts, if (a in fading) 0.25f else 1f)
+                drawAnnotation(a, o, w, h, ptToPx, pageSize, layouts, inks, if (a in fading) 0.25f else 1f)
             }
             state.untouchedExisting(page).forEach {
-                if (it.annotation in fading) drawAnnotation(it.annotation, o, w, h, ptToPx, pageSize.first, layouts, 0.25f)
+                if (it.annotation in fading) drawAnnotation(it.annotation, o, w, h, ptToPx, pageSize, layouts, inks, 0.25f)
             }
-            if (shownExisting != null && shownExisting.page == page && dragPreview == null) drawAnnotation(shownExisting, o, w, h, ptToPx, pageSize.first, layouts, 1f)
+            if (shownExisting != null && shownExisting.page == page && dragPreview == null) drawAnnotation(shownExisting, o, w, h, ptToPx, pageSize, layouts, inks, 1f)
             val shown = dragPreview ?: selection
             if (shown != null && (selection != null)) {
-                if (dragPreview != null) drawAnnotation(dragPreview!!, o, w, h, ptToPx, pageSize.first, layouts, 1f)
+                if (dragPreview != null) drawAnnotation(dragPreview!!, o, w, h, ptToPx, pageSize, layouts, null, 1f)
                 val b = PdfAnnotateTools.bounds(shown)
                 val pad = 4.dp.toPx()
                 drawRect(
@@ -1153,7 +1156,7 @@ private fun AnnotatePage(
                         drawPath(path, Color(state.colour), style = Stroke((state.width * ptToPx).coerceAtLeast(1.5f), cap = StrokeCap.Round, join = StrokeJoin.Round))
                     }
                 } else {
-                    dragToAnnotation(drawTool, page, state.colour, state.width, draft.toList(), words, pageSize, state.fontSize)?.let { drawAnnotation(it, o, w, h, ptToPx, pageSize.first, layouts, 1f) }
+                    dragToAnnotation(drawTool, page, state.colour, state.width, draft.toList(), words, pageSize, state.fontSize)?.let { drawAnnotation(it, o, w, h, ptToPx, pageSize, layouts, null, 1f) }
                 }
             }
             // The eraser's path.
@@ -1180,9 +1183,12 @@ private fun AnnotatePage(
     }
 }
 
-/** One annotation as the saved file shows it, on the page drawn at [o] and [w] x [h] pixels; [alpha] fades it. */
+/**
+ * One annotation as the saved file shows it, on the page drawn at [o] and [w] x [h] pixels; [alpha] fades it. The shape of a pen
+ * stroke is kept in [inks]; null for one that is another with every frame, as it is being drawn or moved.
+ */
 private fun DrawScope.drawAnnotation(
-    a: PageAnnotation, o: Offset, w: Float, h: Float, ptToPx: Float, pageWidthPt: Float, layouts: TextLayouts, alpha: Float
+    a: PageAnnotation, o: Offset, w: Float, h: Float, ptToPx: Float, pageSize: Pair<Float, Float>, layouts: TextLayouts, inks: StrokeShapes?, alpha: Float
 ) {
     val colour = Color(a.colour).copy(alpha = alpha)
     val p = a.points
@@ -1199,9 +1205,15 @@ private fun DrawScope.drawAnnotation(
             drawLine(colour, Offset(o.x + p[i * 4] * w, o.y + y * h), Offset(o.x + p[i * 4 + 2] * w, o.y + y * h), ((bottom - top) * h * 0.07f).coerceAtLeast(1.5f))
         }
         Kind.INK -> {
-            val path = Path()
-            for (i in 0 until p.size / 2) { val pt = at(i * 2); if (i == 0) path.moveTo(pt.x, pt.y) else path.lineTo(pt.x, pt.y) }
-            drawPath(path, colour, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            // Put together in points and scaled as it is drawn, so zooming and moving the page keep the shape too.
+            val (widthPt, heightPt) = pageSize
+            fun Path.trace() {
+                for (i in 0 until p.size / 2) { val x = p[i * 2] * widthPt; val y = p[i * 2 + 1] * heightPt; if (i == 0) moveTo(x, y) else lineTo(x, y) }
+            }
+            val path = inks?.of(p, widthPt, heightPt) { trace() } ?: Path().apply { trace() }
+            withTransform({ translate(o.x, o.y); scale(w / widthPt, h / heightPt, Offset.Zero) }) {
+                drawPath(path, colour, style = Stroke(stroke / ptToPx, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
         }
         Kind.RECTANGLE -> if (p.size >= 4) {
             drawRect(colour, at(0), Size((p[2] - p[0]) * w, (p[3] - p[1]) * h), style = Stroke(stroke))
@@ -1229,7 +1241,7 @@ private fun DrawScope.drawAnnotation(
                 // A box not yet typed in: its outline, so a drag shows where it will be.
                 drawRect(Color(0xFF1E88E5), at(0), size, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))))
             } else {
-                val layout = layouts.of(a, pageWidthPt)
+                val layout = layouts.of(a, pageSize.first)
                 val left = at(0)
                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     color = colour.toArgb()

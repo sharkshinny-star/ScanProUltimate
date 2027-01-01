@@ -62,7 +62,7 @@ private enum class TourPage(@StringRes val title: Int, @StringRes val body: Int,
  */
 @Composable
 internal fun HomeTourDialog(onDone: () -> Unit, hasScanned: Boolean = false) {
-    // Someone who has scanned already knows the camera button (F968).
+    // Someone who has scanned already knows the camera button (F1011).
     val pages = remember { TourPage.entries.filter { !hasScanned || it != TourPage.Scan } }
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()

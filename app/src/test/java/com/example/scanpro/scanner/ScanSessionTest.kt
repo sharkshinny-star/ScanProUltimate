@@ -64,6 +64,26 @@ class ScanSessionTest {
         assertFalse(File(dir, SESSION_PAGE_ORDER).exists())
     }
 
+    /** F886: a removed page's file waits for its Undo, and a photo the order file does not name counts as just taken. */
+    @Test
+    fun `a page taken out of the scan does not come back, and Undo brings it back`() {
+        val dir = temp.newFolder("s")
+        listOf("a.jpg", "b.jpg", "c.jpg").forEachIndexed { i, name -> photo(dir, name, 1_000L * (i + 1)) }
+        writeSessionPageOrder(dir, listOf("a.jpg", "c.jpg"))
+        assertTrue(writeSessionRemovedPhotos(dir, listOf("b.jpg", "../x.jpg")))
+        assertEquals(listOf("b.jpg"), sessionRemovedPhotos(dir))
+        assertEquals(listOf("a.jpg", "c.jpg"), sessionPhotos(dir).map { it.name })
+        // One taken a moment ago is not in the order file yet, but it is a page.
+        photo(dir, "d.jpg", 9_000)
+        assertEquals(listOf("a.jpg", "c.jpg", "d.jpg"), sessionPhotos(dir).map { it.name })
+        writeSessionPageOrder(dir, listOf("a.jpg", "b.jpg", "c.jpg"))
+        assertEquals(listOf("a.jpg", "b.jpg", "c.jpg", "d.jpg"), sessionPhotos(dir).map { it.name })
+        // Closed half-way through a change: every photo rather than none.
+        writeSessionPageOrder(dir, emptyList())
+        writeSessionRemovedPhotos(dir, listOf("a.jpg", "b.jpg", "c.jpg", "d.jpg"))
+        assertEquals(4, sessionPhotos(dir).size)
+    }
+
     @Test
     fun `a gone session folder is not brought back by a late write`() {
         val dir = File(temp.root, "deleted")

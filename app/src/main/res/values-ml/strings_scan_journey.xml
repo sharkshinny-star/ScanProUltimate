@@ -13,7 +13,7 @@
     <string name="scan_quality_retake_page">പേജ് %1$d വീണ്ടും എടുക്കുക</string>
     <string name="scan_quality_keep_as_is">ഇതുപോലെ സൂക്ഷിക്കുക</string>
     <string name="scan_quality_glare_tip">ഫോൺ അല്പം ചരിക്കുക അല്ലെങ്കിൽ ഫ്ലാഷ് ഓഫ് ചെയ്യുക.</string>
-    <!-- Another camera mode with pages taken (F961); the hands of the first visit (F962). -->
+    <!-- Another camera mode with pages taken (F1004); the hands of the first visit (F1005). -->
     <string name="scan_switch_title">%1$s-നായി പുതിയ സ്കാൻ തുടങ്ങണോ?</string>
     <plurals name="scan_switch_body">
         <item quantity="one">ഈ സ്കാനിൽ %1$d പേജുണ്ട്. ആദ്യം അത് സംരക്ഷിക്കുക അല്ലെങ്കിൽ ഇല്ലാതാക്കുക.</item>

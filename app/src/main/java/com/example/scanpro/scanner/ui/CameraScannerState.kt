@@ -179,7 +179,7 @@ internal class CameraScannerState(
     /** The one page both sides were put on ([IdShare]), once Done was tapped after the second side. Saved. */
     var idComposite by mutableStateOf<String?>(null)
 
-    /** Pages of ID cards finished before the one being shot now (F964): kept as they are, never laid out again. Saved. */
+    /** Pages of ID cards finished before the one being shot now (F1007): kept as they are, never laid out again. Saved. */
     var idSealed by mutableStateOf<List<String>>(emptyList())
 
     /** How the sides lie on [idComposite], so "Card layout" opens on what the page shows. Saved. */
@@ -254,7 +254,7 @@ internal class CameraScannerState(
      */
     fun pageLimit(retakeOfPage: Int?, cardsDone: Int = 0): Int = when {
         retakeOfPage != null -> 1
-        // Cards already on their pages ([cardsDone]) leave room for one more (F964).
+        // Cards already on their pages ([cardsDone]) leave room for one more (F1007).
         scanMode == ScanMode.ID_CARD -> (cardsDone + when (idKind) {
             IdCardKind.BOTH_SIDES -> 2
             IdCardKind.PASSPORT -> IdCardKind.PASSPORT_MAX_PAGES
@@ -417,6 +417,12 @@ internal class CameraScannerState(
     /** A removed page came back (Undo) at [index]: the page being retaken moves along with the pages after it. */
     fun shiftRetakeAfterInsert(index: Int) {
         if (retakeIndex >= index) retakeIndex++
+    }
+
+    /** The page at [index] became two (a book spread was cut): what points at a page after it moves along (F886). */
+    fun shiftAfterSplit(index: Int) {
+        shiftRetakeAfterInsert(index + 1)
+        if (reviewIndex > index) reviewIndex++
     }
 
     companion object {

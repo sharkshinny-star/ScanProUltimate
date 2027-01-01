@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <!-- F1020 Extract text; F1021 a copy of new files on the phone. -->
     <string name="text_mode_get_text">टेक्स्ट निकालें</string>
     <string name="text_mode_reading_title">टेक्स्ट पढ़ा जा रहा है</string>
     <string name="text_mode_almost">बस होने वाला है…</string>

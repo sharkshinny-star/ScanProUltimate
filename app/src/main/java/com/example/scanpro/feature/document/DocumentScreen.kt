@@ -746,7 +746,7 @@ internal fun DocumentDetailScreen(
                             hideWhenIdle = true
                         )
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
-                        // With Undo and Redo in the bar the star moves into the menu on a phone: the name had room for two words (F977).
+                        // With Undo and Redo in the bar the star moves into the menu on a phone: the name had room for two words (F1020).
                         val starInMenu = !wide && (undoState.canUndo || undoState.canRedo)
                         if (!starInMenu) IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
                             Icon(
@@ -1255,7 +1255,7 @@ Measured("organise") {
                                 }
                             }
                         }
-                        // Nothing that reads as writing (a bill, a list): no summary rather than scraps (F977).
+                        // Nothing that reads as writing (a bill, a list): no summary rather than scraps (F1020).
                         if (insights.summary.isNotBlank()) InsightCard(stringResource(R.string.doc_summary)) {
                             SelectionContainer { Text(insights.summary, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp) }
                         }
@@ -1293,7 +1293,7 @@ Measured("organise") {
                             ) {
                                 // Labels in the app's language; the questions stay English, the language the assistant
                                 // reads them in (F293: the labels were English in every language).
-                                // Only questions this page can answer (F977).
+                                // Only questions this page can answer (F1020).
                                 listOfNotNull(
                                     (stringResource(R.string.doc_ask_chip_summary) to "summary of this document").takeIf { insights.summary.isNotBlank() },
                                     (stringResource(R.string.doc_ask_chip_total) to "what is the total amount due").takeIf { insights.totals.isNotEmpty() },

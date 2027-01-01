@@ -59,7 +59,7 @@ internal fun TranslatePdfPage(
 ) {
     val context = LocalContext.current
     var target by rememberSaveable { mutableStateOf("en") }
-    // F981: a PDF already in the chosen language is said here, not after all its pages were read. Looked at once, as the page opens.
+    // F1024: a PDF already in the chosen language is said here, not after all its pages were read. Looked at once, as the page opens.
     val look by produceState<Look?>(null, uri) { value = Look(withTimeoutOrNull(LOOK_MS) { languageOf(context, uri) }) }
     var tapped by remember { mutableStateOf(false) }
     val same = look?.language == target

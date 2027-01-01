@@ -66,7 +66,7 @@ class PageEvidenceTest {
     @Test fun aPrintedPageInWarmLightIsAPage() = assertEquals(PageVerdict.PAGE, sheet(190, 25, written = true).verdict())
     @Test fun aPrintedPageOnADeskAsLightAsItIsAPage() = assertEquals(PageVerdict.PAGE, sheet(205, 4, desk = 205, written = true).verdict())
     @Test fun aPrintedPageInTheShadeIsAPage() = assertEquals(PageVerdict.PAGE, sheet(105, 6, desk = 50, written = true, ink = 25).verdict())
-    /** F980: the owner's own page in a dim room read "Not sure it is a page": grey paper, a little print, lighter all round. */
+    /** F1023: the owner's own page in a dim room read "Not sure it is a page": grey paper, a little print, lighter all round. */
     @Test fun aDimPageWithPrintIsAPage() = assertEquals(PageVerdict.PAGE, sheet(125, 18, desk = 60, written = true, ink = 50).verdict())
     @Test fun aDimSheetWithNothingOnItStaysDoubted() = assertEquals(PageVerdict.UNSURE, sheet(125, 18, desk = 60, written = false).verdict())
     @Test fun greyStoneWithLightAndDarkSpecksIsNotTakenForADimPage() {

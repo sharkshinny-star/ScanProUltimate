@@ -5,7 +5,7 @@ import android.os.Build
 import androidx.core.content.edit
 
 /**
- * Whether new scans and the tools' files are also put in Download/ScanAnyTime on the phone (F978). Off until the person says so:
+ * Whether new scans and the tools' files are also put in Download/ScanAnyTime on the phone (F1021). Off until the person says so:
  * such a copy can be seen by other apps. Asked once on Home, after a couple of scans, and changeable in Settings > Scanning.
  */
 object PhoneCopySetting {

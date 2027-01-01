@@ -2,9 +2,17 @@ package com.example.scanpro.feature.viewer
 
 import android.content.Context
 import android.net.Uri
+import android.os.Bundle
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.scanpro.imaging.InkSmoothing
 import com.example.scanpro.imaging.OriginalPdfReplace
 import com.example.scanpro.data.FileRecycleBin
@@ -15,8 +23,13 @@ import com.example.scanpro.imaging.PdfAnnotateTools.Kind
 import com.example.scanpro.imaging.PdfAnnotateTools.PageAnnotation
 import com.example.scanpro.imaging.PdfCleanupTools
 import com.example.scanpro.imaging.PdfToolsEngine
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.File
 import java.util.UUID
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -66,10 +79,10 @@ internal object MarkupChoices {
 internal class ViewerMarkup {
     var active by mutableStateOf(false)
     var tool by mutableStateOf(MarkupTool.PEN)
-    var penColour by mutableStateOf(MarkupChoices.PEN_COLOURS[1])
-    var penSize by mutableStateOf(1)
-    var highlightColour by mutableStateOf(MarkupChoices.HIGHLIGHT_COLOURS[0])
-    var highlightSize by mutableStateOf(1)
+    var penColour by mutableIntStateOf(MarkupChoices.PEN_COLOURS[1])
+    var penSize by mutableIntStateOf(1)
+    var highlightColour by mutableIntStateOf(MarkupChoices.HIGHLIGHT_COLOURS[0])
+    var highlightSize by mutableIntStateOf(1)
     /** The eye: false hides the marks so they can be compared with the page. Drawing turns them back on. */
     var visible by mutableStateOf(true)
 
@@ -151,9 +164,13 @@ internal class ViewerMarkup {
         sync()
     }
 
+    /** Names this set of marks, so marks written into the PDF are known when an older saved state brings them back (F968). */
+    var id: String = UUID.randomUUID().toString()
+        internal set
+
     /** Forgets every mark and its history and leaves markup mode (after a save, or Discard). */
     fun reset() {
-        strokes = emptyList(); undoStack.clear(); redoStack.clear(); eraseStart = null
+        strokes = emptyList(); undoStack.clear(); redoStack.clear(); eraseStart = null; id = UUID.randomUUID().toString()
         sync(); active = false; visible = true
     }
 
@@ -176,8 +193,52 @@ internal class ViewerMarkup {
         }
     })
 
+    /**
+     * The marks and the pen in use, for the saved state: at most [max] bytes, because Android closes an app whose saved state is
+     * too large. Heavier marks lose every second point of their lines until they fit, never a mark. Undo steps are not kept.
+     */
+    fun toBytes(max: Int = MAX_SAVED_BYTES): ByteArray {
+        var lines = strokes.map { it.points }
+        while (HEADER_BYTES + lines.sumOf { STROKE_BYTES + it.size * 2 } > max && lines.any { it.size > 4 }) {
+            lines = lines.map { p -> p.filterIndexed { i, _ -> i / 2 % 2 == 0 || i >= p.size - 2 } }
+        }
+        val out = ByteArrayOutputStream()
+        DataOutputStream(out).apply {
+            writeBoolean(active); writeBoolean(visible); writeByte(tool.ordinal)
+            writeInt(penColour); writeByte(penSize); writeInt(highlightColour); writeByte(highlightSize)
+            writeInt(strokes.size)
+            strokes.forEachIndexed { i, s ->
+                writeInt(s.page); writeBoolean(s.highlighter); writeInt(s.colour); writeFloat(s.widthPt)
+                writeInt(lines[i].size)
+                // A share of the page in 1/65535: a hundredth of a point.
+                lines[i].forEach { writeShort((it.coerceIn(0f, 1f) * 65535f).roundToInt()) }
+            }
+        }
+        return out.toByteArray()
+    }
+
+    /** Puts back what [toBytes] kept; bytes that cannot be read leave the page without marks. */
+    fun restore(bytes: ByteArray) {
+        runCatching {
+            DataInputStream(ByteArrayInputStream(bytes)).run {
+                val wasActive = readBoolean()
+                visible = readBoolean()
+                tool = MarkupTool.entries[readByte().toInt()]
+                penColour = readInt(); penSize = readByte().toInt().coerceIn(MarkupChoices.PEN_WIDTHS.indices)
+                highlightColour = readInt(); highlightSize = readByte().toInt().coerceIn(MarkupChoices.HIGHLIGHT_WIDTHS.indices)
+                strokes = List(readInt()) {
+                    MarkupStroke(readInt(), readBoolean(), readInt(), readFloat(), List(readInt()) { readUnsignedShort() / 65535f })
+                }
+                active = wasActive
+            }
+        }
+    }
+
     companion object {
         const val MAX_HISTORY = 200
+        private const val MAX_SAVED_BYTES = 250_000
+        private const val HEADER_BYTES = 17
+        private const val STROKE_BYTES = 17
 
         /**
          * Samples up to this far apart on the page (in points) are joined by a curve. A page is shown at about half its size
@@ -249,6 +310,39 @@ internal class ViewerMarkup {
     }
 }
 
+/**
+ * Keeps the marks on one PDF for as long as its viewer is open. They were kept in the screen itself, which the app lock, a new text
+ * size and a restart of the activity take away, and were gone without a word (F885). After Android closed the app in the
+ * background they come back from the saved state.
+ */
+internal class ViewerMarkupHolder(state: SavedStateHandle, isWritten: (id: String) -> Boolean = { false }) : ViewModel() {
+    val markup = ViewerMarkup().apply {
+        val saved = state.get<Bundle>(KEY) ?: return@apply
+        val was = saved.getString(ID)
+        // The state was saved while the marks were being written into the PDF: back again, they would be written twice (F968).
+        if (was != null && isWritten(was)) return@apply
+        saved.getByteArray(KEY)?.let { restore(it) }
+        if (was != null) id = was
+    }
+
+    init {
+        state.setSavedStateProvider(KEY) {
+            Bundle().apply { if (markup.active || markup.hasChanges) { putByteArray(KEY, markup.toBytes()); putString(ID, markup.id) } }
+        }
+    }
+
+    private companion object { const val KEY = "viewer_marks"; const val ID = "viewer_marks_id" }
+}
+
+/** The marks on [pdf], the same ones each time its viewer comes back (see [ViewerMarkupHolder]). */
+@Composable
+internal fun rememberViewerMarkup(pdf: Uri): ViewerMarkup {
+    val context = LocalContext.current.applicationContext
+    return viewModel<ViewerMarkupHolder>(key = "viewer-marks:$pdf") {
+        ViewerMarkupHolder(createSavedStateHandle()) { ViewerPrefs.writtenMarks(context, pdf) == it }
+    }.markup
+}
+
 /** Remembered between visits: the last page read in each PDF, and keeping the screen on. */
 internal object ViewerPrefs {
     private const val FILE = "viewer_prefs"
@@ -259,6 +353,13 @@ internal object ViewerPrefs {
 
     fun setLastPage(context: Context, uri: Uri, page: Int) {
         prefs(context).edit().putInt(pageKey(uri), page).apply()
+    }
+
+    /** The marks last written into [uri] itself (see [ViewerMarkup.id]). */
+    fun writtenMarks(context: Context, uri: Uri): String? = prefs(context).getString("marks_" + uri.toString().hashCode(), null)
+
+    fun setWrittenMarks(context: Context, uri: Uri, id: String) {
+        prefs(context).edit().putString("marks_" + uri.toString().hashCode(), id).commit()
     }
 
     fun keepScreenOn(context: Context): Boolean = prefs(context).getBoolean("keep_screen_on", false)

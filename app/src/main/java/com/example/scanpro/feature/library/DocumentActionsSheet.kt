@@ -46,7 +46,7 @@ internal fun DocumentActionsSheet(document: DocumentSummary, menu: DocumentCardM
         picture = { PaperThumbnail(document, it, THUMBNAIL_MEDIUM) },
         startsAtHalfHeight = true
     ) {
-        // First: a tap on the card opens it already (F986).
+        // First: a tap on the card opens it already (F1029).
         menu.onSelect?.let { Action("select", Icons.Default.SelectAll, stringResource(R.string.lib_sheet_select), onClick = it) }
         Action("open", Icons.Default.Description, stringResource(R.string.lib_card_open), onClick = menu.onOpen)
 

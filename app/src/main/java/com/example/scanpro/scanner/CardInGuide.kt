@@ -10,7 +10,7 @@ import org.opencv.android.Utils
 import org.opencv.core.Mat
 
 /**
- * Looks for an ID card again in the part of the photo round the guide (F965). In the whole photo a pale card on a pale desk
+ * Looks for an ID card again in the part of the photo round the guide (F1008). In the whole photo a pale card on a pale desk
  * loses to the desk's own edge or to a sheet under the card; cut down to the guide, the card is the largest thing there.
  */
 internal object CardInGuide {

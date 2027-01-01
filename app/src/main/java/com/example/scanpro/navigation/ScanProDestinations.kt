@@ -54,7 +54,16 @@ object ScanProDestinations {
     /** Whether a [CAMERA_RETURN_ARG] value asks for the pages to go back to the Tools screen. */
     fun returnsToTools(value: String?): Boolean = value == CAMERA_RETURN_TOOLS
     fun cameraInFolder(folder: String) = if (folder.isBlank()) CAMERA else "camera?$CAMERA_FOLDER_ARG=${Uri.encode(folder)}"
-    fun cameraRetake(documentId: String, pageId: String, position: Int) = "camera?$CAMERA_RETAKE_ARG=$documentId/$pageId/$position"
+    /** Shoots one saved page again: in Document mode, as one photo is one page there (Book cuts a photo in two, QR takes none). */
+    fun cameraRetake(documentId: String, pageId: String, position: Int) =
+        "camera?$CAMERA_MODE_ARG=${ScanMode.DOCUMENT.name}&$CAMERA_RETAKE_ARG=$documentId/$pageId/$position"
+
+    /**
+     * The mode the camera opens in: the one its link names ([named]), else the one [chosen] in Settings. Opened for the pages of
+     * a scan ([forPages]: Add page, a scan picked up again) it does not start in the code reader, which takes no pages (F886).
+     */
+    fun cameraStartMode(named: String?, chosen: String, forPages: Boolean): String =
+        named?.takeIf { it.isNotEmpty() } ?: if (forPages && chosen == CAMERA_QR) ScanMode.DOCUMENT.name else chosen
 
     /** The parts of a [CAMERA_RETAKE_ARG] value, or null when it is empty or malformed. */
     fun parseRetake(value: String?): RetakeTarget? {

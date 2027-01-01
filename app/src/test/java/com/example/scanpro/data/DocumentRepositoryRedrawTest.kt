@@ -54,7 +54,7 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
             load(doc.id)!!.pages.single().rotationDegrees
         }
         assertEquals(listOf(90, 180, 270, 0), seen)
-        // F973: a turn only turns the finished picture; it is not drawn from the photo again, and its text is not read in the way.
+        // F1016: a turn only turns the finished picture; it is not drawn from the photo again, and its text is not read in the way.
         assertTrue(renders.isEmpty())
         assertEquals(0, ocr.calls)
         assertEquals(TEXT_0, load(doc.id)!!.pages.single().ocrText)

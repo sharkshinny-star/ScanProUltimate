@@ -11,7 +11,7 @@ import org.opencv.core.Size
 import org.opencv.imgproc.Imgproc
 
 /**
- * The page as the large even area of a photo (F963). On patterned cloth every thread is an edge, so no outline traces the page; but
+ * The page as the large even area of a photo (F1006). On patterned cloth every thread is an edge, so no outline traces the page; but
  * once the print is wiped away (dark strokes filled from the paper round them) the paper is even and the cloth is not. An open
  * book's fold is a step too, so the facing page stays apart. The step is measured against the light at that place, so a soft
  * shadow over the page does not cut it.

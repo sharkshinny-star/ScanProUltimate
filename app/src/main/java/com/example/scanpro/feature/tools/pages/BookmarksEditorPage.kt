@@ -71,6 +71,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -369,7 +370,7 @@ private fun BookmarkEditDialog(
 ) {
     var title by rememberSaveable { mutableStateOf(initialTitle) }
     // 1-based as shown; 0 means "not chosen" (a link that leaves the file).
-    var page by rememberSaveable { mutableStateOf(initialPage ?: 0) }
+    var page by rememberSaveable { mutableIntStateOf(initialPage ?: 0) }
     val keepsLink = initialPage == null && !isNew && page == 0
     val pageOk = keepsLink || page in 1..maxOf(1, pageCount)
     val ok = title.isNotBlank() && pageOk

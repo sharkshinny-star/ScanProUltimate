@@ -6,7 +6,7 @@ import com.example.scanpro.scanner.ui.modeSwitch
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** F961, the owner's video: after the first page no other camera mode could be chosen. */
+/** F1004, the owner's video: after the first page no other camera mode could be chosen. */
 class ModeSwitchTest {
     private fun go(from: ScanMode?, to: ScanMode?, pages: Int = 1, retaking: Boolean = false, capturing: Boolean = false) = modeSwitch(from, to, pages, retaking, capturing)
 

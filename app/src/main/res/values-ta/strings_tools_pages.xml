@@ -26,7 +26,8 @@
     <string name="pages_numbers_align_left">இடது</string>
     <string name="pages_numbers_align_centre">நடுவில்</string>
     <string name="pages_numbers_align_right">வலது</string>
-    <string name="pages_numbers_latin_note">ஆப்பின் மொழி எதுவாக இருந்தாலும் எண்கள் லத்தீன் எழுத்துகளிலும் இலக்கங்களிலும் எழுதப்படும் (எ.கா. Page 3 of 12).</string>
+    <string name="pn_room_section">பக்க எண்ணுக்கான இடம்</string>
+    <string name="pn_room_hint">எண் வரும் இடத்தில் பக்கத்தில் ஏற்கெனவே உரை இருந்தால், தானியங்கி பக்கத்தைச் சிறிது சிறிதாக்கும் (10% வரை) அல்லது பக்கத்தில் ஒரு பட்டையைச் சேர்க்கும். மேலே அச்சிடு அதன் மீதே அச்சிடும்.</string>
     <string name="pages_numbers_cover_hint">அட்டைப் பக்கம் வெறுமையாக இருக்கும் ஆனால் எண்ணிக்கையில் சேரும், எனவே எண்கள் 2 இலிருந்து தொடங்கும்.</string>
     <string name="pages_numbers_only_cover">இந்த PDF இல் ஒரே பக்கம், நீங்கள் தவிர்க்கத் தேர்ந்த அட்டைப் பக்கம்: எதற்கும் எண் இடப்படாது.</string>
     <string name="pages_numbers_preview_page_two">பக்கம் 2 இல் காட்டப்படுகிறது, எண் பெறும் முதல் பக்கம்.</string>

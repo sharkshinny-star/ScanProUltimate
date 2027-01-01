@@ -84,6 +84,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -388,7 +389,7 @@ fun AuroraBackground(modifier: Modifier = Modifier, animated: Boolean = remember
             label = "drift"
         )
     } else {
-        remember { mutableStateOf(0.5f) }
+        remember { mutableFloatStateOf(0.5f) }
     }
     Box(
         modifier

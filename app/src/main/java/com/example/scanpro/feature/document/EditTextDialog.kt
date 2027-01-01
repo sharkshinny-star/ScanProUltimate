@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,11 +61,17 @@ import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.model.OcrWord
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.intelligence.OcrLayout
+import com.example.scanpro.intelligence.OcrLine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** A replacement for one line of printed words: its box on the page (fractions) and the new text. */
 data class TextEdit(val left: Float, val top: Float, val right: Float, val bottom: Float, val text: String)
+
+private val TextEditSaver = listSaver<TextEdit?, Any>(
+    save = { if (it == null) emptyList() else listOf(it.left, it.top, it.right, it.bottom, it.text) },
+    restore = { if (it.isEmpty()) null else TextEdit(it[0] as Float, it[1] as Float, it[2] as Float, it[3] as Float, it[4] as String) }
+)
 
 /**
  * Edit the printed text of a page: tap a line, retype it, and the old words are painted over in the paper's
@@ -84,18 +91,21 @@ fun EditTextDialog(
     }
     // A line of nothing but words the user added (R186) has no width: there is nothing on the picture to edit.
     val lines = remember(words) { OcrLayout.lines(words).filter { it.right > it.left } }
-    var selected by rememberSaveable { mutableIntStateOf(-1) }
+    // The line itself, not its number: the text may be read again while this is open, and a reading with one line more or
+    // fewer made the number another line, which was then painted over (F966).
+    var chosen by rememberSaveable(stateSaver = TextEditSaver) { mutableStateOf<TextEdit?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
-    val replace = { lines.getOrNull(selected)?.let { onApply(TextEdit(it.left, it.top, it.right, it.bottom, text.trim())) } ?: Unit }
-    val retyped = { lines.getOrNull(selected).let { it != null && text.trim() != it.text } }
+    val replace = { chosen?.let { onApply(it.copy(text = text.trim())) } ?: Unit }
+    val retyped = { chosen.let { it != null && text.trim() != it.text } }
     val guard = rememberLeaveGuard(retyped, onDismiss, onSave = replace)
     // The line tapped while another one holds words not yet replaced: asked about first, never dropped silently.
     var pending by rememberSaveable { mutableIntStateOf(-1) }
     val select = { i: Int ->
         pending = -1
-        lines.getOrNull(i)?.let { selected = i; text = it.text }
+        lines.getOrNull(i)?.let { chosen = TextEdit(it.left, it.top, it.right, it.bottom, it.text); text = it.text }
         Unit
     }
+    fun OcrLine.isIn(box: TextEdit?) = box != null && left == box.left && top == box.top && right == box.right && bottom == box.bottom
     val blue = onPaperAccent()
     val pagePreview = stringResource(R.string.a11y_page_preview)
 
@@ -153,7 +163,7 @@ fun EditTextDialog(
                                             dx + dy
                                         }
                                         // The same line again keeps what was typed.
-                                        if (hit != null && hit != selected) {
+                                        if (hit != null && !lines[hit].isIn(chosen)) {
                                             if (retyped()) pending = hit else select(hit)
                                         }
                                     }
@@ -163,7 +173,7 @@ fun EditTextDialog(
                             lines.forEachIndexed { i, line ->
                                 val topLeft = Offset(line.left * size.width, line.top * size.height)
                                 val box = Size((line.right - line.left) * size.width, (line.bottom - line.top) * size.height)
-                                if (i == selected) {
+                                if (line.isIn(chosen)) {
                                     drawRect(blue.copy(alpha = 0.18f), topLeft, box)
                                     drawRect(blue, topLeft, box, style = Stroke(2.dp.toPx()))
                                 } else {
@@ -173,7 +183,7 @@ fun EditTextDialog(
                         }
                     }
                 }
-                val line = lines.getOrNull(selected)
+                val line = chosen
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it.replace('\n', ' ').takeWhole(400) },

@@ -26,6 +26,9 @@ import com.example.scanpro.feature.tools.pages.actions
 import com.example.scanpro.core.ui.launchOrExplain
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.LruCache
+import com.example.scanpro.core.concurrent.BackgroundWork
+import com.example.scanpro.core.memory.MemoryTrim
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -218,6 +221,7 @@ internal fun ImagesToPdfEditor(
     val stagingDir = remember(keptDirPath, holdsProtected) { if (holdsProtected) protectedDir() else File(keptDirPath).apply { mkdirs() } }
 
     val order = rememberSaveable(saver = OrderedImageListSaver) { mutableStateListOf<OrderedImage>().apply { startWith?.let(::addAll) } }
+    val photos = remember { photoCache() }
     var isLoading by remember { mutableStateOf(false) }
     // Jobs still running on the photos: "Rotate all" starts one per photo, and the first to finish used to switch the
     // veil off and enable Continue while the others were still writing their files (F211).
@@ -666,6 +670,7 @@ internal fun ImagesToPdfEditor(
                                 ImageCard(
                                     modifier = if (index == 0) Modifier.coachTarget("img2pdf-page") else Modifier,
                                     item = item,
+                                    photos = photos,
                                     position = index + 1,
                                     isDragging = dragging,
                                     onClick = { actionItem = item }
@@ -710,7 +715,7 @@ internal fun ImagesToPdfEditor(
                 onDismiss = { actionItem = null },
                 header = {
                     Box(Modifier.size(width = 40.dp, height = 54.dp).clip(RoundedCornerShape(6.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
-                        PageImage(item, Modifier.fillMaxSize(), maxDimension = 160)
+                        PageImage(item, photos, Modifier.fillMaxSize(), maxDimension = 160)
                     }
                 },
                 middleContent = {
@@ -765,11 +770,22 @@ internal fun ImagesToPdfEditor(
 }
 
 
-/** The photo as it will appear on the page, loaded off the main thread and reloaded when the file changes (a crop or turn). */
+/** The pictures of the photo grid, kept while the editor is open: at most 16 MB, about seventeen, given up when the phone is short of memory. */
+private fun photoCache(): LruCache<String, Bitmap> = MemoryTrim.track(object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+})
+
+/**
+ * The photo as it will appear on the page, loaded off the main thread and reloaded when the file changes (a crop or turn).
+ * One seen before comes from [cache]: scrolled back to, every photo was read again and showed the loading card first.
+ */
 @Composable
-private fun PageImage(item: OrderedImage, modifier: Modifier, maxDimension: Int = 420) {
-    val bitmap by produceState<Bitmap?>(null, item.file.absolutePath, item.file.lastModified()) {
-        value = withContext(Dispatchers.IO) { ImageProcessor.decodeOrientedScaled(item.file.absolutePath, maxDimension) }
+private fun PageImage(item: OrderedImage, cache: LruCache<String, Bitmap>, modifier: Modifier, maxDimension: Int = 420) {
+    val path = item.file.absolutePath
+    val key = "$path|${item.file.lastModified()}|$maxDimension"
+    val bitmap by produceState(cache.get(key), key) {
+        // On the thumbnail threads: a photo scrolled away before its turn is not read at all.
+        value = cache.get(key) ?: withContext(BackgroundWork.thumbnails) { ImageProcessor.decodeOrientedScaled(path, maxDimension) }?.also { cache.put(key, it) }
     }
     val shown = bitmap
     if (shown != null) {
@@ -782,7 +798,7 @@ private fun PageImage(item: OrderedImage, modifier: Modifier, maxDimension: Int 
 }
 
 @Composable
-private fun ImageCard(item: OrderedImage, position: Int, isDragging: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ImageCard(item: OrderedImage, photos: LruCache<String, Bitmap>, position: Int, isDragging: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val name = stringResource(R.string.tools_page_number, position)
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -791,7 +807,7 @@ private fun ImageCard(item: OrderedImage, position: Int, isDragging: Boolean, on
         modifier = modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = "$name, ${item.name}" }
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(0.74f).padding(10.dp), contentAlignment = Alignment.Center) {
-            PageImage(item, Modifier.fillMaxSize())
+            PageImage(item, photos, Modifier.fillMaxSize())
             Surface(
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f),

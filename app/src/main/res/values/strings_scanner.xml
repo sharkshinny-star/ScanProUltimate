@@ -1,6 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- MainActivity: app lock, compatibility scanner -->
-    <string name="main_compat_scanner_no_pages">Google AI Scanner did not return any pages</string>
     <string name="main_screen_lock_removed">This device no longer has a screen lock, so app lock was turned off</string>
     <string name="main_compat_scanner_unavailable">Google AI Scanner is unavailable on this device. Use ScanAnyTime Scanner instead.</string>
     <string name="main_compat_scanner_open_native">Open ScanAnyTime Scanner</string>
@@ -298,7 +297,6 @@
     <string name="scan_mode_locked">Finish or discard this scan to change the mode</string>
     <string name="scan_review_name_label">Name</string>
     <string name="scan_review_name_auto">Automatic</string>
-    <string name="scan_review_name_dialog_title">Name this scan</string>
     <string name="scan_review_folder_label">Folder</string>
     <string name="scan_review_folder_dialog_title">Save in a folder</string>
     <string name="scan_review_reorder">Reorder</string>
@@ -318,10 +316,7 @@
     <string name="scan_review_action_delete">Delete</string>
     <string name="scan_review_action_retake">Retake</string>
     <string name="scan_review_save_summary">%1$s · about %2$s</string>
-    <string name="scan_review_next">Next</string>
     <string name="scan_review_apply_all">Apply to all pages</string>
     <string name="scan_review_save_title">Save document</string>
-    <string name="scan_review_editor_cancel">Cancel editing</string>
-    <string name="scan_review_editor_done">Apply and close</string>
     <string name="main_backup_in_progress">ScanAnyTime is being backed up or moved to another phone. Try again in a moment.</string>
 </resources>

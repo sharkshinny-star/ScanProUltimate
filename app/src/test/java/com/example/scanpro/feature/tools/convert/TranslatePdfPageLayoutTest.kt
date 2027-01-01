@@ -10,7 +10,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,7 +77,7 @@ class TranslatePdfPageLayoutTest {
         assertEquals(emptyList<Any>(), asked)
     }
 
-    /** F981: said on this page; nothing is started. */
+    /** F1024: said on this page; nothing is started. */
     @Test fun aPdfAlreadyInThatLanguageIsSaidHere() {
         checkSameLanguage(1f, "This PDF is already in English. Choose another language.", "Translate")
         rule.onNodeWithText("English").performClick()

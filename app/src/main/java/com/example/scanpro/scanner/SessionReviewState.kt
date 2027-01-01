@@ -51,7 +51,7 @@ internal data class SessionReviewState(
     val idKind: String? = null,
     val idComposite: String? = null,
     val idSheet: String? = null,
-    /** File names of the pages of ID cards finished before the last one (F964). */
+    /** File names of the pages of ID cards finished before the last one (F1007). */
     val idSealed: List<String> = emptyList(),
     val bookLayout: Int? = null,
     val bookHalves: List<String> = emptyList(),

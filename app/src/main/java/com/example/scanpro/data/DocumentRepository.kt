@@ -92,6 +92,8 @@ class DocumentRepository @Inject constructor(
     /** Folder name of each active document in [ids] (ids with no active document are left out). */
     suspend fun folderNamesOf(ids: List<String>): Map<String, String> = catalog.folderNamesOf(ids)
     suspend fun activeStamp(id: String): DocumentStamp? = catalog.activeStamp(id)
+    suspend fun hasDocument(id: String): Boolean = catalog.hasDocument(id)
+    suspend fun pageCountOf(id: String): Int = catalog.pageCountOf(id)
     suspend fun loadDocument(id: String): ScanDocument? = catalog.loadDocument(id)
     suspend fun search(query: String): List<DocumentSummary> = catalog.search(query)
     suspend fun storageBytes(): Long = catalog.storageBytes()
@@ -275,23 +277,30 @@ class DocumentRepository @Inject constructor(
     suspend fun declineMovedAsideLibrary(library: MovedAsideLibrary) = withContext(Dispatchers.IO) { db.declineMovedAsideLibrary(library) }
 
     // ---- PageEditor
-    suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter) = editor.applyFilter(documentId, pageId, filter)
-    suspend fun applyFilterToAll(documentId: String, filter: PageFilter) = editor.applyFilterToAll(documentId, filter)
+    /** With `textLater`, here and in the three below, the pages keep their text for now; [readTextBehind] reads it again. */
+    suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter, textLater: Boolean = false) =
+        editor.applyFilter(documentId, pageId, filter, textLater)
+    suspend fun applyFilterToAll(documentId: String, filter: PageFilter, textLater: Boolean = false) =
+        editor.applyFilterToAll(documentId, filter, textLater)
+    /** Reads the text of one page an edit left for later; false when [documentId] has none. */
+    suspend fun readTextBehind(documentId: String): Boolean = editor.readTextBehind(documentId)
     suspend fun rotatePage(documentId: String, pageId: String) = editor.rotatePage(documentId, pageId)
     suspend fun rereadPage(documentId: String, pageId: String): Boolean = editor.rereadPage(documentId, pageId)
     suspend fun applyCrop(documentId: String, pageId: String, crop: CropQuad) = editor.applyCrop(documentId, pageId, crop)
     suspend fun applyAdjustments(
         documentId: String,
         pageId: String,
-        adjustments: PageAdjustments
+        adjustments: PageAdjustments,
+        textLater: Boolean = false
     ) =
-        editor.applyAdjustments(documentId, pageId, adjustments)
+        editor.applyAdjustments(documentId, pageId, adjustments, textLater)
     suspend fun applyAdjustmentsToAll(
         documentId: String,
         pageId: String,
-        adjustments: PageAdjustments
+        adjustments: PageAdjustments,
+        textLater: Boolean = false
     ) =
-        editor.applyAdjustmentsToAll(documentId, pageId, adjustments)
+        editor.applyAdjustmentsToAll(documentId, pageId, adjustments, textLater)
     suspend fun resetPage(documentId: String, pageId: String) = editor.resetPage(documentId, pageId)
     suspend fun markupBase(documentId: String, pageId: String): File = editor.markupBase(documentId, pageId)
     suspend fun replaceAnnotations(

@@ -34,7 +34,7 @@ internal class DocPicture(
     val sheets: List<Bitmap> = listOfNotNull(bitmap) + more
 }
 
-/** The room between a page and the one inserted after it, in points: both are one tall page to the editor (F959). */
+/** The room between a page and the one inserted after it, in points: both are one tall page to the editor (F1002). */
 internal const val SHEET_GAP = 14f
 
 /**
@@ -227,7 +227,12 @@ internal class DocPageLayout(
         val still = now.size == then.size && now.indices.all { rests(it) && (same(it) || abs(now[it].lastBaseline - then[it].lastBaseline - along) < 0.01f) }
         if (still) {
             // Only words changed: nothing else is touched.
-            for (k in now.indices) if (!same(k)) { wipeWords(c, then[k], along, paper, marks(now[k], then[k])); words(c, now[k], marker = marks(now[k], then[k])) }
+            for (k in now.indices) if (!same(k)) {
+                // The lines that are the page's own in both stay the picture's (F958).
+                val own = now[k].lines.filter { l -> l.stays && then[k].lines.any { it.stays && it.place == l.place && abs(l.baseline - it.baseline - along) < 0.01f } }.map { it.place }.toSet()
+                wipeWords(c, then[k], along, paper, marks(now[k], then[k]), own)
+                words(c, now[k], marker = marks(now[k], then[k]), own)
+            }
             return
         }
         val first = now.indices.firstOrNull { !(same(it) && rests(it)) } ?: minOf(now.size, then.size)
@@ -271,21 +276,32 @@ internal class DocPageLayout(
     private fun marks(now: DocLayout.Para, then: DocLayout.Para) =
         now.paragraph.list != then.paragraph.list || now.paragraph.listMarker != then.paragraph.listMarker
 
-    private fun wipeWords(c: Canvas, p: DocLayout.Para, dy: Float, paper: Int, marker: Boolean) {
+    /** Takes the words of [p] off the picture, but for the lines of the page in [but]; what those reach into of the lines beside them is left too. */
+    private fun wipeWords(c: Canvas, p: DocLayout.Para, dy: Float, paper: Int, marker: Boolean, but: Set<Int> = emptySet()) {
         fill.color = paper
-        for (l in p.lines) c.drawRect(if (marker && l === p.lines.first()) minOf(p.paragraph.region.left - 1f, l.left - l.size) else l.left - 0.3f, l.baseline + dy - 0.95f * l.size, l.right + 0.8f, l.baseline + dy + 0.28f * l.size, fill)
+        p.lines.forEachIndexed { n, l ->
+            if (l.stays && l.place in but) return@forEachIndexed
+            val above = p.lines.getOrNull(n - 1)?.takeIf { it.stays && it.place in but }?.let { it.baseline + 0.22f * it.size } ?: Float.NEGATIVE_INFINITY
+            val below = p.lines.getOrNull(n + 1)?.takeIf { it.stays && it.place in but }?.let { it.baseline - 0.75f * it.size } ?: Float.POSITIVE_INFINITY
+            c.drawRect(
+                if (marker && n == 0) minOf(p.paragraph.region.left - 1f, l.left - l.size) else l.left - 0.3f, maxOf(l.baseline - 0.95f * l.size, above) + dy,
+                l.right + 0.8f, minOf(l.baseline + 0.28f * l.size, below) + dy, fill
+            )
+        }
     }
 
-    private fun words(c: Canvas, p: DocLayout.Para, marker: Boolean = true) {
+    private fun words(c: Canvas, p: DocLayout.Para, marker: Boolean = true, but: Set<Int> = emptySet()) {
         if (marker) p.marker?.let { screen.draw(c, it, p.firstBaseline) }
-        for (l in p.lines) for (piece in l.pieces) {
+        for (l in p.lines) for (piece in l.pieces + listOfNotNull(l.hyphen)) {
+            if (l.stays && l.place in but) continue
             if (piece.text == "\t") continue
-            if (l.wordSpacing == 0f) { screen.draw(c, piece, l.baseline); continue }
+            val baseline = l.baseline - DocLayout.rise(piece.style, l.size)
+            if (l.wordSpacing == 0f) { screen.draw(c, piece, baseline); continue }
             // A justified line: the room goes between the words, not into the letters.
             var at = 0
             for (word in piece.text.split(' ')) {
                 val x = piece.x + screen.measure.width(piece.text.substring(0, at), piece.style) + piece.text.substring(0, at).count { it == ' ' } * l.wordSpacing
-                screen.draw(c, piece.copy(text = word, x = x, width = screen.measure.width(word, piece.style)), l.baseline)
+                screen.draw(c, piece.copy(text = word, x = x, width = screen.measure.width(word, piece.style)), baseline)
                 at += word.length + 1
             }
         }

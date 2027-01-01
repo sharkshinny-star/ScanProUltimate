@@ -6,7 +6,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * A scanned page as Word text that looks like the page (F972): each printed line is a line in Word, at the same height, in the same
+ * A scanned page as Word text that looks like the page (F1015): each printed line is a line in Word, at the same height, in the same
  * size, with every part at its own place along it. Plain paragraphs and tab stops, so it stays easy to edit. It used to be the
  * recogniser's text one piece under another, which put a form's labels and values far apart.
  */

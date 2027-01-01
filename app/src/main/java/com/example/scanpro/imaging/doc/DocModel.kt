@@ -64,7 +64,11 @@ internal sealed interface DocBlock {
     val order: Int
 }
 
-internal enum class BlockKind { BODY, CELL, HEADER_FOOTER, OCR, SHAPED }
+/**
+ * What a text block is. [TURNED]: a line that does not read across the page as it is shown (up its side, or at an angle, as a
+ * stamp over it). The editor cannot lay it out, so it stays as it is drawn and only moves with the text round it (F976).
+ */
+internal enum class BlockKind { BODY, CELL, HEADER_FOOTER, OCR, SHAPED, TURNED }
 
 internal data class TextBlock(
     override val id: Int,
@@ -94,7 +98,15 @@ internal data class TextBlock(
      */
     val roomRight: Float = Float.NaN,
     /** A cell of a form ([DocForms]): it is laid in [band] alone and nothing round it moves. */
-    val inPlace: Boolean = false
+    val inPlace: Boolean = false,
+    /**
+     * How far past [band] there is nothing on either side of it: a line that got a hair longer than before stays one line there
+     * (F973). A heading as wide as its column became two lines when a letter of it was put right.
+     */
+    val spareLeft: Float = 0f,
+    val spareRight: Float = 0f,
+    /** Which way a [BlockKind.TURNED] line reads on the page as it is shown ([PdfTextEditor.Span.turn]). */
+    val turn: Int = 0
 ) : DocBlock {
     val text: String get() = paragraphs.joinToString("\n") { it.text }
 }
@@ -139,9 +151,12 @@ internal data class DocParagraph(
     fun unchangedFrom(extracted: DocParagraph): Boolean =
         samePlace(extracted) && runs == extracted.runs && align == extracted.align && list == extracted.list && listMarker == extracted.listMarker
 
-    /** True when it is [extracted], the user's changes aside: the paragraph that starts on the same baseline of the page. */
-    fun samePlace(extracted: DocParagraph): Boolean =
-        baseline.isFinite() && extracted.baseline.isFinite() && kotlin.math.abs(baseline - extracted.baseline) < 0.01f
+    /**
+     * True when it is [extracted], the user's changes aside: the paragraph that starts on the same baseline of the page, and in
+     * the same place on it (two columns read as one have paragraphs side by side, F896).
+     */
+    fun samePlace(extracted: DocParagraph): Boolean = baseline.isFinite() && extracted.baseline.isFinite() &&
+        kotlin.math.abs(baseline - extracted.baseline) < 0.01f && kotlin.math.abs(region.left - extracted.region.left) < 1f
 
     /** A paragraph like this one that is not on the page yet (split off by Enter, or moved): no place of its own. */
     fun unplaced(): DocParagraph = copy(baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN, places = emptyList(), firstSize = Float.NaN)
@@ -187,7 +202,9 @@ internal data class RunStyle(
     val underline: Boolean = false,
     val strike: Boolean = false,
     val highlight: Int? = null,
-    val script: PdfTextEditor.Script = PdfTextEditor.Script.NONE
+    val script: PdfTextEditor.Script = PdfTextEditor.Script.NONE,
+    /** How far above the line's baseline a raised letter's own is, in points (below: negative), as the page has it; 0 for the usual of its [script]. */
+    val rise: Float = 0f
 ) {
     companion object {
         val PLAIN = RunStyle("", PdfTextEditor.Family.SANS, 11f, bold = false, italic = false, colour = 0)

@@ -219,6 +219,6 @@ class HostileFilesTest {
             lines.indices.filter { i -> "openInputStream(" in lines[i] && (i..minOf(i + 2, lines.lastIndex)).any { ".copyTo(" in lines[it] } }
                 .map { "${file.name}:${it + 1}" }
         }
-        assertTrue("uncapped copies (use PdfToolsEngine.copyCapped): $offenders", offenders.isEmpty())
+        assertTrue("uncapped copies (use FileLimits.copy): $offenders", offenders.isEmpty())
     }
 }

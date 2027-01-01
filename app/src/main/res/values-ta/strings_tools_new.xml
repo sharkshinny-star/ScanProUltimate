@@ -414,7 +414,6 @@
     <string name="straighten_straight">நேராக உள்ளது</string>
     <string name="straighten_unmeasured">அளக்க பக்கத்தில் மிகக் குறைவாக உள்ளது</string>
     <string name="straighten_note">பக்கங்கள் அவற்றின் மையத்தில் சுழலும், அளவு மாறாது, எனவே சுழற்றிய ஸ்கேனின் மூலைகள் சிறிது வெட்டப்படும்.</string>
-    <string name="straighten_save">நேராக்கு (%1$d)</string>
     <plurals name="straighten_done">
         <item quantity="one">%d பக்கம் நேராக்கப்பட்டது</item>
         <item quantity="other">%d பக்கங்கள் நேராக்கப்பட்டன</item>

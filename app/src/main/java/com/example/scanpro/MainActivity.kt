@@ -94,7 +94,7 @@ import android.content.IntentSender
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Looper
-import android.provider.Settings
+import com.example.scanpro.core.designsystem.readMotionEnabled
 import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
@@ -340,6 +340,8 @@ class MainActivity : FragmentActivity() {
                         },
                         onUnlock = {
                             authenticate(
+                                // Said on the lock screen: ordinary messages wait behind it (F885).
+                                onProblem = viewModel::showUnlockProblem,
                                 // The screen lock was removed after app lock was turned on. Only the device
                                 // owner can remove it, so let them in and switch app lock off rather than
                                 // locking them out of their documents for good.
@@ -500,9 +502,7 @@ class MainActivity : FragmentActivity() {
         intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)
 
     /** False when animations are off in the system settings; then the launch animation does not play. */
-    private fun animationsEnabled(): Boolean = runCatching {
-        Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }.getOrDefault(true)
+    private fun animationsEnabled(): Boolean = readMotionEnabled(this)
 
     private fun launchedFromHistory(intent: Intent?): Boolean =
         intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
@@ -689,6 +689,8 @@ class MainActivity : FragmentActivity() {
                     shortcut(SHORTCUT_GIVE_FEEDBACK, R.string.shortcut_dont_remove_short, R.string.shortcut_dont_remove_long, ACTION_GIVE_FEEDBACK)
                 )
             )
+            // An icon already on the home screen keeps the intent it was placed with until it is told otherwise.
+            ShortcutManagerCompat.updateShortcuts(this, listOf(homeScanShortcut(this)))
         }
     }
 
@@ -904,7 +906,11 @@ class MainActivity : FragmentActivity() {
      * removing a fingerprint can't lock anyone out. [onNoScreenLock] runs instead when the device has no
      * screen lock at all.
      */
-    private fun authenticate(onNoScreenLock: (() -> Unit)? = null, onSuccess: () -> Unit) {
+    private fun authenticate(
+        onNoScreenLock: (() -> Unit)? = null,
+        onProblem: (String) -> Unit = viewModel::showMessage,
+        onSuccess: () -> Unit
+    ) {
         val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             BiometricManager.Authenticators.BIOMETRIC_STRONG or
                 BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -918,11 +924,11 @@ class MainActivity : FragmentActivity() {
             UnlockReadiness.PROMPT -> Unit
             UnlockReadiness.NO_SCREEN_LOCK -> {
                 if (onNoScreenLock != null) onNoScreenLock()
-                else viewModel.showMessage(getString(R.string.main_set_up_screen_lock))
+                else onProblem(getString(R.string.main_set_up_screen_lock))
                 return
             }
             UnlockReadiness.UNAVAILABLE -> {
-                viewModel.showMessage(getString(R.string.main_device_auth_unavailable))
+                onProblem(getString(R.string.main_device_auth_unavailable))
                 return
             }
         }
@@ -942,7 +948,7 @@ class MainActivity : FragmentActivity() {
                     if (errorCode != BiometricPrompt.ERROR_USER_CANCELED &&
                         errorCode != BiometricPrompt.ERROR_CANCELED &&
                         errorCode != BiometricPrompt.ERROR_NEGATIVE_BUTTON
-                    ) viewModel.showMessage(errString.toString())
+                    ) onProblem(errString.toString())
                 }
             }
         )
@@ -981,13 +987,22 @@ class MainActivity : FragmentActivity() {
         const val ACTION_OPEN_TOOLS = "com.example.scanpro.action.OPEN_TOOLS"
         const val ACTION_OPEN_FILES = "com.example.scanpro.action.OPEN_FILES"
         const val EXTRA_DOCUMENT_ID = "documentId"
+        /**
+         * Opens the app with [action] from outside it: the widget, the tile, a shortcut. SINGLE_TOP hands it to the activity that is
+         * open already ([onNewIntent]). With CLEAR_TOP alone Android finished that one and started a new one, which stopped a
+         * running tool and dropped pen marks and open edits; with neither, a pinned icon only brought the app forward, or put
+         * a second copy of it on top (F885).
+         */
+        fun launchIntent(context: Context, action: String): Intent = Intent(context, MainActivity::class.java).setAction(action)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
         /** One launcher shortcut that opens this activity with [action]. */
         private fun launcherShortcut(context: Context, id: String, short: Int, long: Int, action: String) =
             ShortcutInfoCompat.Builder(context, id)
                 .setShortLabel(context.getString(short))
                 .setLongLabel(context.getString(long))
                 .setIcon(IconCompat.createWithResource(context, R.mipmap.ic_launcher))
-                .setIntent(Intent(context, MainActivity::class.java).setAction(action).putExtra(ShortcutToken.EXTRA, ShortcutToken.of(context)))
+                .setIntent(launchIntent(context, action).putExtra(ShortcutToken.EXTRA, ShortcutToken.of(context)))
                 .build()
 
         /**

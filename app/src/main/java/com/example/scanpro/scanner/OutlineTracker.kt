@@ -168,7 +168,7 @@ internal object IdCardOutline {
     fun choose(guide: CropQuad, detected: CropQuad?): CropQuad = if (fits(guide, detected)) detected!!.straightened() else guide
 
     /**
-     * F965: the first outline that [fits], of the photo's own, the one drawn when the shutter was pressed, and [lookAgain]'s
+     * F1008: the first outline that [fits], of the photo's own, the one drawn when the shutter was pressed, and [lookAgain]'s
      * (asked only when neither does); else the guide. A page found round the card used to hide the two others.
      */
     suspend fun choose(guide: CropQuad, photo: CropQuad?, drawn: CropQuad?, lookAgain: suspend () -> CropQuad?): CropQuad =
@@ -227,7 +227,7 @@ internal class QuadStability {
 
     companion object {
         /**
-         * For an ID card (F969): it is held close or zoomed in, where a hand's tremor moves the outline about twice as far, and a pale
+         * For an ID card (F1012): it is held close or zoomed in, where a hand's tremor moves the outline about twice as far, and a pale
          * card's edge is found a little differently each frame. Its crop comes from the photo itself, and the photo must still be sharp.
          */
         const val CARD_SLACK = 2.2f

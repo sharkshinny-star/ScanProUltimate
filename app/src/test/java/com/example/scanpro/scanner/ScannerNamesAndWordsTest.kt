@@ -19,7 +19,7 @@ class ScannerNamesAndWordsTest {
     private val res = File("src/main/res")
     private val locales = listOf("values", "values-hi", "values-kn", "values-ml", "values-ta", "values-te")
     private val messageKeys = listOf(
-        "main_compat_scanner_no_pages", "main_compat_scanner_unavailable", "main_compat_scanner_no_play_services",
+        "main_compat_scanner_unavailable", "main_compat_scanner_no_play_services",
         "main_compat_scanner_downloading", "main_compat_scanner_download_failed", "main_compat_scanner_download_pending",
         "main_compat_scanner_progress_label", "scan_compat_scanner", "scan_permission_use_compat", "scan_error_camera_open",
         "scan_error_detector_unavailable", "scan_error_camera_stopped"

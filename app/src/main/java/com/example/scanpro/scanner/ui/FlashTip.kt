@@ -42,7 +42,7 @@ internal fun isDimFor(detection: DocumentDetection?): Boolean =
     detection != null && detection.brightness < if (detection.quad != null) DIM_PAGE else DIM_VIEW
 
 /**
- * The first time a page is scanned in poor light with the flash off (F979): a hand taps the flash button ([button]) with a few words under it. A tap on the words turns the light on; it goes by itself after a few seconds.
+ * The first time a page is scanned in poor light with the flash off (F1022): a hand taps the flash button ([button]) with a few words under it. A tap on the words turns the light on; it goes by itself after a few seconds.
  * [allowed] is false while something else has the camera's attention.
  */
 @Composable

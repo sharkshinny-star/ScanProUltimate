@@ -8,6 +8,7 @@ import com.example.scanpro.core.designsystem.barTonalElevation
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.example.scanpro.core.designsystem.isLargeText
 import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.core.designsystem.centredWidth
@@ -92,6 +93,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.input.TextFieldValue
 import com.example.scanpro.core.designsystem.FileNameField
 import androidx.compose.foundation.ScrollState
@@ -168,7 +170,7 @@ internal fun ToolPage(
                 topBar = {
                     Column {
                         if (barInstead != null) barInstead() else TopAppBar(
-                            title = { Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 4, modifier = Modifier.semantics { heading() }) },
+                            title = { ToolPageTitle(title) },
                             navigationIcon = {
                                 IconButton(onClick = close) {
                                     Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close))
@@ -251,6 +253,24 @@ internal fun ToolBarTitle(text: String, modifier: Modifier = Modifier) {
         autoSize = TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = style.fontSize),
         modifier = modifier.semantics { heading() }
     )
+}
+
+/** How much smaller a tool page's name may get to stay on one line. */
+private val PAGE_TITLE_SIZES = listOf(1f, 0.91f, 0.82f)
+
+/**
+ * The name of a tool page: a little smaller where that keeps it on one line ("Add stamp or watermark" broke after "or" on a
+ * 360 dp phone), and at its full size on more lines where it does not, never cut.
+ */
+@Composable
+internal fun ToolPageTitle(text: String) = BoxWithConstraints {
+    val style = MaterialTheme.typography.titleLarge
+    val measurer = rememberTextMeasurer()
+    val room = constraints.maxWidth
+    val part = remember(text, room, style, measurer) {
+        PAGE_TITLE_SIZES.firstOrNull { measurer.measure(text, style.copy(fontSize = style.fontSize * it), softWrap = false, maxLines = 1).size.width <= room }
+    }
+    Text(text, style = style.copy(fontSize = style.fontSize * (part ?: 1f)), maxLines = if (part != null) 1 else 4, modifier = Modifier.semantics { heading() })
 }
 
 /** True on a scrolling page while [moreBelowFade] shows that it goes on below the bar; read by the layout tests. */

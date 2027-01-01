@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
+import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.DocParagraph
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.DocRun
@@ -110,12 +111,19 @@ internal object RichText {
             ins = "\n" + ins.dropLast(1)
             p--; delEnd--
         }
+        // Letters taken off are the ones where the cursor now is: of two alike the other took their place, and a letter kept
+        // from a heading came back in the look of the text above it (F899).
+        if (grown < 0 && cursor in 0..newText.length && old.text.getOrNull(typedAt)?.isLowSurrogate() != true &&
+            old.text.startsWith(newText.substring(0, cursor)) && old.text.substring(typedAt) == newText.substring(cursor)
+        ) {
+            p = cursor; delEnd = typedAt; ins = ""
+        }
         val n = newText.length
         val styles = ArrayList<RunStyle>(n)
         val links = ArrayList<String?>(n)
         val origin = IntArray(n)
         for (k in 0 until p) { styles += old.styles[k]; links += old.links[k]; origin[k] = old.origin[k] }
-        val styleAt = insertStyle ?: old.styles.getOrNull(p - 1) ?: old.styles.getOrNull(p) ?: paragraphs.first().runs.firstOrNull()?.style ?: RunStyle.PLAIN
+        val styleAt = insertStyle ?: typedStyle(old, p, delEnd) ?: paragraphs.first().runs.firstOrNull()?.style ?: RunStyle.PLAIN
         val linkAt = if (p > 0) old.links.getOrNull(p - 1) else null
         // At the very end that is the last paragraph, also when it is empty: a new last list item was given the marker and the
         // look of the item before it with the first letter typed (F950).
@@ -152,6 +160,17 @@ internal object RichText {
             start = end + 1
         }
         return if (out.size != paragraphs.size) ListNumbers.after(paragraphs, out, cameFrom) else out
+    }
+
+    /**
+     * The look of what is typed at [at] in place of the letters up to [end]: as the letter before it, or after it at the start.
+     * Behind a raised or lowered letter ("m2", "15th") the text goes on as the words do, there being no button to end it with.
+     */
+    private fun typedStyle(old: Chars, at: Int, end: Int): RunStyle? {
+        val before = old.styles.getOrNull(at - 1) ?: return old.styles.getOrNull(at)
+        if (end > at || before.script == PdfTextEditor.Script.NONE || old.styles.getOrNull(at)?.script == before.script) return before
+        val words = (at - 1 downTo 0).firstOrNull { old.styles[it].script == PdfTextEditor.Script.NONE } ?: (at until old.styles.size).firstOrNull { old.styles[it].script == PdfTextEditor.Script.NONE }
+        return words?.let { old.styles[it] } ?: before
     }
 
     /** Where what changed from [old] to [new] ends in [new]: where the cursor goes after Undo or Redo (F923). Never inside an emoji. */

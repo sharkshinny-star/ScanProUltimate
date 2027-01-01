@@ -107,7 +107,7 @@ internal fun FilesSelectionBar(
     }
 }
 
-/** Starts selecting from the top of Files, with nothing ticked yet (F986). */
+/** Starts selecting from the top of Files, with nothing ticked yet (F1029). */
 @Composable
 internal fun SelectButton(onClick: () -> Unit) = BarWord(stringResource(R.string.lib_sheet_select), null, Modifier.testTag(SELECT_START_TAG), onClick)
 

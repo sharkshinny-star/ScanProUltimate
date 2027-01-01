@@ -183,6 +183,32 @@ class GoogleScanStagingTest {
         assertEquals("Receipts", retry.getString(ImportScanWorker.KEY_FOLDER))
     }
 
+    /** F886: Stop while the photos are copied left them held and unseen: neither saved nor under "Unsaved scans". */
+    @Test
+    fun `Stop keeps the Google scanner's pages under Unsaved scans, and leaves nothing of gallery photos`() {
+        val root = File(temp.root, SESSION_ROOT)
+        val pages = scannerPages(4)
+        for (gallery in listOf(false, true)) for (after in listOf(2, 4)) {
+            root.deleteRecursively()
+            var made = 0
+            org.junit.Assert.assertThrows(kotlinx.coroutines.CancellationException::class.java) {
+                GoogleScanStaging.stage(
+                    root, pages, PageFilter.AUTO, PageAdjustments(), "Bills",
+                    if (gallery) GoogleScanStaging.GALLERY_PREFIX else GoogleScanStaging.GOOGLE_PREFIX, skipUnreadable = gallery,
+                    checkStopped = { if (made == after) throw kotlinx.coroutines.CancellationException("Stop") }, keepWhenStopped = !gallery
+                ) { uri, file -> copyFile(uri, file); made++ }
+            }
+            val what = "gallery $gallery, stopped after $after"
+            assertEquals(what, after, made)
+            val kept = KeptScanStore.collect(root, emptySet(), ScanSessionClaims.sessions.value)
+            if (gallery) {
+                assertTrue(what, kept.isEmpty() && root.listFiles().orEmpty().isEmpty())
+            } else {
+                assertEquals(what, (0 until after).map { "page $it" }, kept.single().photos.map { it.readText() })
+            }
+        }
+    }
+
     @Test
     fun `the session is held from its creation until it is handed on`() {
         val root = File(temp.root, SESSION_ROOT)

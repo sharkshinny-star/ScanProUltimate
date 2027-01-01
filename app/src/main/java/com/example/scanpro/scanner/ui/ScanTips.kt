@@ -53,7 +53,7 @@ internal const val SCAN_TIP_SWIPE_REMOVE = "scan_tip_review_swipe_remove"
 /** Filters editor, first time: hold Original to compare, double-tap a slider to reset. */
 internal const val SCAN_TIP_EDITOR = "scan_tip_editor"
 
-/** Filters editor, first time: the page can be zoomed (F967). */
+/** Filters editor, first time: the page can be zoomed (F1010). */
 internal const val SCAN_TIP_ZOOM = "scan_tip_editor_zoom"
 
 internal const val SCAN_TIP_TAG = "scan_tip"

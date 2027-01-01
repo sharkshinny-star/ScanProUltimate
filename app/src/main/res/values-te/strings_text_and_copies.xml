@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <!-- F1020 Extract text; F1021 a copy of new files on the phone. -->
     <string name="text_mode_get_text">టెక్స్ట్ తీయండి</string>
     <string name="text_mode_reading_title">టెక్స్ట్ చదువుతోంది</string>
     <string name="text_mode_almost">దాదాపు అయిపోయింది…</string>

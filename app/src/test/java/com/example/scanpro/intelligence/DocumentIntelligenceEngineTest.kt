@@ -127,7 +127,7 @@ class DocumentIntelligenceEngineTest {
         assertEquals(listOf("₹1,18,000.50"), DocumentIntelligenceEngine.analyze("Paid ₹1,18,000.50 today").amounts)
     }
 
-    /** F977: made-up bill text, read row by row. */
+    /** F1020: made-up bill text, read row by row. */
     private val billText = """
         Green Valley Clinic
         Bill No   :   2304418876   Bill Date   :   12/03/2026

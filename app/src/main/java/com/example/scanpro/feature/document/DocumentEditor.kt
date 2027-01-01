@@ -39,6 +39,9 @@ class DocumentEditor @Inject constructor(
     private val journalThread = Dispatchers.IO.limitedParallelism(1)
     private val resumed = AtomicBoolean(false)
 
+    /** Filters and sliders put the page on screen first; its text is read again when nothing else is being done. */
+    private val textAfterEdits = TextAfterEdits(scope, operations, repository::readTextBehind)
+
     /** Queues [edit] on [documentId], recording it first. */
     fun submit(documentId: String, edit: DocumentEdit, onFailed: () -> Unit = {}) {
         val seq = CompletableSeq()
@@ -78,7 +81,7 @@ class DocumentEditor @Inject constructor(
             try {
                 withContext(NonCancellable + journalThread) { number = seq()?.also { journal.markStarted(it) } }
                 // A document removed meanwhile (or before a restart) has nothing left to edit.
-                if (repository.loadDocument(documentId) == null) {
+                if (!repository.hasDocument(documentId)) {
                     throw OperationSkipped(context.getString(R.string.edits_msg_document_gone))
                 }
                 execute(documentId, edit)
@@ -162,13 +165,21 @@ class DocumentEditor @Inject constructor(
             is DocumentEdit.SetSearchablePdf -> repository.setSearchablePdf(id, edit.enabled)
             is DocumentEdit.SetPageNumbers -> repository.setPageNumbers(id, edit.enabled)
             is DocumentEdit.SetScanMode -> repository.setScanMode(id, edit.mode)
-            is DocumentEdit.ApplyFilter -> repository.applyFilter(id, edit.pageId, edit.filter)
-            is DocumentEdit.ApplyFilterToAll -> repository.applyFilterToAll(id, edit.filter)
+            is DocumentEdit.ApplyFilter -> {
+                repository.applyFilter(id, edit.pageId, edit.filter, textLater = true)
+                textAfterEdits.add(id)
+            }
+            is DocumentEdit.ApplyFilterToAll -> {
+                repository.applyFilterToAll(id, edit.filter, textLater = true)
+                textAfterEdits.add(id)
+            }
             is DocumentEdit.RotatePage -> repository.rotatePage(id, edit.pageId)
             is DocumentEdit.ApplyCrop -> repository.applyCrop(id, edit.pageId, edit.crop)
-            is DocumentEdit.ApplyAdjustments ->
-                if (edit.allPages) repository.applyAdjustmentsToAll(id, edit.pageId, edit.adjustments)
-                else repository.applyAdjustments(id, edit.pageId, edit.adjustments)
+            is DocumentEdit.ApplyAdjustments -> {
+                if (edit.allPages) repository.applyAdjustmentsToAll(id, edit.pageId, edit.adjustments, textLater = true)
+                else repository.applyAdjustments(id, edit.pageId, edit.adjustments, textLater = true)
+                textAfterEdits.add(id)
+            }
             is DocumentEdit.ResetPage -> repository.resetPage(id, edit.pageId)
             is DocumentEdit.MovePage -> repository.movePage(id, edit.pageId, edit.delta)
             is DocumentEdit.DuplicatePage -> repository.duplicatePage(id, edit.pageId)
@@ -204,7 +215,7 @@ class DocumentEditor @Inject constructor(
             is DocumentEdit.UpdatePageOcrText -> repository.updatePageOcrText(id, edit.pageId, edit.text)
             is DocumentEdit.ReOcr -> {
                 val failed = repository.reOcrDocument(id, edit.script)
-                val total = repository.loadDocument(id)?.pages?.size ?: 0
+                val total = repository.pageCountOf(id)
                 val success = edit.script?.let { context.getString(R.string.msg_script_ocr_applied, context.getString(it.labelRes)) }
                     ?: context.getString(R.string.msg_ocr_refreshed)
                 operations.showMessage(

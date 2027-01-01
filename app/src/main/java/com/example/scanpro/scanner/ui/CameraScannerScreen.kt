@@ -67,11 +67,13 @@ import com.example.scanpro.scanner.ScanImagePage
 import com.example.scanpro.scanner.exportScanJpegs
 import com.example.scanpro.scanner.stashIdSides
 import com.example.scanpro.scanner.writeIdSideCrops
+import com.example.scanpro.scanner.sessionRemovedPhotos
 import com.example.scanpro.scanner.writeSessionPageOrder
+import com.example.scanpro.scanner.writeSessionRemovedPhotos
 import com.example.scanpro.scanner.SESSION_REVIEW_WRITE_DELAY_MS
 import com.example.scanpro.scanner.SessionReviewWriter
-import com.example.scanpro.scanner.readSessionReviewState
 import com.example.scanpro.work.CacheCleaner
+import com.example.scanpro.work.KeptScanStore
 import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.scanner.ScannedCode
 import com.example.scanpro.scanner.SharpestOfBurst
@@ -193,10 +195,12 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import kotlinx.coroutines.flow.update
@@ -544,7 +548,7 @@ fun CameraScannerScreen(
     val resumedReview = remember(resumeSessionId) {
         lazy {
             val root = scannerSessionRoot(context)
-            resumeSessionId?.takeIf { isSessionId(root, it) }?.let { readSessionReviewState(File(root, it)) }
+            resumeSessionId?.takeIf { isSessionId(root, it) }?.let { KeptScanStore.reviewToResume(File(root, it)) }
         }
     }
     val scanState = rememberCameraScannerState(
@@ -637,9 +641,22 @@ fun CameraScannerScreen(
     }
     // The page order is kept in the session folder, so a scan picked up again has its pages as they were arranged (a
     // photo's modified time changes with a rotation or a retake). Written off the main thread whenever the list changes.
+    // A photo that left the list is noted as well: its file goes a little later, and must not come back as a page meanwhile.
     LaunchedEffect(sessionId) {
+        val removed = LinkedHashSet<String>()
+        withContext(Dispatchers.IO) {
+            // The scan is worked on here from now on: an import that waited for it knows nothing of what changes (F886).
+            if (!scanState.completed) KeptScanStore.takeOver(sessionDir, resumedReview.value)
+            removed += sessionRemovedPhotos(sessionDir)
+        }
+        var before = emptyList<String>()
         snapshotFlow { pages.map { it.path?.let(::File)?.name.orEmpty() } }.collect { names ->
-            withContext(Dispatchers.IO + NonCancellable) { writeSessionPageOrder(sessionDir, names) }
+            val changed = removed.addAll(before - names.toSet()) or removed.removeAll(names.toSet())
+            before = names
+            withContext(Dispatchers.IO + NonCancellable) {
+                if (changed) writeSessionRemovedPhotos(sessionDir, removed)
+                writeSessionPageOrder(sessionDir, names)
+            }
         }
     }
     // The review opened only because a page was flagged ("If needed"): its main button says "Save anyway (n)".
@@ -745,11 +762,11 @@ fun CameraScannerScreen(
     var cameraSetup by remember { mutableStateOf(CameraSetup.working) }
     // Which setups have had their one retry after a stream error (R109).
     val errorRecovery = remember { CameraErrorRecovery() }
-    // F964: pages of the card being shot now. A card already put on its page is finished, so a next one can follow it.
+    // F1007: pages of the card being shot now. A card already put on its page is finished, so a next one can follow it.
     fun cardPages() = pages.filterNot(::isIdPage)
     val pageLimit = scanState.pageLimit(retakeOfPage, cardsDone = pages.count(::isIdPage))
 
-    /** F964: a new card begins: the composed page before it stays as it is and is not laid out again. */
+    /** F1007: a new card begins: the composed page before it stays as it is and is not laid out again. */
     fun sealIdPage() {
         val done = scanState.idComposite ?: return
         val own = listOf(done) + separateIdPages(pages, pages.firstOrNull { it.toString() == done }, scanState.bookHalves, scanState.idSealed).map { it.toString() }
@@ -800,7 +817,9 @@ fun CameraScannerScreen(
                 val picks = try {
                     withContext(Dispatchers.IO) {
                         sessionDir.mkdirs()
-                        uris.take(remaining).map { uri -> copyPick(context, uri, sessionDir).also { made += it } }
+                        // On a full phone the photos after the first that found no room would only fail as well.
+                        for (uri in uris.take(remaining)) if (copyPick(context, uri, sessionDir).also { made += it } == PickResult.NoRoom) break
+                        made.toList()
                     }
                 } catch (cancelled: CancellationException) {
                     // The screen went while the copies were being made (the copying itself runs to the end). They would
@@ -826,7 +845,8 @@ fun CameraScannerScreen(
                     heic = picks.count { it == PickResult.Heic },
                     unreadable = picks.count { it == PickResult.Unreadable },
                     overLimit = uris.size - uris.take(remaining).size + (allCopied.size - copied.size),
-                    limit = pageLimit
+                    limit = pageLimit,
+                    noRoom = PickResult.NoRoom in picks
                 )?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                 if (copied.isNotEmpty() && scanState.scanMode == ScanMode.ID_CARD) sealIdPage()
                 pages.addAll(copied)
@@ -918,7 +938,8 @@ fun CameraScannerScreen(
                 }
                 val fresh = (copied as? PickResult.Copied)?.uri
                 if (fresh == null) {
-                    Toast.makeText(context, resources.getString(R.string.main_compat_scanner_none_back), Toast.LENGTH_LONG).show()
+                    val why = if (copied == PickResult.NoRoom) R.string.err_no_space else R.string.main_compat_scanner_none_back
+                    Toast.makeText(context, resources.getString(why), Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 val at = pages.indexOf(old).takeIf { it >= 0 } ?: return@launch
@@ -1076,7 +1097,7 @@ fun CameraScannerScreen(
                     guidanceHold.update(hint, SystemClock.uptimeMillis())?.let { label ->
                         liveHintShown = label
                         // "Move closer and centre the page" is no help with a card that has to fit the borders.
-                        // "Ready" only once the card itself is outlined in the borders (F969): it used to be said of anything found.
+                        // "Ready" only once the card itself is outlined in the borders (F1012): it used to be said of anything found.
                         val said = if (scanState.scanMode == ScanMode.ID_CARD && (label == R.string.scan_guidance_point_at_document ||
                                 label == R.string.scan_guidance_move_closer || label == R.string.scan_guidance_ready)
                         ) cardHintRes(cardInGuide) else label
@@ -1109,7 +1130,7 @@ fun CameraScannerScreen(
     var foundCode by remember { mutableStateOf<ScannedCode?>(null) }
     // The code last closed and when, so one still in view does not re-open at once (audit F3).
     var lastClosedRaw by remember { mutableStateOf<String?>(null) }
-    var lastClosedAt by remember { mutableStateOf(0L) }
+    var lastClosedAt by remember { mutableLongStateOf(0L) }
     // Frames with two or more codes show a tappable outline over each instead of opening one at random.
     var outlinedFrame by remember { mutableStateOf<FrameCodes?>(null) }
     // Several codes found in a picture from the gallery: the person picks one from a list.
@@ -1213,6 +1234,24 @@ fun CameraScannerScreen(
         if (scanState.reviewing || !permissionGranted) reviewNotice = message else status = message
     }
 
+    val splits = remember { SpreadSplits() }
+
+    /**
+     * Runs [goOn] once the two-page Book shots still being cut are two pages each; false when there is none to wait for. Saved
+     * a moment after the last shot, that spread went into the document as one uncut page (F886).
+     */
+    fun waitsForSplits(goOn: () -> Unit): Boolean {
+        val keys = pages.map { it.toString() }
+        if (!splits.pending(keys)) return false
+        scanState.processing = true
+        status = resources.getString(R.string.scan_status_checking_pages)
+        scope.launch {
+            try { splits.join(keys) } finally { scanState.processing = false }
+            goOn()
+        }
+        return true
+    }
+
     /**
      * Applies each page's confirmed crop, then hands the finished images to the importer. With "Images (JPG)" chosen the
      * user picks a folder first, each page is written there as a picture, and the scan then goes into the library as usual.
@@ -1220,6 +1259,7 @@ fun CameraScannerScreen(
     fun saveReviewed(imagesTree: Uri? = null, treeAsked: Boolean = false) {
         // Ignore a second tap during the exit animation; it would import twice.
         if (scanState.completed || scanState.processing || pages.isEmpty()) return
+        if (waitsForSplits { saveReviewed(imagesTree, treeAsked) }) return
         if (scanState.saveAsImages && !treeAsked && imagesFormatShown && imagesFormatOffered()) {
             // Cancelling the picker saves nothing, so the review stays as it was and PDF can still be chosen.
             imagesFolderPicker.launchOrExplain(context, null)
@@ -1409,7 +1449,7 @@ fun CameraScannerScreen(
             // A look or sliders set on every page being replaced stay on the new one.
             val look = replaced.map { filters[it.toString()] }.distinct().singleOrNull().takeIf { twoSides }
             val sliders = replaced.map { adjustments[it.toString()] }.distinct().singleOrNull().takeIf { twoSides }
-            // In place: pages of a card scanned before this one stay (F964).
+            // In place: pages of a card scanned before this one stay (F1007).
             val at = pages.indexOf(replaced.first())
             pages.removeAll(replaced)
             pages.addAll(at.coerceIn(0, pages.size), uris)
@@ -1540,6 +1580,7 @@ fun CameraScannerScreen(
         (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
         pendingDelete = null
         if (scanState.completed || pages.isEmpty() || scanState.processing) return
+        if (waitsForSplits { finishScan(save) }) return
         // Both sides of an ID card: once or twice on the page is asked first; the answer makes the page (above).
         if (idAsksForCopies()) {
             scanState.askIdCopies(if (save) IdFinish.SAVE else IdFinish.REVIEW)
@@ -1555,13 +1596,8 @@ fun CameraScannerScreen(
                 // without it that side would go onto the page as the whole photo, desk and all.
                 captured.forEach { idCropJobs.remove(it.toString())?.join() }
                 // S18: the straightened side(s), for the A4 preview; the page is drawn from these once it is accepted.
-                val sides = withContext(Dispatchers.Default) {
-                    runCatching {
-                        captured.map { uri ->
-                            ImageProcessor.cropSourceToBitmap(File(uri.path.orEmpty()), quads[uri.toString()] ?: CropQuad.DEFAULT, IdShare.SCAN_SIDE_MAX)
-                        }
-                    }.getOrNull()
-                }
+                // A photo from the gallery has no crop yet: the card is looked for on it, as for both sides (F886).
+                val sides = straightenedSides(captured.map { File(it.path.orEmpty()) }, captured.map { quads[it.toString()] })
                 scanState.processing = false
                 if (sides == null) {
                     // The pages stay as they are rather than losing the capture, and are shown for a look.
@@ -1599,7 +1635,7 @@ fun CameraScannerScreen(
     val counterPulse = remember { Animatable(1f) }
     var flyingPage by remember { mutableStateOf<Bitmap?>(null) }
     var screenOrigin by remember { mutableStateOf(Offset.Zero) }
-    // F979: where the flash button is, whether its tip is up, and whether the page strip's hand is (one hand at a time).
+    // F1022: where the flash button is, whether its tip is up, and whether the page strip's hand is (one hand at a time).
     var flashButton by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var flashTipShown by remember { mutableStateOf(false) }
     var pagesHandShown by remember { mutableStateOf(false) }
@@ -1625,9 +1661,14 @@ fun CameraScannerScreen(
         val capture = imageCapture ?: return
         // A retake replaces a page, so it is allowed at the page limit. Not while Done is saving or once the scan is
         // finished: such a shot was never imported and silently lost (F293). A two-page book shot needs room for both
-        // halves, or 99 pages plus a spread made 101.
-        val roomNeeded = if (scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0) 2 else 1
-        if (scanState.capturing || scanState.processing || scanState.completed || (!retaking && pages.size + roomNeeded > pageLimit)) return
+        // halves, or 99 pages plus a spread made 101; the page shot in place of a saved one is never cut in two.
+        val takesSpreads = scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0 && retakeOfPage == null
+        if (scanState.capturing || scanState.processing || scanState.completed) return
+        if (!retaking && pages.size + (if (takesSpreads) 2 else 1) > pageLimit) {
+            // The shutter is on while there is room for one page: said, as a shutter that does nothing looks broken (F886).
+            status = resources.getQuantityString(R.plurals.scan_pick_skipped_limit, 1, 1, pageLimit)
+            return
+        }
         // The page this shot replaces, fixed now: a retake cancelled with Back while the shutter ran used to be added
         // as an extra page, and the index alone can point at another page by the time the photo arrives.
         val retakeTarget: Uri? = if (retaking) pages[scanState.retakeIndex] else null
@@ -1638,7 +1679,7 @@ fun CameraScannerScreen(
         ShutterTrace.begin(ShutterTrace.TO_PAGE)
         status = resources.getString(R.string.scan_status_capturing)
         val previewQuadAtCapture = shownQuad?.copy()
-        // F970: the white blink comes when the photo is taken, not when the shutter is pressed: focus and flash can take a second, and
+        // F1013: the white blink comes when the photo is taken, not when the shutter is pressed: focus and flash can take a second, and
         // a card turned over at the blink was saved as the front with its back on it.
         val blink: () -> Unit = {
             scope.launch {
@@ -1705,6 +1746,7 @@ fun CameraScannerScreen(
                     val idRatio = scanState.idKind.heightRatio
                     val idAbove = scanState.idKind.aboveShare
                     val detectsEdges = scanState.detectMode != DetectMode.NO_DETECT
+                    val splitsSpread = takesSpreads && !replacing
                     val cropJob = scope.launch {
                         val guideCrop = if (!idMode) null else withContext(Dispatchers.Default) {
                             runCatching {
@@ -1736,24 +1778,31 @@ fun CameraScannerScreen(
                         }
                         // T78: a curved page (a book page, a bent receipt) gets its bend from its text lines; a flat page or one
                         // without readable lines stays as it is. Not for ID cards, nor a two-page spread (its halves get it below).
-                        val splitsSpread = scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0 && !replacing
                         val shown = if (quad != null && !idMode && detectsEdges && !splitsSpread) proposedCurve(raw, quad) else quad
                         if (shown != null && quads[captured.toString()] == null && pages.contains(captured)) quads[captured.toString()] = shown
                         // Book mode, two pages: the spread is cut out and split at the spine into two pages (R29). S6: the cut
                         // goes down the gutter's shadow when a clear one lies within 10 % of the middle, else at the middle.
-                        if (scanState.scanMode == ScanMode.BOOK && scanState.bookLayout != 0 && !replacing && quad != null && pages.contains(captured)) {
+                        if (splitsSpread && quad != null && pages.contains(captured)) {
                             val leftFile = File(sessionDir, "raw_${id}_left.jpg")
                             val rightFile = File(sessionDir, "raw_${id}_right.jpg")
-                            val cutAt = withContext(Dispatchers.Default) {
-                                runCatching { BookGutter.splitAtSpine(raw, quad, leftFile, rightFile) }.getOrNull()
-                            }
-                            val ok = cutAt != null
+                            // Photos by name only once they take the spread's place: cut short before that, also while it waits
+                            // below, a scan picked up again would list the halves beside the spread (F971).
+                            val parts = listOf(leftFile, rightFile).map { File(sessionDir, "${it.name}.part") }
+                            try {
+                            val cutAt = withContext(Dispatchers.Default) { runCatching { BookGutter.splitAtSpine(raw, quad, parts[0], parts[1]) }.getOrNull() }
+                            // While the spread itself is being taken again it stays whole, or the new shot would replace one half of
+                            // it; given up, it is cut after all (F886).
+                            snapshotFlow { splits.joining || pages.getOrNull(scanState.retakeIndex) != captured }.first { it }
                             val at = pages.indexOf(captured)
                             // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
-                            if (ok && at >= 0 && !scanState.processing && !scanState.completed) {
+                            // Done and Save wait for this (waitsForSplits), so then the pages may change although they are held.
+                            if (cutAt != null && at >= 0 && (!scanState.processing || splits.joining) && !scanState.completed &&
+                                parts[0].renameTo(leftFile) && parts[1].renameTo(rightFile)
+                            ) {
                                 val halves = BookSpread.ordered(Uri.fromFile(leftFile), Uri.fromFile(rightFile), leftFirst = BookSpread.leftFirst(scanState.bookLayout))
                                 pages.removeAt(at)
                                 pages.addAll(at, halves)
+                                scanState.shiftAfterSplit(at)
                                 quads.remove(captured.toString())
                                 halves.forEach { quads[it.toString()] = CropQuad.DEFAULT }
                                 // T78: each half's bend from its own text lines (near the spine the lines curve most).
@@ -1766,22 +1815,24 @@ fun CameraScannerScreen(
                                 }
                                 scanState.bookHalves = scanState.bookHalves + halves.map { it.toString() }
                                 // The live split line follows the cuts made so far (no gutter search on camera frames).
-                                scanState.bookSplitPreview = BookGutter.previewFraction(scanState.bookSplitPreview, cutAt ?: 0.5f)
+                                scanState.bookSplitPreview = BookGutter.previewFraction(scanState.bookSplitPreview, cutAt)
                                 status = resources.getString(R.string.scan_status_spread_split, at + 1, at + 2)
                                 // The spread photo is kept in the session's spreads folder until the scan is saved or
                                 // discarded (it goes with the session folder), with a record of which half each page is,
                                 // so a bad cut can be made again later. Not moved, it is deleted as before. Runs even if the
                                 // screen closes meanwhile, so the spread never stays beside the pages as a loose photo.
                                 withContext(NonCancellable + Dispatchers.IO) {
-                                    val kept = runCatching { BookSpreadStore.keep(sessionDir, raw, leftFile, rightFile, cutAt ?: 0.5f, quad) }.getOrDefault(false)
+                                    val kept = runCatching { BookSpreadStore.keep(sessionDir, raw, leftFile, rightFile, cutAt, quad) }.getOrDefault(false)
                                     if (!kept) raw.delete()
                                 }
                             } else {
                                 leftFile.delete(); rightFile.delete()
                             }
+                            } finally { parts.forEach(File::delete) }
                         }
                     }
                     if (idMode) idCropJobs[captured.toString()] = cropJob
+                    if (splitsSpread) splits.started(captured.toString(), cropJob)
                     // U2: the last side of an ID card (or the last page of a passport) finishes the scan by itself, after a
                     // short confirmation: no "tap Done". Not for a retake, which already finishes on its own below.
                     val idAutoFinishNow = !replacing && retakeOfPage == null &&
@@ -2312,12 +2363,14 @@ fun CameraScannerScreen(
 
     // snapshotFlow, not effect keys: a pinch changes the zoom every frame, and re-keying the effect on it
     // cancelled and restarted a coroutine per frame. One effect per camera now watches the values instead.
-    LaunchedEffect(boundCamera) {
+    // cameraOpenTick as for the torch: a camera that opens again starts at 1x and no exposure change, while the zoom chip
+    // and the slider still showed what was chosen (F886).
+    LaunchedEffect(boundCamera, cameraOpenTick) {
         val camera = boundCamera ?: return@LaunchedEffect
         snapshotFlow { scanState.zoomRatio.coerceIn(1f, scanState.maxZoomRatio) }.collectLatest { camera.cameraControl.setZoomRatio(it) }
     }
 
-    LaunchedEffect(boundCamera) {
+    LaunchedEffect(boundCamera, cameraOpenTick) {
         val camera = boundCamera ?: return@LaunchedEffect
         snapshotFlow { Triple(scanState.exposureIndex, scanState.exposureMin, scanState.exposureMax) }.collectLatest { (index, min, max) ->
             if (min < max) camera.cameraControl.setExposureCompensationIndex(index.coerceIn(min, max))
@@ -2329,7 +2382,7 @@ fun CameraScannerScreen(
     // every thumbnail again from the full photos while the camera was starting up.
     val stripThumbnails = remember { capturedStripCache() }
 
-    // Another kind of scan was tapped with pages taken (F961): a [ScanMode] name or [WANTED_QR], until the sheet is answered.
+    // Another kind of scan was tapped with pages taken (F1004): a [ScanMode] name or [WANTED_QR], until the sheet is answered.
     var wantedMode by rememberSaveable { mutableStateOf<String?>(null) }
     wantedMode?.takeIf { pages.isNotEmpty() && !scanState.reviewing }?.let { wanted ->
         val target = ScanMode.entries.firstOrNull { it.name == wanted }
@@ -2420,7 +2473,7 @@ fun CameraScannerScreen(
             onClose = { idPreview = null },
             onCropSide = if (request.photos.size == request.sides.size) ({ side -> request.cropping = side }) else null,
         )
-        // F965: a side's own crop, on its photo; the page is drawn again with it at once.
+        // F1008: a side's own crop, on its photo; the page is drawn again with it at once.
         request.cropping?.let { side ->
             val photo = request.photos[side]
             CropEditorDialog(
@@ -2757,7 +2810,7 @@ fun CameraScannerScreen(
                 }
             )
 
-            // Not over an ID card's guide, which lines the card up already (F966).
+            // Not over an ID card's guide, which lines the card up already (F1009).
             if (scanState.showGrid && !scanState.reviewing && scanState.scanMode != ScanMode.ID_CARD) ThirdsGrid()
             if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
                 // ID card mode (2026-11-19, it had no outline): the card is outlined once it is seen inside the guide,
@@ -3077,7 +3130,7 @@ fun CameraScannerScreen(
             }
         }
 
-        // F979: dim, and the flash off: where the light is, once. Over the top bar, whose flash button the hand taps.
+        // F1022: dim, and the flash off: where the light is, once. Over the top bar, whose flash button the hand taps.
         FlashTipHost(
             detection,
             allowed = scanState.hasFlash && scanState.flashMode == FlashMode.OFF && !scanState.barcodeMode && !scanState.reviewing && !scanState.processing &&
@@ -3100,7 +3153,7 @@ fun CameraScannerScreen(
                     )
             ) {
               Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // P7: once ever, after the first page: a hand on the thumbnail shows what a tap and a hold do (F962).
+                // P7: once ever, after the first page: a hand on the thumbnail shows what a tap and a hold do (F1005).
                 var cameraTipClosed by rememberSaveable { mutableStateOf(false) }
                 val handShown = !cameraTipClosed && stripTipFits && rememberScanTipDue(context, SCAN_TIP_CAMERA)
                 DisposableEffect(handShown) { pagesHandShown = handShown; onDispose { pagesHandShown = false } }
@@ -3271,7 +3324,7 @@ fun CameraScannerScreen(
             }
             // Every mode in one strip that scrolls sideways; the chosen one is underlined.
             // Tapping a mode says what it does. With pages taken, Document, Book and Extract text go on in the same scan;
-            // the other modes start a scan of their own and ask about this one first (F961).
+            // the other modes start a scan of their own and ask about this one first (F1004).
             val retaking = retakeOfPage != null || scanState.retakeIndex >= 0
             fun switchTo(target: ScanMode?, hint: String, locked: String) {
                 when (modeSwitch(scanState.scanMode.takeIf { !scanState.barcodeMode }, target, pages.size, retaking, scanState.capturing)) {
@@ -3548,7 +3601,7 @@ internal fun portraitPreviewInsets(width: Int, height: Int, panelHeight: Int, ma
 private const val PREVIEW_MAX_GROWTH = 1.12f
 
 /**
- * F976: on a tall phone the full-width 4:3 frame left a black band under the buttons. The frame now grows from the panel up to
+ * F1019: on a tall phone the full-width 4:3 frame left a black band under the buttons. The frame now grows from the panel up to
  * them ([buttonsBottom] px from the top), its sides running off the screen. Unchanged where there is no such band.
  */
 internal fun PreviewInsets.grownTo(buttonsBottom: Float, width: Int, height: Int, panelHeight: Int): PreviewInsets {
@@ -3580,7 +3633,7 @@ internal data class PreviewInsets(val top: Float, val bottom: Float, /** How far
 private class IdPreviewRequest(
     val uris: List<Uri>, sides: List<Bitmap>, val save: Boolean, passport: Boolean,
     sheet: IdShare.Sheet? = null, val relayout: Boolean = false,
-    /** Each side's photo and its crop, so a side can be cropped by hand on the preview (F965). */
+    /** Each side's photo and its crop, so a side can be cropped by hand on the preview (F1008). */
     val photos: List<File> = emptyList(), crops: List<CropQuad?> = emptyList(),
 ) {
     var sides by mutableStateOf(sides)

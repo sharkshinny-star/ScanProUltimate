@@ -427,7 +427,6 @@
     <string name="straighten_straight">Straight</string>
     <string name="straighten_unmeasured">Too little on the page to measure</string>
     <string name="straighten_note">Pages turn about their centre and keep their size, so the corners of a turned scan are trimmed slightly.</string>
-    <string name="straighten_save">Straighten (%1$d)</string>
     <plurals name="straighten_done">
         <item quantity="one">Straightened %d page</item>
         <item quantity="other">Straightened %d pages</item>

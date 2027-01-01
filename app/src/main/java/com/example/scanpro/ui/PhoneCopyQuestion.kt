@@ -9,7 +9,7 @@ import com.example.scanpro.core.ui.DecisionSheet
 internal const val COPY_ON_PHONE_TAG = "copy_on_phone"
 internal const val COPY_APP_ONLY_TAG = "copy_app_only"
 
-/** "Where should your files be kept?" (F978). [onAnswer] gets true for a copy on the phone; closing the sheet is "in the app". */
+/** "Where should your files be kept?" (F1021). [onAnswer] gets true for a copy on the phone; closing the sheet is "in the app". */
 @Composable
 internal fun PhoneCopyQuestion(onAnswer: (Boolean) -> Unit) = DecisionSheet(
     title = stringResource(R.string.phone_copy_title),

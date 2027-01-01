@@ -3,10 +3,13 @@ package com.example.scanpro.feature.document
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -37,12 +40,12 @@ class EditTextDialogSwitchLineTest {
     @get:Rule val folder = TemporaryFolder()
     private val page = ApplicationProvider.getApplicationContext<Application>().getString(R.string.a11y_page_preview)
     private val applied = mutableListOf<TextEdit>()
+    private var words by mutableStateOf(listOf(OcrWord("First", 0.1f, 0.1f, 0.5f, 0.16f), OcrWord("Second", 0.1f, 0.7f, 0.5f, 0.76f)))
 
     @Before fun open() {
         val file = folder.newFile("page.jpg")
         val bitmap = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        val words = listOf(OcrWord("First", 0.1f, 0.1f, 0.5f, 0.16f), OcrWord("Second", 0.1f, 0.7f, 0.5f, 0.76f))
         rule.setContent {
             ScanProTheme(themeMode = ThemeMode.LIGHT) {
                 EditTextDialog(file.path, words, onDismiss = {}, onApply = { applied += it })
@@ -95,6 +98,17 @@ class EditTextDialogSwitchLineTest {
 
     @Test fun saveReplacesTheLineBeingRetyped() {
         retypeFirst()
+        tapSecond()
+        answer("decision_save")
+        assertEquals(listOf(TextEdit(0.1f, 0.1f, 0.5f, 0.16f, "new words")), applied)
+    }
+
+    /** F966: the page's text is read again while the line is being retyped, now with one line more above it. */
+    @Test fun aNewReadingDoesNotMoveTheEditToAnotherLine() {
+        retypeFirst()
+        rule.runOnIdle { words = listOf(OcrWord("Header", 0.1f, 0.02f, 0.5f, 0.06f)) + words }
+        rule.waitForIdle()
+        field.assertTextContains("new words")
         tapSecond()
         answer("decision_save")
         assertEquals(listOf(TextEdit(0.1f, 0.1f, 0.5f, 0.16f, "new words")), applied)

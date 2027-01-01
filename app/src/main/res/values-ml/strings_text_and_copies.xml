@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <!-- F1020 Extract text; F1021 a copy of new files on the phone. -->
     <string name="text_mode_get_text">ടെക്സ്റ്റ് എടുക്കുക</string>
     <string name="text_mode_reading_title">ടെക്സ്റ്റ് വായിക്കുന്നു</string>
     <string name="text_mode_almost">ഏതാണ്ട് കഴിഞ്ഞു…</string>

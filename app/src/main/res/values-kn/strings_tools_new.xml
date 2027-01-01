@@ -414,7 +414,6 @@
     <string name="straighten_straight">ನೇರ</string>
     <string name="straighten_unmeasured">ಅಳೆಯಲು ಪುಟದಲ್ಲಿ ತುಂಬಾ ಕಡಿಮೆ ಇದೆ</string>
     <string name="straighten_note">ಪುಟಗಳು ತಮ್ಮ ಮಧ್ಯದ ಸುತ್ತ ತಿರುಗುತ್ತವೆ ಮತ್ತು ಗಾತ್ರ ಬದಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ತಿರುಗಿಸಿದ ಸ್ಕ್ಯಾನ್‌ನ ಮೂಲೆಗಳು ಸ್ವಲ್ಪ ಕತ್ತರಿಸಲ್ಪಡುತ್ತವೆ.</string>
-    <string name="straighten_save">ನೇರಗೊಳಿಸಿ (%1$d)</string>
     <plurals name="straighten_done">
         <item quantity="one">%d ಪುಟ ನೇರಗೊಳಿಸಲಾಗಿದೆ</item>
         <item quantity="other">%d ಪುಟಗಳನ್ನು ನೇರಗೊಳಿಸಲಾಗಿದೆ</item>

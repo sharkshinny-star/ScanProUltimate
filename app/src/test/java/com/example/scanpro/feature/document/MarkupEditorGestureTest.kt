@@ -6,7 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -150,7 +150,7 @@ class MarkupEditorGestureTest {
         assertEquals("top left stays", 0.3f, resized.y, 0.01f)
     }
 
-    /** F974: with every mark deleted, a new one can still be added, and its colour chosen. */
+    /** F1017: with every mark deleted, a new one can still be added, and its colour chosen. */
     @Test fun aHighlightCanBeAddedAfterAllAreDeletedAndColoured() {
         show()
         rule.onNodeWithText(ctx.getString(R.string.common_delete)).performScrollTo().performClick()

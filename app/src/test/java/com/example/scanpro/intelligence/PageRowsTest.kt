@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** F972: Word and Excel keep a scan's text where it stands on the page. All words here are made up. */
+/** F1015: Word and Excel keep a scan's text where it stands on the page. All words here are made up. */
 class PageRowsTest {
     /** [text]'s words from [x] on the line at [y], letters 0.01 wide; [tilt] is how far the line falls across the page. */
     private fun at(x: Float, y: Float, text: String, tilt: Float = 0f): List<OcrWord> {

@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -166,7 +167,7 @@ internal fun CurrentLocationButton(
     val place = remember(source, context) { source ?: PhonePlaceSource(context.applicationContext) }
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(PlaceState.IDLE) }
-    var accuracy by remember { mutableStateOf(0f) }
+    var accuracy by remember { mutableFloatStateOf(0f) }
     var search by remember { mutableStateOf<Job?>(null) }
 
     fun find() {

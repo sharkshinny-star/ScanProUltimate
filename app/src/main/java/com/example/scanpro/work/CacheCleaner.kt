@@ -136,13 +136,22 @@ object CacheCleaner {
         }
     }
 
+    /**
+     * Files an open tool still reads, whatever their age: the unlocked copy of a protected PDF behind a page left open for over
+     * an hour (F884). Forgotten with the process, so a copy left by a killed app is swept as before.
+     */
+    private val inUse = java.util.concurrent.ConcurrentHashMap.newKeySet<File>()
+    fun hold(file: File) { inUse += file.absoluteFile }
+    fun release(file: File) { inUse -= file.absoluteFile }
+
     /** The sweep itself, on plain folders so it can be tested without a device. */
     internal fun purgeFolders(cache: File, files: File, now: Long, clockJumped: Boolean = false) {
         cache.listFiles()?.forEach { file ->
             val isTemp = TEMP_PREFIXES.any { file.name.startsWith(it) }
             val keepForRestore = file.name.startsWith(RESTORABLE_PREFIX) && File(file, RESTORABLE_MARKER).exists()
             val maxAge = if (keepForRestore) RESTORABLE_MAX_AGE_MS else TEMP_MAX_AGE_MS
-            if (isTemp && now - file.lastModified() > maxAge) file.deleteRecursively()
+            val held = inUse.any { it.startsWith(file.absoluteFile) }
+            if (isTemp && !held && now - file.lastModified() > maxAge) file.deleteRecursively()
         }
         // Extract images preview folders live under ximg_preview/<uuid>; expire each session independently.
         File(cache, "ximg_preview").takeIf { it.isDirectory }?.let { ximgDir ->

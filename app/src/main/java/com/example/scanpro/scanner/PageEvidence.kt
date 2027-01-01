@@ -68,7 +68,7 @@ object PageEvidence {
         // Written on: a little print is enough on paper that is lighter than its surroundings, much of it on tinted or shaded paper.
         if (paper && (m.textCells >= SOME_TEXT && m.lighterSides >= 2 || m.textCells >= CLEAR_TEXT)) return PageVerdict.PAGE
         if (m.textCells >= MUCH_TEXT && chroma <= TINTED_CHROMA && m.lighterSides >= 2) return PageVerdict.PAGE
-        // White paper in poor light is grey to the camera (F980): an even, colourless sheet, lighter than round it, whose marks
+        // White paper in poor light is grey to the camera (F1023): an even, colourless sheet, lighter than round it, whose marks
         // are ink. Stone and brick have marks as often lighter as darker, or are uneven. Little print is enough on a very even sheet.
         val dimSheet = chroma <= PAPER_CHROMA && m.level >= DIM_PAPER_LEVEL && m.lighterSides >= 3 && m.cutSides == 0 &&
             m.even >= DIM_EVEN && m.textCells >= INK_SHARE * m.strokeCells

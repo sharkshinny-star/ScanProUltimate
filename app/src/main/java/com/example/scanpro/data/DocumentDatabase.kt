@@ -29,6 +29,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.Update
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -126,6 +127,15 @@ internal data class DocumentFacetRow(
     @ColumnInfo(name = "favorite") val favorite: Boolean,
 )
 
+/** A page a word was found on: its entry in the text index, its document and its place there (null when the page has gone). */
+internal data class OcrMatch(val entry: Long, val documentId: String, val position: Int?)
+
+/** An [entry] in the text index and the page it is for. */
+internal data class TextEntry(val entry: Long, val page: String)
+
+/** The text around the word on the page with this [entry] in the text index. */
+internal data class OcrSnippet(val entry: Long, val text: String?)
+
 private const val SUMMARY_COLUMNS = "d.*, " +
     "(SELECT COUNT(*) FROM pages p WHERE p.document_id = d.id) AS page_count, " +
     "(SELECT p.image_path FROM pages p WHERE p.document_id = d.id ORDER BY p.position ASC LIMIT 1) AS cover_path"
@@ -188,6 +198,13 @@ internal interface ScanDao {
     @Query("SELECT DISTINCT TRIM(folder_name) FROM documents WHERE trashed_at = 0 AND TRIM(folder_name) != ''")
     fun loadFolderNames(): List<String>
 
+    /** Every folder name as it is written, the recycle bin's too: folders in use first, then the ones changed last. */
+    @Query(
+        "SELECT folder_name FROM documents WHERE TRIM(folder_name) != '' GROUP BY folder_name " +
+            "ORDER BY MIN(trashed_at) > 0, MAX(updated_at) DESC",
+    )
+    fun loadFolderSpellings(): List<String>
+
     @Query("SELECT DISTINCT tags_json FROM documents WHERE trashed_at = 0 AND tags_json != '' AND tags_json != '[]'")
     fun loadTagsJson(): List<String>
 
@@ -212,7 +229,10 @@ internal interface ScanDao {
     @Query("SELECT $SUMMARY_COLUMNS FROM documents d WHERE d.trashed_at = 0 AND d.id != :excludeId ORDER BY d.updated_at DESC, d.id LIMIT :limit")
     fun loadOtherSummaries(excludeId: String, limit: Int): List<DocumentSummaryRow>
 
-    @Query("SELECT updated_at AS updatedAt, size_bytes AS sizeBytes, is_favorite AS isFavorite FROM documents WHERE id = :id AND trashed_at = 0 LIMIT 1")
+    @Query(
+        "SELECT updated_at AS updatedAt, size_bytes AS sizeBytes, is_favorite AS isFavorite, folder_name AS folder, tags_json AS tags " +
+            "FROM documents WHERE id = :id AND trashed_at = 0 LIMIT 1",
+    )
     fun loadActiveStamp(id: String): DocumentStamp?
 
     @Query("SELECT * FROM documents WHERE trashed_at > 0 ORDER BY trashed_at DESC")
@@ -261,6 +281,13 @@ internal interface ScanDao {
     )
     fun updatePdfSettings(id: String, pdfQuality: String, pdfPageSize: String, searchablePdf: Boolean, pageNumbers: Boolean, updatedAt: Long)
 
+    /**
+     * Writes [document] over its row and returns 1, or 0 when it has none. For a document that is there this comes before
+     * [putDocument], which replaces the row by deleting it first, and its pages with it.
+     */
+    @Update
+    fun updateDocument(document: DocumentEntity): Int
+
     @Query("SELECT ocr_script FROM documents WHERE id = :id LIMIT 1")
     fun loadOcrScript(id: String): String?
 
@@ -273,28 +300,39 @@ internal interface ScanDao {
     @Query("DELETE FROM pages WHERE document_id = :documentId")
     fun deletePagesForDocument(documentId: String)
 
+    @Query("DELETE FROM pages WHERE id IN (:ids)")
+    fun deletePages(ids: List<String>)
+
     @Query("DELETE FROM page_fts WHERE document_id = :documentId")
     fun deleteFtsForDocument(documentId: String)
+
+    /** Which page of the document each of its entries in the text index is for. */
+    @Query("SELECT docid AS entry, page_id AS page FROM page_fts WHERE document_id = :documentId")
+    fun textEntries(documentId: String): List<TextEntry>
+
+    @Query("DELETE FROM page_fts WHERE docid IN (:entries)")
+    fun deleteTextEntries(entries: List<Long>)
 
     @Query("DELETE FROM documents WHERE id = :id")
     fun deleteDocument(id: String)
 
-    @Query("SELECT DISTINCT document_id FROM page_fts WHERE page_fts MATCH :ftsQuery")
-    fun searchOcrDocumentIds(ftsQuery: String): List<String>
-
-    /** FTS4 `snippet()`: about a dozen words of page text (column 2, `content`) around the first match. */
+    /** Every page [ftsQuery] matches. */
     @Query(
-        "SELECT snippet(page_fts, :open, :close, '…', 2, 12) FROM page_fts " +
-            "WHERE page_fts MATCH :ftsQuery AND document_id = :documentId LIMIT 1",
+        "SELECT page_fts.docid AS entry, page_fts.document_id AS documentId, pages.position AS position FROM page_fts " +
+            "LEFT JOIN pages ON pages.id = page_fts.page_id WHERE page_fts MATCH :ftsQuery",
     )
-    fun ocrSnippet(ftsQuery: String, documentId: String, open: String, close: String): String?
+    fun searchOcrMatches(ftsQuery: String): List<OcrMatch>
 
-    /** Where the page [ocrSnippet] quotes sits in its document (0 for the first page); null when that page has gone. */
+    /**
+     * FTS4 `snippet()`: about a dozen words of page text (column 2, `content`) around the first match, for the pages with
+     * these [entries] of the text index. All in one go: asked for document by document, each question read every match again,
+     * so a common word in 700 documents took seconds (F887).
+     */
     @Query(
-        "SELECT position FROM pages WHERE id = (SELECT page_id FROM page_fts " +
-            "WHERE page_fts MATCH :ftsQuery AND document_id = :documentId LIMIT 1)",
+        "SELECT docid AS entry, snippet(page_fts, :open, :close, '…', 2, 12) AS text FROM page_fts " +
+            "WHERE page_fts MATCH :ftsQuery AND docid IN (:entries)",
     )
-    fun ocrMatchPosition(ftsQuery: String, documentId: String): Int?
+    fun ocrSnippets(ftsQuery: String, entries: List<Long>, open: String, close: String): List<OcrSnippet>
 
     /** Every page [ftsQuery] matches, with its text, for [IndicWordCheck]. A cursor, so the texts are not all in memory at once. */
     @Query(
@@ -530,17 +568,31 @@ class DocumentDatabase internal constructor(
     /** The open helper Room was given; for the test that the library is opened through [SafeOpenHelperFactory]. */
     internal fun openHelperForTest() = room.openHelper
 
-    fun saveDocument(document: ScanDocument) {
+    /**
+     * Saves [document] and its pages, and writes only what differs from what is stored: the pages that changed, came or went,
+     * and their entries in the text index. A filter on one page of a document of 200 used to write all 200 again, 6.5 MB,
+     * and so did every few pages of text read in the background (F887). [stored] is the pages as the database has them, for
+     * a caller that has just read them under the locks that keep them so; otherwise they are read here.
+     */
+    fun saveDocument(document: ScanDocument, stored: List<ScanPage>? = null) {
         val entity = document.toEntity()
-        val pageEntities = document.pages.asSequence().sortedBy(ScanPage::position).map { it.toEntity() }.toList()
-        val ftsRows = pageEntities.map {
-            PageFtsEntity(
-                documentId = it.documentId,
-                pageId = it.id,
-                content = it.ocrText,
-            )
+        val pages = document.pages.sortedBy(ScanPage::position)
+        room.runInTransaction {
+            val there = dao.updateDocument(entity) > 0
+            if (!there) dao.putDocument(entity)
+            val before = (if (there) stored ?: dao.loadPages(entity.id).map(PageEntity::toModel) else emptyList()).associateBy(ScanPage::id)
+            val ids = pages.mapTo(HashSet(), ScanPage::id)
+            val changed = pages.filter { before[it.id] != it }
+            // The old rows go first: two pages that change places would each find the other's place taken.
+            (changed.map(ScanPage::id).filter(before::containsKey) + (before.keys - ids)).chunked(SQL_VARIABLE_CHUNK).forEach(dao::deletePages)
+            if (changed.isNotEmpty()) dao.putPages(changed.map { it.toEntity() })
+
+            val entries = dao.textEntries(entity.id).groupBy(TextEntry::page, TextEntry::entry)
+            val reindexed = pages.filter { entries[it.id]?.size != 1 || before[it.id]?.ocrText != it.ocrText }
+            val again = reindexed.mapTo(HashSet(), ScanPage::id)
+            entries.filterKeys { it !in ids || it in again }.values.flatten().chunked(SQL_VARIABLE_CHUNK).forEach(dao::deleteTextEntries)
+            if (reindexed.isNotEmpty()) dao.putFtsRows(reindexed.map { PageFtsEntity(documentId = it.documentId, pageId = it.id, content = it.ocrText) })
         }
-        dao.replaceDocument(entity, pageEntities, ftsRows)
     }
 
     /**
@@ -586,10 +638,11 @@ class DocumentDatabase internal constructor(
                     // Library Recovery rebuilt this document from its files (flattened pages, no text, a date for a
                     // title): the moved-aside record is the better copy, and skipping it lost the text, titles,
                     // folders, tags and stars of every recovered document (F293). Only when the recovered copy was
-                    // never edited (recovery sets both times alike) or deleted (binning it leaves the times alone), and
-                    // every page picture the record needs is there.
+                    // never edited (recovery sets both times alike), deleted, filed or tagged (none of those three
+                    // changes the times), and every page picture the record needs is there.
                     val existingPages = dao.loadPages(entity.id)
-                    val untouchedRecovery = existing.createdAt == existing.updatedAt && existing.trashedAt == 0L && existingPages.isNotEmpty() &&
+                    val untouchedRecovery = existing.createdAt == existing.updatedAt && existing.trashedAt == 0L &&
+                        existing.folderName.isBlank() && JsonCodec.decodeStringList(existing.tagsJson).isEmpty() && existingPages.isNotEmpty() &&
                         existingPages.all { java.io.File(it.sourcePath).name.startsWith("recovered_") }
                     if (!untouchedRecovery || pages.isEmpty() || pages.any { !java.io.File(it.imagePath).isFile }) continue
                     val kept = pages.flatMap { listOf(it.sourcePath, it.imagePath) }.toSet()
@@ -630,6 +683,12 @@ class DocumentDatabase internal constructor(
         val entities = if (includeTrashed) dao.loadActiveDocuments() + dao.loadTrashDocuments() else dao.loadActiveDocuments()
         return entities.map { it.toModel(pages = emptyList()) }
     }
+
+    /** One document's record with an empty page list; see [loadHeaders]. */
+    fun loadHeader(id: String): ScanDocument? = dao.loadDocument(id)?.toModel(pages = emptyList())
+
+    /** Every folder name as it is written, the recycle bin's included: folders in use first, then the ones changed last. */
+    fun folderSpellings(): List<String> = dao.loadFolderSpellings()
 
     /** True when a record (active or in the recycle bin) exists for [id]; no pages are read. */
     fun hasDocument(id: String): Boolean = dao.loadDocument(id) != null
@@ -765,9 +824,9 @@ class DocumentDatabase internal constructor(
         val words = typed.filter { LETTER_OR_DIGIT.containsMatchIn(it) }.ifEmpty { typed }.take(8)
         return room.runInTransaction<List<DocumentSummary>> {
             var matching: Set<String>? = null
-            // Documents found by a word that is only in their page text, with that word's query: the result shows
-            // the text around it, or it would be unclear why the document matched.
-            val textOnly = HashMap<String, String>()
+            // Documents found by a word that is only in their page text, with that word's query and the first page it is
+            // on: the result shows the text around it, or it would be unclear why the document matched.
+            val textOnly = HashMap<String, Pair<String, OcrMatch>>()
             // The same for a word in an Indian script, whose page and snippet are already known from checking the text.
             val textChecked = HashMap<String, CheckedPage>()
             for (word in words) {
@@ -793,9 +852,14 @@ class DocumentDatabase internal constructor(
                         if ((id !in inMetadata) && (id !in textOnly)) textChecked.putIfAbsent(id, page)
                     }
                 } else (buildFtsQuery(word) ?: buildExactFtsQuery(word))?.let { safeQuery ->
-                    runCatching { dao.searchOcrDocumentIds(safeQuery) }.getOrDefault(emptyList()).forEach { id ->
+                    val pages = HashMap<String, OcrMatch>()
+                    for (match in runCatching { dao.searchOcrMatches(safeQuery) }.getOrDefault(emptyList())) {
+                        val first = pages[match.documentId]
+                        if (first == null || (match.position ?: Int.MAX_VALUE) < (first.position ?: Int.MAX_VALUE)) pages[match.documentId] = match
+                    }
+                    for ((id, page) in pages) {
                         ids += id
-                        if ((id !in inMetadata) && (id !in textOnly) && (id !in textChecked)) textOnly[id] = safeQuery
+                        if ((id !in inMetadata) && (id !in textOnly) && (id !in textChecked)) textOnly[id] = safeQuery to page
                     }
                 }
                 matching = matching?.intersect(ids) ?: ids
@@ -807,14 +871,20 @@ class DocumentDatabase internal constructor(
                 .flatMap(dao::loadDocuments)
                 .filter { it.trashedAt == 0L }
                 .toList()
+            val snippets = HashMap<Long, String>()
+            for ((ftsQuery, pages) in entities.mapNotNull { textOnly[it.id] }.groupBy({ it.first }, { it.second.entry })) {
+                for (some in pages.chunked(SQL_VARIABLE_CHUNK)) runCatching {
+                    dao.ocrSnippets(ftsQuery, some, SNIPPET_MATCH_START, SNIPPET_MATCH_END).forEach { found ->
+                        found.text?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }?.let { snippets[found.entry] = it }
+                    }
+                }
+            }
             loadSummaries(entities.asSequence().sortedByDescending(DocumentEntity::updatedAt).map(DocumentEntity::id).toList()).map { summary ->
                 textChecked[summary.id]?.let { return@map summary.copy(matchSnippet = it.snippet, matchPage = it.position + 1) }
-                val ftsQuery = textOnly[summary.id] ?: return@map summary
-                val snippet = runCatching { dao.ocrSnippet(ftsQuery, summary.id, SNIPPET_MATCH_START, SNIPPET_MATCH_END) }.getOrNull()
-                    ?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
+                val page = textOnly[summary.id]?.second ?: return@map summary
                 // The page the words are on, so the hit can say "Found on page 3"; only with a snippet to go with it.
-                val page = if (snippet == null) null else runCatching { dao.ocrMatchPosition(ftsQuery, summary.id) }.getOrNull()?.plus(1)
-                summary.copy(matchSnippet = snippet, matchPage = page)
+                val snippet = snippets[page.entry]
+                summary.copy(matchSnippet = snippet, matchPage = page.position?.plus(1).takeIf { snippet != null })
             }
         }
     }

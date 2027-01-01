@@ -5,7 +5,7 @@ import com.example.scanpro.imaging.PdfTextEditor.TextLine
 import kotlin.math.abs
 
 /**
- * Forms and other pages of labels and values beside each other, for Translate PDF (F984). Edit PDF leaves such a page's doubtful
+ * Forms and other pages of labels and values beside each other, for Translate PDF (F1027). Edit PDF leaves such a page's doubtful
  * columns alone, so a translation skipped them or ran neighbours together. Here every phrase is a cell of its own, in the
  * room it has on the page: to the next phrase on its right and the next thing under it.
  */

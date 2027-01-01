@@ -26,7 +26,8 @@
     <string name="pages_numbers_align_left">बाएँ</string>
     <string name="pages_numbers_align_centre">बीच में</string>
     <string name="pages_numbers_align_right">दाएँ</string>
-    <string name="pages_numbers_latin_note">ऐप की भाषा कोई भी हो, नंबर लैटिन अक्षरों और अंकों में लिखे जाते हैं (जैसे Page 3 of 12)।</string>
+    <string name="pn_room_section">पेज नंबर के लिए जगह</string>
+    <string name="pn_room_hint">अगर पेज पर नंबर की जगह पहले से टेक्स्ट है, तो ऑटो पेज को थोड़ा छोटा करता है (10% तक) या पेज में एक पट्टी जोड़ता है। \"ऊपर छापें\" उसी के ऊपर छापता है।</string>
     <string name="pages_numbers_cover_hint">कवर सादा रहता है पर गिना जाता है, इसलिए नंबर 2 से शुरू होते हैं।</string>
     <string name="pages_numbers_only_cover">इस PDF में एक ही पेज है, वही कवर जिसे आपने छोड़ना चुना: किसी पेज पर नंबर नहीं लगेगा।</string>
     <string name="pages_numbers_preview_page_two">पेज 2 पर दिखाया गया है, जो नंबर पाने वाला पहला पेज है।</string>

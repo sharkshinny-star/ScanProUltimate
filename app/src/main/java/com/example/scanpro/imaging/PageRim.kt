@@ -8,7 +8,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Clears the thin strips of table or cloth left along the edges of a cropped page (F975): a sheet is seldom quite straight, so
+ * Clears the thin strips of table or cloth left along the edges of a cropped page (F1018): a sheet is seldom quite straight, so
  * between four straight crop lines a little of what it lay on stays in the picture, and round a worn corner too. Such a strip is
  * given the colour of the paper beside it. The photo itself is not changed.
  *

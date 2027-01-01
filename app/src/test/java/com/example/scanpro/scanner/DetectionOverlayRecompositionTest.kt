@@ -9,7 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.scanner.ui.BookSplitGuide
 import com.example.scanpro.scanner.ui.DocumentBoundaryOverlay

@@ -175,7 +175,7 @@ private fun DrawScope.hand(path: Path, tip: Offset, hand: Float, down: Float, se
 }
 
 /**
- * Ends a hint by itself (F967): after its gesture has shown a few times, or a little later with animations off. Longer where the
+ * Ends a hint by itself (F1010): after its gesture has shown a few times, or a little later with animations off. Longer where the
  * phone's accessibility settings ask for more time to read.
  */
 @Composable

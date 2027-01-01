@@ -104,7 +104,7 @@ private const val MAX_ZOOM = 5f
 internal const val MARKUP_PAGE_TAG = "markup_page"
 internal const val MARKUP_ADD_TAG = "markup_add_highlight"
 
-/** Light colours, which leave the words under them easy to read (F974). */
+/** Light colours, which leave the words under them easy to read (F1017). */
 private val HIGHLIGHT_COLOURS = listOf(
     PageAnnotation.HIGHLIGHT_YELLOW to R.string.viewer_mk_c_yellow,
     0xFF7CF29A.toInt() to R.string.viewer_mk_c_green,
@@ -340,7 +340,7 @@ fun MarkupEditorDialog(
                             }
                         }
                     }
-                    // Once, for someone new (F974): the mark can be moved, then the page can be zoomed.
+                    // Once, for someone new (F1017): the mark can be moved, then the page can be zoomed.
                     val hintContext = androidx.compose.ui.platform.LocalContext.current
                     var hint by rememberSaveable { mutableIntStateOf(if (items.isNotEmpty() && FirstRunHints.isUnseen(hintContext, FirstRunHints.MARKUP_MOVE)) 1 else 0) }
                     if (hint > 0) {
@@ -381,7 +381,7 @@ fun MarkupEditorDialog(
                     }
                 }
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // First in the row, and always there: with every mark deleted there was no way to add one (F974).
+                    // First in the row, and always there: with every mark deleted there was no way to add one (F1017).
                     DarkOutlinedButton("+ " + stringResource(R.string.doc_highlight), onClick = { add(AnnotationType.HIGHLIGHT) }, modifier = Modifier.testTag(MARKUP_ADD_TAG))
                     if (initial.any { it.type == AnnotationType.REDACT }) {
                         DarkOutlinedButton("+ " + stringResource(R.string.doc_redact), onClick = { add(AnnotationType.REDACT) })

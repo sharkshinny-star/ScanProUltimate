@@ -6,7 +6,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The rows of a scanned page as the eye reads them (F972): words that stand on one printed line, however far apart, cut into
+ * The rows of a scanned page as the eye reads them (F1015): words that stand on one printed line, however far apart, cut into
  * [Cell]s at the wide gaps. A page photographed a little turned or curved has lines that climb or fall; their slope is measured
  * in each part of the page and taken out, or a label on the left and its value on the right came out on different rows.
  */
@@ -101,7 +101,7 @@ object PageRows {
     val CELL_BREAK = Regex(" {2,}|\t")
 
     /**
-     * A bill, a form or a list read row by row, so a label stays with its value and a thing with its price (F977). Null when the
+     * A bill, a form or a list read row by row, so a label stays with its value and a thing with its price (F1020). Null when the
      * page has no such rows, or is text in columns (a newspaper, two book pages): the recogniser's own blocks read those right.
      */
     fun reading(words: List<OcrWord>): Reading? {

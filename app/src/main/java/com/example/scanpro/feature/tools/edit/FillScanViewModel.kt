@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.core.text.takeWhole
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.PdfFillScanTools
@@ -113,7 +114,7 @@ class FillScanViewModel @Inject constructor(
         openJob = viewModelScope.launch {
             val sizes = withContext(Dispatchers.IO) {
                 runCatching {
-                    val copy = PdfToolsEngine.copyUriToTemp(context, uri, "fillscan_work_${UUID.randomUUID()}.pdf")
+                    val copy = FileLimits.stoppable { PdfToolsEngine.copyUriToTemp(context, uri, "fillscan_work_${UUID.randomUUID()}.pdf") }
                     try {
                         PdfToolsEngine.openPdf(copy).use { doc ->
                             (0 until doc.numberOfPages).map { i ->

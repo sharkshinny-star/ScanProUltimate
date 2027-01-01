@@ -414,7 +414,6 @@
     <string name="straighten_straight">నిటారుగా ఉంది</string>
     <string name="straighten_unmeasured">కొలవడానికి పేజీలో చాలా తక్కువ ఉంది</string>
     <string name="straighten_note">పేజీలు వాటి మధ్యలో తిరుగుతాయి, పరిమాణం మారదు, కాబట్టి తిప్పిన స్కాన్ మూలలు కొద్దిగా కత్తిరించబడతాయి.</string>
-    <string name="straighten_save">నిటారుగా చేయండి (%1$d)</string>
     <plurals name="straighten_done">
         <item quantity="one">%d పేజీ నిటారుగా చేయబడింది</item>
         <item quantity="other">%d పేజీలు నిటారుగా చేయబడ్డాయి</item>

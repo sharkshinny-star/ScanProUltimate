@@ -4,7 +4,7 @@ import android.app.Application
 import android.net.Uri
 import android.os.Looper
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.AppViewModel
 import com.example.scanpro.core.designsystem.ScanProTheme

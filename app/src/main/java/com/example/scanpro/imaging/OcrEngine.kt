@@ -183,7 +183,7 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
     }
 
     internal companion object {
-        /** F977: a bill or form row by row; any other page, and scripts written without spaces, as the recogniser read it. */
+        /** F1020: a bill or form row by row; any other page, and scripts written without spaces, as the recogniser read it. */
         fun inReadingOrder(text: String, words: List<OcrWord>, script: OcrScript): OcrResult {
             val rows = if (script == OcrScript.LATIN || script == OcrScript.DEVANAGARI) PageRows.reading(words) else null
             return if (rows == null) OcrResult(text, words) else OcrResult(rows.text, rows.words)

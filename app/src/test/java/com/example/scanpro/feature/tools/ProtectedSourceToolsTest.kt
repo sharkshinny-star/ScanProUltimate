@@ -15,6 +15,7 @@ import com.example.scanpro.data.SettingsStore
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.imaging.PageInsertion
 import com.example.scanpro.imaging.PageSpec
+import com.example.scanpro.imaging.PdfLimits
 import com.example.scanpro.imaging.PdfProtection
 import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.PdfToolsEngine
@@ -49,16 +50,18 @@ import org.robolectric.Shadows.shadowOf
  */
 class ProtectedSourceToolsTest : RepositoryTestBase() {
     private val password = "open-sesame-42"
+    /** The protected PDF the unlocked copies here stand for. */
+    private val origin = Uri.parse("content://files/contract.pdf")
+
+    private lateinit var operations: OperationRunner
 
     private fun viewModel(): PdfToolsViewModel {
         PDFBoxResourceLoader.init(context)
         AppStrings.init(context)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val notifications = AppNotifications(context, SettingsStore(context))
-        return PdfToolsViewModel(
-            context, RecentPdfStore(context), ToolResultsStore(context), ocr,
-            OperationRunner(context, DocumentLibrary(repository, scope), scope, notifications), notifications,
-        )
+        operations = OperationRunner(context, DocumentLibrary(repository, scope), scope, notifications)
+        return PdfToolsViewModel(context, RecentPdfStore(context), ToolResultsStore(context), ocr, operations, notifications)
     }
 
     private fun waitFor(what: String, done: () -> Boolean) {
@@ -81,8 +84,7 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         val dir = File(context.cacheDir, "protected_${System.nanoTime()}").apply { mkdirs() }
         val copy = File(dir, "contract.pdf")
         PDDocument().use { doc -> repeat(pages) { doc.addPage(PDPage()) }; doc.save(copy) }
-        field("workingCopy").set(vm, copy)
-        field("reprotectPassword").set(vm, password)
+        field("unlocked").set(vm, UnlockedSource(copy, origin, password, PdfLimits.NONE))
         return Uri.fromFile(copy)
     }
 
@@ -149,7 +151,98 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
         vm.prepareTool("compress", copy)
         waitFor("the tool to be ready again") { vm.toolReady.value?.uri == copy && vm.sourcePassword.value == null }
         assertTrue("the unlocked copy must still be there", file.exists())
-        assertEquals("its password must still be kept to lock the result again", password, field("reprotectPassword").get(vm))
+        assertEquals("its password must still be kept to lock the result again", origin to password, vm.protectedSource(copy))
+    }
+
+    private fun waitForTheEnd(vm: PdfToolsViewModel) =
+        waitFor("the run to end") { vm.progress.value == null && vm.currentJob.value == null && (vm.result.value != null || vm.failure.value != null) }
+
+    /** F883: with the tool in the background another file is opened (File info, Repair, Compare): its result came out open. */
+    @Test fun anotherFileOpenedMeanwhileDoesNotLeaveTheResultWithoutItsPassword() {
+        val vm = viewModel()
+        val copy = unlock(vm, pages = 2)
+        whileToolRunsAreHeld {
+            vm.organize("rotate", copy, emptyList(), emptyList(), mapOf(0 to 90))
+            vm.forgetUnlockedSource()
+            assertTrue("the run still has to read it", File(copy.path!!).exists())
+        }
+        waitForTheEnd(vm)
+        assertNull(vm.failure.value)
+        assertEquals(PdfProtection.PASSWORD_REQUIRED, PdfSecurity.protection(vm.result.value!!.outputFile))
+        assertTrue("the open copy goes with its run", !File(copy.path!!).exists())
+    }
+
+    @Test fun norItsSplitParts() {
+        val vm = viewModel()
+        val copy = unlock(vm, pages = 2)
+        whileToolRunsAreHeld {
+            vm.split(copy, SplitMode.SINGLE_PAGES, "", 1, output = com.example.scanpro.imaging.SplitOutput.SEPARATE)
+            vm.forgetUnlockedSource()
+        }
+        waitForTheEnd(vm)
+        assertNull(vm.failure.value)
+        assertEquals(2, vm.result.value!!.parts.size)
+        vm.result.value!!.parts.forEach { assertEquals(it.name, PdfProtection.PASSWORD_REQUIRED, PdfSecurity.protection(it)) }
+    }
+
+    /** Try again needs a file: the open copy is gone by then, so it is the protected PDF, whose password is asked again. */
+    @Test fun aFailedRunWhoseCopyWasLetGoNamesTheProtectedPdf() {
+        val vm = viewModel()
+        val copy = unlock(vm, pages = 1)
+        File(copy.path!!).writeText("no PDF any more")
+        var open = OpenedTool("rotate", copy)
+        vm.openedTool = { open }
+        whileToolRunsAreHeld {
+            vm.organize("rotate", copy, emptyList(), emptyList(), mapOf(0 to 90))
+            open = OpenedTool("compress_img", Uri.parse("content://files/photo.jpg"))
+            vm.forgetUnlockedSource()
+        }
+        waitForTheEnd(vm)
+        assertNotNull(vm.failure.value)
+        assertEquals("not the tool opened since", OpenedTool("rotate", origin), vm.ranTool.value)
+    }
+
+    @Test fun aToolThatNeverReadsTheOpenedPdfIsNotLockedWithItsPassword() {
+        val vm = viewModel()
+        val copy = unlock(vm, pages = 1)
+        val other = File(context.cacheDir, "other_${System.nanoTime()}.pdf").also { file -> PDDocument().use { doc -> doc.addPage(PDPage()); doc.save(file) } }
+        vm.repair(Uri.fromFile(other))
+        waitForTheEnd(vm)
+        assertNull(vm.failure.value)
+        assertEquals(PdfProtection.NONE, PdfSecurity.protection(vm.result.value!!.outputFile))
+        assertTrue("and that PDF is closed", !File(copy.path!!).exists())
+    }
+
+    /** F883: Cancel on the password of the PDF to insert used to close the arranged one, with its unlocked copy. */
+    @Test fun cancellingTheInsertedPdfsPasswordKeepsTheArrangedOneOpen() {
+        val vm = viewModel()
+        val copy = unlock(vm, pages = 2)
+        val other = File(context.cacheDir, "locked_${System.nanoTime()}.pdf").also { file ->
+            PDDocument().use { doc ->
+                doc.addPage(PDPage())
+                doc.protect(StandardProtectionPolicy("pw", "pw", AccessPermission()).apply { encryptionKeyLength = 128 })
+                doc.save(file)
+            }
+        }
+        vm.insertPages(copy, listOf(PageSpec(0), PageSpec(1)), PageInsertion(Uri.fromFile(other), null, 1))
+        waitFor("the question") { vm.sourcePassword.value != null && vm.currentJob.value == null }
+        vm.cancelSourcePassword()
+        assertTrue(File(copy.path!!).exists())
+        assertTrue("and can still be saved locked", vm.isUnlockedCopy(copy))
+    }
+
+    /** F884: a slow check left in the background kept its banner, with a Stop that did nothing. */
+    @Test fun aCheckLeftInTheBackgroundTakesItsBannerWithIt() {
+        val vm = viewModel()
+        val file = File(context.cacheDir, "locked_${System.nanoTime()}.pdf")
+        PDDocument().use { doc -> doc.addPage(PDPage()); doc.save(file) }
+        PdfToolsViewModel::class.java.getDeclaredMethod("unlockForTool", String::class.java, Uri::class.java, String::class.java)
+            .apply { isAccessible = true }.invoke(vm, "rotate", Uri.fromFile(file), password)
+        vm.keepUsingTheApp()
+        assertTrue(vm.minimised.value)
+        waitFor("the check") { vm.currentJob.value == null && vm.toolReady.value != null }
+        assertTrue(!vm.minimised.value)
+        assertNull(operations.backgroundTool.value)
     }
 
     /** A one-page PDF with one text field, "name", saved as the working copy of [vm] (see [unlock]). */
@@ -167,8 +260,7 @@ class ProtectedSourceToolsTest : RepositoryTestBase() {
             form.fields.add(textField)
             doc.save(copy)
         }
-        field("workingCopy").set(vm, copy)
-        field("reprotectPassword").set(vm, password)
+        field("unlocked").set(vm, UnlockedSource(copy, origin, password, PdfLimits.NONE))
         return Uri.fromFile(copy)
     }
 

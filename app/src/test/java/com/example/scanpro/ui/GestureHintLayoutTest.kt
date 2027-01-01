@@ -48,7 +48,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** The hands of the first visit (F962) and the sheet before another kind of scan (F961): sizes, touches and the way they end. */
+/** The hands of the first visit (F1005) and the sheet before another kind of scan (F1004): sizes, touches and the way they end. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "w360dp-h640dp-xhdpi")

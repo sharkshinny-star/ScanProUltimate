@@ -63,6 +63,10 @@ internal object GoogleScanStaging {
         /** Names the session folder ([GOOGLE_PREFIX] or [GALLERY_PREFIX]), so a folder says where its pages came from. */
         prefix: String = GOOGLE_PREFIX,
         skipUnreadable: Boolean = false,
+        /** Throws once the person pressed Stop: asked before each photo and after the last. */
+        checkStopped: () -> Unit = {},
+        /** Whether the photos copied before a Stop stay, under "Unsaved scans": yes when these copies are the only ones. */
+        keepWhenStopped: Boolean = true,
         copy: (Uri, File) -> Unit,
     ): Staged {
         val session = File(sessionRoot, prefix + UUID.randomUUID())
@@ -86,6 +90,7 @@ internal object GoogleScanStaging {
             runCatching { writeSessionPageOrder(session, pages.indices.map(::pageName)) }
             for ((index, page) in pages.withIndex()) {
                 file = File(session, pageName(index))
+                checkStopped()
                 try {
                     copy(page, file)
                     copied += Uri.fromFile(file)
@@ -102,6 +107,7 @@ internal object GoogleScanStaging {
                     break
                 }
             }
+            checkStopped()
             if (copied.isEmpty()) {
                 // Nothing of the scan is in the folder: nothing to keep.
                 session.deleteRecursively()
@@ -113,7 +119,7 @@ internal object GoogleScanStaging {
             // Interrupted (cancelled, or an unexpected error): the pages already copied stay for Retry; a half-written one
             // and an empty folder do not.
             file?.takeIf { it !in copied.map { uri -> File(uri.path!!) } }?.delete()
-            if (copied.isEmpty()) session.deleteRecursively()
+            if (copied.isEmpty() || error is CancellationException && !keepWhenStopped) session.deleteRecursively()
             ScanSessionClaims.release(session.name, ScanSessionClaims.STAGING)
             throw error
         }

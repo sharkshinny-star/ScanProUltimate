@@ -247,6 +247,24 @@ class DocSaverTest {
         assertTrue(model(out2).pages[0].textBlocks.any { it.kind == BlockKind.SHAPED && "पाठ" in it.text })
     }
 
+    /** F890: the words a recognition once read from a printed line go with the old line, or they could still be found and copied. */
+    @Test
+    fun hiddenWordsOverAChangedLineGoWithIt() {
+        val input = DocFixtures.printReadAgain(dir)
+        fun count(text: String, word: String) = word.toRegex().findAll(text).count()
+        assertEquals(2, count(text(input, 0), "Kumar"))
+        val m = model(input)
+        val printed = m.pages[0].textBlocks.first { b -> b.kind == BlockKind.BODY && "Kumar" in b.text }
+        val changed = printed.edited(printed.paragraphs.map { if ("Kumar" in it.text) it.withText("Invoice for Anita Rao") else it })
+        val (out, report) = save(input, m.withBlock(0, changed), "readagain-out.pdf")
+        val now = text(out, 0)
+        assertEquals(now, 0, count(now, "Kumar"))
+        assertEquals(now, 1, count(now, "Anita Rao"))
+        assertEquals("the other line keeps its hidden words", 2, count(now, "May"))
+        assertTrue(now, "Stamp of the office" in now)
+        assertTrue(report.hiddenWordsLeft.isEmpty())
+    }
+
     private fun running(m: DocModel, page: Int, top: Boolean) = m.pages[page].textBlocks.first { it.kind == BlockKind.HEADER_FOOTER && it.atTop == top }
 
     @Test

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.convert
 
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.feature.tools.image.OutcomePair
 import com.example.scanpro.feature.tools.fitsWithin
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -213,7 +214,7 @@ internal sealed interface Survey<out T> {
 internal fun <T> rememberPdfSurvey(uri: Uri, read: (PDDocument) -> T): State<Survey<T>?> {
     val context = LocalContext.current
     return produceState<Survey<T>?>(null, uri) {
-        value = withContext(Dispatchers.IO) { surveyPdf(context, uri, read) }
+        value = withContext(Dispatchers.IO) { FileLimits.stoppable { surveyPdf(context, uri, read) } }
     }
 }
 
@@ -655,7 +656,7 @@ private fun checkForRepair(context: Context, uri: Uri): RepairCheck? {
 internal fun RepairPage(uri: Uri, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     val context = LocalContext.current
     val facts by rememberPdfFacts(uri)
-    val check by produceState<RepairCheck?>(null, uri) { value = withContext(Dispatchers.IO) { checkForRepair(context, uri) } }
+    val check by produceState<RepairCheck?>(null, uri) { value = withContext(Dispatchers.IO) { FileLimits.stoppable { checkForRepair(context, uri) } } }
     val found = check
     val nothing = found != null && !found.locked && found.expected == 0
     val viewer = found?.viewerPages

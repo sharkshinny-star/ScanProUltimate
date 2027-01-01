@@ -40,7 +40,7 @@ import com.example.scanpro.core.ui.rememberLeaveGuard
 internal const val PAGE_TEXT_FIELD_TAG = "page_text_field"
 
 /**
- * Corrects the words read from a page (F977): the whole screen, from the first line. It was a small box that opened at the end of
+ * Corrects the words read from a page (F1020): the whole screen, from the first line. It was a small box that opened at the end of
  * a long text. The keyboard comes with a tap on the words, so the text can be read first.
  */
 @Composable

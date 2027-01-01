@@ -2,6 +2,7 @@ package com.example.scanpro.feature.tools.edit.doc
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.Optional
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.imaging.doc.RunStyle
 import com.example.scanpro.imaging.CarriedFonts
 import androidx.core.content.res.ResourcesCompat
@@ -9,16 +10,17 @@ import android.graphics.Typeface
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.doc.DocEditTool
 import com.example.scanpro.imaging.doc.DocExtractor
 import com.example.scanpro.imaging.doc.DocModel
-import com.tom_roush.pdfbox.pdmodel.PDDocument
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -50,6 +52,9 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
     private var session: PdfPreviewSession? = null
     private var copy: File? = null
     private var fonts: DocScreenFonts? = null
+
+    /** The pages being changed, each as a PDF of its own ([DocEditTool.pageAlone]), the one used last at the end. Read and written holding itself. */
+    private val pages = LinkedHashMap<Int, File>(4, 0.75f, true)
     private val lock = Mutex()
     @Volatile private var closed = false
 
@@ -73,7 +78,27 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
 
     override suspend fun editedPage(page: Int, model: DocModel, original: DocModel, widthPx: Int): DocEditTool.Preview? {
         val file = lock.withLock { if (closed) return null else copyLocked() } ?: return null
-        return lock.withLock { DocEditTool.previewPage(context, file, page, model, original, widthPx) }
+        return lock.withLock { pageLocked(file, page)?.let { alone -> DocEditTool.previewPage(context, alone, page, model, original, widthPx) } }
+    }
+
+    /**
+     * Page [page] of [file] alone, taken out of the PDF once and kept (under [lock]): each pause in typing used to read the
+     * whole PDF again for it (F887). The PDF does not change while it is edited, so a kept page never goes out of date.
+     */
+    private suspend fun pageLocked(file: File, page: Int): File? {
+        synchronized(pages) { pages[page] }?.let { return it }
+        val alone = File(context.cacheDir, "pdfedit_doc/page_${page}_${UUID.randomUUID()}.pdf")
+        // To the end and noted below, also when a key is pressed or the editor left meanwhile: the page stayed in the cache
+        // for up to an hour, that of a protected PDF without its password (F962).
+        val made = withContext(NonCancellable) {
+            withContext(BackgroundWork.previews) { runCatching { alone.parentFile?.mkdirs(); DocEditTool.pageAlone(file, page, alone) }.isSuccess }
+        }
+        synchronized(pages) {
+            if (!made || closed) { alone.delete(); return null }
+            while (pages.size >= KEPT_PAGES) pages.remove(pages.keys.first())?.delete()
+            pages[page] = alone
+        }
+        return alone
     }
 
     override suspend fun fonts(): DocScreenFonts? = lock.withLock {
@@ -81,8 +106,8 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
         fonts ?: copyLocked()?.let { file ->
             withContext(Dispatchers.IO) {
                 runCatching {
-                    val doc = PDDocument.load(file)
-                    if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
+                    // Open for as long as the PDF is edited: from a scratch file, not with all its pages in memory.
+                    val doc = PdfToolsEngine.openPdf(file)
                     DocScreenFonts(doc, DocEditTool.options(context, true), context.cacheDir, carriedFaces(context))
                 }.getOrNull()
             }
@@ -92,12 +117,16 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
     override fun close() {
         closed = true
         val s = session; val c = copy; val f = fonts
+        val p = synchronized(pages) { pages.values.toList().also { pages.clear() } }
         session = null; copy = null; fonts = null
         // The font files under cache/pdfedit_doc/fonts/ go with the session.
-        Thread { runCatching { s?.close() }; runCatching { f?.close() }; c?.delete() }.start()
+        Thread { runCatching { s?.close() }; runCatching { f?.close() }; c?.delete(); p.forEach(File::delete) }.start()
     }
 
     companion object {
+        /** Pages kept on their own: the one typed in, and the ones its text and pictures were last changed on. */
+        private const val KEPT_PAGES = 3
+
         /** The typefaces of the fonts the app carries ([CarriedFonts]), each read once: the files the save puts in the PDF. */
         fun carriedFaces(context: Context): (RunStyle) -> Typeface? {
             val read = ConcurrentHashMap<Int, Optional<Typeface>>()
@@ -110,12 +139,9 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
 
         /** Extracts the model of the PDF at [uri] (off the main thread). */
         suspend fun extract(context: Context, uri: Uri): DocModel = withContext(Dispatchers.Default) {
-            val temp = PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docx_${UUID.randomUUID()}.pdf")
+            val temp = FileLimits.stoppable { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docx_${UUID.randomUUID()}.pdf") }
             try {
-                PDDocument.load(temp).use { doc ->
-                    if (doc.isEncrypted) doc.isAllSecurityToBeRemoved = true
-                    DocExtractor.extract(doc)
-                }
+                PdfToolsEngine.openPdf(temp).use { DocExtractor.extract(it) }
             } finally {
                 temp.delete()
             }

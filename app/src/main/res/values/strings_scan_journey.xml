@@ -13,7 +13,7 @@
     <string name="scan_quality_retake_page">Retake page %1$d</string>
     <string name="scan_quality_keep_as_is">Keep as it is</string>
     <string name="scan_quality_glare_tip">Tilt the phone or turn off the flash.</string>
-    <!-- Another camera mode with pages taken (F961); the hands of the first visit (F962). -->
+    <!-- Another camera mode with pages taken (F1004); the hands of the first visit (F1005). -->
     <string name="scan_switch_title">Start a new scan for %1$s?</string>
     <plurals name="scan_switch_body">
         <item quantity="one">This scan has %1$d page. Save it or delete it first.</item>

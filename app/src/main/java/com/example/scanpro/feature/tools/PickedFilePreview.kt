@@ -19,7 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * The picked file full screen, over the tool's page (F983): swipe its pages, pinch to zoom, Back to the options as they were. Nothing
+ * The picked file full screen, over the tool's page (F1026): swipe its pages, pinch to zoom, Back to the options as they were. Nothing
  * is written anywhere, so it is safe for the unlocked copy of a protected PDF too. [pages] is null for a picture.
  */
 @Composable

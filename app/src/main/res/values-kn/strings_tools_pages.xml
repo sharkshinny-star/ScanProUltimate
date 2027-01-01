@@ -26,7 +26,8 @@
     <string name="pages_numbers_align_left">ಎಡ</string>
     <string name="pages_numbers_align_centre">ಮಧ್ಯ</string>
     <string name="pages_numbers_align_right">ಬಲ</string>
-    <string name="pages_numbers_latin_note">ಆ್ಯಪ್‌ನ ಭಾಷೆ ಯಾವುದೇ ಇರಲಿ, ಸಂಖ್ಯೆಗಳನ್ನು ಲ್ಯಾಟಿನ್ ಅಕ್ಷರ ಮತ್ತು ಅಂಕಿಗಳಲ್ಲಿ ಬರೆಯಲಾಗುತ್ತದೆ (ಉದಾ. Page 3 of 12).</string>
+    <string name="pn_room_section">ಪುಟ ಸಂಖ್ಯೆಗೆ ಜಾಗ</string>
+    <string name="pn_room_hint">ಸಂಖ್ಯೆ ಹೋಗುವ ಜಾಗದಲ್ಲಿ ಪುಟದಲ್ಲಿ ಈಗಾಗಲೇ ಪಠ್ಯವಿದ್ದರೆ, ಸ್ವಯಂ ಪುಟವನ್ನು ಸ್ವಲ್ಪ ಚಿಕ್ಕದಾಗಿಸುತ್ತದೆ (10% ವರೆಗೆ) ಅಥವಾ ಪುಟಕ್ಕೆ ಪಟ್ಟಿ ಸೇರಿಸುತ್ತದೆ. ಮೇಲೆ ಮುದ್ರಿಸಿ ಅದರ ಮೇಲೆಯೇ ಮುದ್ರಿಸುತ್ತದೆ.</string>
     <string name="pages_numbers_cover_hint">ಮುಖಪುಟ ಖಾಲಿಯಾಗಿರುತ್ತದೆ ಆದರೆ ಎಣಿಕೆಗೆ ಸೇರುತ್ತದೆ, ಆದ್ದರಿಂದ ಸಂಖ್ಯೆ 2 ರಿಂದ ಆರಂಭವಾಗುತ್ತದೆ.</string>
     <string name="pages_numbers_only_cover">ಈ PDF ನಲ್ಲಿ ಒಂದೇ ಪುಟವಿದೆ, ನೀವು ಬಿಡಲು ಆರಿಸಿದ ಮುಖಪುಟ: ಯಾವುದಕ್ಕೂ ಸಂಖ್ಯೆ ಬರುವುದಿಲ್ಲ.</string>
     <string name="pages_numbers_preview_page_two">ಪುಟ 2 ರಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ, ಸಂಖ್ಯೆ ಪಡೆಯುವ ಮೊದಲ ಪುಟ.</string>

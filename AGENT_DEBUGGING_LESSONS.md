@@ -69,3 +69,11 @@ the aborting thread: a `StackOverflowError`; (2) a larger stack, tried and refut
 very JDK the tests run on (here Gradle's own JDK 25, not `JAVA_HOME`): the thread was only 9 KB deep, inside `pthread_once`;
 (4) the few instructions round that call: a shared variable written before the lock. A rare crash that a rerun clears is
 worth one hour of this before it is written down as flaky.
+
+## Real documents find what fixtures cannot (F958-F989, 2027-01-01)
+
+Every Edit PDF test passed while real PDFs lost words. What found the faults: one small change in every paragraph of 178 PDFs from other
+projects' test sets, saved, and the page before and after compared word by word and as pictures. Three things to keep: (1) sample widely:
+1,066 edits showed nothing new where 4,564 found a whole line lost on a tax form; (2) look at the pictures of the worst ones, a list of
+numbers hides which are real; (3) then draw the smallest page with the same fault as a test. Occasional failures of screen tests had plain
+causes as well: the old Compose test rule (R422), and waiting with `waitForIdle` for something read off the main thread.

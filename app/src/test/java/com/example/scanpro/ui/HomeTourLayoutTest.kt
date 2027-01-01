@@ -3,7 +3,7 @@ package com.example.scanpro.ui
 import android.app.Application
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
@@ -30,7 +30,7 @@ class HomeTourLayoutTest {
         assertEquals(1, done)
     }
 
-    /** F968: someone who has scanned already is not shown how to scan. */
+    /** F1011: someone who has scanned already is not shown how to scan. */
     @Test fun afterAScanTheTourLeavesOutTheScanStep() {
         rule.setContent { MaterialTheme { HomeTourDialog(onDone = {}, hasScanned = true) } }
         val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()

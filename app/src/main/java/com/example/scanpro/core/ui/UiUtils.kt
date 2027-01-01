@@ -69,7 +69,7 @@ private fun namedPdfCopies(context: Context, documents: List<ScanDocument>, copy
  * and were overwritten in place by the next share: an app still reading the first (an upload, a draft) then got the
  * other file or a half-written one. Folders older than a day are removed here.
  */
-private fun shareFolder(context: Context): File {
+internal fun shareFolder(context: Context): File {
     val exports = File(context.cacheDir, "exports").apply { mkdirs() }
     val dayAgo = System.currentTimeMillis() - 24 * 60 * 60 * 1000L
     exports.listFiles { f -> f.isDirectory && f.name.startsWith("share_") && f.lastModified() < dayAgo }
@@ -78,7 +78,7 @@ private fun shareFolder(context: Context): File {
 }
 
 /** Runs [block] with a new [shareFolder], and removes the folder if it fails: half a share must not keep a full phone full. */
-private inline fun <T> inShareFolder(context: Context, block: (File) -> T): T {
+internal inline fun <T> inShareFolder(context: Context, block: (File) -> T): T {
     val folder = shareFolder(context)
     try {
         return block(folder)

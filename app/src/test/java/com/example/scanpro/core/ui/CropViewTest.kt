@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** F971: the crop screen shows the outlined page as large as fits, not the whole photo with empty space round it. */
+/** F1014: the crop screen shows the outlined page as large as fits, not the whole photo with empty space round it. */
 class CropViewTest {
     private val photo = Size(3000f, 4000f)
     private val canvas = Size(1000f, 1500f)

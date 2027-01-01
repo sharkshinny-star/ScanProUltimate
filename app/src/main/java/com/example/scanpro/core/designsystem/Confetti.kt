@@ -71,7 +71,7 @@ private val HEART = Path().apply {
 }
 
 /**
- * Coloured paper falling once over the whole screen, sheets included (F985). Only drawn: its window takes no touches and no focus,
+ * Coloured paper falling once over the whole screen, sheets included (F1028). Only drawn: its window takes no touches and no focus,
  * it says nothing to TalkBack, and it does not show where the phone has animations switched off.
  */
 @Composable

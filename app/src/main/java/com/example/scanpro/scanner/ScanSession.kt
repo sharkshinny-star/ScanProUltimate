@@ -180,18 +180,37 @@ internal const val SESSION_ID_SIDES = "id_sides"
  * renamed over the old one, so a crash never leaves half a list. An empty list removes the file. Does nothing when the
  * session folder is gone (a discarded or saved scan must not be brought back by a late write). False on failure.
  */
-internal fun writeSessionPageOrder(session: File, names: List<String>): Boolean {
+internal fun writeSessionPageOrder(session: File, names: List<String>): Boolean = writeNames(session, SESSION_PAGE_ORDER, names)
+
+/**
+ * The photos taken out of a scan, one name per line (F886). Their files go a little later (a removed page waits six
+ * seconds for its Undo), and a photo the order file does not name counts as just taken: closed by Android in between, the
+ * scan came back with the page that had been removed.
+ */
+internal const val SESSION_REMOVED_PHOTOS = "removed.txt"
+
+/** Writes [names] as the removed photos of [session], as [writeSessionPageOrder] writes the pages. */
+internal fun writeSessionRemovedPhotos(session: File, names: Collection<String>): Boolean = writeNames(session, SESSION_REMOVED_PHOTOS, names)
+
+internal fun sessionRemovedPhotos(session: File): List<String> = readNames(session, SESSION_REMOVED_PHOTOS)
+
+private fun writeNames(session: File, list: String, names: Collection<String>): Boolean {
     if (!session.isDirectory) return false
-    val target = File(session, SESSION_PAGE_ORDER)
+    val target = File(session, list)
     val plain = names.filter(::isPlainFileName)
     if (plain.isEmpty()) return target.delete() || !target.exists()
     return runCatching {
-        val temp = File(session, "$SESSION_PAGE_ORDER.tmp")
+        val temp = File(session, "$list.tmp")
         temp.writeText(plain.joinToString("\n", postfix = "\n"))
         // rename(2) replaces the old file in one step (java.nio.file.Files needs API 26; minSdk is 24).
         temp.renameTo(target)
     }.getOrDefault(false)
 }
+
+/** The plain file names in [list], one per line, each once; none when there is no such file. */
+private fun readNames(session: File, list: String): List<String> =
+    runCatching { File(session, list).takeIf { it.isFile }?.readLines() }.getOrNull().orEmpty()
+        .map { it.trim() }.filter(::isPlainFileName).distinct()
 
 /**
  * Moves the two side photos of a composed both-sides ID card into the session's [SESSION_ID_SIDES] folder. False when
@@ -282,22 +301,21 @@ internal fun restoreIdSidesDroppingComposite(session: File, composite: File): Li
 
 /**
  * The photos of a session folder in page order: the `.jpg` files directly in it (not in sub-folders), those named in
- * the order file first in that order, then any others in the order they were taken. Names in the order file that are
- * not plain file names, or whose photo is gone, are ignored.
+ * the order file first in that order, then any others in the order they were taken, without those taken out of the scan
+ * ([SESSION_REMOVED_PHOTOS]). Names in the order file that are not plain file names, or whose photo is gone, are ignored.
  */
 internal fun sessionPhotos(session: File): List<File> {
     val photos = session.listFiles().orEmpty()
         .filter { it.isFile && it.extension.equals("jpg", ignoreCase = true) }
     if (photos.isEmpty()) return photos
     val byName = photos.associateBy { it.name }
-    val listed = runCatching { File(session, SESSION_PAGE_ORDER).takeIf { it.isFile }?.readLines() }.getOrNull().orEmpty()
-        .map { it.trim() }
-        .filter(::isPlainFileName)
-        .distinct()
-        .mapNotNull { byName[it] }
+    val listed = readNames(session, SESSION_PAGE_ORDER).mapNotNull { byName[it] }
     val listedNames = listed.mapTo(HashSet()) { it.name }
+    val removed = sessionRemovedPhotos(session).toSet()
     // Copied in the same millisecond: by name, not in whatever order the folder is read (F880).
-    return listed + photos.filter { it.name !in listedNames }.sortedWith(compareBy({ it.lastModified() }, { it.name }))
+    val others = photos.filter { it.name !in listedNames }.sortedWith(compareBy({ it.lastModified() }, { it.name }))
+    // Never an empty scan while there are photos: closed half-way through a change, all of them is the safe answer.
+    return (listed + others.filter { it.name !in removed }).ifEmpty { others }
 }
 
 private fun isPlainFileName(name: String): Boolean =

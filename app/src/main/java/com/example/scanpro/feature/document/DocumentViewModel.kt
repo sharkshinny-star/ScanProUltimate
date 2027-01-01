@@ -222,7 +222,7 @@ class DocumentViewModel @Inject constructor(
 
     fun applyFilterToAll(filter: PageFilter) = editor.submit(id, DocumentEdit.ApplyFilterToAll(filter))
 
-    /** Pages turned on the screen before their pictures are saved (F973). */
+    /** Pages turned on the screen before their pictures are saved (F1016). */
     val turns = PageTurns()
 
     fun rotatePage(pageId: String) {

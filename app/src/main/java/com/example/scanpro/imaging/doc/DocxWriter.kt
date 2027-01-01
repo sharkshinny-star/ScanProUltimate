@@ -1,6 +1,7 @@
 package com.example.scanpro.imaging.doc
 
 import com.example.scanpro.imaging.DocxExporter
+import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.PdfTextEditor.ListStyle
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -188,14 +189,14 @@ internal object DocxWriter {
         jc?.let { out.append("""<w:jc w:val="$it"/>""") }
         out.append("</w:pPr>")
         var openLink: String? = null
-        for (run in p.runs) {
+        for ((i, run) in p.runs.withIndex()) {
             val link = if (links) run.link else null
             if (link != openLink) {
                 if (openLink != null) out.append("</w:hyperlink>")
                 if (link != null) out.append("""<w:hyperlink r:id="${ctx.link(link)}" w:history="1">""")
                 openLink = link
             }
-            run(run, out, link != null)
+            run(run, out, link != null, sizeBeside(p.runs, i))
         }
         if (openLink != null) out.append("</w:hyperlink>")
         out.append("</w:p>")
@@ -203,7 +204,8 @@ internal object DocxWriter {
 
     /** The font name Word knows for a PDF font name ("ArialMT,Bold" → "Arial", "Helvetica" → "Arial"). */
     internal fun wordFont(name: String): String? {
-        val base = name.substringAfter('+').split(',', '-').first().removeSuffix("MT").removeSuffix("PS").removeSuffix("PSMT").trim()
+        // Chrome names one setting of a variable font "Inter_26.25opsz_700wght".
+        val base = name.substringAfter('+').replace(Regex("_[0-9.]+[a-zA-Z]{4}(_.*)?$"), "").split(',', '-').first().removeSuffix("MT").removeSuffix("PS").removeSuffix("PSMT").trim()
         if (base.isEmpty()) return null
         val lower = base.lowercase()
         return when {
@@ -215,7 +217,14 @@ internal object DocxWriter {
         }
     }
 
-    private fun run(run: DocRun, out: StringBuilder, hyperlink: Boolean) {
+    /** The size Word is given for run [i]: for raised and lowered letters that of the words beside them, as Word makes them smaller itself (F897). */
+    private fun sizeBeside(runs: List<DocRun>, i: Int): Float {
+        if (runs[i].style.script == PdfTextEditor.Script.NONE) return runs[i].style.size
+        val words = (i - 1 downTo 0).firstOrNull { runs[it].style.script == PdfTextEditor.Script.NONE } ?: (i + 1..runs.lastIndex).firstOrNull { runs[it].style.script == PdfTextEditor.Script.NONE }
+        return words?.let { runs[it].style.size } ?: (runs[i].style.size / 0.65f)
+    }
+
+    private fun run(run: DocRun, out: StringBuilder, hyperlink: Boolean, size: Float = run.style.size) {
         if (run.text.isEmpty()) return
         val s = run.style
         out.append("<w:r><w:rPr>")
@@ -225,10 +234,14 @@ internal object DocxWriter {
         if (s.italic) out.append("<w:i/><w:iCs/>")
         if (s.strike) out.append("<w:strike/>")
         if (s.colour != 0 && !hyperlink) out.append("""<w:color w:val="${"%06X".format(s.colour and 0xFFFFFF)}"/>""")
-        val half = (s.size * 2f).roundToInt().coerceIn(2, 3276)
+        val half = (size * 2f).roundToInt().coerceIn(2, 3276)
         out.append("""<w:sz w:val="$half"/><w:szCs w:val="$half"/>""")
         if (s.underline || hyperlink) out.append("""<w:u w:val="single"/>""")
-        if (s.script == com.example.scanpro.imaging.PdfTextEditor.Script.SUPER) out.append("""<w:vertAlign w:val="superscript"/>""")
+        when (s.script) {
+            PdfTextEditor.Script.SUPER -> out.append("""<w:vertAlign w:val="superscript"/>""")
+            PdfTextEditor.Script.SUB -> out.append("""<w:vertAlign w:val="subscript"/>""")
+            PdfTextEditor.Script.NONE -> Unit
+        }
         DocxExporter.complexScriptLanguage(run.text)?.let { out.append("""<w:lang w:bidi="$it"/>""") }
         out.append("</w:rPr>")
         run.text.split('\t').forEachIndexed { i, piece ->

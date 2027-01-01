@@ -374,7 +374,7 @@ internal fun IdCardFrame(label: String, kind: IdCardKind) {
         Box(Modifier.fillMaxSize().onSizeChanged { areaSize = it })
         if (areaSize.width > 0) {
             val frame = idCardFrame(areaSize.width.toFloat(), areaSize.height.toFloat(), local.density, shownRatio, shownAbove)
-            // F966: which side is next, clear of the card: just above the window, under it where there is no room above, and for a
+            // F1009: which side is next, clear of the card: just above the window, under it where there is no room above, and for a
             // passport on the facing page, which is not kept. It used to lie across the middle of the card.
             val gap = with(local) { 6.dp.toPx() }
             val above = shownAbove > 0.5f || frame.top >= with(local) { 78.dp.toPx() }

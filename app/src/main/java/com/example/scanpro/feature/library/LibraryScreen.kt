@@ -510,7 +510,8 @@ internal fun LibraryScreen(
     // export still runs, and would cancel it.
     val expenses = rememberExpenseExporter(loadForExport)
     var swipeHintShown by rememberSaveable { mutableStateOf(swipeHintDue) }
-    var deleteFolderOpen by rememberSaveable { mutableStateOf(false) }
+    // The folder it asks about, not just that it asks: Files can show another folder by the time it is answered (F885).
+    var removingFolder by rememberSaveable { mutableStateOf<String?>(null) }
     var renameMergeTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var renameFolderSource by rememberSaveable { mutableStateOf<String?>(null) }
@@ -527,7 +528,7 @@ internal fun LibraryScreen(
     // A very large selection is not saved: at about 80 bytes an id it would be too much for the system's saved state, and
     // the app would close when left. It is then lost on a rotation.
     val selected = rememberSaveable(saver = listSaver(save = { if (it.size <= MAX_SAVED_SELECTION) it.toList() else emptyList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
-    // F986: Select at the top of Files starts selecting before anything is ticked. Once something is, [selected] alone says so,
+    // F1029: Select at the top of Files starts selecting before anything is ticked. Once something is, [selected] alone says so,
     // and an emptied selection ends selecting as it always did.
     var startedSelecting by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(selected.isNotEmpty()) { if (selected.isNotEmpty()) startedSelecting = false }
@@ -871,7 +872,7 @@ internal fun LibraryScreen(
                                             text = { Text(stringResource(R.string.lib_menu_remove_folder)) },
                                             leadingIcon = { Icon(Icons.Rounded.FolderDelete, contentDescription = null) },
                                             enabled = !busy,
-                                            onClick = { moreMenuOpen = false; if (folderLocked) deviceUnlock { deleteFolderOpen = true } else deleteFolderOpen = true }
+                                            onClick = { moreMenuOpen = false; val name = folder; if (folderLocked) deviceUnlock { removingFolder = name } else removingFolder = name }
                                         )
                                     }
                                     DropdownMenuItem(
@@ -1338,16 +1339,17 @@ internal fun LibraryScreen(
             }
         )
     }
-    if (deleteFolderOpen && folder.isNotBlank()) {
+    removingFolder?.let { removed ->
         ConfirmDialog(
-            title = stringResource(R.string.lib_remove_folder_title, folder),
+            title = stringResource(R.string.lib_remove_folder_title, removed),
             message = stringResource(R.string.lib_remove_folder_message),
             confirmLabel = stringResource(R.string.lib_menu_remove_folder),
             destructive = true,
-            onDismiss = { deleteFolderOpen = false },
+            onDismiss = { removingFolder = null },
             onConfirm = {
-                deleteFolderOpen = false
-                onDeleteFolder(folder); onFolderChange("")
+                removingFolder = null
+                onDeleteFolder(removed)
+                if (folder == removed) onFolderChange("")
             }
         )
     }

@@ -329,13 +329,20 @@ internal fun ImagePreviewCard(
         }
         // Under the picture, not on it: beside a tall one the frame is too narrow for a button with a long word.
         if (image != null && (onCrop != null || loading)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // In large text the words have a line of their own (F992): beside the button they broke in the middle of a word. The line
+            // stays once the result is there, so the button does not move each time a choice is made.
+            val large = isLargeText()
+            val status = @Composable { modifier: Modifier ->
                 Text(
                     if (loading) stringResource(R.string.img_tool_estimating) else "",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
+                    modifier = modifier
                 )
+            }
+            if (large && (loading || result != null)) status(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (large) Spacer(Modifier.weight(1f)) else status(Modifier.weight(1f))
                 if (onCrop != null) {
                     FilledTonalButton(onClick = onCrop, modifier = Modifier.heightIn(min = 48.dp).testTag("image-crop")) {
                         Icon(Icons.Default.Crop, contentDescription = null, modifier = Modifier.size(18.dp))

@@ -167,7 +167,7 @@ internal fun SplitDialog(
     // the run, but is made to produce several, so it asks too.
     val asksHowToSave = problem == null && (parts.size > 1 || mode == SplitMode.BY_SIZE)
 
-    // Not inside ToolPage(…): see CompressPdfDialog (F960).
+    // Not inside ToolPage(…): see CompressPdfDialog (F1003).
     val support = when {
         problem != null -> problem
         mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {

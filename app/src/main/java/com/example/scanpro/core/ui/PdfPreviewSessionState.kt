@@ -16,9 +16,8 @@ import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.PdfPreviewSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.Closeable
 
@@ -41,25 +40,26 @@ internal fun <K : Any, T : Closeable> rememberOpenedCloseable(key: K?, onFailed:
         // A new key must not keep showing the previous (by now closed) value.
         value = null
         if (key == null) return@produceState
-        val opened = withContext(NonCancellable + Dispatchers.IO) {
-            try {
-                open(key)
+        // Held outside the coroutine that opens it: left meanwhile, that one's result is thrown away, and with it the only
+        // reference to an open file and its copy (F962).
+        var made: T? = null
+        try {
+            val opened = try {
+                withContext(Dispatchers.IO) { open(key).also { made = it } }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Throwable) {
                 null
             }
+            if (opened == null) {
+                failed()
+                return@produceState
+            }
+            value = opened
+            awaitCancellation()
+        } finally {
+            made?.let(BackgroundWork::closeInBackground)
         }
-        if (opened == null) {
-            failed()
-            return@produceState
-        }
-        if (!isActive) {
-            BackgroundWork.closeInBackground(opened)
-            return@produceState
-        }
-        value = opened
-        awaitDispose { BackgroundWork.closeInBackground(opened) }
     }
 }
 

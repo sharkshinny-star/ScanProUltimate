@@ -338,7 +338,10 @@ fun ScanProNavHost(
             val cameraFolder = entry.arguments?.getString(ScanProDestinations.CAMERA_FOLDER_ARG).orEmpty()
             CameraScannerScreen(
                 // A shortcut or quick action names its mode; otherwise the camera opens in the mode chosen in Settings.
-                initialMode = entry.arguments?.getString(ScanProDestinations.CAMERA_MODE_ARG).orEmpty().ifEmpty { defaultScanMode },
+                initialMode = ScanProDestinations.cameraStartMode(
+                    entry.arguments?.getString(ScanProDestinations.CAMERA_MODE_ARG), defaultScanMode,
+                    forPages = appendTo != null || !entry.arguments?.getString(ScanProDestinations.CAMERA_RESUME_ARG).isNullOrBlank()
+                ),
                 incomingPhotos = incoming,
                 incomingFromGoogle = fromGoogle,
                 defaultFilter = defaultFilter,

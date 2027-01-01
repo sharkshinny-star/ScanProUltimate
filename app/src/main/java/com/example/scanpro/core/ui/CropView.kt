@@ -19,7 +19,7 @@ import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
 
 /**
- * Where the whole photo lies on a crop canvas (F971, owner: "show it bigger"). The outlined page fills the canvas, with [marginPx]
+ * Where the whole photo lies on a crop canvas (F1014, owner: "show it bigger"). The outlined page fills the canvas, with [marginPx]
  * of the photo round it to drag a corner into; the rest of the photo runs off the edges. A photo shown whole keeps [insetPx] clear
  * on each side for its handles.
  */

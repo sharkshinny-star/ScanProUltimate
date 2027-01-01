@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.sp
-import android.provider.Settings
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -309,7 +309,7 @@ private fun PickFileRow(
         if (value <= 0L) value = withContext(Dispatchers.IO) { sizeOf(context, file.uri) }
     }
     val details = listOfNotNull(size.takeIf { it > 0 }?.let { formatBytes(context, it) }, recentTime(file.time, now)).joinToString(" · ")
-    val animate = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    val animate = rememberMotionEnabled()
     val scheme = MaterialTheme.colorScheme
     val highlighted = several && ticked
     val bg by animateColorAsState(

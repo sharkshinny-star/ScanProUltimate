@@ -257,7 +257,7 @@ fun ScanReviewScreen(
      * What a page without an entry in [adjustments] is: untouched sliders.
      */
     newPageAdjustments: PageAdjustments = PageAdjustments.DEFAULT,
-    /** A scan for its words: the main button says so, as the text is what comes next (F977). */
+    /** A scan for its words: the main button says so, as the text is what comes next (F1020). */
     forText: Boolean = false,
     /** What to point out per page (blurred, glare, too dark), keyed like [filters]; filled in as each check finishes. */
     quality: Map<String, Set<PageIssue>> = emptyMap(),
@@ -394,7 +394,7 @@ fun ScanReviewScreen(
     // Both are saved, so a turned screen or a restored process comes back to the same step.
     var step by rememberSaveable { mutableIntStateOf(STEP_MAIN) }
     var panel by rememberSaveable { mutableIntStateOf(PANEL_MAIN) }
-    // Original was used in the filters editor: its tip has nothing left to say (F967).
+    // Original was used in the filters editor: its tip has nothing left to say (F1010).
     var originalSeen by rememberSaveable { mutableStateOf(false) }
     // The Reorder panel opens from the overflow menu; with one page left there is nothing to reorder.
     LaunchedEffect(pages.size) { if (pages.size <= 1 && panel == PANEL_REORDER) panel = PANEL_MAIN }
@@ -410,7 +410,7 @@ fun ScanReviewScreen(
     // Turned sideways there is not room for the page and every control in one column: the controls move beside it.
     val landscape = sidePanelFits()
     val primary = MaterialTheme.colorScheme.primary
-    // Quiet, so that only the page is looked at: a brown desk read as a border of the scan itself (F975).
+    // Quiet, so that only the page is looked at: a brown desk read as a border of the scan itself (F1018).
     val desk = MaterialTheme.colorScheme.surfaceContainerHigh
 
     // While a rotation or the save is running, Back is swallowed: leaving then would strand a half-written file.
@@ -1255,7 +1255,7 @@ fun ScanReviewScreen(
         val reorderTipDue = stripTips && rememberScanTipDue(tipContext, SCAN_TIP_REORDER)
         LaunchedEffect(zoom.zoomed) { if (zoom.zoomed && SCAN_TIP_ZOOM !in tipsClosed) tipsClosed = tipsClosed + SCAN_TIP_ZOOM }
         val tipKey = when {
-            // F967: first that the page can be zoomed, then that Original compares; each goes once it is done, or after a few seconds.
+            // F1010: first that the page can be zoomed, then that Original compares; each goes once it is done, or after a few seconds.
             inEditor && SCAN_TIP_ZOOM !in tipsClosed && rememberScanTipDue(tipContext, SCAN_TIP_ZOOM) -> SCAN_TIP_ZOOM
             inEditor && originalSeen -> null
             inEditor -> SCAN_TIP_EDITOR
@@ -1409,7 +1409,7 @@ fun ScanReviewScreen(
                 }
                 ReviewActionButton(
                     Icons.Default.Crop, stringResource(R.string.doc_crop), !blocked, primary,
-                    // A page an ID card was put on: its sides are cropped, not the white sheet round them (F965).
+                    // A page an ID card was put on: its sides are cropped, not the white sheet round them (F1008).
                     onClick = { if (onCardLayout != null) onCardLayout() else panel = PANEL_CROP }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_CROP_TAG), sharedScale = actionScale
                 )
                 ReviewActionButton(

@@ -44,7 +44,8 @@
     <string name="pages_numbers_align_left">Left</string>
     <string name="pages_numbers_align_centre">Centre</string>
     <string name="pages_numbers_align_right">Right</string>
-    <string name="pages_numbers_latin_note">Numbers are written in Latin letters and digits (such as Page 3 of 12), whatever the language of the app.</string>
+    <string name="pn_room_section">Space for the page number</string>
+    <string name="pn_room_hint">If the page already has text where the number goes, Auto shrinks the page a little (up to 10%), or adds a strip to the page. Overlay prints over it.</string>
     <string name="pages_numbers_cover_hint">The cover stays plain but still counts, so numbering starts at 2.</string>
     <string name="pages_numbers_only_cover">This PDF has one page, the cover you chose to skip: nothing would be numbered.</string>
     <string name="pages_numbers_preview_page_two">Shown on page 2, the first page that gets a number.</string>

@@ -46,7 +46,7 @@ internal object VisualText {
         return out.toString()
     }
 
-    private fun isRightToLeft(ch: Char): Boolean {
+    internal fun isRightToLeft(ch: Char): Boolean {
         val d = Character.getDirectionality(ch)
         return d == Character.DIRECTIONALITY_RIGHT_TO_LEFT || d == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC
     }

@@ -84,6 +84,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.ContextCompat
 import com.example.scanpro.core.text.AppLocale
@@ -102,6 +103,7 @@ import com.example.scanpro.scanner.ScanDestination
 import com.example.scanpro.scanner.scanRequestDestination
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 /** App shell: app lock gate, app-wide snackbar and share effects, and the navigation graph. */
 @Composable
@@ -204,6 +206,11 @@ fun ScanProApp(
             return
         }
         appLock == true && !sessionUnlocked -> {
+            val unlockProblem by viewModel.unlockProblem.collectAsStateWithLifecycle()
+            LaunchedEffect(unlockProblem) {
+                snackbarHostState.showSnackbar(unlockProblem ?: return@LaunchedEffect, duration = SnackbarDuration.Long)
+                viewModel.clearUnlockProblem()
+            }
             LockScreen(onUnlock, snackbarHostState)
             return
         }
@@ -213,15 +220,18 @@ fun ScanProApp(
     // app; the viewer needs no choices). Home and the rest are built only if the person adds the PDF to the library.
     val standalonePdf by viewModel.standalonePdf.collectAsStateWithLifecycle()
     standalonePdf?.let { request ->
-        ExternalPdfOnly(
-            request = request,
-            onClose = { context.findActivity()?.finish() },
-            onAddToLibrary = { password ->
-                viewModel.leaveStandalonePdf()
-                // The import opens the new document when it is done, over Home.
-                viewModel.importPdf(request.uri, password)
-            }
-        )
+        // Its page, zoom and search come back after the lock screen, as those of the full app do.
+        unlockedState.SaveableStateProvider("standalone-pdf") {
+            ExternalPdfOnly(
+                request = request,
+                onClose = { context.findActivity()?.finish() },
+                onAddToLibrary = { password ->
+                    viewModel.leaveStandalonePdf()
+                    // The import opens the new document when it is done, over Home.
+                    viewModel.importPdf(request.uri, password)
+                }
+            )
+        }
         return
     }
 
@@ -287,9 +297,10 @@ fun ScanProApp(
                 // chosen engine like the Scan button; a named mode (the widget's ID card) is a ScanAnyTime Scanner mode.
                 LaunchedEffect(scanRequested) {
                     if (scanRequested) {
+                        // Read first: clearing the request ends this effect at its next wait, and nothing opened (F885).
+                        val engine = viewModel.currentScannerEngine()
                         val mode = viewModel.scanRequestMode.value
                         viewModel.clearScanRequest()
-                        val engine = viewModel.currentScannerEngine()
                         when (scanRequestDestination(mode, engine, googlePlayServicesAvailable(context))) {
                             ScanDestination.ML_KIT -> onFallbackScanner(null)
                             ScanDestination.NATIVE_CAMERA -> {
@@ -465,7 +476,7 @@ fun ScanProApp(
                             // tab draws the same banner from its own progress, so it is left out there.
                             val backgroundTool by viewModel.backgroundTool.collectAsStateWithLifecycle()
                             val toolBanner = backgroundTool?.takeIf { currentRoute != ScanProDestinations.TOOLS }
-                                ?.let { com.example.scanpro.core.designsystem.BackgroundToolBanner(it.status, it.stop) }
+                                ?.let { com.example.scanpro.core.designsystem.BackgroundToolBanner(it.status, it.stop, it.progress) }
                             androidx.compose.runtime.CompositionLocalProvider(
                                 com.example.scanpro.core.designsystem.LocalBackgroundToolBanner provides toolBanner
                             ) {
@@ -523,10 +534,11 @@ fun ScanProApp(
                     // card, on a main tab other than Tools (a tool may be open there), at least a minute after a "Scan saved"
                     // sheet closed, never in a session that already asked something (how the scan turned out included), never
                     // over the welcome or lock screens.
-                    val feedbackCalm = feedbackPrompt && sessionUnlocked && welcomeSeen == true && launchSettled &&
+                    val feedbackCalm = feedbackPrompt && !contentHidden && welcomeSeen == true && launchSettled &&
                         scanSavedPending == null && !whatsNewDue && !askedThisSession &&
                         !FeedbackPrompts.askedAboutScanThisVisit &&
                         currentRoute in ScanProDestinations.topLevel && currentRoute != ScanProDestinations.TOOLS
+                    val reviewScope = rememberCoroutineScope()
                     LaunchedEffect(feedbackCalm) {
                         if (feedbackCalm) {
                             val sinceSaved = SystemClock.elapsedRealtime() - scanSavedClosedAt
@@ -534,10 +546,14 @@ fun ScanProApp(
                             askedThisSession = true
                             viewModel.onFeedbackPromptShown()
                             feedbackOpen = true
-                            try {
-                                context.findActivity()?.let { requestPlayReview(it) }
-                            } finally {
-                                feedbackOpen = false
+                            // Not in this effect: having asked makes it no longer calm, which ended the effect, and with it
+                            // the wait for Google Play's card, every time (F885).
+                            reviewScope.launch {
+                                try {
+                                    context.findActivity()?.let { requestPlayReview(it) }
+                                } finally {
+                                    feedbackOpen = false
+                                }
                             }
                         }
                     }
@@ -561,7 +577,7 @@ fun ScanProApp(
                     // just been through the welcome, and never together with another sheet. Looked up again whenever the
                     // screen changes, so Settings > Show introductions again brings it back on the next visit to Home.
                     // H14: not before the first scan; it comes on a later visit to Home once a scan has been saved.
-                    // F968: and not straight after that scan, where it covered Home: from the next time the app is opened.
+                    // F1011: and not straight after that scan, where it covered Home: from the next time the app is opened.
                     val scannedBefore = remember { FeedbackPrompts.load(context).completedScans >= 1 }
                     var tourDue by remember(welcomeSeen, currentRoute) {
                         mutableStateOf(
@@ -590,7 +606,7 @@ fun ScanProApp(
                         })
                     }
 
-                    // F978 (owner, 2027-01-01): after a couple of scans, once, on Home: are files kept in the app only, or on the
+                    // F1021 (owner, 2027-01-01): after a couple of scans, once, on Home: are files kept in the app only, or on the
                     // phone too? One question a visit, like the others; closing it means "in the app", as it is now.
                     var copyQuestion by remember(currentRoute) {
                         mutableStateOf(PhoneCopySetting.isQuestionDue(context, FeedbackPrompts.load(context).completedScans))

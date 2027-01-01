@@ -43,12 +43,23 @@ class PdfToolsFeaturesTest {
     @Test
     fun cameraRouteMatchesDestinationContract() {
         val retake = ScanProDestinations.cameraRetake("doc1", "p1", 0)
-        assertEquals("camera?retake=doc1/p1/0", retake)
+        assertEquals("camera?mode=DOCUMENT&retake=doc1/p1/0", retake)
         val parsed = ScanProDestinations.parseRetake("doc1/p1/0")
         assertNotNull(parsed)
         assertEquals("doc1", parsed?.documentId)
         assertEquals("p1", parsed?.pageId)
         assertEquals(0, parsed?.position)
+    }
+
+    /** F886: with "QR code" as the camera's mode, Add page and Continue opened a code reader that takes no pages. */
+    @Test
+    fun theCameraOpenedForPagesDoesNotStartInTheCodeReader() {
+        val qr = ScanProDestinations.CAMERA_QR
+        assertEquals(qr, ScanProDestinations.cameraStartMode(null, qr, forPages = false))
+        assertEquals("DOCUMENT", ScanProDestinations.cameraStartMode("", qr, forPages = true))
+        assertEquals("BOOK", ScanProDestinations.cameraStartMode(null, "BOOK", forPages = true))
+        assertEquals("ID_CARD", ScanProDestinations.cameraStartMode("ID_CARD", qr, forPages = true))
+        assertEquals(qr, ScanProDestinations.cameraStartMode(qr, "BOOK", forPages = false))
     }
 
     @Test

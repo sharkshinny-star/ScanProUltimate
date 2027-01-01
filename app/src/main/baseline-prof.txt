@@ -16,6 +16,8 @@ HSPLcom/example/scanpro/**_HiltModules**;->**(**)**
 HSPLcom/example/scanpro/**_MembersInjector;->**(**)**
 HSPLcom/example/scanpro/MainActivity**;->**(**)**
 HSPLcom/example/scanpro/AppViewModel**;->**(**)**
+HSPLcom/example/scanpro/*;->**(**)**
+HSPLcom/example/scanpro/model/**;->**(**)**
 Lcom/example/scanpro/ScanProApplication;
 Lcom/example/scanpro/MainActivity;
 Lcom/example/scanpro/AppViewModel;
@@ -64,3 +66,21 @@ HSPLcom/example/scanpro/intelligence/**;->**(**)**
 HSPLcom/example/scanpro/imaging/ImageProcessor**;->**(**)**
 HSPLcom/example/scanpro/imaging/OcrEngine**;->**(**)**
 HSPLcom/example/scanpro/imaging/PdfExporter**;->**(**)**
+HSPLcom/example/scanpro/imaging/AutoEnhance**;->**(**)**
+HSPLcom/example/scanpro/imaging/MatFilters**;->**(**)**
+HSPLcom/example/scanpro/imaging/ToneCurve**;->**(**)**
+HSPLcom/example/scanpro/imaging/PageRegions**;->**(**)**
+HSPLcom/example/scanpro/imaging/PageCleanup**;->**(**)**
+HSPLcom/example/scanpro/imaging/PdfThumbDisk**;->**(**)**
+HSPLcom/example/scanpro/imaging/KeptOpen**;->**(**)**
+
+# Edit text and the marks: the page is laid out and drawn by these for every letter typed and every movement of the pen.
+HSPLcom/example/scanpro/imaging/doc/**;->**(**)**
+HSPLcom/example/scanpro/imaging/PdfTextEditor**;->**(**)**
+HSPLcom/example/scanpro/imaging/ShapedTextLayer**;->**(**)**
+HSPLcom/example/scanpro/imaging/InkSmoothing**;->**(**)**
+
+# Settings, the QR tab and the feedback sheet: opened for the first time from the bottom bar or a menu.
+HSPLcom/example/scanpro/feature/settings/**;->**(**)**
+HSPLcom/example/scanpro/feature/qr/**;->**(**)**
+HSPLcom/example/scanpro/feature/feedback/**;->**(**)**

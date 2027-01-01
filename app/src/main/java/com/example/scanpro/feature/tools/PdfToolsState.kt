@@ -23,7 +23,10 @@ data class ToolProgress(
     val finishMillis: Int = 0,
     /** How long the rest should take, measured from the pace so far; null while that is only a guess. */
     val secondsLeft: Int? = null
-)
+) {
+    /** How much is done, 0 to 1; null while the tool has not said how many steps there are. */
+    val fraction: Float? get() = if (total > 0) (current.toFloat() / total).coerceIn(0f, 1f) else null
+}
 
 /**
  * "About 2 minutes left", from the pace of the job itself: nothing is said until [MIN_STEPS] steps and [MIN_MILLIS] have

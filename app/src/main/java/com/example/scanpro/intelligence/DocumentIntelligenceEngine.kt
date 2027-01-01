@@ -74,7 +74,7 @@ object DocumentIntelligenceEngine {
         val actionItems = extractActionItems(text)
         val summary = structuredSummary(text, kind, dates) ?: extractiveSummary(text, kind, amounts, dates)
         val tags = buildList {
-            // Only tags that help find it again: every scan is a "document", and most have a date (F977).
+            // Only tags that help find it again: every scan is a "document", and most have a date (F1020).
             if (kind != DocumentKind.GENERAL) add(kind.label.lowercase(Locale.ROOT))
             if (amounts.isNotEmpty()) add("financial")
         }.distinct()
@@ -84,7 +84,7 @@ object DocumentIntelligenceEngine {
 
     /**
      * Numbers to call. On a bill most long numbers are not (bill, card, policy, employee numbers), so one counts only when it is
-     * written as a phone number is, or its own label says so; never when the label says it is something else (F977).
+     * written as a phone number is, or its own label says so; never when the label says it is something else (F1020).
      */
     private fun phoneNumbers(raw: String): List<String> = raw.lineSequence().flatMap { line ->
         phoneRegex.findAll(line.replace(PageRows.CELL_BREAK, " | ")).mapNotNull { match ->
@@ -360,7 +360,7 @@ object DocumentIntelligenceEngine {
     }
 
     private fun extractiveSummary(text: String, kind: DocumentKind, amounts: List<String>, dates: List<String>): String {
-        // Only lines that are writing: labels, numbers and scraps joined together made a summary nobody could read (F977).
+        // Only lines that are writing: labels, numbers and scraps joined together made a summary nobody could read (F1020).
         fun isWriting(line: String): Boolean {
             val words = line.split(' ')
             return words.count { it.count(Char::isLetter) >= 2 } >= 5 && line.count { it.isLetter() || it == ' ' } * 5 >= line.length * 4 && " : " !in line

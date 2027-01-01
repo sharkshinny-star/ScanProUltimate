@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The copies in Download/ScanAnyTime, for who switched them on ([PhoneCopySetting], F978). Nothing from a locked folder is ever
+ * The copies in Download/ScanAnyTime, for who switched them on ([PhoneCopySetting], F1021). Nothing from a locked folder is ever
  * copied, nor anything made from a PDF that was opened with its password (the tools leave those out): a copy there can be read
  * by other apps. When the list of locked folders cannot be read, nothing is copied.
  */

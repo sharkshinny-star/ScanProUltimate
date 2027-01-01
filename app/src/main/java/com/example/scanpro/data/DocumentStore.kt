@@ -17,7 +17,6 @@ import com.example.scanpro.model.ScanMode
 import com.example.scanpro.model.ScanPage
 import android.content.Context
 import android.net.Uri
-import android.os.CancellationSignal
 import com.example.scanpro.R
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.userRequire
@@ -200,7 +199,7 @@ internal class DocumentStore(
 
     /**
      * Renders the page and, when [runOcr], reads its text again. [wordsMoved] is false for an edit that leaves every
-     * word where it was (filter, adjustments, a signature), so earlier word boxes stay valid. [redactionChanged] means a redaction was added,
+     * word where it was (a filter, the sliders), so earlier word boxes stay valid. [redactionChanged] means a redaction was added,
      * moved or removed: the page is then always read again, even over hand-corrected text, because the old text
      * may include words that are now covered. [onTextFailure] is told why the text could not be read; the page is still returned.
      */
@@ -250,7 +249,7 @@ internal class DocumentStore(
     }
 
     /**
-     * [updated] is a page turned a quarter clockwise: its finished picture is turned as it is, and its words with it (F973). Null when
+     * [updated] is a page turned a quarter clockwise: its finished picture is turned as it is, and its words with it (F1016). Null when
      * that cannot be done; the page is then drawn from its photo. The text is read again later, quietly: see [PageEditor.rereadPage].
      */
     internal fun turnedPage(updated: ScanPage): ScanPage? {
@@ -305,7 +304,7 @@ internal class DocumentStore(
                 // Drawn again (replaced, split, restored by undo): a new image revision, so slow reads of the old one are dropped.
                 if (sameRendering(np, sp)) np else np.copy(imageRevision = cp.imageRevision + 1)
             }
-            saveWithStalePdf(transform(current).copy(pages = merged, updatedAt = now()))
+            saveWithStalePdf(transform(current).copy(pages = merged, updatedAt = now()), stored = current.pages)
         } }
 
     internal fun commitPages(documentId: String, changes: List<PageChange>, transform: (ScanDocument) -> ScanDocument = { it }): Commit =
@@ -338,7 +337,7 @@ internal class DocumentStore(
                 }
                 next.copy(position = page.position)
             }
-            Commit(current, saveWithStalePdf(transform(current).copy(pages = pages, updatedAt = now())), dropped)
+            Commit(current, saveWithStalePdf(transform(current).copy(pages = pages, updatedAt = now()), stored = current.pages), dropped)
         } }
 
     /**
@@ -352,19 +351,22 @@ internal class DocumentStore(
 
     internal suspend fun mutateDocument(id: String, block: (ScanDocument) -> ScanDocument) =
         withContext(Dispatchers.IO) {
-            // Metadata-only change: update the document row without rewriting every page and search row.
+            // Metadata-only change: update the document row without rewriting every page and search row, and without
+            // reading them either: [block] gets the record with an empty page list (renaming or filing a long document
+            // decoded the text and word boxes of all its pages first).
             // One at a time: the row is read, changed and written whole, so two of these at once (a rename and a move
             // to the bin) would have the later write undo the earlier change.
-            metadataLock.withLock { db.saveDocumentMetadata(block(requireDocument(id))) }
+            metadataLock.withLock { db.saveDocumentMetadata(block(requireHeader(id))) }
         }
 
     /**
      * Saves page edits without rebuilding the PDF. Rebuilding re-decodes every page, so doing it on each
      * filter, rotate or markup made edits slow on long documents. The PDF is marked stale (the old file is
      * kept as a fallback) and rebuilt once by [ensurePdf] when it's next needed: share, open, print, save,
-     * or leaving the document.
+     * or leaving the document. [stored] is the pages as they are in the database, when the caller holds the locks and has
+     * just read them.
      */
-    internal fun saveWithStalePdf(document: ScanDocument, keepUpdatedAt: Boolean = false): ScanDocument {
+    internal fun saveWithStalePdf(document: ScanDocument, keepUpdatedAt: Boolean = false, stored: List<ScanPage>? = null): ScanDocument {
         onBeforeSave?.invoke(document)
         val sorted = document.pages.sortedBy { it.position }
         userRequire(sorted.isNotEmpty(), R.string.err_document_has_no_pages)
@@ -374,7 +376,7 @@ internal class DocumentStore(
             // Marker first: if the process dies between the two steps, the PDF is rebuilt needlessly
             // rather than an outdated PDF being treated as current.
             final.stalePdfMarker.createNewFile()
-            db.saveDocument(final)
+            db.saveDocument(final, stored)
         }
         return final
     }
@@ -384,18 +386,15 @@ internal class DocumentStore(
      * PDF lock and then [metadataLock], with the document read inside them. Saving a whole row read earlier would undo a
      * page-text commit landing in between (the pattern R185 and B10 removed).
      */
-    internal suspend fun mutatePdfSettings(id: String, block: (ScanDocument) -> ScanDocument): ScanDocument =
+    internal suspend fun mutatePdfSettings(id: String, block: (ScanDocument) -> ScanDocument) {
         withContext(Dispatchers.IO) {
             synchronized(pdfLock(id)) {
                 // Marker first, as in saveWithStalePdf: a stop in between rebuilds needlessly rather than keeping an outdated PDF.
-                requireDocument(id).stalePdfMarker.createNewFile()
-                metadataLock.withLock {
-                    val final = block(requireDocument(id)).copy(updatedAt = now())
-                    db.savePdfSettings(final)
-                    final
-                }
+                requireHeader(id).stalePdfMarker.createNewFile()
+                metadataLock.withLock { db.savePdfSettings(block(requireHeader(id)).copy(updatedAt = now())) }
             }
         }
+    }
 
     internal fun ensurePdfNow(id: String): ScanDocument = synchronized(pdfLock(id)) {
         // Reload inside the lock so the rebuild always uses the latest saved pages.
@@ -514,6 +513,9 @@ internal class DocumentStore(
 
     internal fun requireDocument(id: String) = db.loadDocument(id) ?: userError(R.string.err_document_not_found)
 
+    /** The record with an empty page list, for changes that write no pages. */
+    internal fun requireHeader(id: String) = db.loadHeader(id) ?: userError(R.string.err_document_not_found)
+
     internal fun deleteDocumentFilesAndRecord(doc: ScanDocument) {
         // The record goes first: a kill in between leaves unreachable files, not a record whose pages are gone, which
         // opens broken (audit E1). The folder is marked deleted before that, so the recovery tool never brings a
@@ -531,24 +533,21 @@ internal class DocumentStore(
         doc.pages.forEach { ThumbnailStore.forget(context, it.imagePath) }
     }
 
-    /** Copies an imported file into app storage, refusing anything over [MAX_IMPORT_BYTES] so a huge share can't fill the device. [stop] ends it early. */
-    internal fun copyUri(source: Uri, destination: File, stop: CancellationSignal? = null) {
+    /** Copies an imported file into app storage, refusing anything over [MAX_IMPORT_BYTES] so a huge share can't fill the device. Ends early in [FileLimits.stoppable]. */
+    internal fun copyUri(source: Uri, destination: File) {
         destination.parentFile?.mkdirs()
+        val stop = FileLimits.stopOfThisWork()
         // Refuse up front when the declared size of the file will not fit (R170); an unknown size is checked as it is copied.
         val declared = runCatching { context.contentResolver.openAssetFileDescriptor(source, "r", stop)?.use { it.length } }.getOrNull() ?: -1L
         stop?.throwIfCanceled()
         if (declared > 0) StorageSpace.requireFree(destination.parentFile, declared)
         try {
-            copyUriBytes(source, destination, stop)
+            FileLimits.copy(context, source, destination, MAX_IMPORT_BYTES)
         } catch (error: Throwable) {
             // Never leave a half-copied file behind: a full disk part-way through must not look like a finished import.
             destination.delete()
             throw error
         }
-    }
-
-    private fun copyUriBytes(source: Uri, destination: File, stop: CancellationSignal?) {
-        FileLimits.copy(context, source, destination, MAX_IMPORT_BYTES, stop = stop)
     }
 
 }

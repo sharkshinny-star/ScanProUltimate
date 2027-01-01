@@ -541,7 +541,6 @@
     <string name="tools_edit_smaller">Smaller</string>
     <string name="tools_edit_larger">Larger</string>
     <string name="tools_edit_delete">Delete text</string>
-    <string name="tools_edit_undo">Undo last change</string>
     <string name="tools_edit_progress">Saving the edited PDF…</string>
     <string name="tools_edit_err_failed">Couldn\'t save the edited PDF. The phone may be short of free space. Free some up and try again.</string>
     <plurals name="tools_edit_done">
@@ -599,7 +598,6 @@
     <string name="tools_edit_match_case">Match capital letters</string>
     <string name="tools_edit_replace_all">Replace all</string>
     <string name="tools_edit_no_matches">No text matches \"%1$s\". Check the spelling and try again.</string>
-    <string name="tools_edit_redo">Redo</string>
     <string name="tools_edit_changes_title">Changes</string>
     <string name="tools_edit_change_page">Page %1$d</string>
     <string name="tools_edit_change_added">Added</string>

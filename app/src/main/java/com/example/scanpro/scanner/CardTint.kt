@@ -14,7 +14,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Finds a card by its colour (F965): a cream card on white paper has hardly an edge, but its tint differs from the paper's, and a
+ * Finds a card by its colour (F1008): a cream card on white paper has hardly an edge, but its tint differs from the paper's, and a
  * shadow does not change a tint. What lies along the picture's border is taken as the desk. Says nothing rather than guessing.
  */
 internal object CardTint {

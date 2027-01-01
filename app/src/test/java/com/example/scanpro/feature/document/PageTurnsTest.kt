@@ -31,7 +31,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** F973: a page is seen turned at once, and nothing jumps when its saved picture arrives. */
+/** F1016: a page is seen turned at once, and nothing jumps when its saved picture arrives. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], application = Application::class, qualifiers = "w360dp-h640dp-xhdpi")

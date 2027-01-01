@@ -84,7 +84,7 @@ class TranslationRulesTest {
         )
     }
 
-    /** F984: a form's labels, names and places look like other languages to the guesser. */
+    /** F1027: a form's labels, names and places look like other languages to the guesser. */
     @Test fun aFormsLabelsAndNamesAreTranslatedWhateverTheyLookLike() {
         for (label in listOf("District Officer", "GARDENIA MARIGOLD THISTLE ROSEBUD OF RIVERTON MEADOWFIELD HILLS", "Scholarship Apply date School/Equivalent HT No Course Name"))
             assertFalse(label, TranslationRules.leaveAsIs(label, "en"))

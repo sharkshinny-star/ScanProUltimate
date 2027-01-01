@@ -25,7 +25,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -274,6 +274,8 @@ class AdvancedToolPagesLayoutTest {
         waitForText(more)
         rule.onNodeWithText(more).performScrollTo().performClick()
         rule.waitForIdle()
+        // Under a heading of its own: "Space for header and footer" made no sense here (F891).
+        rule.onNodeWithText(context.getString(R.string.pn_room_section)).performScrollTo()
         for (mode in RoomMode.entries) {
             val chip = rule.onNode(hasText(context.getString(mode.labelRes)) and hasClickAction())
             chip.performScrollTo()

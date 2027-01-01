@@ -114,4 +114,25 @@ class RememberPdfPreviewSessionTest {
         rule.waitUntil(5_000) { asked }
         assertEquals(null, result)
     }
+
+    /** F962: opening reads a file and does not notice that its screen has gone; what it opened must be closed all the same. */
+    @Test
+    fun aFileStillOpeningWhenTheScreenIsLeftIsClosedToo() {
+        val begun = CountDownLatch(1)
+        val goOn = CountDownLatch(1)
+        var show by mutableStateOf(true)
+        rule.setContent {
+            if (show) rememberOpenedCloseable(3, {}) { key: Int ->
+                begun.countDown(); goOn.await(5, TimeUnit.SECONDS)
+                Fake(key).also { made += it }
+            }
+        }
+        rule.waitUntil(5_000) { begun.count == 0L }
+        show = false
+        rule.waitForIdle()
+        goOn.countDown()
+        rule.waitUntil(5_000) { made.isNotEmpty() }
+        // Waited for by the rule: the closing starts on the main thread, which must not be held up here.
+        rule.waitUntil(5_000) { made[0].closed.count == 0L }
+    }
 }

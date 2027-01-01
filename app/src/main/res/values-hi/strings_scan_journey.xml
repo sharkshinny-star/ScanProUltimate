@@ -13,7 +13,7 @@
     <string name="scan_quality_retake_page">पेज %1$d फिर से लें</string>
     <string name="scan_quality_keep_as_is">जैसा है वैसा रखें</string>
     <string name="scan_quality_glare_tip">फ़ोन को थोड़ा झुकाएँ या फ़्लैश बंद करें।</string>
-    <!-- Another camera mode with pages taken (F961); the hands of the first visit (F962). -->
+    <!-- Another camera mode with pages taken (F1004); the hands of the first visit (F1005). -->
     <string name="scan_switch_title">%1$s के लिए नया स्कैन शुरू करें?</string>
     <plurals name="scan_switch_body">
         <item quantity="one">इस स्कैन में %1$d पेज है। पहले उसे सहेजें या हटाएं।</item>

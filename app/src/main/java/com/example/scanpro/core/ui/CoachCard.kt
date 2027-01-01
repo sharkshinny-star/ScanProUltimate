@@ -65,6 +65,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
@@ -243,7 +244,7 @@ internal fun rememberCoachCardHeight(): (CoachStep) -> Float {
     val title = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
     val body = MaterialTheme.typography.bodyMedium
     val button = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-    val screen = LocalContext.current.resources.displayMetrics.widthPixels
+    val screen = LocalResources.current.displayMetrics.widthPixels
     val next = stringResource(R.string.coach_next)
     return { step ->
         with(density) {

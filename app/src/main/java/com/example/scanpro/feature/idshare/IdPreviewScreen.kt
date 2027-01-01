@@ -42,6 +42,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -105,7 +106,7 @@ class IdPreviewState(initialPurpose: String = "", sides: Int = 2, passport: Bool
     /** After a failed look: the person chose to share with the numbers visible. */
     var shareUnhiddenConfirmed by mutableStateOf(false)
     /** Bumped by Retry so the look runs again. */
-    var findAttempt by mutableStateOf(0)
+    var findAttempt by mutableIntStateOf(0)
         private set
     var watermark by mutableStateOf(false)
     var purpose by mutableStateOf(initialPurpose)
@@ -214,7 +215,7 @@ fun IdPreviewDialog(
     onConfirm: (IdShare.Request) -> Unit,
     onClose: () -> Unit,
     findWords: (suspend (Int) -> List<com.example.scanpro.model.OcrWord>)? = null,
-    /** Opens the crop of one side's photo (F965); null where the photos are not there. */
+    /** Opens the crop of one side's photo (F1008); null where the photos are not there. */
     onCropSide: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current

@@ -20,7 +20,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithText
@@ -96,7 +96,7 @@ internal class IdCardGuideSizesTest(private val kind: IdCardKind, private val wi
         assertTrue("the guide is at most ${(most * 100).toInt()}% of the height", (s.window.height + facing) <= s.area.height * most + 2f)
     }
 
-    /** F966: the words stand beside the card, never on it. */
+    /** F1009: the words stand beside the card, never on it. */
     @Test fun theLabelKeepsOffTheCard() {
         val s = rule.renderGuide(widthDp, heightDp, kind, label = "Front · 1 of 2")
         val label = rule.onNodeWithTag("idGuideLabel").fetchSemanticsNode().boundsInRoot
