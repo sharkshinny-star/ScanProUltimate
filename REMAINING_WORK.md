@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-275 open items: 1 P0, 86 P1, 122 P2, 66 P3.
+277 open items: 1 P0, 87 P1, 123 P2, 66 P3.
 
 ### P0
 
@@ -156,6 +156,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Release build. After the second scan Home asks where files are kept. Choose both: the next scan and a compressed PDF are in Download/ScanAnyTime. A scan in a locked folder and a PDF opened with a password are not.
 - **R437** (Device check: Translate PDF (F1024, F1027); F1024, F1027). Built and tested without a phone; the owner's own files were not used in tests.
   - Next: Release build. An English PDF with English chosen says so at once. Translate a form into Telugu: every label is translated in its own place, nothing overlaps, one page stays one page.
+- **R447** (Device check: finding the page in the camera (F1041-F1043); F1041-F1043). Measured on a computer with filmed pages and a made-up hand sway; how it feels on a phone is not known.
+  - Next: Release build, Document mode, Auto on, phone held by hand over an A4 page on a dark, a pale and a patterned surface, in good and in poor light: the 3-2-1 runs through without starting again; the photo is sharp; nothing is taken while the phone is still moving to the page. Move slowly and quickly: the outline stays on the page, without steps, blinking or trailing behind. Take the page away: it fades. Point at a bed, a door, a laptop: no outline. Repeat with an ID card, and with the phone's animations off. Say which surface or light still fails.
 - **R441** (Device check: Edit PDF, selecting, find and replace, larger text (F1031-F1034); F1031-F1034). Built and tested without a phone.
   - Next: Release build. Edit text: hold a word and move down without lifting: the text in between is selected and the page scrolls near the edge; drag both handles; Copy, Cut, Delete and Bold act on all of it and one Undo takes each back. Menu, Find and replace: the bar sits on the phone's own keyboard (Gboard, Samsung), Next goes round, Replace all is one Undo. Tap small print: the page grows to the column, nothing jumps while typing, and it goes back on the tick. Also sideways, on a foldable and with the largest text.
 - **R394** (Device check: the fixes of 2026-12-27 (F908-F947); F908-F947). Built and tested without a phone.
@@ -265,6 +267,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Release build. Files: Select, then Select all ticks every scan; Deselect all, X and Back end it. With nothing ticked the actions below are grey and a tap on a scan ticks it. Drag onto a folder still moves the ticked scans.
 - **R445** (Device check: speed of big PDFs and of saving a scan (F1040); F1040). Measured on a computer only; frames, real phone times and memory use are not known.
   - Next: Release build. Save a scan of 10 or more pages with the Original look and with Magic colour, HD on and off: note the time, that no page is missing, out of order or less sharp, and that the app is not closed by the phone. Repeat with several other apps open. Edit text and Translate on a PDF with a large table and on one of 100 pages or more. Say which screen still stutters.
+- **R448** (The page is not outlined rightly on a cluttered desk: loose sheets under it, pens and a cable across it; scanner/DocumentEdgeDetector.kt). SmartDoc's fifth desk, seen as the live camera sees it: 0% of the frames right, a wrong outline in 16.5% (`livevideo`, 2027-01-01).
+  - Next: A learned finder, or joining the two pieces of an edge on either side of what covers it; not without the no-page scenes staying at 0 of 12. Until then the corners are set by hand in Crop.
 - **R440** (Device check: Passport photos and borders (F993, F1030); F993, F1030). Built and tested without a phone.
   - Next: Release build. Tools, Images, Passport: pick a photo, place the face, move the colour sliders (the photo follows), choose 9 and a thick black border, save as PDF and as JPG; print the PDF at 100 %: a 35 x 45 mm photo measures that. Edit PDF, Image or stamp, Page border: the line stands evenly round every page, a turned one too, and Undo takes it off.
 - **R425** (Device check: the fixes and speed work of F881-F899, F958-F988; F881-F899, F958-F988). Built and tested without a phone; how smooth it is was not measured. New Hindi, Kannada, Malayalam, Tamil and Telugu texts are machine-drafted (R19).

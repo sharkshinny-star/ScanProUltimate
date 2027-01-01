@@ -14,21 +14,29 @@ import kotlin.math.hypot
  * - **Hold**: a frame with no outline keeps the last one for [HOLD_MS]; only a page gone for longer is dropped, and what
  *   comes next is a first outline again.
  * - **Jump gate**: an outline with a corner more than [JUMP] from the one shown replaces it only after [JUMP_FRAMES] frames in
- *   a row agree with each other; a single stray frame is ignored. A real change (another page, the phone moved) is
- *   then taken in one step, not glided across the screen.
+ *   a row agree with each other; a single stray frame is ignored. A real change (another page) is
+ *   then taken in one step, not glided across the screen. The same page moved quickly ([samePageMoved], F1042) does not wait.
  * - **Follow**: a nearby outline is followed by a share that grows with the distance: trembling of under
  *   [STILL] barely moves the drawn outline, while a real movement is followed almost at once.
+ * - **Doubt** (F1042): an outline too weak to be drawn by itself still counts for the page already shown, if it lies where
+ *   that page is, for [DOUBT_MS] after the last sure one. A page used to blink off whenever a few frames were less sure of it.
  *
  * Plain values in and out, so it is tested on the JVM. One instance per camera screen, used from one thread.
  */
 internal class OutlineTracker {
     private var shown: CropQuad? = null
     private var lastSeenAt = 0L
+    private var lastSureAt = 0L
     private var pending: CropQuad? = null
     private var pendingFrames = 0
 
-    /** The outline to draw now, given the detector's outline for this frame (null when it found none). */
-    fun update(detected: CropQuad?, now: Long): CropQuad? {
+    /**
+     * The outline to draw now, given the detector's outline for this frame (null when it found none). [sure] is false for one
+     * that may not be drawn by itself: it can only keep the page already shown, never bring one up.
+     */
+    fun update(found: CropQuad?, now: Long, sure: Boolean = true): CropQuad? {
+        val detected = if (sure) found else found?.takeIf { supports(it, now) }
+        if (sure && found != null) lastSureAt = now
         // An outline nothing has supported for [HOLD_MS] is gone, whatever this frame found: after a gap in the frames
         // (the analysis stalls while a full-size photo is taken) or a run of stray outlines, the next outline must be
         // found [APPEAR_FRAMES] times like any first one. Before, a single far outline in the first frame after such a
@@ -52,7 +60,7 @@ internal class OutlineTracker {
             // found for one frame in a room or on a bed never flashes on the screen.
             val candidate = pending
             val alignedCandidate = if (candidate != null) aligned.alignTo(candidate) else aligned
-            if (candidate != null && farthestCorner(candidate, alignedCandidate) <= JUMP) pendingFrames++ else pendingFrames = 1
+            if (candidate != null && onePage(candidate, alignedCandidate)) pendingFrames++ else pendingFrames = 1
             pending = alignedCandidate
             if (pendingFrames < APPEAR_FRAMES) return null
             lastSeenAt = now
@@ -63,7 +71,7 @@ internal class OutlineTracker {
         }
         // The farthest corner decides whether this is the same outline: when only one side jumps (a card's face with
         // and without its header band, one page of a book against both), the mean of four corners stays small.
-        if (farthestCorner(current, aligned) <= JUMP) {
+        if (onePage(current, aligned)) {
             lastSeenAt = now
             pending = null
             pendingFrames = 0
@@ -73,7 +81,7 @@ internal class OutlineTracker {
         // Far from the outline shown: wait for the detector to repeat itself before believing it.
         val candidate = pending
         val alignedCandidate = if (candidate != null) aligned.alignTo(candidate) else aligned
-        if (candidate != null && farthestCorner(candidate, alignedCandidate) <= JUMP) pendingFrames++ else pendingFrames = 1
+        if (candidate != null && onePage(candidate, alignedCandidate)) pendingFrames++ else pendingFrames = 1
         pending = alignedCandidate
         if (pendingFrames >= JUMP_FRAMES) {
             lastSeenAt = now
@@ -82,6 +90,12 @@ internal class OutlineTracker {
             shown = alignedCandidate
         }
         return shown
+    }
+
+    /** Whether the doubtful outline [found] lies where the page shown is, which a sure one showed not long ago. */
+    private fun supports(found: CropQuad, now: Long): Boolean {
+        val current = shown ?: return false
+        return now - lastSureAt <= DOUBT_MS && onePage(current, found.alignTo(current), SAME_PLACE)
     }
 
     /** Forgets the page: the next outline is shown once it has been found [APPEAR_FRAMES] times (camera reopened, mode changed, page captured). */
@@ -100,6 +114,14 @@ internal class OutlineTracker {
         const val JUMP = 0.07f
         /** Frames in a row that must agree before a far outline replaces the one shown. */
         const val JUMP_FRAMES = 3
+        /** How long doubtful outlines alone keep a page shown. */
+        const val DOUBT_MS = 1_000L
+        /** A doubtful outline counts for the page shown with every corner this near. */
+        const val SAME_PLACE = 0.04f
+        /** The same page may have moved this far between two frames, */
+        const val MOVE = 0.20f
+        /** with its shape changed by no more than this at any corner. */
+        const val SAME_SHAPE = 0.03f
         /** Corner trembling below this is detector noise on a page lying still. */
         const val STILL = 0.004f
 
@@ -108,6 +130,20 @@ internal class OutlineTracker {
             distance <= STILL -> 0.12f
             else -> (0.12f + (distance - STILL) / 0.03f * 0.68f).coerceAtMost(0.8f)
         }
+
+        /** Whether [b] is the outline [a] carried along as a whole: the phone moved, not another rectangle found. */
+        fun samePageMoved(a: CropQuad, b: CropQuad): Boolean {
+            fun middle(q: CropQuad) = NormalizedPoint(
+                (q.topLeft.x + q.topRight.x + q.bottomRight.x + q.bottomLeft.x) / 4f, (q.topLeft.y + q.topRight.y + q.bottomRight.y + q.bottomLeft.y) / 4f
+            )
+            val from = middle(a); val to = middle(b); val dx = to.x - from.x; val dy = to.y - from.y
+            if (hypot(dx, dy) > MOVE) return false
+            fun back(p: NormalizedPoint) = NormalizedPoint(p.x - dx, p.y - dy)
+            return farthestCorner(a, CropQuad(back(b.topLeft), back(b.topRight), back(b.bottomRight), back(b.bottomLeft))) <= SAME_SHAPE
+        }
+
+        /** Two outlines are of one page: every corner within [near], or the page carried along. */
+        fun onePage(a: CropQuad, b: CropQuad, near: Float = JUMP): Boolean = farthestCorner(a, b) <= near || samePageMoved(a, b)
 
         /** The largest distance between matching corners of two outlines. */
         fun farthestCorner(a: CropQuad, b: CropQuad): Float {
@@ -173,69 +209,4 @@ internal object IdCardOutline {
      */
     suspend fun choose(guide: CropQuad, photo: CropQuad?, drawn: CropQuad?, lookAgain: suspend () -> CropQuad?): CropQuad =
         listOf(photo, drawn).firstOrNull { fits(guide, it) }?.straightened() ?: choose(guide, lookAgain())
-}
-
-/**
- * Whether the page outline is lying still, judged from the detector's outline of each frame (T73, F372). The old test
- * compared each frame only with the one before, so a page or phone drifting slowly (under [STAY_STEP] a frame) counted
- * as still for ever and the shutter could fire on a moving page. Three rules, in corner distances normalised to the frame:
- * - **Anchor**: the outline at the start of a still run is kept, and the run ends once any corner is more than
- *   [MAX_DRIFT] from it, however small each step was.
- * - **Hysteresis**: a still run is kept up to [STAY_STEP] a frame, but a moving outline must settle below the tighter
- *   [ENTER_STEP] before a new run starts, so detector noise near the limit cannot flip the state every frame.
- * - **Jump**: a step of [STAY_STEP] or more (a sudden move, or another outline) ends the run at once.
- * A frame without an outline ends the run. One instance per camera screen, used from one thread.
- */
-internal class QuadStability {
-    private var previous: CropQuad? = null
-    private var anchor: CropQuad? = null
-    private var still = false
-
-    /** True while the outline [quad] (null: none found) has been lying still. [slack] widens the limits ([CARD_SLACK]). */
-    fun onFrame(quad: CropQuad?, slack: Float = 1f): Boolean {
-        val before = previous
-        previous = quad
-        if (quad == null || before == null) {
-            anchor = null
-            still = false
-            return false
-        }
-        val aligned = quad.alignTo(before)
-        val step = OutlineTracker.cornerDistance(before, aligned)
-        val calm = step < (if (still) STAY_STEP else ENTER_STEP) * slack
-        if (!calm) {
-            anchor = aligned
-            still = false
-            return false
-        }
-        val start = anchor ?: before
-        if (OutlineTracker.farthestCorner(start, aligned) > MAX_DRIFT * slack) {
-            anchor = aligned
-            still = false
-            return false
-        }
-        if (anchor == null) anchor = before
-        still = true
-        return true
-    }
-
-    fun reset() {
-        previous = null
-        anchor = null
-        still = false
-    }
-
-    companion object {
-        /**
-         * For an ID card (F1012): it is held close or zoomed in, where a hand's tremor moves the outline about twice as far, and a pale
-         * card's edge is found a little differently each frame. Its crop comes from the photo itself, and the photo must still be sharp.
-         */
-        const val CARD_SLACK = 2.2f
-        /** Mean corner step that keeps a still run going (the old single limit: handheld tremor). */
-        const val STAY_STEP = 0.018f
-        /** Mean corner step a moving outline must be under to start a still run. */
-        const val ENTER_STEP = 0.010f
-        /** Farthest corner may not wander farther than this from where the run began. */
-        const val MAX_DRIFT = 0.015f
-    }
 }

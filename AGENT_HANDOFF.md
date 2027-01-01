@@ -184,6 +184,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
+- **2027-01-01, owner's request for better page finding in the camera (F1041-F1043):** the 3-2-1 no longer starts again for one lost frame or a swaying hand, the outline follows a moving phone without blinking, and glides. Measured on filmed pages on a computer (`livevideo`), not on a phone: R447. Cluttered desks still fail: R448.
 - **2027-01-01, owner's request for more speed (F1040):** opening, translating and saving PDFs with big tables or many pages, and saving a scan. Measured on a computer only. Device check R445.
 - **2027-01-01, owner's request: Edit PDF with Word's behaviour, first run (F1031-F1034):** selecting over blocks and pages, find and replace, typing past a block's edges, larger text while typing. Device check R441.
 - **2027-01-01, owner's requests: Passport photos (F993) and borders (F1030):** a new tool under Images, and "Page border" in Edit PDF's Image or stamp. Device check R440.

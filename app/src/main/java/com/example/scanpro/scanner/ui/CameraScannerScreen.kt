@@ -1069,14 +1069,14 @@ fun CameraScannerScreen(
                 stable = heldStable
                 // A page of crisp strokes but little ink counts as sharp enough, as it does for the captured photo.
                 shutterWait.record(SystemClock.uptimeMillis(), if (result.strokesCrisp) maxOf(result.blurScore, PageQuality.BLUR_LIMIT) else result.blurScore, result.quad != null)
-                steadiness = if (result.quad == null) 0f else progress
+                steadiness = progress
                 // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
                 darkRoom?.update(result.brightness, SystemClock.uptimeMillis(), scanState.exposureIndex, scanState.exposureByUser, torchEnabled)
                     ?.let { scanState.exposureIndex = it }
                 // F510: only an outline that looks like a page is drawn; clutter, a dark frame or a weak guess draws nothing.
                 val pageMinArea = if (scanState.scanMode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
                 shownQuad = outlineTracker.update(
-                    result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, SystemClock.uptimeMillis()
+                    result.quad, SystemClock.uptimeMillis(), sure = result.showsLiveOutline(pageMinArea)
                 )
                 if (talkBackOn) {
                     // Not on the front camera: its preview is mirrored, and left and right would be said the wrong way round.
