@@ -17,3 +17,4 @@ Binding product and architecture decisions already settled by the owner. Do not 
 | 2026-12-24 | **The app's own scanner is the default:** a plain Scan opens the app's own camera; Google's scanner stays a choice in Settings. | `F819` |
 | 2026-12-24 | **Android's phone-to-phone transfer stays off for Android 9 to 11:** the app's own backup is the way to move to a new phone. | `F823`, `docs/privacy-policy/index.html` |
 | 2026-12-24 | **Filters for poor light:** the owner saw before and after pictures and approved them. | `F822`, `R389` |
+| 2027-01-01 | **Camera-first new look, switched off:** chosen from tappable pictures (six directions shown); built as debug-only code out of the release build, with no change to the shipped app. Step 2 and switching it on need a new yes. | `F1052`, `docs/NEW_LOOK.md` |

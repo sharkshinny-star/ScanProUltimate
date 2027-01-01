@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The switched-off new look (docs/NEW_LOOK.md); debug builds only. -->
+<resources>
+    <string name="newlook_preview_label">ScanAnyTime ಹೊಸ ನೋಟ</string>
+    <string name="newlook_your_papers">ನಿಮ್ಮ ಪತ್ರಗಳು</string>
+    <string name="newlook_see_all">ಎಲ್ಲವನ್ನೂ ನೋಡಿ</string>
+    <string name="newlook_back_to_camera">ಕ್ಯಾಮೆರಾಗೆ ಹಿಂತಿರುಗಿ</string>
+    <string name="newlook_search_hint">ಪತ್ರಗಳು ಮತ್ತು ಟೂಲ್‌ಗಳನ್ನು ಹುಡುಕಿ</string>
+    <string name="newlook_clear">ಅಳಿಸಿ</string>
+    <string name="newlook_tab_papers">ಪತ್ರಗಳು</string>
+    <string name="newlook_all">ಎಲ್ಲಾ</string>
+    <string name="newlook_all_tools">ಎಲ್ಲಾ ಟೂಲ್‌ಗಳು</string>
+    <string name="newlook_unfinished">ಅಪೂರ್ಣ ಸ್ಕ್ಯಾನ್</string>
+    <string name="newlook_finish">ಮುಗಿಸಿ</string>
+    <string name="newlook_nothing">ಆ ಹೆಸರಿನ ಪತ್ರ ಅಥವಾ ಟೂಲ್ ಇಲ್ಲ</string>
+    <string name="newlook_empty">ನಿಮ್ಮ ಸ್ಕ್ಯಾನ್‌ಗಳು ಇಲ್ಲಿ ಇರುತ್ತವೆ. ಪ್ರಾರಂಭಿಸಲು ಕ್ಯಾಮೆರಾವನ್ನು ಒಂದು ಪತ್ರದ ಕಡೆ ತಿರುಗಿಸಿ.</string>
+    <string name="newlook_locked">ಆ್ಯಪ್ ಲಾಕ್ ಆನ್ ಆಗಿದೆ. ಮೊದಲು ScanAnyTime ತೆರೆದು ಅನ್‌ಲಾಕ್ ಮಾಡಿ.</string>
+    <plurals name="newlook_pages">
+        <item quantity="one">%d ಪುಟ</item>
+        <item quantity="other">%d ಪುಟಗಳು</item>
+    </plurals>
+</resources>

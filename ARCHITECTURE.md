@@ -496,6 +496,8 @@ comes back through the sheet, `MainActivity` recognises it (`isProbe`) and shows
 
 ## 13. Modules and dependencies
 
+- **Switched-off new look (F1052):** `app/src/newlook/` (code, words, a manifest with one debug-only activity) is part of the `debug` source set only, so a release build cannot contain it and the shipped code cannot refer to it. Its screen, `CameraFirstHome`, takes the camera as a slot and everything else as callbacks. See `docs/NEW_LOOK.md`.
+
 All dependency coordinates live in `gradle/libs.versions.toml` (F71, 2026-11-08): `:app` uses `libs.*` accessors with shared `[versions]` refs for Compose BOM, CameraX, Room, Hilt, ML Kit and the test libraries, like `:translate` and `:baselineprofile` before it; lint's `UseTomlInstead` is on.
 
 | Module | Purpose |

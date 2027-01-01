@@ -369,3 +369,11 @@ if (providers.gradleProperty("scanpro.allFilesAccess").orNull == "false") {
     android.sourceSets.getByName("release").manifest.srcFile("src/noAllFilesAccess/AndroidManifest.xml")
 }
 
+// The switched-off new look (docs/NEW_LOOK.md): its code, words and second icon are part of debug builds and their unit
+// tests only. A release build has none of it.
+android.sourceSets.getByName("debug").apply {
+    kotlin.directories.add("src/newlook/java")
+    res.directories.add("src/newlook/res")
+    manifest.srcFile("src/newlook/AndroidManifest.xml")
+}
+

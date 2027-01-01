@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The switched-off new look (docs/NEW_LOOK.md); debug builds only. -->
+<resources>
+    <string name="newlook_preview_label">ScanAnyTime புதிய தோற்றம்</string>
+    <string name="newlook_your_papers">உங்கள் ஆவணங்கள்</string>
+    <string name="newlook_see_all">அனைத்தையும் காண்க</string>
+    <string name="newlook_back_to_camera">கேமராவுக்குத் திரும்பு</string>
+    <string name="newlook_search_hint">ஆவணங்கள், கருவிகளைத் தேடுங்கள்</string>
+    <string name="newlook_clear">அழி</string>
+    <string name="newlook_tab_papers">ஆவணங்கள்</string>
+    <string name="newlook_all">அனைத்தும்</string>
+    <string name="newlook_all_tools">அனைத்துக் கருவிகள்</string>
+    <string name="newlook_unfinished">முடிக்காத ஸ்கேன்</string>
+    <string name="newlook_finish">முடி</string>
+    <string name="newlook_nothing">அந்தப் பெயரில் ஆவணமோ கருவியோ இல்லை</string>
+    <string name="newlook_empty">உங்கள் ஸ்கேன்கள் இங்கே இருக்கும். தொடங்க, கேமராவை ஒரு ஆவணத்தை நோக்கிக் காட்டுங்கள்.</string>
+    <string name="newlook_locked">ஆப் பூட்டு இயக்கத்தில் உள்ளது. முதலில் ScanAnyTime-ஐத் திறந்து பூட்டை நீக்குங்கள்.</string>
+    <plurals name="newlook_pages">
+        <item quantity="one">%d பக்கம்</item>
+        <item quantity="other">%d பக்கங்கள்</item>
+    </plurals>
+</resources>

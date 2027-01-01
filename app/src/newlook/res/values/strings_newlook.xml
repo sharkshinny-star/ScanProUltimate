@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The switched-off new look (docs/NEW_LOOK.md); debug builds only. -->
+<resources>
+    <string name="newlook_preview_label">ScanAnyTime new look</string>
+    <string name="newlook_your_papers">Your papers</string>
+    <string name="newlook_see_all">See all</string>
+    <string name="newlook_back_to_camera">Back to camera</string>
+    <string name="newlook_search_hint">Search papers and tools</string>
+    <string name="newlook_clear">Clear</string>
+    <string name="newlook_tab_papers">Papers</string>
+    <string name="newlook_all">All</string>
+    <string name="newlook_all_tools">All tools</string>
+    <string name="newlook_unfinished">Unfinished scan</string>
+    <string name="newlook_finish">Finish</string>
+    <string name="newlook_nothing">No paper or tool has that name</string>
+    <string name="newlook_empty">Your scans will wait here. Point the camera at a paper to start.</string>
+    <string name="newlook_locked">The app lock is on. Open ScanAnyTime to unlock it first.</string>
+    <plurals name="newlook_pages">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
+</resources>

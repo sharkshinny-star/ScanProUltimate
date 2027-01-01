@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The switched-off new look (docs/NEW_LOOK.md); debug builds only. -->
+<resources>
+    <string name="newlook_preview_label">ScanAnyTime नया रूप</string>
+    <string name="newlook_your_papers">आपके काग़ज़</string>
+    <string name="newlook_see_all">सभी देखें</string>
+    <string name="newlook_back_to_camera">कैमरे पर वापस</string>
+    <string name="newlook_search_hint">काग़ज़ और टूल खोजें</string>
+    <string name="newlook_clear">मिटाएँ</string>
+    <string name="newlook_tab_papers">काग़ज़</string>
+    <string name="newlook_all">सभी</string>
+    <string name="newlook_all_tools">सभी टूल</string>
+    <string name="newlook_unfinished">अधूरा स्कैन</string>
+    <string name="newlook_finish">पूरा करें</string>
+    <string name="newlook_nothing">इस नाम का कोई काग़ज़ या टूल नहीं है</string>
+    <string name="newlook_empty">आपके स्कैन यहाँ रहेंगे। शुरू करने के लिए कैमरा किसी काग़ज़ की ओर करें।</string>
+    <string name="newlook_locked">ऐप लॉक चालू है। पहले ScanAnyTime खोलकर अनलॉक करें।</string>
+    <plurals name="newlook_pages">
+        <item quantity="one">%d पेज</item>
+        <item quantity="other">%d पेज</item>
+    </plurals>
+</resources>

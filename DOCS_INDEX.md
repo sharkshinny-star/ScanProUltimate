@@ -15,6 +15,7 @@ is from `git log` on 2026-12-06. When you add, retire or rename a document, chan
 | `AGENTS.md`, `CLAUDE.md` | Project rules every agent must follow |
 | `GEMINI.md` | Short entry file Gemini tools load automatically; points to the rules and tasks |
 | `docs/GITHUB_ACTIONS_BUDGET.md` | Workflow rules; read only before touching `.github/workflows/` |
+| `docs/NEW_LOOK.md` | The switched-off camera-first new look: where it lives, how to try it, what is missing, how to switch it on |
 | `AGENT_HANDOFF.md` | Current state, completed work, open issues, next steps |
 | `AGENT_COORDINATION.md` | The board: who is doing what today |
 | `docs/AGENT_START_PROMPTS.md` | Copy-and-paste prompts for the owner: start a conversation, do one action, change one feature, phone work, review, run two agents |
