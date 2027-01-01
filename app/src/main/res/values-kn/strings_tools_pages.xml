@@ -85,9 +85,9 @@
     <string name="pages_compress_estimating">ಪ್ರತಿ ಮಟ್ಟದಿಂದ ಏನು ಸಿಗುತ್ತದೆ ಎಂದು ಲೆಕ್ಕ ಹಾಕಲಾಗುತ್ತಿದೆ…</string>
     <string name="pages_compress_level">ಎಷ್ಟು ಚಿಕ್ಕದು</string>
     <string name="pages_compress_no_change">ಬದಲಾವಣೆ ಇಲ್ಲ</string>
-    <string name="pages_compress_text_note">ಈ PDF ಹೆಚ್ಚಾಗಿ ಪಠ್ಯ, ಅದು ಈಗಾಗಲೇ ಚಿಕ್ಕದು. ಸಂಕುಚನವು ಅದರ ಚಿತ್ರಗಳನ್ನು ಮಾತ್ರ ಚಿಕ್ಕದಾಗಿಸುತ್ತದೆ, ಹಾಗಾಗಿ ಹೆಚ್ಚು ಬದಲಾವಣೆ ನಿರೀಕ್ಷಿಸಬೇಡಿ; ಪಠ್ಯ ಸ್ಪಷ್ಟವಾಗಿ ಮತ್ತು ಹುಡುಕಬಹುದಾಗಿ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="pages_compress_text_note">ಸಂಕುಚನವು ಅದರ ಚಿತ್ರಗಳನ್ನು ಮಾತ್ರ ಚಿಕ್ಕದಾಗಿಸುತ್ತದೆ, ಹಾಗಾಗಿ ಹೆಚ್ಚು ಬದಲಾವಣೆ ನಿರೀಕ್ಷಿಸಬೇಡಿ; ಪಠ್ಯ ಸ್ಪಷ್ಟವಾಗಿ ಮತ್ತು ಹುಡುಕಬಹುದಾಗಿ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="pages_compress_no_gain">ಈ ಮಟ್ಟದಲ್ಲಿ ಈ PDF ಚಿಕ್ಕದಾಗುವ ಸಾಧ್ಯತೆ ಕಡಿಮೆ, ಹಾಗಾಗಿ ಅದೇ ಗಾತ್ರದ ಪ್ರತಿ ಸಿಗುತ್ತದೆ.</string>
-    <string name="pages_compress_picture_note">ಈ PDF ನಲ್ಲಿ ಪಠ್ಯ ಪದರವಿಲ್ಲ, ಹಾಗಾಗಿ ಈ ಮಟ್ಟದಲ್ಲಿ ಪ್ರತಿ ಪುಟವನ್ನು ಮತ್ತೆ ಚಿತ್ರವಾಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ. ಫಲಿತಾಂಶ ಮುನ್ನೋಟವು ಮೊದಲ ಪುಟ ಹೇಗೆ ಕಾಣುತ್ತದೆ ಎಂದು ತೋರಿಸುತ್ತದೆ.</string>
+    <string name="pages_compress_picture_note">ಈ PDF ನಲ್ಲಿ ಪಠ್ಯ ಪದರವಿಲ್ಲ, ಹಾಗಾಗಿ ಈ ಮಟ್ಟದಲ್ಲಿ ಪ್ರತಿ ಪುಟವನ್ನು ಮತ್ತೆ ಚಿತ್ರವಾಗಿ ಉಳಿಸಲಾಗುತ್ತದೆ.</string>
     <string name="pages_compress_target_unreachable">ಈ PDF ಸುಮಾರು %1$s ವರೆಗೆ ಮಾತ್ರ ಚಿಕ್ಕದಾಗಬಹುದು, ಹಾಗಾಗಿ ಅದಕ್ಕಿಂತ ಚಿಕ್ಕ ಗುರಿ ತಲುಪದಿರಬಹುದು.</string>
     <string name="pages_compress_target_text_warning">ಇಷ್ಟು ಚಿಕ್ಕ ಗಾತ್ರ ತಲುಪಲು ಪುಟಗಳನ್ನು ಚಿತ್ರಗಳಾಗಿ ಉಳಿಸಬಹುದು: ಆಗ ಅವುಗಳ ಪಠ್ಯವನ್ನು ಹುಡುಕಲು ಅಥವಾ ನಕಲಿಸಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="pages_compress_estimate_failed">ಈ PDF ಗೆ ಅಂದಾಜು ಲೆಕ್ಕ ಹಾಕಲಾಗಲಿಲ್ಲ. ಕೆಲಸ ಮುಗಿದಾಗ ನಿಜವಾದ ಗಾತ್ರ ತೋರಿಸಲಾಗುತ್ತದೆ.</string>

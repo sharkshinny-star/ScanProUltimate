@@ -43,6 +43,7 @@ internal fun sessionReviewStateOf(
         idKind = scanState.idKind.name,
         idComposite = scanState.idComposite?.let { names[it] },
         idSheet = scanState.idSheet?.takeIf { scanState.idComposite != null }?.let(::encodeIdSheet),
+        idSealed = scanState.idSealed.mapNotNull { names[it] },
         bookLayout = scanState.bookLayout,
         bookHalves = scanState.bookHalves.mapNotNull { names[it] },
         saveAsImages = scanState.saveAsImages,
@@ -81,6 +82,7 @@ internal fun applyResumedReview(
     review.idKind?.let { name -> IdCardKind.entries.firstOrNull { it.name == name } }?.let { scanState.idKind = it }
     review.idComposite?.let(byName::get)?.let { scanState.idComposite = it }
     review.idSheet?.let(::decodeIdSheet)?.let { scanState.idSheet = it }
+    scanState.idSealed = review.idSealed.mapNotNull(byName::get)
     review.bookLayout?.let { scanState.bookLayout = it }
     if (review.bookHalves.isNotEmpty()) scanState.bookHalves = review.bookHalves.mapNotNull(byName::get)
     scanState.saveAsImages = review.saveAsImages ?: rememberedSaveAsImages

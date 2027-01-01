@@ -82,11 +82,19 @@ internal class DocScreenText(
         }
     }
 
-    /** The typeface most of [text] is drawn in, for a text field, and how wide [text] is in it when its letters are [size] pixels large. */
-    fun fieldFace(text: String, style: RunStyle, size: Float): Pair<FontFamily, Float> {
-        val face = face(runs(text, style).maxByOrNull { (range, _) -> range.last - range.first }?.second ?: FontLink.System(style.family), style)
-        paint.typeface = face
+    /** Whether letters [drawn] wide can be stretched to [room]: much more or less, and the typeface's own widths are not to be trusted (F1001). */
+    private fun trusted(drawn: Float, room: Float) = room <= 0f || drawn > 0f && room / drawn in 0.4f..2.5f
+
+    /**
+     * The typeface most of [text] is drawn in, for a text field, and how wide [text] is in it when its letters are [size] pixels
+     * large. [room] is how wide it is to be: a typeface with no such widths gives way to the phone's, as the letters are clear.
+     */
+    fun fieldFace(text: String, style: RunStyle, size: Float, room: Float = 0f): Pair<FontFamily, Float> {
+        val own = face(runs(text, style).maxByOrNull { (range, _) -> range.last - range.first }?.second ?: FontLink.System(style.family), style)
         paint.textSize = size
+        paint.typeface = own
+        val face = if (trusted(paint.measureText(text), room)) own else DocScreenFonts.systemTypeface(style.family, style.bold, style.italic)
+        paint.typeface = face
         return families.getOrPut(face) { FontFamily(face) } to paint.measureText(text)
     }
 
@@ -114,7 +122,13 @@ internal class DocScreenText(
             val factor = if (drawn > 0f && piece.width > 0f) piece.width / drawn else 1f
             paint.textSize = style.size
             var x = piece.x
-            for ((range, link) in cut) {
+            if (!trusted(drawn, piece.width) && !PdfTextEditor.needsShaping(piece.text)) {
+                // Each letter where the PDF's own widths put it, not stretched.
+                for ((range, link) in cut) {
+                    paint.typeface = face(link, style)
+                    for (i in range) canvas.drawText(piece.text, i, i + 1, piece.x + measure.width(piece.text.substring(0, i), style), baseline, paint)
+                }
+            } else for ((range, link) in cut) {
                 paint.typeface = face(link, style)
                 canvas.save()
                 canvas.translate(x, baseline)

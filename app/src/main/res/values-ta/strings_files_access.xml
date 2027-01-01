@@ -3,7 +3,7 @@
 <resources>
     <string name="phone_pdfs_title">இந்த ஃபோனில் உள்ள கோப்புகள்</string>
     <string name="phone_files_card_title">உங்கள் அனைத்துக் கோப்புகளையும் இங்கே பாருங்கள்</string>
-    <string name="phone_pdfs_card_body">பதிவிறக்கங்கள், அரட்டை ஆப்ஸ் மற்றும் பிற கோப்புறைகளில் உள்ள PDF, படங்கள், Office கோப்புகளைக் கண்டறியுங்கள். உங்கள் ஆவணங்கள் உங்கள் ஃபோனிலேயே இருக்கும், இது விருப்பத்திற்குரியது.</string>
+    <string name="phone_pdfs_card_body">பதிவிறக்கங்கள், அரட்டை ஆப்ஸ் மற்றும் பிற கோப்புறைகளில் உள்ள PDF, படங்கள், Office கோப்புகளைக் கண்டறியுங்கள்.</string>
     <string name="phone_pdfs_card_hide">இந்தக் கார்டை மறை</string>
     <string name="phone_files_tab_mine">ஸ்கேன்கள்</string>
     <string name="phone_files_tab_phone">இந்த ஃபோனில்</string>

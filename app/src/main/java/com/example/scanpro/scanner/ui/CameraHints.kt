@@ -157,7 +157,7 @@ internal val CAMERA_HINT_GAP = 8.dp
 /** Where the camera picture starts, in px from the top of a portrait screen: the 4:3 frame is centred in its box ([PreviewInsets]). */
 internal fun cameraPictureTop(width: Int, height: Int, insets: PreviewInsets): Float {
     val box = height - insets.top - insets.bottom
-    return insets.top + ((box - width * 4f / 3f) / 2f).coerceAtLeast(0f)
+    return insets.top + ((box - (width + 2 * insets.side) * 4f / 3f) / 2f).coerceAtLeast(0f)
 }
 
 /**

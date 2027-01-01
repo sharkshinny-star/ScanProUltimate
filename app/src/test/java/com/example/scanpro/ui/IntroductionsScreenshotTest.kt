@@ -63,7 +63,8 @@ class IntroductionsScreenshotTest {
         compose.onNodeWithText(text(R.string.scan_idcard_intro_title)).assertExists()
         // The first sentence only, and no "Don't remind me again" box: the introduction shows once by itself.
         compose.onNodeWithText(com.example.scanpro.core.designsystem.firstSentence(text(R.string.intro_idcard_body))).assertExists()
-        compose.onNodeWithText(text(R.string.intro_idcard_body)).assertDoesNotExist()
+        // Since F1025 the text is that one sentence, so there is nothing more to hide.
+        assertEquals(text(R.string.intro_idcard_body), com.example.scanpro.core.designsystem.firstSentence(text(R.string.intro_idcard_body)))
         captureDialog("intro_camera_idcard_light")
         compose.onNodeWithText(text(R.string.scan_book_intro_start)).performClick()
         compose.waitForIdle()

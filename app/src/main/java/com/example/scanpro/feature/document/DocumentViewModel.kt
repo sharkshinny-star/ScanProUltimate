@@ -222,7 +222,13 @@ class DocumentViewModel @Inject constructor(
 
     fun applyFilterToAll(filter: PageFilter) = editor.submit(id, DocumentEdit.ApplyFilterToAll(filter))
 
-    fun rotatePage(pageId: String) = editor.submit(id, DocumentEdit.RotatePage(pageId))
+    /** Pages turned on the screen before their pictures are saved (F1016). */
+    val turns = PageTurns()
+
+    fun rotatePage(pageId: String) {
+        document.value?.pages?.firstOrNull { it.id == pageId }?.let(turns::tapped)
+        editor.submit(id, DocumentEdit.RotatePage(pageId)) { viewModelScope.launch { turns.failed(pageId) } }
+    }
 
     fun applyCrop(pageId: String, crop: CropQuad) = editor.submit(id, DocumentEdit.ApplyCrop(pageId, crop))
 

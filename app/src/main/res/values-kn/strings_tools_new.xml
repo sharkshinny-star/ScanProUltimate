@@ -36,7 +36,7 @@
         <item quantity="other">%1$d ಖಾಲಿ ಪುಟಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳು ಕೇವಲ ಬೂದು ಬಣ್ಣಕ್ಕೆ ಬದಲಾಗುತ್ತವೆ; ಅವುಗಳ ರೆಸಲ್ಯೂಶನ್ ಮತ್ತು ಹುಡುಕಬಹುದಾದ ಪಠ್ಯ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ. ಇತರ ಪುಟಗಳನ್ನು %1$d dpi ನಲ್ಲಿ ಬೂದು ಛಾಯೆಗಳಲ್ಲಿ ಮತ್ತೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಅವುಗಳ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ಹುಡುಕಲು ಅಥವಾ ನಕಲಿಸಲು ನಂತರ \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="tools_grey_confirm_body">ಬೂದು ಬಣ್ಣದ ಪ್ರತಿಯನ್ನು ಮಾಡುತ್ತದೆ. ಸ್ಕ್ಯಾನ್ ಅಲ್ಲದ ಪುಟಗಳ ಪಠ್ಯ ಚಿತ್ರವಾಗುತ್ತದೆ (%1$d dpi), ಅದನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗದು.</string>
     <string name="tools_grey_confirm_action">ಗ್ರೇಸ್ಕೇಲ್ ಮಾಡಿ</string>
     <string name="tools_grey_progress">ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_grey_err_failed">ಈ PDF ಅನ್ನು ಗ್ರೇಸ್ಕೇಲ್‌ಗೆ ಪರಿವರ್ತಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
@@ -91,7 +91,7 @@
     <string name="edit_crop_shape">ಪುಟದ ಆಕಾರ</string>
     <string name="tools_desc_crop_pdf">ಅಂಚುಗಳು ಅಥವಾ ಖಾಲಿ ಜಾಗ ತೆಗೆಯಿರಿ</string>
     <string name="hint_tool_crop_pdf">ಪ್ರತಿ ಪುಟದ ಅಂಚುಗಳನ್ನು ಕತ್ತರಿಸಿ: ವಿಷಯದ ಸುತ್ತ ತಾನಾಗಿ, ಅಥವಾ ಮಿಲಿಮೀಟರ್‌ನಲ್ಲಿ. ಪಠ್ಯ ಪದರ ಉಳಿಯುತ್ತದೆ.</string>
-    <string name="tools_crop_pdf_body">ಸ್ವಯಂ ಪ್ರತಿ ಪುಟವನ್ನು ವಿಷಯದ ಸುತ್ತ ಸ್ವಲ್ಪ ಜಾಗ ಬಿಟ್ಟು ಕತ್ತರಿಸುತ್ತದೆ; ಅಂಚುಗಳು ನೀವು ನಿಗದಿಪಡಿಸಿದ ಪ್ರಮಾಣವನ್ನು ಪ್ರತಿ ಪುಟದಿಂದ ತೋರಿಸಿದಂತೆ ಕತ್ತರಿಸುತ್ತದೆ. ಏನನ್ನೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ನಂತರ ದುರಸ್ತಿ ಮೂಲಕ ಪುಟಗಳನ್ನು ಮರಳಿ ಪಡೆಯಬಹುದು.</string>
+    <string name="tools_crop_pdf_body">ಏನನ್ನೂ ಅಳಿಸಲಾಗುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ನಂತರ ದುರಸ್ತಿ ಮೂಲಕ ಪುಟಗಳನ್ನು ಮರಳಿ ಪಡೆಯಬಹುದು.</string>
     <string name="tools_crop_pdf_mode_auto">ಸ್ವಯಂ ಕತ್ತರಿಸು</string>
     <string name="tools_crop_pdf_padding">ವಿಷಯದ ಸುತ್ತ ಜಾಗ</string>
     <string name="tools_crop_pdf_mm">%1$d ಮಿಮೀ</string>
@@ -107,7 +107,7 @@
     <string name="tools_tile_redact">ಮರೆಮಾಡು</string>
     <string name="tools_desc_redact">ಪದಗಳನ್ನು ಶಾಶ್ವತವಾಗಿ ಕಪ್ಪಾಗಿಸಿ</string>
     <string name="hint_tool_redact">ಹೆಸರುಗಳು, ಸಂಖ್ಯೆಗಳು ಅಥವಾ ಯಾವುದೇ ಪದಗಳನ್ನು ಎಲ್ಲಿದ್ದರೂ ಕಪ್ಪಾಗಿಸಿ. ಹೊಂದಿಕೆಯಾದ ಪುಟಗಳು ಚಿತ್ರಗಳಾಗುತ್ತವೆ, ಆದ್ದರಿಂದ ಪದಗಳು ನಿಜವಾಗಿಯೂ ಹೋಗುತ್ತವೆ, ಕೇವಲ ಮುಚ್ಚಲ್ಪಡುವುದಿಲ್ಲ.</string>
-    <string name="tools_redact_body">ಪ್ರತಿ ಹೊಂದಿಕೆಯನ್ನು ಕಪ್ಪಾಗಿ ಬಣ್ಣಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಹೊಂದಿಕೆ ಇರುವ ಪ್ರತಿ ಪುಟವನ್ನು ಚಿತ್ರವಾಗಿ ಮರುರಚಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಪಠ್ಯವನ್ನು ಮರಳಿ ಪಡೆಯಲಾಗದು. ಹೊಂದಿಕೆ ಇಲ್ಲದ ಪುಟಗಳು ತಮ್ಮ ಪಠ್ಯ ಉಳಿಸಿಕೊಳ್ಳುತ್ತವೆ. ಪಠ್ಯ ಮತ್ತೆ ಬೇಕಿದ್ದರೆ ನಂತರ “ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ” ಬಳಸಿ.</string>
+    <string name="tools_redact_body">ಪ್ರತಿ ಹೊಂದಿಕೆಯನ್ನು ಕಪ್ಪಾಗಿ ಬಣ್ಣಿಸಲಾಗುತ್ತದೆ ಮತ್ತು ಹೊಂದಿಕೆ ಇರುವ ಪ್ರತಿ ಪುಟವನ್ನು ಚಿತ್ರವಾಗಿ ಮರುರಚಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಪಠ್ಯವನ್ನು ಮರಳಿ ಪಡೆಯಲಾಗದು.</string>
     <string name="tools_redact_terms_label">ಕಪ್ಪಾಗಿಸಬೇಕಾದ ಪದಗಳು</string>
     <string name="tools_redact_terms_hint">ಸಾಲಿಗೆ ಒಂದು, ಅಥವಾ ಅಲ್ಪವಿರಾಮದಿಂದ ಬೇರ್ಪಡಿಸಿ</string>
     <string name="tools_redact_match_case">ದೊಡ್ಡ ಮತ್ತು ಸಣ್ಣ ಅಕ್ಷರ ಹೊಂದಿಸಿ</string>
@@ -141,7 +141,7 @@
     <string name="tools_tile_nup">N-up</string>
     <string name="tools_desc_nup">ಒಂದು ಹಾಳೆಯಲ್ಲಿ 2 ಅಥವಾ 4 ಪುಟಗಳು</string>
     <string name="hint_tool_nup">ಪ್ರತಿ ಹಾಳೆಯಲ್ಲಿ ಎರಡು ಅಥವಾ ನಾಲ್ಕು ಪುಟಗಳು, ಓದುವ ಕ್ರಮದಲ್ಲಿ: ಕರಡುಗಳು, ಸ್ಲೈಡ್‌ಗಳು ಅಥವಾ ಕೈಪಿಡಿಗಳನ್ನು ಮುದ್ರಿಸಲು.</string>
-    <string name="tools_nup_body">ಪುಟಗಳನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಓದುವ ಕ್ರಮದಲ್ಲಿ ಪಕ್ಕಪಕ್ಕ ಇಡಲಾಗುತ್ತದೆ. ಪಠ್ಯ ಮತ್ತು ಚಿತ್ರಗಳು ಸ್ಪಷ್ಟವಾಗಿ ಉಳಿಯುತ್ತವೆ: ಏನನ್ನೂ ಮರುಬರೆಯುವುದಿಲ್ಲ, ಸರಿಸಿ ಕುಗ್ಗಿಸಲಾಗುತ್ತದೆ ಅಷ್ಟೇ.</string>
+    <string name="tools_nup_body">ಪುಟಗಳನ್ನು ಚಿಕ್ಕದಾಗಿಸಿ ಓದುವ ಕ್ರಮದಲ್ಲಿ ಪಕ್ಕಪಕ್ಕ ಇಡಲಾಗುತ್ತದೆ.</string>
     <string name="tools_nup_action">ಹಾಳೆಗಳನ್ನು ಮಾಡಿ</string>
     <string name="tools_nup_progress">ಹಾಳೆಗಳನ್ನು ಜೋಡಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_nup_err_failed">ಈ PDF ಅನ್ನು ಜೋಡಿಸಲಾಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
@@ -159,7 +159,7 @@
     <string name="tools_tile_header_footer">ಹೆಡರ್/ಫೂಟರ್</string>
     <string name="tools_desc_header_footer">ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಪಠ್ಯ</string>
     <string name="hint_tool_header_footer">ಪ್ರತಿ ಪುಟದ ಮೇಲೆ ಅಥವಾ ಕೆಳಗೆ ಒಂದು ಸಾಲು: ಶೀರ್ಷಿಕೆ, ದಿನಾಂಕ ಅಥವಾ ಫೈಲ್ ಉಲ್ಲೇಖ.</string>
-    <string name="tools_hf_body">ಪಠ್ಯವನ್ನು ಪ್ರತಿ ಪುಟಕ್ಕೆ ಅದು ಕಾಣುವಂತೆ ಸೇರಿಸಲಾಗುತ್ತದೆ; ಉಳಿದದ್ದು ಹಾಗೆಯೇ ಇರುತ್ತದೆ. ಪುಟ ಸಂಖ್ಯೆಗೆ {page}, ಒಟ್ಟು ಪುಟಗಳಿಗೆ {total} ಬರೆಯಿರಿ.</string>
+    <string name="tools_hf_body">ಪುಟ ಸಂಖ್ಯೆಗೆ {page}, ಒಟ್ಟು ಪುಟಗಳಿಗೆ {total} ಬರೆಯಿರಿ.</string>
     <string name="tools_hf_header_label">ಹೆಡರ್ (ಪುಟದ ಮೇಲೆ)</string>
     <string name="tools_hf_footer_label">ಫೂಟರ್ (ಪುಟದ ಕೆಳಗೆ)</string>
     <string name="tools_hf_placeholders_hint">{page} ಪುಟ ಸಂಖ್ಯೆಯಾಗುತ್ತದೆ, {total} ಒಟ್ಟು ಪುಟಗಳ ಸಂಖ್ಯೆ.</string>
@@ -185,7 +185,7 @@
     <string name="tools_tile_redact_box">ಪ್ರದೇಶ ಮರೆಮಾಡು</string>
     <string name="tools_desc_redact_box">ಕಪ್ಪಾಗಿಸಲು ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ</string>
     <string name="hint_tool_redact_box">ಪುಟದ ಯಾವುದರ ಮೇಲಾದರೂ ಬಾಕ್ಸ್ ಎಳೆಯಿರಿ: ಫೋಟೋ, ಸಹಿ, ಕೈಬರಹ. ಬಾಕ್ಸ್‌ಗಳು ಶಾಶ್ವತವಾಗಿ ಕಪ್ಪಾಗುತ್ತವೆ.</string>
-    <string name="tools_redact_box_hint">ಬಾಕ್ಸ್ ಮಾಡಲು ಪುಟದ ಮೇಲೆ ಎಳೆಯಿರಿ. ಬಾಕ್ಸ್ ಆಯ್ಕೆಗೆ ಅದನ್ನು ಮುಟ್ಟಿ, ನಂತರ ಸರಿಸಲು ಎಳೆಯಿರಿ ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಲು ಹಿಡಿಕೆಗಳನ್ನು ಎಳೆಯಿರಿ.</string>
+    <string name="tools_redact_box_hint">ಬಾಕ್ಸ್ ಮಾಡಲು ಪುಟದ ಮೇಲೆ ಎಳೆಯಿರಿ.</string>
     <string name="tools_redact_box_peek">ಬಾಕ್ಸ್‌ಗಳ ಕೆಳಗೆ ನೋಡಿ</string>
     <string name="tools_redact_box_every_page">ಪ್ರತಿ ಪುಟದಲ್ಲೂ ಇದೇ ಜಾಗ</string>
     <string name="tools_redact_preview_title">ಉಳಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ</string>
@@ -234,7 +234,7 @@
     </plurals>
     <string name="wm_remove_none">ಯಾವುದೇ ವಾಟರ್‌ಮಾರ್ಕ್ ಕಂಡುಬಂದಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟದ ಚಿತ್ರದ ಭಾಗವಾಗಿರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ; ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡು ಅದನ್ನು ಮುಚ್ಚಬಹುದು.</string>
     <string name="wm_remove_action">ವಾಟರ್‌ಮಾರ್ಕ್ ತೆಗೆಯಿರಿ</string>
-    <string name="wm_remove_note">ScanAnyTime, Acrobat ಅಥವಾ Word ಸೇರಿಸಿದ ವಾಟರ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು, ಮತ್ತು ಹೆಚ್ಚಿನ ಪುಟಗಳಲ್ಲಿ ಓರೆಯಾಗಿ ಅಥವಾ ಪಾರದರ್ಶಕವಾಗಿ ಪುನರಾವರ್ತಿತ ಪಠ್ಯ ಅಥವಾ ಚಿತ್ರಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ. ಪ್ರತಿ ಪುಟದ ಉಳಿದ ಭಾಗ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="wm_remove_note">ScanAnyTime, Acrobat ಅಥವಾ Word ಸೇರಿಸಿದ ವಾಟರ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು, ಮತ್ತು ಹೆಚ್ಚಿನ ಪುಟಗಳಲ್ಲಿ ಓರೆಯಾಗಿ ಅಥವಾ ಪಾರದರ್ಶಕವಾಗಿ ಪುನರಾವರ್ತಿತ ಪಠ್ಯ ಅಥವಾ ಚಿತ್ರಗಳನ್ನು ತೆಗೆಯುತ್ತದೆ.</string>
     <string name="wm_replace_existing">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ ಇರುವ ವಾಟರ್‌ಮಾರ್ಕ್ ಅನ್ನು ಬದಲಾಯಿಸಿ</string>
     <string name="pn_existing_title">ಈ PDF ನಲ್ಲಿ ಈಗಾಗಲೇ ಪುಟ ಸಂಖ್ಯೆಗಳಿವೆ</string>
     <plurals name="pn_existing_body">
@@ -253,8 +253,8 @@
     <string name="tools_card_compare">PDF ಹೋಲಿಸಿ</string>
     <string name="tools_tile_compare">ಹೋಲಿಕೆ</string>
     <string name="tools_desc_compare">ಎರಡು ಆವೃತ್ತಿಗಳ ನಡುವೆ ಏನು ಬದಲಾಗಿದೆ ಎಂದು ತೋರಿಸಿ</string>
-    <string name="hint_tool_compare">PDF ನ ಹಳೆಯ ಮತ್ತು ಹೊಸ ಆವೃತ್ತಿಯನ್ನು ಆರಿಸಿ. ಹೊಸದು ಸೇರಿಸಿದ ಪದಗಳನ್ನು ಹೈಲೈಟ್ ಮಾಡಿ, ತೆಗೆದ ಪದಗಳನ್ನು ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ತೋರಿಸಿ ಹಿಂತಿರುಗುತ್ತದೆ.</string>
-    <string name="tools_compare_body">ಪಠ್ಯವನ್ನು ಮಾತ್ರ ಹೋಲಿಸಲಾಗುತ್ತದೆ, ಚಿತ್ರಗಳು ಅಥವಾ ವಿನ್ಯಾಸವನ್ನಲ್ಲ; ಖಾಲಿ ಜಾಗದ ವ್ಯತ್ಯಾಸಗಳನ್ನು ಎಣಿಸುವುದಿಲ್ಲ. ಫಲಿತಾಂಶವು ಮುಂದೆ ಸಾರಾಂಶವಿರುವ ಬದಲಾದ PDF: ಸೇರಿಸಿದ ಪದಗಳು ಹಸಿರಿನಲ್ಲಿ ಹೈಲೈಟ್, ತೆಗೆದ ಪದಗಳು ಕೆಂಪು ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ; ಯಾವುದೇ PDF ರೀಡರ್ ಇವನ್ನು ತೋರಿಸುತ್ತದೆ.</string>
+    <string name="hint_tool_compare">PDF ನ ಹಳೆಯ ಮತ್ತು ಹೊಸ ಆವೃತ್ತಿಯನ್ನು ಆರಿಸಿ.</string>
+    <string name="tools_compare_body">ಪಠ್ಯವನ್ನು ಮಾತ್ರ ಹೋಲಿಸುತ್ತದೆ. ಸೇರಿಸಿದ ಪದಗಳು ಹಸಿರು; ತೆಗೆದ ಪದಗಳು ಕೆಂಪು ಟಿಪ್ಪಣಿಗಳಲ್ಲಿ ಇರುತ್ತವೆ.</string>
     <string name="tools_compare_original">ಮೂಲ (ಹಳೆಯದು)</string>
     <string name="tools_compare_changed">ಬದಲಾದದ್ದು (ಹೊಸದು)</string>
     <string name="tools_compare_choose">PDF ಆರಿಸಿ</string>
@@ -298,8 +298,8 @@
     <string name="tools_card_batch">ಬ್ಯಾಚ್ ಪ್ರೊಸೆಸಿಂಗ್</string>
     <string name="tools_tile_batch">ಬ್ಯಾಚ್</string>
     <string name="tools_desc_batch">ಹಲವು PDFಗಳ ಮೇಲೆ ಒಂದೇ ಹಂತಗಳನ್ನು ಒಮ್ಮೆಗೇ ನಡೆಸಿ</string>
-    <string name="hint_tool_batch">50ರವರೆಗೆ PDFಗಳನ್ನು ಆರಿಸಿ, ಪ್ರತಿಯೊಂದರ ಮೇಲೆ ಕಂಪ್ರೆಸ್, ವಾಟರ್‌ಮಾರ್ಕ್, ಪುಟ ಸಂಖ್ಯೆಗಳಂತಹ ಹಂತಗಳ ಸರಣಿಯನ್ನು ನಡೆಸಿ. ಮತ್ತೆ ಬಳಸಲು ಸರಣಿಯನ್ನು ಉಳಿಸಿ.</string>
-    <string name="tools_batch_body">ಪ್ರತಿ ಫೈಲ್ ಹಂತಗಳನ್ನು ಕ್ರಮವಾಗಿ ದಾಟುತ್ತದೆ; ಪ್ರತಿ ಹಂತ ಹಿಂದಿನ ಹಂತದ ಫಲಿತಾಂಶದ ಮೇಲೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಪ್ರೊಸೆಸ್ ಮಾಡಲಾಗದ ಫೈಲ್ ಅನ್ನು ಬಿಡಲಾಗುತ್ತದೆ ಮತ್ತು ಕೊನೆಯಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುತ್ತದೆ; ಉಳಿದವು ಪೂರ್ಣಗೊಳ್ಳುತ್ತವೆ. ಹಲವು ಫಲಿತಾಂಶಗಳು ಒಂದು zip ಆಗಿ ಬರುತ್ತವೆ.</string>
+    <string name="hint_tool_batch">50ರವರೆಗೆ PDFಗಳನ್ನು ಆರಿಸಿ, ಪ್ರತಿಯೊಂದರ ಮೇಲೆ ಕಂಪ್ರೆಸ್, ವಾಟರ್‌ಮಾರ್ಕ್, ಪುಟ ಸಂಖ್ಯೆಗಳಂತಹ ಹಂತಗಳ ಸರಣಿಯನ್ನು ನಡೆಸಿ.</string>
+    <string name="tools_batch_body">ಪ್ರೊಸೆಸ್ ಮಾಡಲಾಗದ ಫೈಲ್ ಅನ್ನು ಬಿಡಲಾಗುತ್ತದೆ ಮತ್ತು ಕೊನೆಯಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಲಾಗುತ್ತದೆ; ಉಳಿದವು ಪೂರ್ಣಗೊಳ್ಳುತ್ತವೆ. ಹಲವು ಫಲಿತಾಂಶಗಳು ಒಂದು zip ಆಗಿ ಬರುತ್ತವೆ.</string>
     <string name="tools_batch_too_many">ಬ್ಯಾಚ್ ಪ್ರೊಸೆಸಿಂಗ್ ಗರಿಷ್ಠ %1$d ಫೈಲ್‌ಗಳನ್ನು ತೆಗೆದುಕೊಳ್ಳುತ್ತದೆ, ಆದ್ದರಿಂದ ಮೊದಲ %1$d ಮಾತ್ರ ಇರಿಸಲಾಗಿದೆ.</string>
     <string name="tools_batch_files_title">ಫೈಲ್‌ಗಳು</string>
     <string name="tools_batch_chains_title">ಸಿದ್ಧ ಮತ್ತು ಉಳಿಸಿದ ಸರಣಿಗಳು</string>
@@ -466,7 +466,7 @@
     <string name="tools_tile_sanitise">ಮರೆಮಾಡಿದ ಡೇಟಾ</string>
     <string name="tools_desc_sanitise">ಮೆಟಾಡೇಟಾ, ಸ್ಕ್ರಿಪ್ಟ್, ಲಗತ್ತುಗಳು ಮತ್ತು ಇನ್ನಷ್ಟು ತೆಗೆಯಿರಿ</string>
     <string name="hint_tool_sanitise">PDF ನಲ್ಲಿ ಪುಟಗಳ ಹೊರತಾಗಿ ಇರುವುದನ್ನು ಹುಡುಕಿ ತೆಗೆಯಿರಿ: ದಾಖಲೆ ವಿವರಗಳು, ಲಗತ್ತಿಸಿದ ಫೈಲ್‌ಗಳು, ಸ್ಕ್ರಿಪ್ಟ್‌ಗಳು, ಮರೆಮಾಡಿದ ಪದರಗಳು, ಟಿಪ್ಪಣಿಗಳು, ಫಾರ್ಮ್ ಉತ್ತರಗಳು ಮತ್ತು ಹಳೆಯ ಆವೃತ್ತಿಗಳು.</string>
-    <string name="sanitise_body">ಫಲಿತಾಂಶ ಹೊಸ ಪ್ರತಿ; ನಿಮ್ಮ ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ. ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತ PDF ಅನ್ನು ಮೊದಲು ಅನ್‌ಲಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ ಮತ್ತು ಫಲಿತಾಂಶವನ್ನು ಅದೇ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಮತ್ತೆ ಲಾಕ್ ಮಾಡಲಾಗುತ್ತದೆ.</string>
+    <string name="sanitise_body">ಫಲಿತಾಂಶ ಹೊಸ ಪ್ರತಿ; ನಿಮ್ಮ ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="sanitise_progress">ಮರೆಮಾಡಿದ ಡೇಟಾ ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="sanitise_err_failed">ಈ PDF ಅನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸಲಾಗಲಿಲ್ಲ</string>
     <string name="sanitise_err_layers">ಮರೆಮಾಡಿದ ಒಂದು ಪದರವನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಆದ್ದರಿಂದ ಏನನ್ನೂ ತೆಗೆದುಹಾಕಿಲ್ಲ. ಉಳಿದದ್ದನ್ನು ತೆಗೆದುಹಾಕಲು “ಮರೆಮಾಡಿದ ಪದರಗಳು” ಟಿಕ್ ತೆಗೆಯಿರಿ.</string>
@@ -539,14 +539,14 @@
     <string name="bookmarks_edit_title">ಬುಕ್‌ಮಾರ್ಕ್ ಸಂಪಾದಿಸಿ</string>
     <string name="bookmarks_title_label">ಶೀರ್ಷಿಕೆ</string>
     <string name="bookmarks_headings_title">ಸಿಕ್ಕ ಶೀರ್ಷಿಕೆಗಳು</string>
-    <string name="bookmarks_headings_none">ಯಾವುದೇ ಶೀರ್ಷಿಕೆ ಸಿಗಲಿಲ್ಲ. ಶೀರ್ಷಿಕೆಗಳು ಮುಖ್ಯ ಪಠ್ಯಕ್ಕಿಂತ ದೊಡ್ಡ ಅಥವಾ ದಪ್ಪ ಸಾಲುಗಳು, ಅಥವಾ “1.2 ಶೀರ್ಷಿಕೆ” ಯಂತೆ ಸಂಖ್ಯೆಯುಳ್ಳವು. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳಿಗೆ ಮೊದಲು OCR ಬೇಕು.</string>
+    <string name="bookmarks_headings_none">ಯಾವುದೇ ಶೀರ್ಷಿಕೆ ಸಿಗಲಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳಿಗೆ ಮೊದಲು OCR ಬೇಕು.</string>
     <string name="bookmarks_headings_body">ಶೀರ್ಷಿಕೆಯಲ್ಲದ ಸಾಲಿನ ಗುರುತು ತೆಗೆಯಿರಿ. ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಿ ಟ್ಯಾಪ್ ಮಾಡುವವರೆಗೆ ಏನೂ ಉಳಿಸಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="bookmarks_headings_replace">ಈಗಿನ ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಬದಲಿಸಿ</string>
     <plurals name="bookmarks_headings_use">
         <item quantity="one">%d ಶೀರ್ಷಿಕೆ ಬಳಸಿ</item>
         <item quantity="other">%d ಶೀರ್ಷಿಕೆಗಳನ್ನು ಬಳಸಿ</item>
     </plurals>
-    <string name="bookmarks_body">ಬುಕ್‌ಮಾರ್ಕ್ ಅನ್ನು ಸಂಪಾದಿಸಲು, ಸರಿಸಲು, ಒಳಗೊಳಿಸಲು ಅಥವಾ ಅಳಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಬದಲಾವಣೆಗಳನ್ನು ಪ್ರತಿಯಲ್ಲಿ ಉಳಿಸಲಾಗುತ್ತದೆ; ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="bookmarks_body">ಬುಕ್‌ಮಾರ್ಕ್ ಅನ್ನು ಸಂಪಾದಿಸಲು, ಸರಿಸಲು, ಒಳಗೊಳಿಸಲು ಅಥವಾ ಅಳಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="bookmarks_progress">ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <plurals name="bookmarks_done">
         <item quantity="one">%d ಬುಕ್‌ಮಾರ್ಕ್ ಉಳಿಸಲಾಗಿದೆ</item>
@@ -565,7 +565,7 @@
     <string name="pdfa_change_pictures">ಎಂಬೆಡ್ ಆಗದ ಬೇರೆ ಫಾಂಟ್ ಅಥವಾ ಮುದ್ರಣ (CMYK) ಬಣ್ಣಗಳನ್ನು ಬಳಸುವ ಪುಟವನ್ನು 200 dpi ಚಿತ್ರವಾಗಿ ಮಾಡಲಾಗುತ್ತದೆ. ಆಗ ಅದರ ಪಠ್ಯವನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಅಥವಾ ಹುಡುಕಲು ಆಗುವುದಿಲ್ಲ.</string>
     <string name="pdfa_change_removed">JavaScript, ಲಗತ್ತಿಸಿದ ಫೈಲ್‌ಗಳು, ಬೇರೆ ಪ್ರೋಗ್ರಾಂಗಳನ್ನು ತೆರೆಯುವ ಕ್ರಿಯೆಗಳು ಮತ್ತು ಮರೆಮಾಡಿದ ಅಥವಾ ಬೆಂಬಲವಿಲ್ಲದ ಟಿಪ್ಪಣಿಗಳನ್ನು ತೆಗೆಯಲಾಗುತ್ತದೆ.</string>
     <string name="pdfa_change_colour">sRGB ಬಣ್ಣದ ಪ್ರೊಫೈಲ್, ಸಂಗ್ರಹ ಮೆಟಾಡೇಟಾ ಮತ್ತು ದಾಖಲೆ ID ಸೇರಿಸಲಾಗುತ್ತದೆ.</string>
-    <string name="pdfa_not_validated">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ, ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ಈ ಆ್ಯಪ್ ಫಲಿತಾಂಶವನ್ನು veraPDF ನಂತಹ ವ್ಯಾಲಿಡೇಟರ್‌ನಿಂದ ಪರಿಶೀಲಿಸಲಾಗದು; ಸಂಗ್ರಹಕ್ಕೆ ಪುರಾವೆ ಬೇಕಾದರೆ ಅಲ್ಲಿ ಪರಿಶೀಲಿಸಿ.</string>
+    <string name="pdfa_not_validated">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ, ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ.</string>
     <string name="pdfa_body">ಸುರಕ್ಷಿತ PDF ಮೊದಲು ಅದರ ಪಾಸ್‌ವರ್ಡ್ ಕೇಳುತ್ತದೆ. ನಂತರ PDF/A ಪ್ರತಿ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ, PDF/A ಗೆ ಅದು ಅಗತ್ಯ. ಮೂಲ ಫೈಲ್ ಉಳಿಯುತ್ತದೆ.</string>
     <string name="pdfa_progress">PDF/A ಪ್ರತಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="pdfa_done">PDF/A-2b ಗಾಗಿ ಮಾಡಲಾಗಿದೆ (ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ).</string>

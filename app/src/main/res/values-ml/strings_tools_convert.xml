@@ -117,7 +117,7 @@
     <string name="cvt_ximg_fact_pictures">ചിത്രങ്ങൾ</string>
     <string name="cvt_ximg_fact_pages">ചിത്രങ്ങളുള്ള പേജുകൾ</string>
     <string name="cvt_ximg_fact_formats">ഫോർമാറ്റുകൾ</string>
-    <string name="cvt_ximg_hint">JPG ചിത്രങ്ങൾ ഉള്ളതുപോലെ, ഗുണമേന്മ നഷ്ടപ്പെടാതെ സേവ് ചെയ്യും; മറ്റുള്ളവയും സുതാര്യഭാഗമുള്ളവയും PNG ആയി സേവ് ചെയ്യും. പല പേജുകളിൽ ഉപയോഗിച്ച ചിത്രം ഒരിക്കൽ മാത്രം സേവ് ചെയ്യും.</string>
+    <string name="cvt_ximg_hint">JPG ചിത്രങ്ങൾ ഉള്ളതുപോലെ, ഗുണമേന്മ നഷ്ടപ്പെടാതെ സേവ് ചെയ്യും; മറ്റുള്ളവയും സുതാര്യഭാഗമുള്ളവയും PNG ആയി സേവ് ചെയ്യും.</string>
     <plurals name="cvt_ximg_tiny">
         <item quantity="one">%1$d വളരെ ചെറിയ ചിത്രം (വര, ബുള്ളറ്റ് അല്ലെങ്കിൽ ഇടം) ഒഴിവാക്കി.</item>
         <item quantity="other">%1$d വളരെ ചെറിയ ചിത്രങ്ങൾ (വരകൾ, ബുള്ളറ്റുകൾ, ഇടങ്ങൾ) ഒഴിവാക്കി.</item>

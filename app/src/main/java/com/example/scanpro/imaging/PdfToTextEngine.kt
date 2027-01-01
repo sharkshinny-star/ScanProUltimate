@@ -193,8 +193,8 @@ object PdfToTextEngine {
      * The document model of the read pages (plan R1): a page with a text layer from its own text, drawing and links; a
      * page read by OCR from where its words sit; a page with no text empty. [withImages] reads image files for Word.
      */
-    internal fun buildModel(document: PDDocument, pages: List<PdfTextPage>, withImages: Boolean): DocModel {
-        val options = DocExtractor.Options(withImageData = withImages)
+    internal fun buildModel(document: PDDocument, pages: List<PdfTextPage>, withImages: Boolean, formCells: Boolean = false): DocModel {
+        val options = DocExtractor.Options(withImageData = withImages, formCells = formCells)
         val raws = pages.mapIndexed { index, page ->
             val pdPage = document.getPage(index)
             val turned = ((pdPage.rotation % 360) + 360) % 360 in setOf(90, 270)

@@ -17,7 +17,8 @@ import com.example.scanpro.imaging.PdfSecurity
 import com.example.scanpro.imaging.SpecialExporters
 import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.imaging.XlsxExporter
-import com.example.scanpro.intelligence.OcrLayout
+import com.example.scanpro.imaging.ScanDocx
+import com.example.scanpro.intelligence.PageRows
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -127,11 +128,19 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         userRequire(doc.ocrText.isNotBlank(), R.string.err_no_text_to_export)
         val file = freshExportFile(safeName(doc.title), "docx")
-        DocxExporter.export(doc.title, doc.pages.sortedBy { it.position }.map { it.ocrText }, file) {
+        val pages = doc.pages.sortedBy { it.position }.map { ScanDocx.Page(it.ocrWords, pictureAspect(it.imagePath), it.ocrText) }
+        DocxExporter.exportScan(pages, file) {
             // In the app's language: this line is written into the file, so a fixed English one would show up in a Hindi document.
             AppStrings.get(R.string.doc_no_text_recognized)
         }
         file
+    }
+
+    /** Width over height of a page's picture; A4's when it cannot be read. */
+    private fun pictureAspect(path: String): Float {
+        val size = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(path, size)
+        return if (size.outWidth > 0 && size.outHeight > 0) size.outWidth.toFloat() / size.outHeight else 210f / 297f
     }
 
     /**
@@ -142,9 +151,9 @@ internal class DocumentExporter(
         val doc = requireDocument(id)
         userRequire(doc.ocrText.isNotBlank(), R.string.err_no_text_to_export)
         val sheets = doc.pages.sortedBy { it.position }.mapIndexed { index, page ->
-            val rows = if (page.ocrWords.isNotEmpty()) OcrLayout.table(page.ocrWords)
-            else page.ocrText.lines().filter { it.isNotBlank() }.map { listOf(it.trim()) }
-            XlsxExporter.Sheet("Page ${index + 1}", rows)
+            val grid = PageRows.grid(PageRows.of(page.ocrWords))
+            val rows = grid.rows.ifEmpty { page.ocrText.lines().filter { it.isNotBlank() }.map { listOf(it.trim()) } }
+            XlsxExporter.Sheet("Page ${index + 1}", rows, grid.widths)
         }
         val file = freshExportFile(safeName(doc.title), "xlsx")
         XlsxExporter.export(sheets, file)

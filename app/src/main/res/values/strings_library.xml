@@ -254,7 +254,7 @@
     <string name="settings_share_subtitle">Send the Play Store link to a friend</string>
     <string name="settings_library_title">Your library</string>
     <string name="settings_free_space_title">Free up space</string>
-    <string name="settings_free_space_subtitle">Older scans are saved in larger PDFs than needed. Rebuilding them frees up to %1$s and keeps every page and the searchable text.</string>
+    <string name="settings_free_space_subtitle">Frees up to %1$s. Every page and its text stay.</string>
     <string name="settings_free_space_action">Free up</string>
     <string name="settings_free_space_running">Freeing up space…</string>
     <string name="settings_free_space_done">Freed %1$s</string>
@@ -265,7 +265,7 @@
     <string name="lib_menu_lock_folder">Lock folder</string>
     <string name="lib_menu_unlock_folder">Remove lock</string>
     <string name="lib_lock_folder_title">Lock “%1$s”?</string>
-    <string name="lib_lock_folder_message">Its documents will be hidden from All, Recent and search, and opening the folder will ask for your fingerprint, face or screen lock. This hides the folder inside ScanAnyTime; it does not encrypt the files, and backups still include them.</string>
+    <string name="lib_lock_folder_message">Hides the folder until you use your fingerprint, face or screen lock. The files are not encrypted, and backups include them.</string>
     <!-- Scanning defaults -->
     <string name="settings_default_mode_title">Camera opens in</string>
     <string name="settings_default_mode_subtitle">The mode the scanner starts in</string>
@@ -273,7 +273,7 @@
     <string name="settings_default_filter_subtitle">The look new scans start with; you can change it per page</string>
     <string name="settings_default_filter_automatic">Automatic</string>
     <string name="settings_review_mode_title">Check pages before saving</string>
-    <string name="settings_review_mode_subtitle">Always: you check the pages of every scan before it is saved. If needed: Done saves straight away unless a page has no outline, is blurred, has glare or is too dark. Never: always saves at once with the automatic crop and filter. Pages from Google AI Scanner are shown only if one needs a look</string>
+    <string name="settings_review_mode_subtitle">Check pages before they are saved: always, only when one looks wrong, or never</string>
 
     <!-- Home: "Did you know?" tips (feature/library/HomeTips.kt) -->
     <string name="tip_eyebrow">Did you know?</string>
@@ -353,4 +353,5 @@
         <item quantity="one">Moves to the Recycle bin for %d day</item>
         <item quantity="other">Moves to the Recycle bin for %d days</item>
     </plurals>
+    <string name="lib_deselect_all">Deselect all</string>
 </resources>

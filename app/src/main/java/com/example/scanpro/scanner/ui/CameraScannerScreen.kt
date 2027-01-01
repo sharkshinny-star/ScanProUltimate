@@ -1,5 +1,10 @@
 package com.example.scanpro.scanner.ui
 
+import androidx.compose.ui.layout.layout
+import com.example.scanpro.core.designsystem.HandMove
+import com.example.scanpro.core.designsystem.GestureHand
+import com.example.scanpro.core.designsystem.HintTimeout
+import com.example.scanpro.core.designsystem.HintLabel
 import com.example.scanpro.googlePagesReviewMode
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.data.prefs.ScannerPrefs
@@ -32,7 +37,11 @@ import com.example.scanpro.scanner.HardwareShutter
 import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.feature.idshare.IdPreviewDialog
 import com.example.scanpro.feature.idshare.IdPreviewState
+import com.example.scanpro.core.ui.CropEditorDialog
+import com.example.scanpro.scanner.CardInGuide
 import com.example.scanpro.scanner.IdCardOutline
+import com.example.scanpro.scanner.idGuideAllowsCapture
+import androidx.compose.runtime.rememberUpdatedState
 import com.example.scanpro.scanner.IdGuideSpec
 import com.example.scanpro.scanner.OpenCvDocumentAnalyzer
 import com.example.scanpro.scanner.OpenCvScanProcessor
@@ -753,7 +762,18 @@ fun CameraScannerScreen(
     var cameraSetup by remember { mutableStateOf(CameraSetup.working) }
     // Which setups have had their one retry after a stream error (R109).
     val errorRecovery = remember { CameraErrorRecovery() }
-    val pageLimit = scanState.pageLimit(retakeOfPage)
+    // F1007: pages of the card being shot now. A card already put on its page is finished, so a next one can follow it.
+    fun cardPages() = pages.filterNot(::isIdPage)
+    val pageLimit = scanState.pageLimit(retakeOfPage, cardsDone = pages.count(::isIdPage))
+
+    /** F1007: a new card begins: the composed page before it stays as it is and is not laid out again. */
+    fun sealIdPage() {
+        val done = scanState.idComposite ?: return
+        val own = listOf(done) + separateIdPages(pages, pages.firstOrNull { it.toString() == done }, scanState.bookHalves, scanState.idSealed).map { it.toString() }
+        scanState.idSealed = (scanState.idSealed + own).distinct()
+        scanState.bookHalves = (scanState.bookHalves + done).distinct()
+        scanState.idComposite = null
+    }
 
     val retaking = scanState.isRetaking(pages.size)
     // Leaving: the detector stops at once, so its OpenCV work does not compete with the slide-out animation (the preview
@@ -828,11 +848,12 @@ fun CameraScannerScreen(
                     limit = pageLimit,
                     noRoom = PickResult.NoRoom in picks
                 )?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                if (copied.isNotEmpty() && scanState.scanMode == ScanMode.ID_CARD) sealIdPage()
                 pages.addAll(copied)
                 status = when {
-                    scanState.scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_ready)
+                    scanState.scanMode == ScanMode.ID_CARD && scanBothSides && cardPages().size == 1 -> resources.getString(R.string.scan_status_front_ready)
                     scanState.scanMode == ScanMode.ID_CARD && scanState.idKind == IdCardKind.PASSPORT && pages.isNotEmpty() ->
-                        resources.getString(R.string.scan_status_passport_saved, pageLimit)
+                        resources.getString(R.string.scan_status_passport_saved, IdCardKind.PASSPORT_MAX_PAGES)
                     pages.isNotEmpty() -> resources.getQuantityString(R.plurals.scan_status_pages_ready, pages.size, pages.size)
                     else -> resources.getString(R.string.scan_status_select_document)
                 }
@@ -1022,6 +1043,12 @@ fun CameraScannerScreen(
     // corner dots follow a held copy of it, so they do not blink (R61).
     val stableHold = remember { StableHold(STABLE_RELEASE_MS) }
     val shutterWait = remember { ShutterSteadyWait() }
+    // Where the ID card guide lies now, and whether the card seen last is in it.
+    fun idGuideNow() = IdGuideSpec(
+        previewView.width.toFloat(), previewView.height.toFloat(),
+        previewView.resources.displayMetrics.density, scanState.idKind.heightRatio, scanState.idKind.aboveShare
+    )
+    var cardInGuide by remember { mutableStateOf(false) }
     val analyzer = remember {
         OpenCvDocumentAnalyzer(
             onDetection = detect@{ result, isStable, progress ->
@@ -1059,10 +1086,22 @@ fun CameraScannerScreen(
                 // "Hold… capturing" is chosen where it is shown, which knows whether auto-capture is on.
                 // F644 (owner, 2026-12-16): no "the image is blurry" message while scanning. A blurry frame leaves the hint as
                 // it was; auto-capture still waits for a sharp frame and the captured page is still checked for blur.
+                if (scanState.scanMode == ScanMode.ID_CARD) {
+                    val inGuide = idGuideAllowsCapture(ScanMode.ID_CARD, idGuideNow(), result.frameWidth, result.frameHeight, shownQuad)
+                    if (inGuide != cardInGuide) {
+                        cardInGuide = inGuide
+                        if (liveHintShown in CARD_HINTS) liveGuidance = resources.getString(cardHintRes(inGuide))
+                    }
+                }
                 liveHintRes(result.guidance, liveHintShown)?.let { hint ->
                     guidanceHold.update(hint, SystemClock.uptimeMillis())?.let { label ->
                         liveHintShown = label
-                        liveGuidance = resources.getString(FlashSupport.guidanceRes(label, scanState.hasFlash))
+                        // "Move closer and centre the page" is no help with a card that has to fit the borders.
+                        // "Ready" only once the card itself is outlined in the borders (F1012): it used to be said of anything found.
+                        val said = if (scanState.scanMode == ScanMode.ID_CARD && (label == R.string.scan_guidance_point_at_document ||
+                                label == R.string.scan_guidance_move_closer || label == R.string.scan_guidance_ready)
+                        ) cardHintRes(cardInGuide) else label
+                        liveGuidance = resources.getString(FlashSupport.guidanceRes(said, scanState.hasFlash))
                     }
                 }
             },
@@ -1183,13 +1222,7 @@ fun CameraScannerScreen(
         analyzer.autoCaptureEnabled = autoCaptureActive
         analyzer.mode = scanState.scanMode
         // ID card mode fires only on an outline that fits the guide; the guide's place is read from the live view per frame.
-        val kind = scanState.idKind
-        analyzer.idGuide = {
-            IdGuideSpec(
-                previewView.width.toFloat(), previewView.height.toFloat(),
-                previewView.resources.displayMetrics.density, kind.heightRatio, kind.aboveShare
-            )
-        }
+        analyzer.idGuide = ::idGuideNow
     }
 
     /** The folder the user picked for "Images (JPG)" while the Save step waits; the save carries on with it (or stops without one). */
@@ -1383,7 +1416,7 @@ fun CameraScannerScreen(
 
     /** Both sides are shot and not on their page yet: finishing asks "two copies?" first ([idCardAsksForCopies]). */
     fun idAsksForCopies() =
-        idCardAsksForCopies(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, pages.size, retakeOfPage != null)
+        idCardAsksForCopies(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, cardPages().size, retakeOfPage != null)
 
     // The two sides whose page could not be made: the review's Save then keeps them as two pages instead of asking again.
     var idPageFailedFor by remember { mutableStateOf<List<Uri>?>(null) }
@@ -1410,14 +1443,16 @@ fun CameraScannerScreen(
         var placed = false
         try {
             val drawn = withContext(Dispatchers.Default) { IdShare.writeScanPages(sides, sheet, files) }
-            if (!drawn || pages.toList() != replaced) return false
+            if (!drawn || replaced.isEmpty() || !pages.containsAll(replaced)) return false
             val uris = files.map { Uri.fromFile(it) }
-            val twoSides = scanState.idKind == IdCardKind.BOTH_SIDES
+            val twoSides = scanState.idKind != IdCardKind.PASSPORT
             // A look or sliders set on every page being replaced stay on the new one.
             val look = replaced.map { filters[it.toString()] }.distinct().singleOrNull().takeIf { twoSides }
             val sliders = replaced.map { adjustments[it.toString()] }.distinct().singleOrNull().takeIf { twoSides }
-            pages.clear()
-            pages.addAll(uris)
+            // In place: pages of a card scanned before this one stay (F1007).
+            val at = pages.indexOf(replaced.first())
+            pages.removeAll(replaced)
+            pages.addAll(at.coerceIn(0, pages.size), uris)
             uris.forEach { uri ->
                 val key = uri.toString()
                 quads[key] = CropQuad.DEFAULT
@@ -1443,7 +1478,7 @@ fun CameraScannerScreen(
         val crops = captured.map { quads[it.toString()] }
         withContext(NonCancellable + Dispatchers.IO) {
             stashIdSides(sessionDir, *captured.map { File(it.path.orEmpty()) }.toTypedArray())
-            if (captured.size == 2) writeIdSideCrops(sessionDir, crops)
+            if (captured.size in 1..2) writeIdSideCrops(sessionDir, crops)
         }
     }
 
@@ -1464,7 +1499,8 @@ fun CameraScannerScreen(
                         quads.remove(old.toString()); filters.remove(old.toString()); adjustments.remove(old.toString())
                         deleteInBackground(File(old.path.orEmpty()))
                     }
-                    scanState.openReviewAt(0)
+                    withContext(Dispatchers.IO) { writeIdSideCrops(sessionDir, request.crops) }
+                    scanState.openReviewAt(pages.indexOfFirst { it.toString() == scanState.idComposite }.coerceAtLeast(0))
                 }
                 request.relayout -> Toast.makeText(context, R.string.id_layout_failed, Toast.LENGTH_LONG).show()
                 ok -> if (request.save) saveReviewed() else reviewOrSave()
@@ -1484,7 +1520,7 @@ fun CameraScannerScreen(
         if (idAsksForCopies()) {
             scanState.processing = true
             status = resources.getString(R.string.scan_status_id_composing)
-            val captured = pages.toList()
+            val captured = cardPages()
             val ok = try {
                 // A side shot a moment ago may still be finding its crop (up to a second with edge detection on);
                 // without it that side would go onto the page as the whole photo, desk and all.
@@ -1516,18 +1552,26 @@ fun CameraScannerScreen(
     fun openCardLayout() {
         scope.launch {
             var sides: List<Bitmap>? = null
-            val shown = pages.toList()
+            val all = pages.toList()
+            // The card's own page(s) only: cards scanned before it stay as they are.
+            val composed = all.firstOrNull { it.toString() == scanState.idComposite }
+            val shown = listOfNotNull(composed) + separateIdPages(all, composed, scanState.bookHalves, scanState.idSealed)
+            var files = emptyList<File>()
+            var crops = emptyList<CropQuad?>()
             scanState.holdProcessing {
                 val (photos, kept) = withContext(Dispatchers.IO) { idSidePhotos(sessionDir) to idSideCrops(sessionDir) }
-                sides = photos?.let { files ->
-                    straightenedSides(files, files.mapIndexed { i, f -> kept[i] ?: quads[Uri.fromFile(File(sessionDir, f.name)).toString()] })
+                sides = photos?.let { found ->
+                    files = found
+                    crops = found.mapIndexed { i, f -> kept.getOrNull(i) ?: quads[Uri.fromFile(File(sessionDir, f.name)).toString()] }
+                    straightenedSides(found, crops)
                 }
             }
             val ready = sides
             if (ready == null) Toast.makeText(context, R.string.id_layout_failed, Toast.LENGTH_LONG).show()
-            else if (pages.toList() == shown) idPreview = IdPreviewRequest(
+            else if (pages.toList() == all) idPreview = IdPreviewRequest(
                 shown, ready, save = false, passport = false, relayout = true,
-                sheet = scanState.idSheet ?: IdShare.Sheet(IdShare.Layout.SIDE_BY_SIDE, IdShare.Size.FILL, edges = false)
+                sheet = scanState.idSheet ?: if (ready.size < 2) null else IdShare.Sheet(IdShare.Layout.SIDE_BY_SIDE, IdShare.Size.FILL, edges = false),
+                photos = files, crops = crops,
             )
         }
     }
@@ -1543,10 +1587,10 @@ fun CameraScannerScreen(
             return
         }
         // One side or a passport goes onto its page before the review, so what is reviewed is what gets saved.
-        if (idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, pages.size, retakeOfPage != null)) {
+        if (idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, cardPages().size, retakeOfPage != null)) {
             scanState.processing = true
             status = resources.getString(R.string.scan_status_id_composing)
-            val captured = pages.toList()
+            val captured = cardPages()
             scope.launch {
                 // A side shot a moment ago may still be finding its crop (up to a second with edge detection on);
                 // without it that side would go onto the page as the whole photo, desk and all.
@@ -1560,7 +1604,10 @@ fun CameraScannerScreen(
                     reviewNotice = resources.getString(R.string.scan_status_id_compose_failed)
                     scanState.openReviewAt(pages.lastIndex)
                 } else {
-                    idPreview = IdPreviewRequest(captured, sides, save, scanState.idKind == IdCardKind.PASSPORT)
+                    idPreview = IdPreviewRequest(
+                        captured, sides, save, scanState.idKind == IdCardKind.PASSPORT,
+                        photos = captured.map { File(it.path.orEmpty()) }, crops = captured.map { quads[it.toString()] },
+                    )
                 }
             }
             return
@@ -1588,6 +1635,10 @@ fun CameraScannerScreen(
     val counterPulse = remember { Animatable(1f) }
     var flyingPage by remember { mutableStateOf<Bitmap?>(null) }
     var screenOrigin by remember { mutableStateOf(Offset.Zero) }
+    // F1022: where the flash button is, whether its tip is up, and whether the page strip's hand is (one hand at a time).
+    var flashButton by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var flashTipShown by remember { mutableStateOf(false) }
+    var pagesHandShown by remember { mutableStateOf(false) }
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
     /** Height of the bottom control panel (portrait), so the viewfinder can stay clear of it. */
     var panelHeightPx by remember { mutableIntStateOf(0) }
@@ -1628,9 +1679,13 @@ fun CameraScannerScreen(
         ShutterTrace.begin(ShutterTrace.TO_PAGE)
         status = resources.getString(R.string.scan_status_capturing)
         val previewQuadAtCapture = shownQuad?.copy()
-        scope.launch {
-            flash.snapTo(0.8f)
-            flash.animateTo(0f, tween(MotionTokens.MEDIUM_MS))
+        // F1013: the white blink comes when the photo is taken, not when the shutter is pressed: focus and flash can take a second, and
+        // a card turned over at the blink was saved as the front with its back on it.
+        val blink: () -> Unit = {
+            scope.launch {
+                flash.snapTo(0.8f)
+                flash.animateTo(0f, tween(MotionTokens.MEDIUM_MS))
+            }
         }
 
         val id = UUID.randomUUID().toString()
@@ -1678,6 +1733,7 @@ fun CameraScannerScreen(
                         adjustments.remove(old.toString())
                         if (old.scheme == "file") deleteInBackground(File(old.path.orEmpty()))
                     } else {
+                        if (scanState.scanMode == ScanMode.ID_CARD) sealIdPage()
                         pages.add(captured)
                     }
                     scanState.capturing = false
@@ -1715,7 +1771,9 @@ fun CameraScannerScreen(
                         // else everything inside the guide as before. With edge detection off, always the guide.
                         val quad = when {
                             guideCrop == null -> effectiveDetected
-                            detectsEdges -> IdCardOutline.choose(guideCrop, effectiveDetected)
+                            detectsEdges -> IdCardOutline.choose(guideCrop, detected, previewQuadAtCapture) {
+                                withContext(Dispatchers.Default) { runCatching { CardInGuide.find(raw, guideCrop) }.getOrNull() }
+                            }
                             else -> guideCrop
                         }
                         // T78: a curved page (a book page, a bent receipt) gets its bend from its text lines; a flat page or one
@@ -1782,9 +1840,9 @@ fun CameraScannerScreen(
                     status = when {
                         replacing -> resources.getString(R.string.scan_status_page_retaken, retakeAt + 1)
                         idAutoFinishNow -> resources.getString(idAutoFinishStatusRes(scanState.idKind))
-                        scanState.scanMode == ScanMode.ID_CARD && scanBothSides && pages.size == 1 -> resources.getString(R.string.scan_status_front_saved)
+                        scanState.scanMode == ScanMode.ID_CARD && scanBothSides && cardPages().size == 1 -> resources.getString(R.string.scan_status_front_saved)
                         scanState.scanMode == ScanMode.ID_CARD && scanState.idKind == IdCardKind.PASSPORT && pages.size < pageLimit ->
-                            resources.getString(R.string.scan_status_passport_saved, pageLimit)
+                            resources.getString(R.string.scan_status_passport_saved, IdCardKind.PASSPORT_MAX_PAGES)
                         scanState.scanMode == ScanMode.ID_CARD && pages.size == pageLimit -> resources.getString(R.string.scan_status_id_ready)
                         else -> resources.getString(R.string.scan_status_page_captured, pages.size)
                     }
@@ -1861,7 +1919,7 @@ fun CameraScannerScreen(
             }
             val shotStart = SystemClock.uptimeMillis()
             shutterSound.play()
-            capture.shootInto(raw, mainExecutor)?.let { onPhotoFailed(it); return@launch }
+            capture.shootInto(raw, mainExecutor, blink)?.let { onPhotoFailed(it); return@launch }
             var lastShotMs = SystemClock.uptimeMillis() - shotStart
             val savedAt = SystemClock.uptimeMillis()
             val shots = mutableListOf(raw)
@@ -2324,6 +2382,39 @@ fun CameraScannerScreen(
     // every thumbnail again from the full photos while the camera was starting up.
     val stripThumbnails = remember { capturedStripCache() }
 
+    // Another kind of scan was tapped with pages taken (F1004): a [ScanMode] name or [WANTED_QR], until the sheet is answered.
+    var wantedMode by rememberSaveable { mutableStateOf<String?>(null) }
+    wantedMode?.takeIf { pages.isNotEmpty() && !scanState.reviewing }?.let { wanted ->
+        val target = ScanMode.entries.firstOrNull { it.name == wanted }
+        ModeSwitchSheet(
+            modeName = stringResource(target?.labelRes ?: R.string.scan_qr_code), pages = pages.size,
+            onSave = {
+                wantedMode = null
+                val route = quitSaveRoute(
+                    idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, cardPages().size, retakeOfPage != null),
+                    scanState.scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }
+                )
+                if (route == QuitSaveRoute.FINISH_FIRST) finishScan(save = true) else saveReviewed()
+            },
+            onDelete = {
+                wantedMode = null
+                (earlierDeletes.drain() + listOfNotNull(pendingDelete)).forEach { deleteInBackground(File(it.uri.path.orEmpty())) }
+                pendingDelete = null
+                undoStatus = null
+                val keys = pages.map { it.toString() }.toSet()
+                pages.clear()
+                keys.forEach { quads.remove(it); filters.remove(it); adjustments.remove(it); quality.remove(it) }
+                scanState.idComposite = null
+                scanState.bookHalves = emptyList()
+                // Every photo of the session, a card's two sides kept beside its page included.
+                sessionDir.listFiles { f -> f.isFile && f.extension.equals("jpg", ignoreCase = true) }?.forEach(::deleteInBackground)
+                if (target == null) scanState.selectQrMode() else scanState.selectScanMode(target)
+                status = resources.getString(if (target == null) R.string.scan_hint_qr else modeHint(target, scanState.idKind))
+            },
+            onDismiss = { wantedMode = null }
+        )
+    }
+
     // "Discard these pages?" when leaving with pages not saved; shown over the camera and over the review.
     val quitDialog: @Composable () -> Unit = {
         if (scanState.confirmQuit) {
@@ -2333,7 +2424,7 @@ fun CameraScannerScreen(
                 scanState.confirmQuit = false
                 // An ID card needs Done's preparation (both sides onto one page, crops found) before it is saved.
                 val route = quitSaveRoute(
-                    idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, pages.size, retakeOfPage != null),
+                    idCardNeedsComposing(scanState.scanMode == ScanMode.ID_CARD, scanState.idKind, scanState.idComposite != null, cardPages().size, retakeOfPage != null),
                     scanState.scanMode == ScanMode.ID_CARD && pages.any { it.toString() in idCropJobs }
                 )
                 if (route == QuitSaveRoute.FINISH_FIRST) finishScan(save = true) else saveReviewed()
@@ -2380,7 +2471,30 @@ fun CameraScannerScreen(
             confirmLabel = stringResource(if (request.relayout) R.string.common_apply else R.string.id_preview_save),
             onConfirm = { chosen -> idPreview = null; composeIdPages(request, chosen.sheet) },
             onClose = { idPreview = null },
+            onCropSide = if (request.photos.size == request.sides.size) ({ side -> request.cropping = side }) else null,
         )
+        // F1008: a side's own crop, on its photo; the page is drawn again with it at once.
+        request.cropping?.let { side ->
+            val photo = request.photos[side]
+            CropEditorDialog(
+                sourcePath = photo.absolutePath,
+                initial = request.crops.getOrNull(side) ?: CropQuad.DEFAULT,
+                onDismiss = { request.cropping = null },
+                onConfirm = { crop ->
+                    request.cropping = null
+                    scope.launch {
+                        val cut = withContext(Dispatchers.Default) {
+                            runCatching { ImageProcessor.cropSourceToBitmap(photo, crop, IdShare.SCAN_SIDE_MAX) }.getOrNull()
+                        }
+                        if (cut == null) Toast.makeText(context, R.string.id_layout_failed, Toast.LENGTH_LONG).show()
+                        else {
+                            request.recrop(side, crop, cut)
+                            quads[Uri.fromFile(File(sessionDir, photo.name)).toString()] = crop
+                        }
+                    }
+                },
+            )
+        }
     }
 
     // Photos from another app being copied in: a plain progress screen, not the camera or its permission panel.
@@ -2450,18 +2564,19 @@ fun CameraScannerScreen(
                     sides.forEachIndexed { i, side -> Uri.fromFile(side).toString().let { if (quads[it] == null) sideCrops[i]?.let { crop -> quads[it] = crop } } }
                     val composed = pages.firstOrNull { it.toString() == composedKey }
                     // S18: with separate pages the back's own page goes too; the next Done asks about copies again.
-                    val extraIdPages = separateIdPages(pages, composed, scanState.bookHalves)
+                    val extraIdPages = separateIdPages(pages, composed, scanState.bookHalves, scanState.idSealed)
                     // The two sides are the pages again (front, back) and the next shot replaces the chosen one in place;
                     // Done puts the pair on one page as before.
-                    pages.clear()
-                    pages.addAll(sides.map { Uri.fromFile(it) })
+                    val at = pages.indexOf(composed).coerceAtLeast(0)
+                    pages.removeAll(listOfNotNull(composed) + extraIdPages)
+                    pages.addAll(at.coerceIn(0, pages.size), sides.map { Uri.fromFile(it) })
                     if (composed != null) {
                         quads.remove(composed.toString()); filters.remove(composed.toString()); adjustments.remove(composed.toString())
                     }
                     scanState.idComposite = null
                     scanState.bookHalves = scanState.bookHalves - extraIdPages.map { it.toString() }.toSet()
                     extraIdPages.forEach { deleteInBackground(File(it.path.orEmpty())) }
-                    scanState.retakeIndex = if (front) 0 else 1
+                    scanState.retakeIndex = at + if (front) 0 else 1
                     status = resources.getString(if (front) R.string.ux3_review_status_retake_front else R.string.ux3_review_status_retake_back)
                     scanState.reviewing = false
                 }
@@ -2471,7 +2586,8 @@ fun CameraScannerScreen(
         // The pages the ID card is on (one, or two with separate pages): "Card layout" lays the kept sides out again.
         val shownPage = pages.getOrNull(scanState.reviewIndex)
         val onCardLayout: (() -> Unit)? = if (onRetakeIdSide != null ||
-            (idSidesKept && composedKey != null && scanState.idKind == IdCardKind.BOTH_SIDES && shownPage in separateIdPages(pages, null, scanState.bookHalves))
+            (idSidesKept && composedKey != null && scanState.idKind == IdCardKind.BOTH_SIDES && shownPage in separateIdPages(pages, null, scanState.bookHalves, scanState.idSealed)) ||
+            (idSidesKept && !reviewViaGoogle && composedKey != null && scanState.idKind == IdCardKind.ONE_SIDE && shownPage?.toString() == composedKey)
         ) ::openCardLayout else null
         // Keyed on the ID page: once the sides are one page, or that page is laid out again, the review starts afresh on it.
         androidx.compose.runtime.key(composedKey) {
@@ -2482,6 +2598,7 @@ fun CameraScannerScreen(
             adjustments = adjustments,
             autoChanged = autoChanged,
             newPageAdjustments = newPageAdjustments,
+            forText = scanState.scanMode == ScanMode.TEXT,
             quality = quality,
             onCropEdited = { key -> quality[key]?.let { if (PageIssue.CHECK_EDGES in it) quality[key] = it - PageIssue.CHECK_EDGES } },
             defaultFilter = sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter,
@@ -2516,10 +2633,10 @@ fun CameraScannerScreen(
                 } else if (scanState.idComposite != null && pages.getOrNull(scanState.reviewIndex)?.toString() == scanState.idComposite) {
                     // The composed ID page can only be shot again as a whole: both sides, front first.
                     val composed = pages[scanState.reviewIndex]
-                    val extraIdPages = separateIdPages(pages, composed, scanState.bookHalves)
+                    val extraIdPages = separateIdPages(pages, composed, scanState.bookHalves, scanState.idSealed)
                     scanState.bookHalves = scanState.bookHalves - extraIdPages.map { it.toString() }.toSet()
                     extraIdPages.forEach { deleteInBackground(File(it.path.orEmpty())) }
-                    pages.clear()
+                    pages.removeAll(listOf(composed) + extraIdPages)
                     quads.remove(composed.toString())
                     deleteInBackground(File(composed.path.orEmpty()))
                     scanState.idComposite = null
@@ -2601,7 +2718,11 @@ fun CameraScannerScreen(
                         deleted.quad?.let { quads[key] = it }
                         deleted.filter?.let { filters[key] = it }
                         deleted.adjustments?.let { adjustments[key] = it }
-                        if (deleted.wasComposite) scanState.idComposite = key
+                        if (deleted.wasComposite) {
+                            // With another card begun meanwhile it comes back as a finished page.
+                            if (cardPages().isEmpty() && scanState.idComposite == null) scanState.idComposite = key
+                            else { scanState.bookHalves = scanState.bookHalves + key; scanState.idSealed = scanState.idSealed + key }
+                        }
                         // The removal before this one (D04) can be undone next, with its own message.
                         pendingDelete = earlierDeletes.pop()
                         status = pendingDelete?.let { resources.getString(R.string.scan_status_page_removed, it.index + 1) }
@@ -2644,6 +2765,7 @@ fun CameraScannerScreen(
             if (landscape || screenSize.width == 0 || panelHeightPx == 0) PreviewInsets.NONE else {
                 // The hint chip is not in the portrait panel (it sits above the viewfinder), so the panel's height is steady.
                 portraitPreviewInsets(screenSize.width, screenSize.height, panelHeightPx, with(density) { PREVIEW_MAX_RISE.toPx() })
+                    .grownTo(WindowInsets.statusBars.getTop(density) + with(density) { CAMERA_HINT_MIN_TOP.toPx() }, screenSize.width, screenSize.height, panelHeightPx)
             }
         // The hints lie on the picture, just inside its top edge, and below the buttons in every layout ([cameraHintTop]).
         val statusBarTop = WindowInsets.statusBars.getTop(density)
@@ -2657,7 +2779,9 @@ fun CameraScannerScreen(
         val previewBottom by androidx.compose.animation.core.animateDpAsState(with(density) { previewInsets.bottom.toDp() }, tween(MotionTokens.SMALL_MS), label = "previewBottom")
         // One box for the camera image and everything drawn in its coordinates (page outline, QR outlines): both use this
         // same modifier, so the outlines can never drift from the image (code review 2026-12-16).
-        val previewArea = Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance)
+        // On a tall phone the box is a little wider than the screen ([grownTo]); what lies beyond the sides is still photographed.
+        val previewSide by androidx.compose.animation.core.animateFloatAsState(previewInsets.side, tween(MotionTokens.SMALL_MS), label = "previewSide")
+        val previewArea = Modifier.fillMaxSize().padding(top = previewTop, bottom = previewBottom, end = panelClearance).widerBy { previewSide }
         Box(previewArea) {
             AndroidView(
                 factory = { previewView },
@@ -2686,7 +2810,8 @@ fun CameraScannerScreen(
                 }
             )
 
-            if (scanState.showGrid && !scanState.reviewing) ThirdsGrid()
+            // Not over an ID card's guide, which lines the card up already (F1009).
+            if (scanState.showGrid && !scanState.reviewing && scanState.scanMode != ScanMode.ID_CARD) ThirdsGrid()
             if (!scanState.barcodeMode && scanState.detectMode != DetectMode.NO_DETECT) {
                 // ID card mode (2026-11-19, it had no outline): the card is outlined once it is seen inside the guide,
                 // and that outline is what the capture keeps. Anything else found in the frame is not drawn.
@@ -2725,11 +2850,11 @@ fun CameraScannerScreen(
             if (scanState.scanMode == ScanMode.ID_CARD) {
                 // Which side is next, and how many there are: "Front · 1 of 2", then "Back · 2 of 2".
                 val idLabel = when {
-                    scanState.idKind == IdCardKind.PASSPORT && pages.isNotEmpty() && pages.size < pageLimit ->
-                        stringResource(R.string.scan_id_passport_add_page, pages.size + 1, pageLimit)
+                    scanState.idKind == IdCardKind.PASSPORT && cardPages().isNotEmpty() && pages.size < pageLimit ->
+                        stringResource(R.string.scan_id_passport_add_page, cardPages().size + 1, IdCardKind.PASSPORT_MAX_PAGES)
                     scanState.idKind == IdCardKind.PASSPORT -> stringResource(R.string.scan_id_passport_page)
                     scanBothSides -> {
-                        val back = pages.isNotEmpty()
+                        val back = if (retaking) scanState.retakeIndex > pages.indexOfFirst { !isIdPage(it) } else cardPages().isNotEmpty()
                         stringResource(
                             R.string.scan_id_side_step,
                             stringResource(if (back) R.string.scan_id_side_back else R.string.scan_id_side_front),
@@ -2737,9 +2862,11 @@ fun CameraScannerScreen(
                             2
                         )
                     }
-                    else -> stringResource(R.string.scan_id_side_front)
+                    // One side: nothing to tell apart, so only what to do.
+                    else -> stringResource(R.string.scan_id_fit_inside)
                 }
-                IdCardFrame(label = idLabel, kind = scanState.idKind)
+                // Both sides are taken: no side is next any more.
+                if (pages.size < pageLimit || retaking) IdCardFrame(label = idLabel, kind = scanState.idKind)
             }
             scanState.focusPoint?.let { point ->
                 Box(
@@ -2845,7 +2972,7 @@ fun CameraScannerScreen(
 
         // Hint pill with the retake label under it, clear of the level bubble (R61; see CameraHintStack).
         CameraHintStack(
-            showPill = hintPillShown(scanState.barcodeMode, hasStatus = status != null, scanState.detectMode),
+            showPill = hintPillShown(scanState.barcodeMode, hasStatus = status != null, scanState.detectMode) && !flashTipShown,
             levelShowing = levelShowing,
             panelClearance = panelClearance,
             retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
@@ -2950,7 +3077,7 @@ fun CameraScannerScreen(
                     CameraBarButton(onClick = open) { Icon(Icons.Default.History, contentDescription = stringResource(R.string.qr_history_title)) }
                 }
             }
-            FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = scanState.barcodeMode)) }, qrOnly = scanState.barcodeMode)
+            FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = scanState.barcodeMode)) }, modifier = Modifier.onGloballyPositioned { flashButton = it.boundsInRoot() }, qrOnly = scanState.barcodeMode)
             Box {
                 CameraBarButton(onClick = { scanState.overflowOpen = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.scan_more_options))
@@ -3003,6 +3130,16 @@ fun CameraScannerScreen(
             }
         }
 
+        // F1022: dim, and the flash off: where the light is, once. Over the top bar, whose flash button the hand taps.
+        FlashTipHost(
+            detection,
+            allowed = scanState.hasFlash && scanState.flashMode == FlashMode.OFF && !scanState.barcodeMode && !scanState.reviewing && !scanState.processing &&
+                scanState.introMode == null && !scanState.overflowOpen && cameraError == null && !pagesHandShown,
+            button = flashButton?.translate(-screenOrigin),
+            onShowing = { flashTipShown = it },
+            onTurnOn = { scanState.setFlash(FlashMode.TORCH) }
+        )
+
         // Floating thumbnail strip in portrait: floats above the bottom panel so it never expands the panel
         // or shrinks the 4:3 camera viewfinder.
         if (!landscape && pages.isNotEmpty() && stripFits) {
@@ -3016,11 +3153,15 @@ fun CameraScannerScreen(
                     )
             ) {
               Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                // P7: once ever, after the first page: what a tap and a hold on a thumbnail do.
+                // P7: once ever, after the first page: a hand on the thumbnail shows what a tap and a hold do (F1005).
                 var cameraTipClosed by rememberSaveable { mutableStateOf(false) }
-                if (!cameraTipClosed && stripTipFits && rememberScanTipDue(context, SCAN_TIP_CAMERA)) {
-                    ScanTip(stringResource(R.string.scan_tip_camera_pages), onDismiss = { cameraTipClosed = true })
+                val handShown = !cameraTipClosed && stripTipFits && rememberScanTipDue(context, SCAN_TIP_CAMERA)
+                DisposableEffect(handShown) { pagesHandShown = handShown; onDispose { pagesHandShown = false } }
+                if (handShown) {
+                    HintTimeout { cameraTipClosed = true }
+                    HintLabel(stringResource(R.string.scan_tip_camera_pages), onEnd = { cameraTipClosed = true })
                 }
+                Box {
                 CapturedStrip(
                     pages = pages,
                     quads = quads,
@@ -3032,12 +3173,14 @@ fun CameraScannerScreen(
                     sessionFilter = sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter,
                     cache = stripThumbnails,
                     onOpen = { index ->
+                        cameraTipClosed = true
                         // Not while a shot is in flight: the review unbinds the camera and that page would be lost (audit A2).
                         if (canOpenReview(scanState.capturing)) {
                             scanState.openReviewAt(index)
                         }
                     },
                     onDelete = { index ->
+                        cameraTipClosed = true
                         val uri = pages.getOrNull(index) ?: return@CapturedStrip
                         val key = uri.toString()
                         pendingDelete?.let { earlierDeletes.push(it) }
@@ -3052,6 +3195,8 @@ fun CameraScannerScreen(
                         undoStatus = status
                     }
                 )
+                if (handShown) GestureHand(HandMove.TAP_THEN_HOLD, Modifier.matchParentSize(), handSize = 34.dp, at = { Offset(minOf(it.width / 2f, with(density) { 36.dp.toPx() }), it.height / 2f) })
+                }
               }
             }
         }
@@ -3178,30 +3323,27 @@ fun CameraScannerScreen(
                 }
             }
             // Every mode in one strip that scrolls sideways; the chosen one is underlined.
-            val modesEnabled = pages.isEmpty() && retakeOfPage == null
-            // Tapping a mode says what it does. Once a page is taken the modes stay put, and a tap says why.
+            // Tapping a mode says what it does. With pages taken, Document, Book and Extract text go on in the same scan;
+            // the other modes start a scan of their own and ask about this one first (F1004).
+            val retaking = retakeOfPage != null || scanState.retakeIndex >= 0
+            fun switchTo(target: ScanMode?, hint: String, locked: String) {
+                when (modeSwitch(scanState.scanMode.takeIf { !scanState.barcodeMode }, target, pages.size, retaking, scanState.capturing)) {
+                    ModeSwitch.GO -> { if (target == null) scanState.selectQrMode() else scanState.selectScanMode(target); status = hint }
+                    ModeSwitch.ASK -> wantedMode = target?.name ?: WANTED_QR
+                    ModeSwitch.STAY -> Unit
+                    ModeSwitch.LOCKED -> status = locked
+                }
+            }
             val modeLockedMessage = stringResource(R.string.scan_mode_locked)
             val modeTabs: @Composable () -> Unit = {
                 CAMERA_SCAN_MODES.forEach { mode ->
-                    ModeTab(stringResource(mode.labelRes), selected = !scanState.barcodeMode && scanState.scanMode == mode, enabled = modesEnabled) {
-                        if (modesEnabled) {
-                            scanState.selectScanMode(mode)
-                            // The ID card hint depends on the option chosen (One side, Both sides, Passport).
-                            status = resources.getString(modeHint(mode, scanState.idKind))
-                        } else {
-                            status = modeLockedMessage
-                        }
+                    ModeTab(stringResource(mode.labelRes), selected = !scanState.barcodeMode && scanState.scanMode == mode, enabled = !retaking) {
+                        // The ID card hint depends on the option chosen (One side, Both sides, Passport).
+                        switchTo(mode, resources.getString(modeHint(mode, scanState.idKind)), modeLockedMessage)
                     }
                 }
                 val qrHint = stringResource(R.string.scan_hint_qr)
-                ModeTab(stringResource(R.string.scan_qr_code), selected = scanState.barcodeMode, enabled = modesEnabled) {
-                    if (modesEnabled) {
-                        scanState.selectQrMode()
-                        status = qrHint
-                    } else {
-                        status = modeLockedMessage
-                    }
-                }
+                ModeTab(stringResource(R.string.scan_qr_code), selected = scanState.barcodeMode, enabled = !retaking) { switchTo(null, qrHint, modeLockedMessage) }
             }
             if (landscape) {
                 // Down the side panel, filling what the controls below leave free.
@@ -3241,8 +3383,10 @@ fun CameraScannerScreen(
                 // Driven from a coroutine and read only while drawing: `steadiness` changes with every camera frame, and
                 // reading it here during composition recomposed the whole camera screen about 25 times a second.
                 val ringProgress = remember { Animatable(0f) }
+                // With every side taken there is nothing to count for.
+                val idFull by rememberUpdatedState(scanState.scanMode == ScanMode.ID_CARD && !retaking && pages.size >= pageLimit)
                 LaunchedEffect(Unit) {
-                    snapshotFlow { (if (stable) 1f else steadiness) to (steadiness == 0f) }.collectLatest { (target, resetting) ->
+                    snapshotFlow { if (idFull) 0f to true else (if (stable) 1f else steadiness) to (steadiness == 0f) }.collectLatest { (target, resetting) ->
                         ringProgress.animateTo(target, if (resetting) tween(MotionTokens.MEDIUM_MS) else spring(stiffness = 700f))
                     }
                 }
@@ -3346,7 +3490,7 @@ fun CameraScannerScreen(
                         CameraDonePill(
                             count = pages.size,
                             onClick = { finishScan() },
-                            enabled = !scanState.capturing && doneEnabledInIdMode(scanState.scanMode, scanState.idKind, pages.size, pageLimit),
+                            enabled = !scanState.capturing && (cardPages().isEmpty() || doneEnabledInIdMode(scanState.scanMode, scanState.idKind, cardPages().size, pageLimit - pages.count(::isIdPage))),
                             color = scanLine,
                             modifier = Modifier
                                 .onGloballyPositioned { counterCenter = it.boundsInRoot().center }
@@ -3453,8 +3597,30 @@ internal fun portraitPreviewInsets(width: Int, height: Int, panelHeight: Int, ma
     return PreviewInsets(top = top, bottom = panelHeight.toFloat())
 }
 
+/** The most the viewfinder grows past the whole frame: at 12 % some 5 % of the frame lies beyond each side. */
+private const val PREVIEW_MAX_GROWTH = 1.12f
+
+/**
+ * F1019: on a tall phone the full-width 4:3 frame left a black band under the buttons. The frame now grows from the panel up to
+ * them ([buttonsBottom] px from the top), its sides running off the screen. Unchanged where there is no such band.
+ */
+internal fun PreviewInsets.grownTo(buttonsBottom: Float, width: Int, height: Int, panelHeight: Int): PreviewInsets {
+    val frameHeight = width * 4f / 3f
+    val limit = height - panelHeight.toFloat()
+    val room = minOf(limit - buttonsBottom, frameHeight * PREVIEW_MAX_GROWTH)
+    if (room <= frameHeight) return this
+    return PreviewInsets(top = limit - room, bottom = panelHeight.toFloat(), side = (room * 3f / 4f - width) / 2f)
+}
+
+/** Lays the content [side] px wider than its place on both sides, in the middle of it. */
+private fun Modifier.widerBy(side: () -> Float) = layout { content, space ->
+    val more = side().roundToInt().coerceAtLeast(0)
+    val placed = content.measure(androidx.compose.ui.unit.Constraints.fixed(space.maxWidth + 2 * more, space.maxHeight))
+    layout(space.maxWidth, space.maxHeight) { placed.place(-more, 0) }
+}
+
 /** Space in px above and below the viewfinder box ([portraitPreviewInsets]). */
-internal data class PreviewInsets(val top: Float, val bottom: Float) {
+internal data class PreviewInsets(val top: Float, val bottom: Float, /** How far the box reaches past the screen on each side. */ val side: Float = 0f) {
     companion object {
         val NONE = PreviewInsets(0f, 0f)
     }
@@ -3465,13 +3631,35 @@ internal data class PreviewInsets(val top: Float, val bottom: Float) {
  * now", [relayout] that the card is on its page already and is laid out again, starting from [sheet].
  */
 private class IdPreviewRequest(
-    val uris: List<Uri>, val sides: List<Bitmap>, val save: Boolean, passport: Boolean,
+    val uris: List<Uri>, sides: List<Bitmap>, val save: Boolean, passport: Boolean,
     sheet: IdShare.Sheet? = null, val relayout: Boolean = false,
+    /** Each side's photo and its crop, so a side can be cropped by hand on the preview (F1008). */
+    val photos: List<File> = emptyList(), crops: List<CropQuad?> = emptyList(),
 ) {
+    var sides by mutableStateOf(sides)
+        private set
+    var crops by mutableStateOf(List(sides.size) { crops.getOrNull(it) })
+        private set
+    /** The side whose crop is open. */
+    var cropping by mutableStateOf<Int?>(null)
+
+    fun recrop(side: Int, crop: CropQuad, cut: Bitmap) {
+        sides = sides.toMutableList().also { it[side] = cut }
+        crops = crops.toMutableList().also { it[side] = crop }
+    }
     val state = IdPreviewState(sides = sides.size, passport = passport, initialSheet = sheet)
 }
 
+/** The hints an ID card replaces with [cardHintRes]. */
+private val CARD_HINTS = setOf(R.string.scan_guidance_point_at_document, R.string.scan_guidance_move_closer, R.string.scan_guidance_ready)
+
+/** ID card mode's hint: hold still once the card is outlined in the borders, else fit it in them. */
+internal fun cardHintRes(inGuide: Boolean): Int = if (inGuide) R.string.scan_id_hold_still else R.string.scan_id_fit_inside
+
 /** S18: the back's own page of an ID card saved as separate pages (cut out like a book half, named "id_"). */
-private fun separateIdPages(pages: List<Uri>, composed: Uri?, cutOut: List<String>): List<Uri> = pages.filter {
-    it != composed && it.toString() in cutOut && it.path.orEmpty().substringAfterLast('/').startsWith("id_")
+private fun separateIdPages(pages: List<Uri>, composed: Uri?, cutOut: List<String>, sealed: List<String>): List<Uri> = pages.filter {
+    it != composed && it.toString() in cutOut && it.toString() !in sealed && isIdPage(it)
 }
+
+/** A page an ID card was put on, as opposed to a photo of a side: those files are named "id_". */
+internal fun isIdPage(page: Uri): Boolean = page.path.orEmpty().substringAfterLast('/').startsWith("id_")

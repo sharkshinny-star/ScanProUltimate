@@ -1,5 +1,17 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.scanpro.core.designsystem.cappedFontScale
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -26,6 +38,7 @@ import com.example.scanpro.core.ui.SelectionActionBar
 import com.example.scanpro.core.ui.SelectionBarAction
 
 internal const val SELECT_ALL_TAG = "files_select_all"
+internal const val SELECT_START_TAG = "files_select_start"
 internal const val SELECTION_SHARE_TAG = "files_selection_share"
 internal const val SELECTION_MOVE_TAG = "files_selection_move"
 internal const val SELECTION_DELETE_TAG = "files_selection_delete"
@@ -57,19 +70,19 @@ internal fun FilesSelectionBar(
                     Icons.Rounded.Share, stringResource(R.string.common_share),
                     // Several documents: separate PDFs, or one combined PDF in the order they were picked.
                     onClick = { if (count > 1) shareChoice = true else onShareSeparate() },
-                    description = stringResource(R.string.lib_cd_share_selected), tag = SELECTION_SHARE_TAG
+                    description = stringResource(R.string.lib_cd_share_selected), enabled = count > 0, tag = SELECTION_SHARE_TAG
                 ),
                 SelectionBarAction(
                     Icons.AutoMirrored.Rounded.DriveFileMove, stringResource(R.string.sel_bar_move), onClick = onMove,
-                    description = stringResource(R.string.lib_menu_move_to_folder), enabled = !busy, tag = SELECTION_MOVE_TAG
+                    description = stringResource(R.string.lib_menu_move_to_folder), enabled = !busy && count > 0, tag = SELECTION_MOVE_TAG
                 ),
                 SelectionBarAction(
                     Icons.Rounded.Delete, stringResource(R.string.common_delete), onClick = onDelete,
-                    description = stringResource(R.string.lib_cd_move_selected_to_trash), destructive = true, tag = SELECTION_DELETE_TAG
+                    description = stringResource(R.string.lib_cd_move_selected_to_trash), enabled = count > 0, destructive = true, tag = SELECTION_DELETE_TAG
                 ),
                 SelectionBarAction(
                     Icons.Rounded.MoreHoriz, stringResource(R.string.common_more), onClick = { moreOpen = true },
-                    description = stringResource(R.string.lib_cd_more_selection_actions), tag = SELECTION_MORE_TAG
+                    description = stringResource(R.string.lib_cd_more_selection_actions), enabled = count > 0, tag = SELECTION_MORE_TAG
                 )
             )
         )
@@ -91,5 +104,32 @@ internal fun FilesSelectionBar(
                 exportMenuItem { moreOpen = false }
             }
         }
+    }
+}
+
+/** Starts selecting from the top of Files, with nothing ticked yet (F1029). */
+@Composable
+internal fun SelectButton(onClick: () -> Unit) = BarWord(stringResource(R.string.lib_sheet_select), null, Modifier.testTag(SELECT_START_TAG), onClick)
+
+/** Ticks everything listed, or lets go of it when all of it is ticked. [count] is null until the whole list has been read. */
+@Composable
+internal fun SelectAllButton(allSelected: Boolean, count: Int?, onClick: () -> Unit) = BarWord(
+    stringResource(if (allSelected) R.string.lib_deselect_all else R.string.ux3_org_select_all),
+    if (!allSelected && count != null) stringResource(R.string.lib_select_all_count, count) else null,
+    Modifier.testTag(SELECT_ALL_TAG), onClick
+)
+
+/** A word as a button of the top bar: never more than half a small phone's width, and one or two lines in the bar's height. */
+@Composable
+private fun BarWord(word: String, description: String?, modifier: Modifier, onClick: () -> Unit) {
+    TextButton(
+        onClick = onClick, contentPadding = PaddingValues(horizontal = 8.dp),
+        modifier = modifier.widthIn(min = 48.dp, max = 150.dp).requiredHeight(48.dp)
+    ) {
+        Text(
+            word, style = MaterialTheme.typography.labelLarge.cappedFontScale(1.15f), fontWeight = FontWeight.SemiBold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            modifier = if (description == null) Modifier else Modifier.semantics { contentDescription = description }
+        )
     }
 }

@@ -28,7 +28,7 @@
     <string name="tools_unlock_no_open_password_title">திறக்க பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_no_password_title">இந்த PDF-க்கு பாஸ்வேர்டு இல்லை</string>
     <string name="tools_unlock_restricted_body">இந்த PDF பாஸ்வேர்டு இல்லாமல் திறக்கும், ஆனால் திருத்துதல் அல்லது நகலெடுத்தல் கட்டுப்பாடுகள் உள்ளன. அதன் அனுமதி கடவுச்சொல்லால் அவற்றை நீக்கலாம், அல்லது பார்க்க மட்டும் செய்யலாம்.</string>
-    <string name="tools_unlock_limits_prompt">இந்த PDF அச்சிடுதல், நகலெடுத்தல் அல்லது திருத்துதலைக் கட்டுப்படுத்துகிறது. கட்டுப்பாடுகளை நீக்க அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும். PDF-ஐத் திறக்க மட்டுமான கடவுச்சொல்லால் அவற்றை நீக்க முடியாது.</string>
+    <string name="tools_unlock_limits_prompt">இந்த PDF அச்சிடுதல், நகலெடுத்தல் அல்லது திருத்துதலைக் கட்டுப்படுத்துகிறது. கட்டுப்பாடுகளை நீக்க அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும்.</string>
     <string name="tools_unlock_nothing_body">அன்லாக் செய்ய எதுவும் இல்லை. இதைப் பார்க்கலாம், அல்லது பாஸ்வேர்டால் பாதுகாக்கலாம்.</string>
     <string name="tools_unlock_remove_restrictions">கட்டுப்பாடுகளை நீக்கு</string>
     <string name="tools_unlock_set_password">பாஸ்வேர்டு அமை</string>
@@ -47,7 +47,7 @@
     <string name="tools_organize_single_page_desc">இந்த PDF-ல் 1 பக்கம் மட்டுமே உள்ளதால் ஒழுங்குபடுத்த இயலாது. ஒழுங்குபடுத்த 2 அல்லது அதற்கு மேற்பட்ட பக்கங்கள் இருக்க வேண்டும்.</string>
     <string name="tools_extract_single_page_title">பக்கங்களைப் பிரித்தெடுக்க முடியாது</string>
     <string name="tools_extract_single_page_hint">இந்த ஆவணத்தில் 1 பக்கம் மட்டுமே உள்ளது</string>
-    <string name="tools_extract_single_page_desc">இந்த PDF-ல் 1 பக்கம் மட்டுமே உள்ளதால் பிரிக்க இயலாது. பக்கங்களைப் பிரித்தெடுக்க ஆவணத்தில் 2 அல்லது அதற்கு மேற்பட்ட பக்கங்கள் இருக்க வேண்டும்.</string>
+    <string name="tools_extract_single_page_desc">இந்த PDF-ல் 1 பக்கம் மட்டுமே உள்ளதால் பிரிக்க இயலாது.</string>
     <string name="tools_organizer_protected">இந்த PDF பாஸ்வேர்டால் பாதுகாக்கப்பட்டுள்ளது. முதலில் PDF அன்லாக் கருவி மூலம் அன்லாக் செய்யுங்கள்.</string>
     <string name="tools_organizer_open_failed">இந்த PDF-ஐத் திறக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_organizer_extract_title">பிரித்தெடுக்க வேண்டிய பக்கங்களைத் தேர்ந்தெடுங்கள்</string>
@@ -72,7 +72,7 @@
     <string name="tools_form_clear_choice">தேர்வை அழி</string>
     <string name="tools_form_none">எதுவுமில்லை</string>
     <string name="tools_ocr_title">தேடக்கூடியதாக்கு</string>
-    <string name="tools_ocr_body">உரை இல்லாத பக்கங்கள் இந்த ஃபோனிலேயே படிக்கப்பட்டு, கண்ணுக்குத் தெரியாத உரை லேயர் சேர்க்கப்படும், எனவே தேடலாம், தேர்ந்தெடுக்கலாம், நகலெடுக்கலாம். ஏற்கெனவே உரை உள்ள பக்கங்கள் அப்படியே இருக்கும்.</string>
+    <string name="tools_ocr_body">உரை இல்லாத பக்கங்கள் இந்த ஃபோனிலேயே படிக்கப்பட்டு, கண்ணுக்குத் தெரியாத உரை லேயர் சேர்க்கப்படும், எனவே தேடலாம், தேர்ந்தெடுக்கலாம், நகலெடுக்கலாம்.</string>
     <string name="tools_ocr_language">உரையின் மொழி</string>
     <string name="tools_ocr_latin_label">லத்தீன் (ஆங்கிலம், ஸ்பானிஷ், பிரெஞ்சு…)</string>
     <string name="viewer_search_placeholder">PDF-இல் சொல்லைத் தேடு…</string>
@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">அசலிலிருந்து வேறுபட்ட அளவைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="tools_fill_no_fields_title">நிரப்பக்கூடிய புலங்கள் இல்லை</string>
     <string name="tools_fill_no_fields_action">PDF-இல் தட்டச்சு செய்</string>
-    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், ScanAnyTime அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம். அதன் பக்கங்களில் எங்கும் எழுதலாம் அல்லது கையொப்பமிடலாம். தொடர கீழே உள்ள ஒரு விருப்பத்தைத் தேர்ந்தெடுங்கள்.</string>
+    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், ScanAnyTime அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம். தொடர கீழே உள்ள ஒரு விருப்பத்தைத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_fill_no_fields_scan_action">ஸ்கேன் செய்த படிவமாக நிரப்பு</string>
     <string name="tools_resize_img_success">%1$d × %2$d px அளவுக்கு மாற்றப்பட்டது (%3$s)</string>
 
@@ -469,7 +469,7 @@
     <string name="tools_card_invert_pdf">PDF நிறங்களை மாற்று</string>
     <string name="tools_tile_invert_pdf">நிறங்களை மாற்று</string>
     <string name="tools_desc_invert_pdf">இரவு வாசிப்பிற்கான டார்க் மோட் PDF</string>
-    <string name="tools_invert_confirm_body">ஸ்கேன் செய்த பக்கங்களின் நிறங்கள் மட்டும் தலைகீழாகும்; அவற்றின் தெளிவுத்திறனும் தேடக்கூடிய உரையும் அப்படியே இருக்கும். மற்ற பக்கங்கள் %1$d dpi-இல் தலைகீழ் நிறங்களில் மீண்டும் வரையப்படும்: வெள்ளைத் தாள் கருப்பாகும், அடர் உரை வெளிர் நிறமாகும், அவற்றின் உரையை இனி தேர்ந்தெடுக்க முடியாது, எனவே அதைத் தேட அல்லது நகலெடுக்கப் பின்னர் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும். மூலக் கோப்பு மாறாது.</string>
+    <string name="tools_invert_confirm_body">நிறங்கள் தலைகீழான ஒரு நகலை உருவாக்கும். ஸ்கேன் அல்லாத பக்கங்களின் உரை படமாகும் (%1$d dpi), அதைத் தேர்ந்தெடுக்க முடியாது.</string>
     <string name="tools_invert_confirm_action">நிறங்களை மாற்று</string>
     <string name="tools_invert_progress">நிறங்களை மாற்றுகிறது…</string>
     <string name="tools_invert_err_failed">இந்த PDF-இன் நிறங்களை மாற்ற முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
@@ -488,7 +488,7 @@
     <string name="hint_tool_edit_pdf">எந்த உரை வரியையும் தட்டி அதன் சொற்கள், எழுத்துரு, தடிமன், சாய்வு அல்லது அளவை மாற்றலாம்.</string>
     <string name="tools_edit_save">PDF-ஐச் சேமி</string>
     <string name="tools_edit_no_text">இந்தப் பக்கத்தில் உரை இல்லை. ஸ்கேன் செய்த பக்கம் ஒரு படம்: முதலில் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும்.</string>
-    <string name="tools_edit_hidden_text">இந்த உரை ஸ்கேன் செய்த பக்கத்தின் மறைந்த OCR அடுக்கு. தெரியும் சொற்கள் படத்தின் பகுதி, அதனால் அவற்றை இங்கே திருத்த முடியாது. “பகுதிகளை மறை” மூலம் அவற்றை மறைத்து, பிறகு “உரை சேர்” பயன்படுத்தவும்.</string>
+    <string name="tools_edit_hidden_text">தெரியும் சொற்கள் படத்தின் பகுதி, அதனால் அவற்றை இங்கே திருத்த முடியாது. “பகுதிகளை மறை” மூலம் அவற்றை மறைத்து, பிறகு “உரை சேர்” பயன்படுத்தவும்.</string>
     <string name="tools_edit_past_edge">சில உரை பக்கத்தின் விளிம்பைத் தாண்டிச் செல்கிறது, வெட்டப்படும். பக்கத்துக்குள் வைக்க மடிப்பை இயக்கவும்.</string>
     <string name="tools_edit_err_open">இந்த PDF-ஐத் திருத்தத் திறக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
     <string name="tools_edit_dialog_title">உரையைத் திருத்து</string>

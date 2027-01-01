@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import com.example.scanpro.data.PhoneCopySetting
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.navigation.LocalTabTaps
@@ -576,10 +577,12 @@ fun ScanProApp(
                     // just been through the welcome, and never together with another sheet. Looked up again whenever the
                     // screen changes, so Settings > Show introductions again brings it back on the next visit to Home.
                     // H14: not before the first scan; it comes on a later visit to Home once a scan has been saved.
+                    // F1011: and not straight after that scan, where it covered Home: from the next time the app is opened.
+                    val scannedBefore = remember { FeedbackPrompts.load(context).completedScans >= 1 }
                     var tourDue by remember(welcomeSeen, currentRoute) {
                         mutableStateOf(
                             welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR) &&
-                                FeedbackPrompts.load(context).completedScans >= 1
+                                scannedBefore
                         )
                     }
                     val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled &&
@@ -594,13 +597,37 @@ fun ScanProApp(
                         }
                     }
                     if (tourAllowed && tourReady) {
-                        HomeTourDialog(onDone = {
+                        HomeTourDialog(hasScanned = true, onDone = {
                             FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
                             tourDue = false
                             // Camera-first first run: once, after the tour or Skip. The camera screen asks for its own
                             // permission and explains a refusal, so a denial leaves a normal screen and cannot loop.
                             if (FirstRunHints.takeCameraFirst(context)) scanFromShell(viewModel.scannerEngine.value)
                         })
+                    }
+
+                    // F1021 (owner, 2027-01-01): after a couple of scans, once, on Home: are files kept in the app only, or on the
+                    // phone too? One question a visit, like the others; closing it means "in the app", as it is now.
+                    var copyQuestion by remember(currentRoute) {
+                        mutableStateOf(PhoneCopySetting.isQuestionDue(context, FeedbackPrompts.load(context).completedScans))
+                    }
+                    val copyQuestionAllowed = copyQuestion && sessionUnlocked && welcomeSeen == true && !welcomeShowing && !whatsNewDue &&
+                        !feedbackOpen && !tourAllowed && !importTipOpen && launchSettled && scanSavedPending == null &&
+                        currentRoute == ScanProDestinations.HOME
+                    var copyQuestionOpen by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(copyQuestionAllowed) {
+                        if (copyQuestionAllowed && !askedThisSession) {
+                            delay(500)
+                            askedThisSession = true
+                            copyQuestionOpen = true
+                        }
+                    }
+                    if (copyQuestionOpen) {
+                        PhoneCopyQuestion { onPhone ->
+                            PhoneCopySetting.set(context, onPhone)
+                            copyQuestion = false
+                            copyQuestionOpen = false
+                        }
                     }
 
                     if (importTipOpen) {

@@ -85,9 +85,9 @@
     <string name="pages_compress_estimating">हर स्तर से क्या मिलेगा, यह निकाला जा रहा है…</string>
     <string name="pages_compress_level">कितना छोटा</string>
     <string name="pages_compress_no_change">कोई बदलाव नहीं</string>
-    <string name="pages_compress_text_note">यह PDF ज़्यादातर टेक्स्ट है, जो पहले से ही छोटा होता है। कंप्रेस करने से सिर्फ़ इसकी तस्वीरें छोटी होती हैं, इसलिए ज़्यादा फ़र्क नहीं पड़ेगा; टेक्स्ट साफ़ और खोजने लायक रहता है।</string>
+    <string name="pages_compress_text_note">कंप्रेस करने से सिर्फ़ इसकी तस्वीरें छोटी होती हैं, इसलिए ज़्यादा फ़र्क नहीं पड़ेगा; टेक्स्ट साफ़ और खोजने लायक रहता है।</string>
     <string name="pages_compress_no_gain">इस स्तर पर यह PDF शायद छोटा नहीं होगा, इसलिए आपको उसी आकार की कॉपी मिलेगी।</string>
-    <string name="pages_compress_picture_note">इस PDF में टेक्स्ट लेयर नहीं है, इसलिए इस स्तर पर हर पेज फिर से तस्वीर के रूप में सहेजा जाता है। नतीजे का प्रीव्यू दिखाता है कि पहला पेज कैसा दिखेगा।</string>
+    <string name="pages_compress_picture_note">इस PDF में टेक्स्ट लेयर नहीं है, इसलिए इस स्तर पर हर पेज फिर से तस्वीर के रूप में सहेजा जाता है।</string>
     <string name="pages_compress_target_unreachable">यह PDF ज़्यादा से ज़्यादा लगभग %1$s तक छोटा हो सकता है, इसलिए इससे छोटा लक्ष्य शायद पूरा न हो।</string>
     <string name="pages_compress_target_text_warning">इतना छोटा आकार पाने के लिए पेज तस्वीरों के रूप में सहेजे जा सकते हैं: तब उनका टेक्स्ट खोजा या कॉपी नहीं किया जा सकेगा।</string>
     <string name="pages_compress_estimate_failed">इस PDF का अनुमान नहीं निकल सका। काम पूरा होने पर असली आकार दिखाया जाएगा।</string>

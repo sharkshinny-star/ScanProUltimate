@@ -38,7 +38,7 @@
     <string name="tools_unlock_no_open_password_title">No password to open</string>
     <string name="tools_unlock_no_password_title">This PDF has no password</string>
     <string name="tools_unlock_restricted_body">This PDF opens without a password, but it has editing or copying restrictions. You can remove those with its permissions password, or just view it.</string>
-    <string name="tools_unlock_limits_prompt">This PDF limits printing, copying or editing. Enter its permissions password to remove the limits. A password that only opens the PDF can\'t remove them.</string>
+    <string name="tools_unlock_limits_prompt">This PDF limits printing, copying or editing. Enter its permissions password to remove the limits.</string>
     <string name="tools_unlock_nothing_body">There is nothing to unlock. You can view it, or protect it with a password instead.</string>
     <string name="tools_unlock_remove_restrictions">Remove restrictions</string>
     <string name="tools_unlock_set_password">Set password</string>
@@ -64,7 +64,7 @@
     <string name="tools_organize_single_page_desc">This PDF contains only 1 page and cannot be organised. Documents must have 2 or more pages to organise.</string>
     <string name="tools_extract_single_page_title">Cannot extract pages</string>
     <string name="tools_extract_single_page_hint">Only 1 page in this document</string>
-    <string name="tools_extract_single_page_desc">This PDF contains only 1 page and cannot be extracted further. Documents must have 2 or more pages to extract pages.</string>
+    <string name="tools_extract_single_page_desc">This PDF contains only 1 page and cannot be extracted further.</string>
     <string name="tools_organizer_protected">This PDF is password-protected. Unlock it first with the Unlock PDF tool.</string>
     <string name="tools_organizer_open_failed">Could not open this PDF. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_organizer_extract_title">Select pages to extract</string>
@@ -93,7 +93,7 @@
 
     <!-- Tools: make searchable (OCR) dialog -->
     <string name="tools_ocr_title">Make searchable</string>
-    <string name="tools_ocr_body">Pages without text are read on this phone and given an invisible text layer, so you can search, select and copy. Pages that already have text are left as they are.</string>
+    <string name="tools_ocr_body">Pages without text are read on this phone and given an invisible text layer, so you can search, select and copy.</string>
     <string name="tools_ocr_language">Language of the text</string>
     <string name="tools_ocr_latin_label">Latin (English, Spanish, French…)</string>
 
@@ -313,7 +313,7 @@
     <string name="tools_resize_img_unchanged">Pick a size different from the original.</string>
     <string name="tools_fill_no_fields_title">No fillable fields</string>
     <string name="tools_fill_no_fields_action">Type on the PDF</string>
-    <string name="tools_fill_no_fields_body_scan">This PDF has no form fields to fill. If it is a scanned or printed form, ScanAnyTime can find its lines and boxes so you can type and tick there. You can also type or sign anywhere on its pages. Choose an option below to carry on.</string>
+    <string name="tools_fill_no_fields_body_scan">This PDF has no form fields to fill. If it is a scanned or printed form, ScanAnyTime can find its lines and boxes so you can type and tick there. Choose an option below.</string>
     <string name="tools_fill_no_fields_scan_action">Fill as a scanned form</string>
     <string name="tools_resize_img_success">Resized to %1$d × %2$d px (%3$s)</string>
 
@@ -510,7 +510,7 @@
     <string name="tools_card_invert_pdf">Invert PDF colours</string>
     <string name="tools_tile_invert_pdf">Invert PDF</string>
     <string name="tools_desc_invert_pdf">Dark mode PDF for night reading</string>
-    <string name="tools_invert_confirm_body" tools:ignore="PluralsCandidate">Scanned pages keep their own resolution and any searchable text, with their colours reversed. Other pages are redrawn with their colours reversed at %1$d dpi: white paper turns black and dark text turns light, and their text can then no longer be selected, so use Make searchable afterwards if you need to search or copy it. The original is not changed.</string>
+    <string name="tools_invert_confirm_body" tools:ignore="PluralsCandidate">Makes a copy with the colours reversed. Text on pages that are not scans becomes a picture (%1$d dpi) and can’t be selected.</string>
     <string name="tools_invert_confirm_action">Invert colours</string>
     <string name="tools_invert_progress">Inverting colours…</string>
     <string name="tools_invert_err_failed">Couldn\'t invert this PDF\'s colours. It may be damaged or password-protected. Try another file.</string>
@@ -524,7 +524,7 @@
     <string name="hint_tool_edit_pdf">Tap any line of text to change its words, font, size or colour, or add new text anywhere on the page.</string>
     <string name="tools_edit_save">Save PDF</string>
     <string name="tools_edit_no_text">No text on this page. A scanned page is a picture: use Make searchable first.</string>
-    <string name="tools_edit_hidden_text">This text is the hidden OCR layer of a scanned page. The words you see are part of the photo, so they can\'t be edited here. Cover them with Redact areas, then use Add text.</string>
+    <string name="tools_edit_hidden_text">The words you see are part of the photo, so they can\'t be edited here. Cover them with Redact areas, then use Add text.</string>
     <string name="tools_edit_past_edge">Some text runs past the edge of the page and will be cut off. Turn on wrapping to keep it on the page.</string>
     <string name="tools_edit_err_open">Couldn\'t open this PDF for editing. It may be damaged or password-protected. Try another file.</string>
     <string name="tools_edit_dialog_title">Edit text</string>

@@ -28,7 +28,7 @@
     <string name="hint_tool_convert_img">చిత్రాలను PNG, JPG, WebP లేదా PDFగా మార్చండి.</string>
     <string name="hint_tool_resize_img">చిత్రం వెడల్పు, ఎత్తును మార్చండి, లేదా పాస్‌పోర్ట్ సైజ్ వంటి ప్రీసెట్‌ను ఎంచుకోండి.</string>
     <string name="hint_tour_scan_title">క్షణాల్లో స్కాన్ చేయండి</string>
-    <string name="hint_tour_scan_body">కింది పట్టీ మధ్యలో ఉన్న కెమెరా బటన్ నొక్కండి. ScanAnyTime అంచులను గుర్తించి, ప్రతి పేజీని నిటారుగా చేసి శుభ్రం చేస్తుంది.</string>
+    <string name="hint_tour_scan_body">కింది పట్టీ మధ్యలో ఉన్న కెమెరా బటన్ నొక్కండి.</string>
     <string name="hint_tour_files_title">అన్నీ ఒకే చోట</string>
     <string name="hint_tour_files_body">మీ స్కాన్‌లు ఈ ఫోన్‌లోనే, %1$s‌లో సేవ్ అవుతాయి. వాటిని ఫోల్డర్‌లలో అమర్చండి, సెర్చ్‌తో దేనినైనా కనుగొనండి.</string>
     <string name="hint_tour_tools_title">PDF టూల్స్ చేతిలోనే</string>
@@ -43,5 +43,5 @@
     <!-- F234-F243 (2026-11-19). Machine translation, not yet reviewed by a speaker. -->
     <string name="hint_tool_step_pick_any">ఏదైనా ఫైల్‌ను ఎంచుకోండి: PDF, ఫోటో, డాక్యుమెంట్, పాట, వీడియో లేదా ఆర్కైవ్</string>
     <string name="hint_tool_enhance_img">ఏ ఫోటోనైనా స్కాన్‌లా శుభ్రం చేయండి, నీడలు తీసివేయండి, లేదా తిప్పి అద్దంలా మార్చండి. అసలు చిత్రం అలాగే ఉంటుంది.</string>
-    <string name="hint_tool_img2text">ఫోటో లేదా స్క్రీన్‌షాట్‌లోని పదాలను ఈ ఫోన్‌లోనే చదివి, ఆపై వాటిని కాపీ చేయండి, షేర్ చేయండి లేదా టెక్స్ట్ ఫైల్‌గా సేవ్ చేయండి. చిత్రం అలాగే ఉంటుంది.</string>
+    <string name="hint_tool_img2text">ఫోటో లేదా స్క్రీన్‌షాట్‌లోని పదాలను ఈ ఫోన్‌లోనే చదివి, ఆపై వాటిని కాపీ చేయండి, షేర్ చేయండి లేదా టెక్స్ట్ ఫైల్‌గా సేవ్ చేయండి.</string>
 </resources>

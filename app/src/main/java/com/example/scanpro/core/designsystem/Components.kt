@@ -134,7 +134,9 @@ fun PageThumbnail(
      * What a screen reader says for the image; pass e.g. "Page 3 of 12" where the position is known,
      * or null when the container describes it.
      */
-    contentDescription: String? = stringResource(R.string.ui_scanned_page)
+    contentDescription: String? = stringResource(R.string.ui_scanned_page),
+    /** Told with the picture's width over height as the picture for these arguments comes up. */
+    onShown: ((Float) -> Unit)? = null
 ) {
     // The file's timestamp is part of the cache key, but reading it is disk I/O, so it happens on the
     // IO thread. Meanwhile, the last bitmap shown for this request is drawn straight away, so coming
@@ -154,7 +156,7 @@ fun PageThumbnail(
             (thumbnailCache.get(cacheKey) ?: ThumbnailStore.load(appContext, path, maxDimension)?.also {
                 thumbnailCache.put(cacheKey, it)
             })?.also { latestCacheKey.put(requestKey, cacheKey) }
-        }
+        }?.also { onShown?.invoke(it.width.toFloat() / it.height) }
         settledKey = requestKey
     }
 
@@ -197,10 +199,10 @@ internal class TextDraft(value: MutableState<TextFieldValue>, start: MutableStat
  * once something was typed the draft stays as it is; an untouched field shows the new text.
  */
 @Composable
-internal fun rememberTextDraft(initial: String, selectAll: Boolean): TextDraft {
+internal fun rememberTextDraft(initial: String, selectAll: Boolean, atStart: Boolean = false): TextDraft {
     // Single-line values (names, tags) start selected so typing replaces them; longer text such as OCR
     // starts with the cursor at the end so a stray keypress can't wipe it.
-    fun fresh() = TextFieldValue(initial, if (selectAll) TextRange(0, initial.length) else TextRange(initial.length))
+    fun fresh() = TextFieldValue(initial, if (selectAll) TextRange(0, initial.length) else if (atStart) TextRange.Zero else TextRange(initial.length))
     val start = rememberSaveable { mutableStateOf(initial) }
     val value = rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(fresh()) }
     val draft = remember { TextDraft(value, start) }

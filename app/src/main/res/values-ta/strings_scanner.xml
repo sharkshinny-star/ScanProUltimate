@@ -16,7 +16,7 @@
     <string name="main_unlock_subtitle">உங்கள் தனிப்பட்ட ஆவண லைப்ரரியை அணுக அங்கீகரியுங்கள்</string>
     <string name="ui_pdf_password_title">பாஸ்வேர்டு தேவை</string>
     <string name="ui_pdf_password_body">இந்த PDF பாதுகாக்கப்பட்டுள்ளது. இறக்குமதி செய்ய அதன் பாஸ்வேர்டை உள்ளிடுங்கள்.</string>
-    <string name="ui_pdf_password_permissions_body">இந்த PDF அச்சிடுதல், நகலெடுத்தல் அல்லது மாற்றங்களிலிருந்து பாதுகாக்கப்பட்டுள்ளது. நூலகத்தில் உள்ள நகலில் அந்தப் பாதுகாப்பு இருக்காது, எனவே இறக்குமதி செய்ய அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும். அது இல்லாமலும் PDF-ஐத் திறந்து படிக்கலாம்.</string>
+    <string name="ui_pdf_password_permissions_body">இந்த PDF அச்சிடுதல், நகலெடுத்தல் அல்லது மாற்றங்களிலிருந்து பாதுகாக்கப்பட்டுள்ளது. நூலகத்தில் உள்ள நகலில் அந்தப் பாதுகாப்பு இருக்காது, எனவே இறக்குமதி செய்ய அதன் அனுமதி கடவுச்சொல்லை உள்ளிடவும்.</string>
     <string name="ui_pdf_password_wrong">அந்தப் பாஸ்வேர்டு சரியில்லை</string>
     <string name="ui_pdf_password_import">இறக்குமதி</string>
     <string name="welcome_scan_first">உங்கள் முதல் பக்கத்தை ஸ்கேன் செய்யுங்கள்</string>
@@ -126,7 +126,7 @@
         <item quantity="other">%1$d பக்கங்கள் தயார்</item>
     </plurals>
     <string name="scan_status_select_document">ஸ்கேன் செய்ய ஒரு ஆவணத்தைத் தேர்ந்தெடுங்கள்</string>
-    <string name="scan_status_capturing">படம் எடுக்கப்படுகிறது…</string>
+    <string name="scan_status_capturing">அசையாமல் பிடிக்கவும்…</string>
     <string name="scan_status_sharper_photo">இன்னும் தெளிவான புகைப்படம் எடுக்கப்படுகிறது…</string>
     <string name="scan_status_front_saved">முன்பக்கம் சேமிக்கப்பட்டது · இப்போது பின்பக்கத்தை எடுங்கள்</string>
     <string name="scan_status_id_ready">ID தயார் · முடிந்தது என்பதைத் தட்டவும்</string>
@@ -137,7 +137,7 @@
         <item quantity="one">%d பக்கத்தைப் பார்க்க வேண்டும்</item>
         <item quantity="other">%d பக்கங்களைப் பார்க்க வேண்டும்</item>
     </plurals>
-    <string name="scan_status_id_composing">இரு பக்கங்களையும் ஒரே தாளில் வைக்கிறது…</string>
+    <string name="scan_status_id_composing">அட்டையைத் தாளில் வைக்கிறது…</string>
     <string name="scan_status_id_compose_failed">இரு பக்கங்களையும் ஒரே தாளில் வைக்க முடியவில்லை; அவை இரண்டு பக்கங்களாக உள்ளன</string>
     <string name="scan_status_id_retake">இரு பக்கங்களும் மீண்டும்: முதலில் முன்பக்கத்தைப் பிடிக்கவும்</string>
     <string name="scan_status_page_captured">பக்கம் %1$d எடுக்கப்பட்டது</string>
@@ -149,7 +149,7 @@
     <string name="scan_qr_play_services_off">QR குறியீடுகளைப் படிக்க Google Play சேவைகள் தேவை, அவை இந்த ஃபோனில் முடக்கப்பட்டுள்ளன அல்லது பழையதாக உள்ளன. அவற்றை இயக்கவும் அல்லது புதுப்பிக்கவும், பிறகு மீண்டும் முயலவும்.</string>
     <string name="scan_qr_point">QR கோடு அல்லது பார்கோடை நோக்கிக் காட்டுங்கள்</string>
     <string name="scan_guidance_hold_capturing">அசையாதீர்கள்… படம் எடுக்கப்படுகிறது</string>
-    <string name="scan_guidance_auto_first">அசையாதீர்கள்: தானாகப் படம் எடுக்கப்படுகிறது · எப்போது வேண்டுமானாலும் ஷட்டரைத் தட்டலாம்</string>
+    <string name="scan_guidance_auto_first">அசையாமல் பிடிக்கவும் · தானாகவே படம் எடுக்கும்</string>
     <string name="scan_quit_title">ஸ்கேனிங்கை நிறுத்தவா?</string>
     <string name="scan_importing_photos">படங்கள் நகலெடுக்கப்படுகின்றன…</string>
     <string name="scan_quit_discard">நிராகரி</string>
@@ -168,7 +168,7 @@
     <string name="settings_scanner_engine_title">ஸ்கேனர் என்ஜின்</string>
     <string name="settings_scanner_engine_subtitle">AI-இயங்கும் ஸ்கேனர் அல்லது நேட்டிவ் கேமரா</string>
     <string name="settings_scanner_engine_mlkit">Google AI ஸ்கேனர்</string>
-    <string name="settings_scanner_engine_mlkit_desc">Google சாதனத்திலேயே இயங்கும் ஸ்கேனர்: பக்கத்தைக் கண்டறிந்து வெட்டுகிறது, அதன் சொந்த ஃபில்டர்களால் நிழல், கறை, மடிப்புகளை நீக்குகிறது. பக்கங்கள் ScanAnyTime ஸ்கேனரை விடக் குறைந்த தெளிவுத்திறனில் சேமிக்கப்படுகின்றன.</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google-இன் சொந்த வடிப்பான்களால் பக்கத்தைக் கண்டறிந்து, வெட்டி, சுத்தம் செய்யும். குறைந்த தெளிவுத்திறனில் சேமிக்கும்.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime ஸ்கேனர்</string>
     <string name="settings_scanner_engine_native_desc">நேரலை விளிம்பு HUD, ஸ்பிரிட் லெவல் மற்றும் ஐடி கார்டு / புத்தக பயன்முறைகளுடன் CameraX &amp; OpenCV</string>
     <string name="scan_ev">EV</string>
@@ -181,8 +181,8 @@
     <string name="scan_id_passport_band">எழுத்து வரிகள் இரண்டு இங்கே</string>
     <string name="scan_id_passport_add_page">பக்கம் சேர் · %2$d இல் %1$d</string>
     <string name="scan_status_passport_saved">பக்கம் சேமிக்கப்பட்டது · மேலும் ஒன்றைச் சேர்க்கவும் (%1$d வரை) அல்லது முடிந்தது என்பதைத் தட்டவும்</string>
-    <string name="scan_hint_id_one_side">அட்டையின் ஒரு பக்கம்; உண்மையான நிறங்கள் அப்படியே</string>
-    <string name="scan_hint_id_passport">புகைப்படப் பக்கம், மேலும் 4 பக்கங்கள் வரை; உண்மையான நிறங்கள் அப்படியே</string>
+    <string name="scan_hint_id_one_side">அட்டையின் ஒரு பக்கம்</string>
+    <string name="scan_hint_id_passport">புகைப்படப் பக்கம், மேலும் 4 பக்கங்கள் வரை</string>
     <string name="scan_id_side_step">%1$s · %3$d-இல் %2$d</string>
     <string name="scan_book_one_page">ஒரு பக்கம்</string>
     <string name="scan_book_intro_title">புத்தகத்தை ஸ்கேன் செய்தல்</string>
@@ -268,9 +268,9 @@
     <string name="scan_hint_document">பக்கங்கள், கடிதங்கள், படிவங்கள்</string>
     <string name="scan_hint_receipt">பில்கள் மற்றும் ரசீதுகள்</string>
     <string name="scan_hint_whiteboard">வைட்போர்டை தெளிவாக்கும்</string>
-    <string name="scan_hint_id_card">முன்னும் பின்னும் ஒரே பக்கத்தில்; உண்மையான நிறங்கள் அப்படியே</string>
+    <string name="scan_hint_id_card">முன்னும் பின்னும் ஒரே பக்கத்தில்</string>
     <string name="scan_hint_book">புத்தகப் பக்கங்கள்</string>
-    <string name="scan_hint_text">ஸ்கேனைச் சேமித்து அதன் உரையை நகலெடுக்கும்</string>
+    <string name="scan_hint_text">பக்கத்தின் சொற்களைப் படிக்கும், நகலெடுக்கத் தயார்</string>
     <string name="scan_hint_qr">QR குறியீடுகள், பார்கோடுகளைப் படிக்கும்</string>
     <string name="scan_mode_locked">பயன்முறையை மாற்ற, இந்த ஸ்கேனை முடிக்கவும் அல்லது நிராகரிக்கவும்</string>
     <string name="scan_review_name_label">பெயர்</string>

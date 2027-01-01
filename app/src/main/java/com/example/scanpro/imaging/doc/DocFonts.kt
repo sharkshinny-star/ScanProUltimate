@@ -142,7 +142,7 @@ internal class DocFontCache(val dir: File) {
         // Cut-down copies lose the table that says when a joined shape is drawn: made from outlines, the screen shows them as the PDF does.
         val joined = PdfOwnLetters.joined(font).keys
         val cmap = try {
-            if (parsed.numberOfGlyphs < 2 || joined.isNotEmpty() && "GSUB" !in parsed.tableMap) null else parsed.getUnicodeCmap(true)?.takeIf { PdfOwnLetters.agrees(font, it::getGlyphId) }?.also { map ->
+            if (parsed.numberOfGlyphs < 2 || joined.isNotEmpty() && "GSUB" !in parsed.tableMap) null else parsed.getUnicodeCmap(true)?.takeIf { PdfOwnLetters.agrees(font, it::getGlyphId) && widthsAgree(font, parsed, it::getGlyphId) }?.also { map ->
                 if (cut && !open) for (letter in TYPED) map.getGlyphId(letter).let { g -> if (g > 0 && parsed.glyph.getGlyph(g)?.path?.isEmpty != false) empty += letter }
             }
         } finally {
@@ -156,7 +156,23 @@ internal class DocFontCache(val dir: File) {
         return EmbeddedFont(fontRef, file, joined) { it !in empty && cmap.getGlyphId(it) > 0 }
     }
 
+    /**
+     * Whether the file says its letters are as wide as the PDF does. A PDF reader goes by the PDF's own list, so some programs
+     * leave the file's widths empty; Android goes by the file and drew such words as a smear or on one spot, and the
+     * selection beside them (F1001). Such a font is made again from its outlines, with the PDF's widths.
+     */
+    private fun widthsAgree(font: PDFont, file: com.tom_roush.fontbox.ttf.TrueTypeFont, place: (Int) -> Int): Boolean {
+        val unit = 1000f / file.unitsPerEm.coerceAtLeast(1)
+        return PdfOwnLetters.codes(font).all { (letter, code) ->
+            val at = place(letter)
+            val wide = runCatching { font.getWidth(code) }.getOrNull()
+            at == 0 || wide == null || kotlin.math.abs(file.getAdvanceWidth(at) * unit - wide) <= WIDTH_SLACK
+        }
+    }
+
     companion object {
+        /** How far, in thousandths of the letter size, a file's letter widths may be from the PDF's. */
+        private const val WIDTH_SLACK = 30f
         /** How far, in letter sizes, an outline's straight pieces may be from its curves: too little to see at any zoom here. */
         private const val FLAT = 0.0005f
         /** The most letters one made font holds: a page of Chinese has a few hundred different ones; the rest fall back. */

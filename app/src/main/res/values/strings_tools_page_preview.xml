@@ -22,7 +22,7 @@
     <string name="orgp_new">New</string>
     <string name="orgp_restore_short">Restore</string>
     <string name="orgp_place_title">Place the new pages</string>
-    <string name="orgp_place_hint">New pages are added after the last page. Place them at the start, the end or after a page, or move each page, then check the result and save.</string>
+    <string name="orgp_place_hint">New pages are added after the last page.</string>
     <string name="orgp_place_start">At the start</string>
     <string name="orgp_place_after">After page…</string>
     <string name="orgp_place_end">At the end</string>

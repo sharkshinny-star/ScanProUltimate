@@ -16,7 +16,7 @@
     <string name="main_unlock_subtitle">अपनी प्राइवेट डॉक्यूमेंट लाइब्रेरी खोलने के लिए पुष्टि करें</string>
     <string name="ui_pdf_password_title">पासवर्ड चाहिए</string>
     <string name="ui_pdf_password_body">यह PDF सुरक्षित है। इंपोर्ट करने के लिए इसका पासवर्ड डालें।</string>
-    <string name="ui_pdf_password_permissions_body">यह PDF प्रिंट, कॉपी या बदलाव से सुरक्षित है। लाइब्रेरी की कॉपी में यह सुरक्षा नहीं रहेगी, इसलिए इंपोर्ट करने के लिए इसका अनुमति पासवर्ड डालें। उसके बिना भी आप PDF खोलकर पढ़ सकते हैं।</string>
+    <string name="ui_pdf_password_permissions_body">यह PDF प्रिंट, कॉपी या बदलाव से सुरक्षित है। लाइब्रेरी की कॉपी में यह सुरक्षा नहीं रहेगी, इसलिए इंपोर्ट करने के लिए इसका अनुमति पासवर्ड डालें।</string>
     <string name="ui_pdf_password_wrong">यह पासवर्ड सही नहीं है</string>
     <string name="ui_pdf_password_import">इंपोर्ट करें</string>
     <string name="welcome_scan_first">अपना पहला पेज स्कैन करें</string>
@@ -126,7 +126,7 @@
         <item quantity="other">%1$d पेज तैयार</item>
     </plurals>
     <string name="scan_status_select_document">स्कैन करने के लिए डॉक्यूमेंट चुनें</string>
-    <string name="scan_status_capturing">फ़ोटो ली जा रही है…</string>
+    <string name="scan_status_capturing">स्थिर रखें…</string>
     <string name="scan_status_sharper_photo">ज़्यादा साफ़ फ़ोटो ली जा रही है…</string>
     <string name="scan_status_front_saved">आगे का हिस्सा सेव हुआ · अब पीछे का लें</string>
     <string name="scan_status_id_ready">ID तैयार · हो गया पर टैप करें</string>
@@ -137,7 +137,7 @@
         <item quantity="one">%d पेज को देखना होगा</item>
         <item quantity="other">%d पेज देखने होंगे</item>
     </plurals>
-    <string name="scan_status_id_composing">दोनों तरफ़ को एक पेज पर रखा जा रहा है…</string>
+    <string name="scan_status_id_composing">कार्ड को पेज पर रखा जा रहा है…</string>
     <string name="scan_status_id_compose_failed">दोनों तरफ़ को एक पेज पर नहीं रख सके; वे दो पेज के रूप में रखे गए हैं</string>
     <string name="scan_status_id_retake">दोनों तरफ़ फिर से: पहले सामने वाला हिस्सा लें</string>
     <string name="scan_status_page_captured">पेज %1$d लिया गया</string>
@@ -149,7 +149,7 @@
     <string name="scan_qr_play_services_off">QR कोड पढ़ने के लिए Google Play सेवाएँ चाहिए, जो इस फ़ोन में बंद हैं या पुरानी हैं। उन्हें चालू या अपडेट करें, फिर से कोशिश करें।</string>
     <string name="scan_qr_point">QR कोड या बारकोड की ओर कैमरा करें</string>
     <string name="scan_guidance_hold_capturing">रुकें… फ़ोटो ली जा रही है</string>
-    <string name="scan_guidance_auto_first">रुकें: फ़ोटो अपने-आप ली जा रही है · शटर कभी भी दबा सकते हैं</string>
+    <string name="scan_guidance_auto_first">स्थिर रखें · फ़ोटो अपने आप ली जाएगी</string>
     <string name="scan_quit_title">स्कैन करना बंद करें?</string>
     <string name="scan_importing_photos">फ़ोटो कॉपी हो रही हैं…</string>
     <string name="scan_quit_discard">हटाएं</string>
@@ -168,7 +168,7 @@
     <string name="settings_scanner_engine_title">स्कैनर इंजन</string>
     <string name="settings_scanner_engine_subtitle">AI-संचालित स्कैनर या नेटिव कैमरा</string>
     <string name="settings_scanner_engine_mlkit">Google AI स्कैनर</string>
-    <string name="settings_scanner_engine_mlkit_desc">Google का ऑन-डिवाइस स्कैनर: पेज ढूँढकर काटता है, और अपने फ़िल्टर से छाया, दाग और सिलवटें साफ़ करता है। पेज ScanAnyTime स्कैनर की तुलना में कम रिज़ॉल्यूशन पर सेव होते हैं।</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google के अपने फ़िल्टर से पेज ढूँढता, काटता और साफ़ करता है। कम रिज़ॉल्यूशन में सेव होता है।</string>
     <string name="settings_scanner_engine_native">ScanAnyTime स्कैनर</string>
     <string name="settings_scanner_engine_native_desc">लाइव एज HUD, स्पिरिट लेवल और आईडी कार्ड / बुक मोड के साथ CameraX और OpenCV</string>
     <string name="scan_ev">EV</string>
@@ -181,8 +181,8 @@
     <string name="scan_id_passport_band">अक्षरों की दो पंक्तियाँ यहाँ</string>
     <string name="scan_id_passport_add_page">पेज जोड़ें · %2$d में से %1$d</string>
     <string name="scan_status_passport_saved">पेज सहेजा गया · एक और जोड़ें (%1$d तक) या हो गया पर टैप करें</string>
-    <string name="scan_hint_id_one_side">कार्ड का एक तरफ़; असली रंग बने रहते हैं</string>
-    <string name="scan_hint_id_passport">फ़ोटो वाला पेज और ज़्यादा से ज़्यादा 4 पेज; असली रंग बने रहते हैं</string>
+    <string name="scan_hint_id_one_side">कार्ड का एक तरफ़</string>
+    <string name="scan_hint_id_passport">फ़ोटो वाला पेज और ज़्यादा से ज़्यादा 4 पेज</string>
     <string name="scan_id_side_step">%1$s · %3$d में से %2$d</string>
     <string name="scan_book_one_page">एक पेज</string>
     <string name="scan_book_intro_title">किताब स्कैन करना</string>
@@ -268,9 +268,9 @@
     <string name="scan_hint_document">पेज, पत्र और फ़ॉर्म</string>
     <string name="scan_hint_receipt">बिल और रसीदें</string>
     <string name="scan_hint_whiteboard">व्हाइटबोर्ड को साफ़ करता है</string>
-    <string name="scan_hint_id_card">आगे और पीछे एक ही पेज पर; असली रंग बने रहते हैं</string>
+    <string name="scan_hint_id_card">आगे और पीछे एक ही पेज पर</string>
     <string name="scan_hint_book">किताब के पन्ने</string>
-    <string name="scan_hint_text">स्कैन सहेजता है और उसका टेक्स्ट कॉपी करता है</string>
+    <string name="scan_hint_text">पेज के शब्द पढ़ता है, कॉपी के लिए तैयार</string>
     <string name="scan_hint_qr">QR कोड और बारकोड पढ़ता है</string>
     <string name="scan_mode_locked">मोड बदलने के लिए यह स्कैन पूरा करें या छोड़ दें</string>
     <string name="scan_review_name_label">नाम</string>

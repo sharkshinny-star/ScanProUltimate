@@ -13,7 +13,7 @@
     <string name="tools_translate_as_pdf">PDF, same pages</string>
     <string name="tools_translate_as_word">Word file</string>
     <string name="tools_translate_as_text">Plain text</string>
-    <string name="tools_translate_machine">This is a machine translation done on your phone. It can make mistakes, so check important text.</string>
+    <string name="tools_translate_machine">It can make mistakes, so check important text.</string>
     <string name="tools_time_left_short">Less than a minute left</string>
     <plurals name="tools_translate_left_as_is">
         <item quantity="one">%1$d part in another language was left as it is.</item>

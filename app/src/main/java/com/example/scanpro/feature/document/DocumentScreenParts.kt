@@ -153,7 +153,8 @@ internal fun DocumentTopBar(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = if (ownLine) 3 else 2,
+                    // One line while the running task stands under it: with two, the task's words were cut off by the bar (F1016).
+                    maxLines = if (ownLine) 3 else if (status.isNullOrBlank()) 2 else 1,
                     tooltip = false,
                     // The title arrives from the Files card it was tapped on (U7, F397).
                     modifier = (if (documentId != null) Modifier.sharedDocumentTitle(documentId) else Modifier).testTag(DOC_TITLE_TAG).semantics { heading() }

@@ -27,6 +27,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import androidx.compose.ui.geometry.Size
+import com.example.scanpro.core.ui.CropView
+import com.example.scanpro.core.ui.at
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -56,11 +59,10 @@ class CropSideHandleTest {
             }
         }
         compose.onNodeWithContentDescription(description).performTouchInput {
-            // An 18 dp gutter round a square page, as in CropCornerGuardTest. One move, so the whole drag is one step.
-            val inset = 18.dp.toPx()
-            val side = width - 2 * inset
-            down(Offset(inset + 0.5f * side, inset + 0.1f * side))
-            moveTo(Offset(inset + 0.5f * side, inset + 0.3f * side))
+            // Where the page stands on the canvas (F1014). One move, so the whole drag is one step.
+            val place = CropView.place(square, Size(100f, 100f), Size(width.toFloat(), height.toFloat()), 18.dp.toPx(), 30.dp.toPx())
+            down(place.at(NormalizedPoint(0.5f, 0.1f)))
+            moveTo(place.at(NormalizedPoint(0.5f, 0.3f)))
             up()
         }
         compose.waitForIdle()

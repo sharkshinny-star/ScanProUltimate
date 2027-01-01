@@ -310,7 +310,7 @@ internal fun SavingScanScreen(
                     val saved = state == SavingScanState.SAVED
                     SavingPageStage(pages = pages, progress = progress, saved = saved, picture = picture, height = pageHeight)
                     Text(
-                        stringResource(if (saved) R.string.saving_done else R.string.ux3_saving_title),
+                        stringResource(if (saved) R.string.saving_done else if (progress?.text == true) R.string.text_mode_reading_title else R.string.ux3_saving_title),
                         style = MaterialTheme.typography.headlineSmall.cappedFontScale(),
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -320,7 +320,7 @@ internal fun SavingScanScreen(
                         when {
                             saved -> if (pages > 0) pluralStringResource(R.plurals.ux3_saving_pages, pages, pages) else stringResource(R.string.doc_scan_saved)
                             state == SavingScanState.STILL_SAVING -> progressLabel ?: stringResource(R.string.r3_saving_still)
-                            progress != null && progress.page > progress.of -> stringResource(R.string.ux3_saving_making_pdf)
+                            progress != null && progress.page > progress.of -> stringResource(if (progress.text) R.string.text_mode_almost else R.string.ux3_saving_making_pdf)
                             progress != null && progress.of > 1 -> stringResource(R.string.saving_cleaning_page, progress.page, progress.of)
                             progress != null -> stringResource(R.string.saving_cleaning_one)
                             // Not at a page yet: what the app is busy with, such as a backup this save waits for.

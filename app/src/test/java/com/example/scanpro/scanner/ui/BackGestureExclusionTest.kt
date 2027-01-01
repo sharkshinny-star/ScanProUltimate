@@ -98,7 +98,7 @@ class BackGestureExclusionTest {
                 Box(Modifier.fillMaxSize()) {
                     CropCornerGestureExclusions(
                         corners = { quad.value.let { listOf(it.topLeft, it.topRight, it.bottomRight, it.bottomLeft) } },
-                        insetPx = 0f,
+                        place = { androidx.compose.ui.geometry.Rect(0f, 0f, view.width.toFloat(), view.height.toFloat()) },
                         modifier = Modifier.fillMaxSize()
                     )
                 }

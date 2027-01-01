@@ -131,6 +131,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.graphics.drawscope.clipPath
+import com.example.scanpro.core.ui.at
+import com.example.scanpro.core.ui.inView
+import com.example.scanpro.core.ui.rememberCropPlace
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
@@ -608,23 +612,27 @@ internal fun CropCanvas(
     val pagePreview = stringResource(R.string.a11y_page_preview)
     // The page is fitted to both the width and the height with a safe gutter round it, so a handle on the page's
     // edge is drawn whole and can be grabbed from every side, not just from its inner half.
-    BoxWithConstraints(contentAlignment = Alignment.Center) {
-        val imageRatio = image.width.toFloat() / image.height.toFloat()
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val handleInset = minOf(18.dp, maxWidth / 10f, maxHeight / 10f)
-        val contentWidthDp = minOf((maxWidth - handleInset * 2).coerceAtLeast(1.dp), (maxHeight - handleInset * 2).coerceAtLeast(1.dp) * imageRatio)
-        val contentHeightDp = contentWidthDp / imageRatio
         val insetPx = with(LocalDensity.current) { handleInset.toPx() }
+        // F1014: the outlined page fills the view.
+        val place by rememberCropPlace(
+            crop, held != null, Size(image.width.toFloat(), image.height.toFloat()), Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+            insetPx, with(LocalDensity.current) { minOf(30.dp, maxWidth / 8f, maxHeight / 8f).toPx() }
+        )
         Canvas(
             Modifier
-                .width(contentWidthDp + handleInset * 2)
-                .height(contentHeightDp + handleInset * 2)
+                .fillMaxSize()
+                .testTag(CROP_CANVAS_TAG)
                 .semantics { contentDescription = pagePreview }
-                .pointerInput(image, insetPx) {
+                .pointerInput(image) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        val contentWidth = (size.width - insetPx * 2f).coerceAtLeast(1f)
-                        val contentHeight = (size.height - insetPx * 2f).coerceAtLeast(1f)
-                        val points = handles(latest, curveMode = true).map { Offset(insetPx + it.x * contentWidth, insetPx + it.y * contentHeight) }
+                        val shown = place
+                        val contentWidth = shown.width
+                        val contentHeight = shown.height
+                        val seen = shown.inView(Size(size.width.toFloat(), size.height.toFloat()))
+                        val points = handles(latest, curveMode = true).map(shown::at)
                         // Corners always; edge middles to bend in curve mode, or to move a long enough edge in straight mode.
                         val minEdge = SIDE_HANDLE_MIN_EDGE.toPx()
                         val usable = points.indices.filter {
@@ -659,8 +667,8 @@ internal fun CropCanvas(
                             val list = corners(quad).toMutableList()
                             val p = list[active]
                             val wanted = NormalizedPoint(
-                                (p.x + delta.x / contentWidth).coerceIn(0f, 1f),
-                                (p.y + delta.y / contentHeight).coerceIn(0f, 1f)
+                                (p.x + delta.x / contentWidth).coerceIn(minOf(seen.left, p.x), maxOf(seen.right, p.x)),
+                                (p.y + delta.y / contentHeight).coerceIn(minOf(seen.top, p.y), maxOf(seen.bottom, p.y))
                             )
                             // D01: a corner never crosses the outline's other sides or folds it inward; it stays at its
                             // last valid place (a page saved from a crossing outline used to come out as the whole photo).
@@ -681,16 +689,15 @@ internal fun CropCanvas(
                     }
                 }
         ) {
-            // The filtered view under the outline; the corner loupe below keeps the full-detail photo.
-            val contentWidth = (size.width - insetPx * 2f).coerceAtLeast(1f)
-            val contentHeight = (size.height - insetPx * 2f).coerceAtLeast(1f)
-            drawImage(
-                display.asImageBitmap(),
-                dstOffset = IntOffset(insetPx.toInt(), insetPx.toInt()),
+            val contentWidth = place.width
+            val contentHeight = place.height
+            fun photo(picture: Bitmap) = drawImage(
+                picture.asImageBitmap(),
+                dstOffset = IntOffset(place.left.toInt(), place.top.toInt()),
                 dstSize = IntSize(contentWidth.toInt(), contentHeight.toInt())
             )
             val shown = held ?: crop
-            val all = handles(shown, curveMode = true).map { Offset(insetPx + it.x * contentWidth, insetPx + it.y * contentHeight) }
+            val all = handles(shown, curveMode = true).map(place::at)
             val points = all.take(4)
             // Each edge as the curve it will be flattened along (a straight edge's midpoint gives a straight line).
             fun control(a: Offset, b: Offset, mid: Offset) = Offset(2f * mid.x - (a.x + b.x) / 2f, 2f * mid.y - (a.y + b.y) / 2f)
@@ -704,7 +711,11 @@ internal fun CropCanvas(
                 }
                 close()
             }
-            drawPath(path, PageOutlineBlue.copy(alpha = 0.14f))
+            // The filter is shown on the page alone: made for paper, it turned the table round it into wild colours (F1014).
+            photo(image)
+            drawRect(Color.Black.copy(alpha = 0.28f))
+            clipPath(path) { photo(display) }
+            drawPath(path, PageOutlineBlue.copy(alpha = 0.06f))
             // 3x3 interior alignment grid (matching professional scanner crop tools)
             for (i in 1..2) {
                 val t = i / 3f
@@ -769,6 +780,9 @@ internal fun CropCanvas(
 }
 
 private fun corners(crop: CropQuad) = listOf(crop.topLeft, crop.topRight, crop.bottomRight, crop.bottomLeft)
+
+/** The crop canvas, for tests. */
+internal const val CROP_CANVAS_TAG = "cropCanvas"
 
 /** The corners, then (in curve mode) the middle of the top, right, bottom and left edges, bends included. */
 internal fun handles(crop: CropQuad, curveMode: Boolean): List<NormalizedPoint> {

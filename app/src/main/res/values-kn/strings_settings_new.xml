@@ -4,7 +4,7 @@
 
     <string name="settings_open_by_default_title">PDF ಗಳನ್ನು ಯಾವಾಗಲೂ ScanAnyTime ನಲ್ಲಿ ತೆರೆಯಿರಿ</string>
     <string name="settings_open_by_default_subtitle">Android ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ PDF ಫೈಲ್‌ಗಳಿಗೆ ScanAnyTime ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="settings_open_by_default_body">PDF ಫೈಲ್‌ಗಳನ್ನು ಯಾವ ಆ್ಯಪ್ ತೆರೆಯಬೇಕು ಎಂದು Android ನಿರ್ಧರಿಸುತ್ತದೆ. ಮುಂದಿನ ಬಾರಿ PDF ತೆರೆಯುವಾಗ ScanAnyTime ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ಯಾವಾಗಲೂ ಟ್ಯಾಪ್ ಮಾಡಿ.\n\nಬೇರೆ ಆ್ಯಪ್ ನೇರವಾಗಿ PDF ತೆರೆಯುತ್ತಿದ್ದರೆ, ಮೊದಲು Android ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆ ಆ್ಯಪ್‌ನ ಡೀಫಾಲ್ಟ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ. ಕೆಳಗಿನ ಬಟನ್ ಅಲ್ಲಿ ScanAnyTime ನ ಸ್ವಂತ ಪುಟವನ್ನು ತೆರೆಯುತ್ತದೆ.</string>
+    <string name="settings_open_by_default_body">ಮುಂದಿನ ಬಾರಿ PDF ತೆರೆಯುವಾಗ ScanAnyTime ಆಯ್ಕೆಮಾಡಿ ಮತ್ತು ಯಾವಾಗಲೂ ಟ್ಯಾಪ್ ಮಾಡಿ.\n\nಬೇರೆ ಆ್ಯಪ್ ನೇರವಾಗಿ PDF ತೆರೆಯುತ್ತಿದ್ದರೆ, ಮೊದಲು Android ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆ ಆ್ಯಪ್‌ನ ಡೀಫಾಲ್ಟ್‌ಗಳನ್ನು ತೆರವುಗೊಳಿಸಿ.</string>
     <string name="settings_open_android_settings">Android ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ</string>
     <string name="settings_android_settings_unavailable">ಈ ಫೋನ್‌ನಲ್ಲಿ Android ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ತೆರೆಯಲಾಗಲಿಲ್ಲ</string>
 

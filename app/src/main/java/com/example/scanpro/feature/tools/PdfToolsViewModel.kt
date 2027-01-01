@@ -12,6 +12,8 @@ import com.example.scanpro.imaging.TranslationOutput
 import com.example.scanpro.imaging.PdfTranslateTool
 import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.data.PhoneCopySetting
+import com.example.scanpro.work.PhoneCopies
 import com.example.scanpro.feature.tools.edit.PasswordPurpose
 import com.example.scanpro.feature.tools.edit.SourcePasswordRequest
 import com.example.scanpro.feature.tools.edit.kind
@@ -488,6 +490,17 @@ class PdfToolsViewModel @Inject constructor(
         }
     }
 
+
+    /** Goes on by itself: a copy on the phone holds up neither the result nor the next tool. */
+    private fun copyToPhone(result: PdfToolResult) {
+        val files = result.parts.ifEmpty { listOf(result.outputFile) }
+        viewModelScope.launch {
+            if (runCatching { PhoneCopies.of(context).toolFinished(files) }.getOrDefault(0) == files.size) {
+                _message.value = context.getString(R.string.phone_copy_done)
+            }
+        }
+    }
+
     /**
      * What a failed tool says (E01): the out-of-space message, the app's own message when the engine stopped with one,
      * or else the tool's [fallback]. A library's own text (PdfBox's "Missing root object specification in trailer.")
@@ -581,6 +594,9 @@ class PdfToolsViewModel @Inject constructor(
         run.permissions = permissionsPassword
         run.opened = run.opened ?: openedTool()
         atWork = run
+        // Opened with a password, or the password taken off: its result is never copied out of the app (F1021).
+        val secret = { run.unlocked != null || unlocked != null || run.permissions != null || lockedWith != null || afterProtection != null || signedSources.values.any { it != null } }
+        val secretAtStart = secret()
         // The run that started last is the one offered again (a tool that cannot be repeated clears it).
         repeat = repeatWith
         _repeatTool.value = repeatWith?.tool
@@ -629,6 +645,7 @@ class PdfToolsViewModel @Inject constructor(
                 if (result != null) playFinish(shownAt)
                 tellWhatRan(run)
                 _result.value = result
+                if (result != null && !secretAtStart && !secret() && PhoneCopySetting.isOn(context)) copyToPhone(result)
                 if (result != null) announceAway(
                     context.getString(R.string.ux3_keepusing_ready, result.outputFile.nameWithoutExtension), R.string.ux3_keepusing_open
                 ) else if (endedWithQuestion) announceAway(context.getString(R.string.ux3_keepusing_question), R.string.ux3_keepusing_open)

@@ -226,7 +226,7 @@
     <string name="settings_share_subtitle">Play Store லிங்கை நண்பருக்கு அனுப்புங்கள்</string>
     <string name="settings_library_title">உங்கள் லைப்ரரி</string>
     <string name="settings_free_space_title">இடத்தை விடுவிக்கவும்</string>
-    <string name="settings_free_space_subtitle">பழைய ஸ்கேன்கள் தேவைக்கு அதிகமான பெரிய PDF-களில் சேமிக்கப்பட்டுள்ளன. அவற்றை மீண்டும் உருவாக்கினால் %1$s வரை இடம் விடுவிக்கப்படும்; ஒவ்வொரு பக்கமும் தேடக்கூடிய உரையும் அப்படியே இருக்கும்.</string>
+    <string name="settings_free_space_subtitle">%1$s வரை இடம் காலியாகும். ஒவ்வொரு பக்கமும் அதன் உரையும் அப்படியே இருக்கும்.</string>
     <string name="settings_free_space_action">விடுவி</string>
     <string name="settings_free_space_running">இடம் விடுவிக்கப்படுகிறது…</string>
     <string name="settings_free_space_done">%1$s விடுவிக்கப்பட்டது</string>
@@ -236,14 +236,14 @@
     <string name="lib_menu_lock_folder">ஃபோல்டரைப் பூட்டு</string>
     <string name="lib_menu_unlock_folder">பூட்டை நீக்கு</string>
     <string name="lib_lock_folder_title">“%1$s” பூட்டவா?</string>
-    <string name="lib_lock_folder_message">இதன் ஆவணங்கள் அனைத்தும், சமீபத்தியவை, தேடல் ஆகியவற்றில் காட்டப்படாது; ஃபோல்டரைத் திறக்க உங்கள் கைரேகை, முகம் அல்லது திரைப் பூட்டு கேட்கப்படும். இது ScanAnyTime-க்குள் மட்டும் ஃபோல்டரை மறைக்கிறது; ஃபைல்கள் என்க்ரிப்ட் செய்யப்படாது, பேக்அப்பில் அவை இருக்கும்.</string>
+    <string name="lib_lock_folder_message">கைரேகை, முகம் அல்லது திரைப் பூட்டால் திறக்கும் வரை கோப்புறை மறைந்திருக்கும். கோப்புகள் குறியாக்கப்படாது, காப்புப்பிரதிகளில் இருக்கும்.</string>
     <string name="settings_default_mode_title">கேமரா இதில் திறக்கும்</string>
     <string name="settings_default_mode_subtitle">ஸ்கேனர் தொடங்கும் முறை</string>
     <string name="settings_default_filter_title">தொடக்க ஃபில்டர்</string>
     <string name="settings_default_filter_subtitle">புதிய ஸ்கேன்கள் இந்தத் தோற்றத்துடன் தொடங்கும்; ஒவ்வொரு பக்கத்திலும் மாற்றலாம்</string>
     <string name="settings_default_filter_automatic">தானியங்கி</string>
     <string name="settings_review_mode_title">சேமிக்கும் முன் பக்கங்களைச் சரிபார்</string>
-    <string name="settings_review_mode_subtitle">எப்போதும்: ஒவ்வொரு ஸ்கேனின் பக்கங்களையும் சேமிக்கும் முன் நீங்கள் சரிபார்க்கிறீர்கள். தேவைப்பட்டால்: ஒரு பக்கத்தின் விளிம்பு கிடைக்காவிட்டால், மங்கலாக, பளபளப்பாக அல்லது மிகவும் இருளாக இருந்தால் தவிர "முடிந்தது" உடனே சேமிக்கும். ஒருபோதும் இல்லை: தானியங்கி வெட்டு மற்றும் வடிகட்டியுடன் எப்போதும் உடனே சேமிக்கும். Google AI ஸ்கேனர் பக்கங்கள், ஏதேனும் ஒரு பக்கத்தைப் பார்க்க வேண்டியிருந்தால் மட்டுமே காட்டப்படும்</string>
+    <string name="settings_review_mode_subtitle">சேமிக்கும் முன் பக்கங்களைப் பார்க்கவும்: எப்போதும், ஏதேனும் சரியில்லாதபோது மட்டும், அல்லது ஒருபோதும் வேண்டாம்</string>
     <string name="lib_share_separate">தனித்தனி PDF-கள் (%1$d)</string>
     <string name="lib_share_one_pdf">ஒரே PDF</string>
     <string name="settings_search_placeholder">அமைப்புகளைத் தேடு</string>
@@ -304,4 +304,5 @@
         <item quantity="one">%d நாள் மறுசுழற்சி தொட்டியில் இருக்கும்</item>
         <item quantity="other">%d நாட்கள் மறுசுழற்சி தொட்டியில் இருக்கும்</item>
     </plurals>
+    <string name="lib_deselect_all">தேர்வை நீக்கு</string>
 </resources>

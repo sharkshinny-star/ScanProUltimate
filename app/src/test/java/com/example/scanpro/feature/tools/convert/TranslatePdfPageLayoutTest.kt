@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -33,11 +36,13 @@ class TranslatePdfPageLayoutTest {
     @get:Rule val rule = createComposeRule()
     private val asked = mutableListOf<Pair<String, TranslationOutput>>()
 
+    private var language: String? = null
+
     private fun show(fontScale: Float) {
         rule.setContent {
             val base = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale)) {
-                ScanProTheme { TranslatePdfPage(Uri.parse("file:///none.pdf"), onDismiss = {}, onTranslate = { target, output, _ -> asked += target to output }) }
+                ScanProTheme { TranslatePdfPage(Uri.parse("file:///none.pdf"), onDismiss = {}, languageOf = { _, _ -> language }, onTranslate = { target, output, _ -> asked += target to output }) }
             }
         }
         rule.waitForIdle()
@@ -54,7 +59,7 @@ class TranslatePdfPageLayoutTest {
         rule.onNodeWithText("Translate").performClick()
         rule.waitForIdle()
         assertEquals("the download is asked for first", emptyList<Any>(), asked)
-        rule.onNodeWithText("Download and translate").performClick()
+        rule.onNodeWithText("Download").performClick()
         rule.waitForIdle()
         assertEquals(listOf("en" to TranslationOutput.WORD), asked)
     }
@@ -62,4 +67,32 @@ class TranslatePdfPageLayoutTest {
     @Test fun largeText() = show(2f)
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun tamil() = show(1f)
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xxhdpi") fun tamilLargeText() = show(2f)
+
+    private fun checkSameLanguage(fontScale: Float, words: String, button: String) {
+        language = "en"
+        show(fontScale)
+        val note = rule.onNodeWithText(words).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("$note", note.left >= 0.dp && note.right <= 360.dp && note.bottom <= 640.dp)
+        rule.onNodeWithText(button).assertIsDisplayed().assertIsNotEnabled()
+        assertEquals(emptyList<Any>(), asked)
+    }
+
+    /** F1024: said on this page; nothing is started. */
+    @Test fun aPdfAlreadyInThatLanguageIsSaidHere() {
+        checkSameLanguage(1f, "This PDF is already in English. Choose another language.", "Translate")
+        rule.onNodeWithText("English").performClick()
+        rule.onNodeWithText("Hindi").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Translate").assertIsEnabled().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Download Hindi?").assertIsDisplayed()
+    }
+    @Test fun aPdfAlreadyInThatLanguageWithLargeText() = checkSameLanguage(2f, "This PDF is already in English. Choose another language.", "Translate")
+
+    @Test fun theChoicesDoNotTouchEachOther() {
+        show(1f)
+        val pdf = rule.onNodeWithTag("translate_as_PDF").getUnclippedBoundsInRoot()
+        val text = rule.onNodeWithTag("translate_as_TEXT").getUnclippedBoundsInRoot()
+        assertTrue("$pdf $text", text.top >= pdf.bottom + 8.dp || text.left >= pdf.right + 8.dp)
+    }
 }

@@ -97,6 +97,8 @@ internal data class TextBlock(
      * band is only as wide as its longest line, not as wide as the page allows (F955). NaN: the band's right edge.
      */
     val roomRight: Float = Float.NaN,
+    /** A cell of a form ([DocForms]): it is laid in [band] alone and nothing round it moves. */
+    val inPlace: Boolean = false,
     /**
      * How far past [band] there is nothing on either side of it: a line that got a hair longer than before stays one line there
      * (F973). A heading as wide as its column became two lines when a letter of it was put right.
@@ -139,7 +141,9 @@ internal data class DocParagraph(
     /** What [listMarker] is drawn in when that is not the words' own style (a bullet from a symbol font, or a larger one). */
     val markerStyle: RunStyle? = null,
     /** Where the words after each tab start on the page (a date at the right end of a job's line). */
-    val tabs: List<Float> = emptyList()
+    val tabs: List<Float> = emptyList(),
+    /** How large the largest letters of its first line are on the page (NaN: not on it): [baseline] leaves room for those. */
+    val firstSize: Float = Float.NaN
 ) {
     val text: String get() = runs.joinToString("") { it.text }
 
@@ -155,7 +159,7 @@ internal data class DocParagraph(
         kotlin.math.abs(baseline - extracted.baseline) < 0.01f && kotlin.math.abs(region.left - extracted.region.left) < 1f
 
     /** A paragraph like this one that is not on the page yet (split off by Enter, or moved): no place of its own. */
-    fun unplaced(): DocParagraph = copy(baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN, places = emptyList())
+    fun unplaced(): DocParagraph = copy(baseline = Float.NaN, lastBaseline = Float.NaN, gapBefore = Float.NaN, places = emptyList(), firstSize = Float.NaN)
 }
 
 /** One line of a paragraph as drawn on the page: its words from offset [start] of the paragraph's text, from [left] to [right] on [baseline]. */

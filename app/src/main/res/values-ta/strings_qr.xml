@@ -7,7 +7,7 @@
     <string name="qr_history_title">ஸ்கேன் வரலாறு</string>
     <string name="qr_history_save_switch">ஸ்கேன் வரலாற்றைச் சேமி</string>
     <string name="qr_history_search">வரலாற்றில் தேடு</string>
-    <string name="qr_history_privacy">வரலாறு இந்தச் சாதனத்தில் மறையாக்கம் செய்து வைக்கப்படுகிறது, ஒருபோதும் பதிவேற்றப்படாது. இதில் தனிப்பட்ட விவரங்கள் இருக்கலாம், வேறு ஃபோனுக்கு மாற்ற முடியாது.</string>
+    <string name="qr_history_privacy">வரலாறு இந்தச் சாதனத்தில் மறையாக்கம் செய்து வைக்கப்படுகிறது, ஒருபோதும் பதிவேற்றப்படாது.</string>
     <string name="qr_history_clear_all">அனைத்தையும் அழி</string>
     <string name="qr_history_clear_title">முழு ஸ்கேன் வரலாற்றையும் அழிக்கவா?</string>
     <string name="qr_history_clear_message">பிடித்தவை உட்பட சேமித்த அனைத்து ஸ்கேன்களும் இந்தச் சாதனத்திலிருந்து நீக்கப்படும். இதைத் திரும்பப் பெற முடியாது.</string>

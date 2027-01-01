@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.convert
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableIntStateOf
 import com.example.scanpro.feature.tools.ChoiceCard
 import com.example.scanpro.data.prefs.ToolUiPrefs
 import com.example.scanpro.feature.tools.ChoiceGroup
@@ -141,6 +144,15 @@ internal fun CompressPdfDialog(
         isTargetMissing -> stringResource(R.string.tools_compress_custom_target_hint)
         else -> null
     }
+    // On its own and not inside ToolPage(…) as `problem ?: when { … }`: the Compose compiler then opened the page's window
+    // again, scrolled to the top, whenever `problem` came or went (F1003).
+    val support = when {
+        problem != null -> problem
+        est == null && failure == null -> stringResource(R.string.pages_compress_estimating)
+        expected != null && originalSize > 0 && expected < originalSize ->
+            stringResource(R.string.tools_compress_expected_summary, formatBytes(context, expected), formatBytes(context, originalSize), ((originalSize - expected) * 100 / originalSize).toInt().coerceIn(1, 99))
+        else -> null
+    }
     val previewBitmap = if (!isCustomTarget) est?.firstPage?.get(preset) else null
     val previewImage = remember(previewBitmap) { previewBitmap?.asImageBitmap() }
 
@@ -155,12 +167,7 @@ internal fun CompressPdfDialog(
         actionEnabled = problem == null,
         actionIcon = Icons.Default.Compress,
         actionSupportIsHint = !locked && !isTargetTooLarge && targetInput.isBlank(),
-        actionSupport = problem ?: when {
-            est == null && failure == null -> stringResource(R.string.pages_compress_estimating)
-            expected != null && originalSize > 0 && expected < originalSize ->
-                stringResource(R.string.tools_compress_expected_summary, formatBytes(context, expected), formatBytes(context, originalSize), ((originalSize - expected) * 100 / originalSize).toInt().coerceIn(1, 99))
-            else -> null
-        },
+        actionSupport = support,
         demoToolId = "compress"
     ) {
         PickedFileRow(uri)
@@ -177,20 +184,15 @@ internal fun CompressPdfDialog(
             }
         PdfResultPreview(facts = facts, result = drawResult, uri = uri)
         // The engine's preview is the first page only; the other pages are squeezed the same way but not drawn here.
-        if (image != null && (facts?.pageCount ?: 0) > 1) ToolHint(stringResource(R.string.tools_compress_page1_sample))
+        if (est?.firstPage?.isNotEmpty() == true && (facts?.pageCount ?: 0) > 1) ToolHint(stringResource(R.string.tools_compress_page1_sample))
         val loaded = facts
         if (loaded != null) {
-            PdfOutcomeRow(loaded, if (est == null || expected == null) null else PdfOutcome(pages = loaded.pageCount ?: est.pageCount, bytes = expected))
+// As tall as it has been, so what is below stays put when a choice has less to say (F1003).
+            var tallest by remember { mutableIntStateOf(0) }
+            Box(Modifier.heightIn(min = with(LocalDensity.current) { tallest.toDp() }).onSizeChanged { if (it.height > tallest) tallest = it.height }, propagateMinConstraints = true) {
+                PdfOutcomeRow(loaded, if (est == null || expected == null) null else PdfOutcome(pages = loaded.pageCount ?: est.pageCount, bytes = expected))
+            }
         }
-        when {
-            locked -> Unit
-            failure != null -> ImageToolNotice(stringResource(R.string.pages_compress_estimate_failed))
-            est == null -> Unit
-            !isCustomTarget && est.hasText && est.imageBytes < est.originalBytes / 10 -> ImageToolNotice(stringResource(R.string.pages_compress_text_note))
-            noGain -> ImageToolNotice(stringResource(R.string.pages_compress_no_gain))
-            !isCustomTarget && !est.hasText -> ToolHint(stringResource(R.string.pages_compress_picture_note))
-        }
-
         ToolTour("compress", ready = est != null && !isCustomTarget)
         ToolSection(stringResource(R.string.pages_compress_level)) {
             ChoiceGroup {
@@ -279,6 +281,15 @@ internal fun CompressPdfDialog(
                 if (unreachable && est != null) ImageToolNotice(stringResource(R.string.pages_compress_target_unreachable, formatBytes(context, est.smallestBytes)))
                 if (textMayGo) ImageToolNotice(stringResource(R.string.pages_compress_target_text_warning))
             }
+        }
+        // What the chosen level means for this file: under the levels, so choosing one never moves them (F1003).
+        when {
+            locked -> Unit
+            failure != null -> ImageToolNotice(stringResource(R.string.pages_compress_estimate_failed))
+            est == null -> Unit
+            !isCustomTarget && est.hasText && est.imageBytes < est.originalBytes / 10 -> ImageToolNotice(stringResource(R.string.pages_compress_text_note))
+            noGain -> ImageToolNotice(stringResource(R.string.pages_compress_no_gain))
+            !isCustomTarget && !est.hasText -> ToolHint(stringResource(R.string.pages_compress_picture_note))
         }
         ToolHint(stringResource(R.string.tools_compress_note))
     }

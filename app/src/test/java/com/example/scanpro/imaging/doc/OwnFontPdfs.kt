@@ -55,6 +55,28 @@ internal object OwnFontPdfs {
     }
 
     /**
+     * Inter with ordinary letters, but a font file that says every letter is 0 wide (the space aside), while the PDF has the
+     * right widths: a PDF reader shows it well. Seen in a CV made with an office program (F1001).
+     */
+    fun widthless(context: Context, doc: PDDocument): PDFont {
+        val whole = inter(context)
+        val parsed = TTFParser(true).parse(ByteArrayInputStream(whole))
+        val map = parsed.getUnicodeCmap(true)
+        val b = ByteBuffer.wrap(whole)
+        fun table(tag: String): ByteArray = (0 until b.getShort(4)).map { 12 + 16 * it }.first { String(whole, it, 4) == tag }.let { whole.copyOfRange(b.getInt(it + 8), b.getInt(it + 8) + b.getInt(it + 12)) }
+        val hmtx = ByteBuffer.wrap(table("hmtx"))
+        val space = map.getGlyphId(' '.code)
+        for (i in 0 until ByteBuffer.wrap(table("hhea")).getShort(34)) if (i != space) hmtx.putShort(4 * i, 0)
+        return PDFontFactory.createFont(COSDictionary().apply {
+            setItem(COSName.TYPE, COSName.FONT); setItem(COSName.SUBTYPE, COSName.TRUE_TYPE); setName(COSName.BASE_FONT, "DAAAAA+Inter-Regular")
+            setInt(COSName.FIRST_CHAR, 32); setInt(COSName.LAST_CHAR, 126)
+            setItem(COSName.WIDTHS, COSArray().apply { for (c in 32..126) add(COSFloat(parsed.getAdvanceWidth(map.getGlyphId(c)) * 1000f / parsed.unitsPerEm)) })
+            setItem(COSName.ENCODING, COSName.WIN_ANSI_ENCODING)
+            setItem(COSName.FONT_DESC, descriptor("DAAAAA+Inter-Regular", 32).apply { setItem(COSName.FONT_FILE2, PDStream(doc, ByteArrayInputStream(replaced(whole, mapOf("hmtx" to hmtx.array()))))) })
+        })
+    }
+
+    /**
      * Inter cut down to [letters] with joined shapes, as LibreOffice cuts Carlito: after the letters come the codes of [groups]
      * ("ti"), each drawn as the letter given with it, so a test can tell the joined shape from its letters side by side.
      */

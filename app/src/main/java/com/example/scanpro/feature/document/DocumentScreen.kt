@@ -413,7 +413,8 @@ fun DocumentRoute(
         readingText = readingText,
         undoState = undoState,
         folders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
-        duplicatePages = duplicatePages
+        duplicatePages = duplicatePages,
+        turns = viewModel.turns
     )
     }
     }
@@ -444,6 +445,7 @@ internal fun DocumentDetailScreen(
     undoState: UndoState = UndoState(),
     /** Folders the document can be moved into from the "Scan saved" sheet (closed locked folders left out). */
     folders: List<String> = emptyList(),
+    turns: PageTurns = remember { PageTurns() },
     actions: DocumentActions
 ) {
     val onBack = actions.onBack
@@ -744,7 +746,9 @@ internal fun DocumentDetailScreen(
                             hideWhenIdle = true
                         )
                         val favoriteState = stringResource(if (document.isFavorite) R.string.a11y_favorite_on else R.string.a11y_favorite_off)
-                        IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
+                        // With Undo and Redo in the bar the star moves into the menu on a phone: the name had room for two words (F1020).
+                        val starInMenu = !wide && (undoState.canUndo || undoState.canRedo)
+                        if (!starInMenu) IconButton(onClick = onToggleFavorite, enabled = !busy, modifier = Modifier.semantics { stateDescription = favoriteState }) {
                             Icon(
                                 if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder,
                                 contentDescription = stringResource(R.string.doc_favorite),
@@ -760,6 +764,10 @@ internal fun DocumentDetailScreen(
                         Box {
                             IconButton(onClick = { dialogs.menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.doc_more_options)) }
                             DropdownMenu(expanded = dialogs.menuOpen, onDismissRequest = { dialogs.menuOpen = false }) {
+                                if (starInMenu) MenuItem(
+                                    stringResource(if (document.isFavorite) R.string.doc_favourite_remove else R.string.doc_favourite_add),
+                                    if (document.isFavorite) Icons.Default.Star else Icons.Default.StarBorder, !busy
+                                ) { dialogs.menuOpen = false; onToggleFavorite() }
                                 MenuItem(stringResource(R.string.common_rename), Icons.Default.Edit, !busy) { dialogs.menuOpen = false; dialogs.renameOpen = true }
                                 MenuItem(stringResource(R.string.doc_tags), Icons.Default.Tag, !busy) { dialogs.menuOpen = false; dialogs.tagsOpen = true }
                                 MenuItem(stringResource(R.string.doc_move_to_folder), Icons.Default.Folder, !busy) { dialogs.menuOpen = false; dialogs.folderOpen = true }
@@ -881,7 +889,8 @@ Measured("duplicates") {
                                     onOpen = { ui.openPreview(currentPage.id) },
                                     onOptions = { ui.openPageOptions(currentPage.id) },
                                     // The card's thumbnail is the first page: only that one travels from and to Files.
-                                    sharedDocumentId = document.id.takeIf { currentIndex == 0 }
+                                    sharedDocumentId = document.id.takeIf { currentIndex == 0 },
+                                    turns = turns
                                 )
                             }
                         }
@@ -1113,8 +1122,8 @@ Measured("organise") {
                             askDownloadFor?.let { tag ->
                                 AlertDialog(
                                     onDismissRequest = { askDownloadFor = null },
-                                    title = { Text(stringResource(R.string.doc_translate_download_title)) },
-                                    text = { Text(stringResource(R.string.doc_translate_download_body, targetLabel)) },
+                                    title = { Text(stringResource(R.string.doc_translate_download_title, targetLabel)) },
+                                    text = { Text(stringResource(R.string.doc_translate_download_body)) },
                                     confirmButton = {
                                         TextButton(onClick = {
                                             downloadPrefs.approve(tag)
@@ -1185,9 +1194,7 @@ Measured("organise") {
                                     readingText -> stringResource(R.string.doc_reading_text)
                                     else -> stringResource(R.string.doc_no_text_recognized)
                                 },
-                                style = MaterialTheme.typography.bodySmall,
-                                fontFamily = if (blank) null else FontFamily.Monospace,
-                                lineHeight = 20.sp,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = if (blank) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(12.dp)
                             )
@@ -1232,7 +1239,7 @@ Measured("organise") {
                                 if (isCard) card.name?.let { add(R.string.doc_fact_label_name to it) }
                                 if (isCard) card.jobTitle?.let { add(R.string.doc_fact_label_role to it) }
                                 if (isCard) card.company?.let { add(R.string.doc_fact_label_company to it) }
-                                card.phones.forEach { add(R.string.doc_fact_label_phone to it) }
+                                (if (isCard) card.phones else insights.phoneNumbers).forEach { add(R.string.doc_fact_label_phone to it) }
                                 card.emails.forEach { add(R.string.doc_fact_label_email to it) }
                                 card.website?.let { add(R.string.doc_fact_label_website to it) }
                                 if (isCard) card.address?.let { add(R.string.doc_fact_label_address to it) }
@@ -1248,7 +1255,8 @@ Measured("organise") {
                                 }
                             }
                         }
-                        InsightCard(stringResource(R.string.doc_summary)) {
+                        // Nothing that reads as writing (a bill, a list): no summary rather than scraps (F1020).
+                        if (insights.summary.isNotBlank()) InsightCard(stringResource(R.string.doc_summary)) {
                             SelectionContainer { Text(insights.summary, style = MaterialTheme.typography.bodyMedium, lineHeight = 21.sp) }
                         }
                         if (insights.actionItems.isNotEmpty()) {
@@ -1285,11 +1293,12 @@ Measured("organise") {
                             ) {
                                 // Labels in the app's language; the questions stay English, the language the assistant
                                 // reads them in (F293: the labels were English in every language).
-                                listOf(
-                                    stringResource(R.string.doc_ask_chip_summary) to "summary of this document",
-                                    stringResource(R.string.doc_ask_chip_total) to "what is the total amount due",
-                                    stringResource(R.string.doc_ask_chip_dates) to "what are the key dates",
-                                    stringResource(R.string.doc_ask_chip_actions) to "what are the action items"
+                                // Only questions this page can answer (F1020).
+                                listOfNotNull(
+                                    (stringResource(R.string.doc_ask_chip_summary) to "summary of this document").takeIf { insights.summary.isNotBlank() },
+                                    (stringResource(R.string.doc_ask_chip_total) to "what is the total amount due").takeIf { insights.totals.isNotEmpty() },
+                                    (stringResource(R.string.doc_ask_chip_dates) to "what are the key dates").takeIf { insights.dates.isNotEmpty() },
+                                    (stringResource(R.string.doc_ask_chip_actions) to "what are the action items").takeIf { insights.actionItems.isNotEmpty() }
                                 ).forEach { (label, q) ->
                                     AssistChip(
                                         onClick = { ask(q) },
@@ -1545,13 +1554,9 @@ Measured("organise") {
     }
     // One dialog for each page, so a draft never carries over to another page.
     if (dialogs.ocrEditOpen && currentPage != null) key(currentPage.id) {
-        TextInputDialog(
-            title = stringResource(R.string.doc_edit_recognized_text),
+        PageTextEditor(
+            pageNumber = pages.indexOfFirst { it.id == currentPage.id } + 1,
             initial = currentPage.ocrText,
-            label = stringResource(R.string.doc_ocr_text),
-            confirmLabel = stringResource(R.string.doc_save_text),
-            maxLines = 12,
-            asksBeforeClosing = true,
             onDismiss = { dialogs.ocrEditOpen = false }
         ) { text -> onUpdateOcrText(currentPage.id, text); dialogs.ocrEditOpen = false }
     }

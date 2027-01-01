@@ -92,6 +92,11 @@ Gradle properties:
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
 
+## Latest results (2027-01-01, last: F1001-F1029, both sessions merged)
+
+- Code `65629493`: whole suite on `bcd14823` (this session's work merged with the other's): 7,250 tests, 1 failed, 213 skipped; the one, `ViewerFirstPageOrderTest`, counted a page read twice as two, is mended in this commit and its 13 tests pass (the whole suite was not run again after that test-only change). `lintDebug` 0 errors, 224 warnings; source audit PASS.
+- Scan-bench on `bcd14823`: enhance, stage2 and marks unchanged, page-finder floors kept (DocScanner val 112/112 found, 108 under 2 %; SmartDoc dev 589/639, 567 under 2 %). `natural`: four `owner` lines moved slightly; the same run with `SheetFinder` (F986) off gave the old figures, so it is the outline and not a filter; baseline refreshed. Not run: `bundleRelease` (the owner asked to wait), a phone, connected tests.
+
 ## Latest results (2027-01-01, later: F990, F991)
 
 - Whole suite on `0cd99c65`: 7,123 tests, 0 failed, 213 skipped, 1,015 classes; `lintDebug` 0 errors, 223 warnings; `bundleRelease` OK, 72.0 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.

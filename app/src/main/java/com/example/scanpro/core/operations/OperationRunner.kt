@@ -234,6 +234,30 @@ class OperationRunner @Inject constructor(
     }
 
     /**
+     * Runs a quick edit in its turn without the busy state (F1016): no progress bar, and the screen's buttons stay usable. The screen
+     * shows the result by itself at once. A failure is still said, after [onFailed].
+     */
+    fun runQuick(onFailed: () -> Unit, action: suspend () -> Unit) {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            mutex.withLock { withContext(Dispatchers.Default) {
+                try {
+                    action()
+                } catch (skipped: OperationSkipped) {
+                    onFailed()
+                    skipped.message?.let { _message.value = UiMessage(it) }
+                } catch (cancelled: CancellationException) {
+                    onFailed()
+                    throw cancelled
+                } catch (error: Throwable) {
+                    onFailed()
+                    _message.value = UiMessage(operationFailureText(context, error), isError = true)
+                }
+                libraryChanged()
+            } }
+        }
+    }
+
+    /**
      * Background housekeeping that must not overlap an edit (it waits its turn like any operation) but shows no
      * progress, message or library refresh. Failures are ignored.
      */

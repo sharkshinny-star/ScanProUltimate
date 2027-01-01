@@ -1136,6 +1136,7 @@ internal object EditTipMemory {
 /** The first-time tip as one line under the page: the words and "Got it" (48 dp), as tall as its words need and no more. */
 @Composable
 private fun EditTipLine(onDismiss: () -> Unit) {
+    com.example.scanpro.core.designsystem.HintTimeout(onDismiss)
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.fillMaxWidth().testTag("edit_tip_line")) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(

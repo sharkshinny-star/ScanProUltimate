@@ -56,6 +56,18 @@ class OperationRunnerTest : RepositoryTestBase() {
         assertEquals(SnackbarDuration.Short, snackbarDurationFor(message))
     }
 
+    /** F1016: a turned page shows no "Working on your document" and blocks nothing, but a failure is still said. */
+    @Test fun aQuickEditIsNeverBusyAndStillSaysThatItFailed() {
+        val runner = runner()
+        val seen = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+        var undone = false
+        runner.runQuick({ undone = true }) { seen += runner.busy.value; throw IOException("disk full") }
+        assertFalse(runner.busy.value)
+        assertTrue(awaitMessage(runner).isError)
+        assertEquals(listOf(false), seen.toList())
+        assertTrue(undone)
+    }
+
     /** F884: the notice went on about the tool that had finished while a translation still waited for its language pack. */
     @Test fun theNoticeNamesWhatStillRuns() {
         shadowOf(context as android.app.Application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)

@@ -126,4 +126,40 @@ class DocumentIntelligenceEngineTest {
         assertEquals(listOf("€1.234,56", "1.234 EUR"), DocumentIntelligenceEngine.analyze("Room €1.234,56\nDeposit 1.234 EUR").amounts)
         assertEquals(listOf("₹1,18,000.50"), DocumentIntelligenceEngine.analyze("Paid ₹1,18,000.50 today").amounts)
     }
+
+    /** F1020: made-up bill text, read row by row. */
+    private val billText = """
+        Green Valley Clinic
+        Bill No   :   2304418876   Bill Date   :   12/03/2026
+        Employee No   :   9876501234   Policy No   :   55501234567
+        Phone   :   040 2345 6789
+        Pay mode   :   Card
+        Room charges   4,000.00
+        Sub total   11,000.00
+        Net amount   12,450.00
+    """.trimIndent()
+
+    @Test fun billAndPolicyNumbersAreNotPhoneNumbers() {
+        assertEquals(listOf("040 2345 6789"), DocumentIntelligenceEngine.analyze(billText).phoneNumbers)
+        assertEquals(listOf("+91 98765 43210"), DocumentIntelligenceEngine.analyze("Ring us on\n+91 98765 43210").phoneNumbers)
+    }
+
+    @Test fun theTotalIsTheRowThatSaysSo() {
+        assertEquals("Net amount 12,450.00", DocumentIntelligenceEngine.analyze(billText).totals.first())
+        assertTrue(DocumentIntelligenceEngine.analyze(billText).totals.none { it.startsWith("Sub") })
+    }
+
+    @Test fun labelsAndNumbersMakeNoSummaryAndNoTasks() {
+        val found = DocumentIntelligenceEngine.analyze(billText)
+        assertEquals("", found.summary)
+        assertEquals(emptyList<String>(), found.actionItems)
+        assertTrue(found.suggestedTags.none { it in setOf("document", "dated", "contact") })
+    }
+
+    @Test fun writingStillGetsASummary() {
+        val letter = "The garden club meets every Tuesday evening in the old hall.\nPlease bring your own gloves and a small spade with you."
+        val found = DocumentIntelligenceEngine.analyze(letter)
+        assertTrue(found.summary.isNotBlank())
+        assertTrue(found.actionItems.any { it.startsWith("Please bring") })
+    }
 }

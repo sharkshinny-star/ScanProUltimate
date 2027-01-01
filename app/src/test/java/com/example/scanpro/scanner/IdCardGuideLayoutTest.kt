@@ -96,6 +96,14 @@ internal class IdCardGuideSizesTest(private val kind: IdCardKind, private val wi
         assertTrue("the guide is at most ${(most * 100).toInt()}% of the height", (s.window.height + facing) <= s.area.height * most + 2f)
     }
 
+    /** F1009: the words stand beside the card, never on it. */
+    @Test fun theLabelKeepsOffTheCard() {
+        val s = rule.renderGuide(widthDp, heightDp, kind, label = "Front · 1 of 2")
+        val label = rule.onNodeWithTag("idGuideLabel").fetchSemanticsNode().boundsInRoot
+        assertTrue("label $label clear of window ${s.window}", label.bottom <= s.window.top + 1f || label.top >= s.window.bottom - 1f)
+        assertTrue("label $label inside area ${s.area}", label.top >= s.area.top - 1f && label.bottom <= s.area.bottom + 1f && label.left >= s.area.left - 1f && label.right <= s.area.right + 1f)
+    }
+
     @Test fun onlyThePassportHasTheBandAndItStaysInsideTheWindowsBottomQuarter() {
         val s = rule.renderGuide(widthDp, heightDp, kind)
         val band = s.band

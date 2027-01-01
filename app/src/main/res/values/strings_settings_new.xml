@@ -5,7 +5,7 @@
 
     <string name="settings_open_by_default_title">Open PDFs with ScanAnyTime by default</string>
     <string name="settings_open_by_default_subtitle">Choose ScanAnyTime for PDF files in Android settings</string>
-    <string name="settings_open_by_default_body">Android decides which app opens PDF files. The next time you open a PDF, choose ScanAnyTime and tap Always.\n\nIf another app already opens PDFs straight away, clear that app\'s defaults in Android settings first. The button below opens ScanAnyTime\'s own page there.</string>
+    <string name="settings_open_by_default_body">The next time you open a PDF, choose ScanAnyTime and tap Always.\n\nIf another app already opens PDFs straight away, clear that app\'s defaults in Android settings first.</string>
     <string name="settings_open_android_settings">Open Android settings</string>
     <string name="settings_android_settings_unavailable">Couldn\'t open Android settings on this phone</string>
 

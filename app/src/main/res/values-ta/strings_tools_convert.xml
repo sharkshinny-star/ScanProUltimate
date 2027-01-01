@@ -117,7 +117,7 @@
     <string name="cvt_ximg_fact_pictures">படங்கள்</string>
     <string name="cvt_ximg_fact_pages">படங்கள் உள்ள பக்கங்கள்</string>
     <string name="cvt_ximg_fact_formats">வடிவங்கள்</string>
-    <string name="cvt_ximg_hint">JPG படங்கள் உள்ளபடியே, தரம் குறையாமல் சேமிக்கப்படும்; மற்றவையும் ஒளிபுகும் பகுதி உள்ளவையும் PNG ஆகச் சேமிக்கப்படும். பல பக்கங்களில் உள்ள படம் ஒருமுறை மட்டுமே சேமிக்கப்படும்.</string>
+    <string name="cvt_ximg_hint">JPG படங்கள் உள்ளபடியே, தரம் குறையாமல் சேமிக்கப்படும்; மற்றவையும் ஒளிபுகும் பகுதி உள்ளவையும் PNG ஆகச் சேமிக்கப்படும்.</string>
     <plurals name="cvt_ximg_tiny">
         <item quantity="one">%1$d மிகச் சிறிய படம் (கோடு, புள்ளி அல்லது இடைவெளி) விடப்பட்டது.</item>
         <item quantity="other">%1$d மிகச் சிறிய படங்கள் (கோடுகள், புள்ளிகள், இடைவெளிகள்) விடப்பட்டன.</item>

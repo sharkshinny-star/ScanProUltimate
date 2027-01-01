@@ -285,6 +285,7 @@ class DocumentRepository @Inject constructor(
     /** Reads the text of one page an edit left for later; false when [documentId] has none. */
     suspend fun readTextBehind(documentId: String): Boolean = editor.readTextBehind(documentId)
     suspend fun rotatePage(documentId: String, pageId: String) = editor.rotatePage(documentId, pageId)
+    suspend fun rereadPage(documentId: String, pageId: String): Boolean = editor.rereadPage(documentId, pageId)
     suspend fun applyCrop(documentId: String, pageId: String, crop: CropQuad) = editor.applyCrop(documentId, pageId, crop)
     suspend fun applyAdjustments(
         documentId: String,

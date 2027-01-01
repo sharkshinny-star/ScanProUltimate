@@ -132,8 +132,21 @@ internal class PageEditor(private val store: DocumentStore) {
                 rotationDegrees = (page.rotationDegrees + 90) % 360,
                 annotations = page.annotations.map { it.rotatedClockwise(pageAspect = aspect) }
             )
-            renderAndOcr(updated)
+            store.turnedPage(updated) ?: renderAndOcr(updated)
         }
+
+    /**
+     * Reads a turned page's text again, now that it may stand upright (F1016). What it had stays when nothing is read, when the
+     * person corrected it, or when the page changed meanwhile. True when the text changed.
+     */
+    suspend fun rereadPage(documentId: String, pageId: String): Boolean = withContext(Dispatchers.IO) {
+        val doc = db.loadDocument(documentId) ?: return@withContext false
+        val page = doc.pages.firstOrNull { it.id == pageId } ?: return@withContext false
+        if (page.ocrEdited) return@withContext false
+        val read = ocr.recognizeDetailed(File(page.imagePath), doc.ocrScript)
+        if (read.text.isBlank() || read.text == page.ocrText && read.words == page.ocrWords) return@withContext false
+        store.commitPages(documentId, listOf(DocumentStore.PageChange(page, page.copy(ocrText = read.text, ocrWords = read.words), imageEdit = false))).dropped.isEmpty()
+    }
 
     suspend fun applyCrop(documentId: String, pageId: String, crop: CropQuad) =
         editSinglePage(documentId, pageId) { page ->

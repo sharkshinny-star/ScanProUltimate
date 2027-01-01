@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tools_card_pdf2text">PDF ൽ നിന്ന് Word, Excel അല്ലെങ്കിൽ ടെക്സ്റ്റ്</string>
-    <string name="tools_pdf2text_body">ഈ PDF-നെ എഡിറ്റ് ചെയ്യാവുന്ന Word പ്രമാണം, Excel വർക്ക്ബുക്ക് അല്ലെങ്കിൽ സാധാരണ ടെക്സ്റ്റ് ഫയലാക്കുന്നു. ടെക്സ്റ്റ് ഉള്ള പേജുകൾ അതേപടി പകർത്തും; സ്കാൻ ചെയ്ത പേജുകൾ ഈ ഫോണിൽ തന്നെ വായിക്കും.</string>
+    <string name="tools_pdf2text_body">ഈ PDF-നെ എഡിറ്റ് ചെയ്യാവുന്ന Word പ്രമാണം, Excel വർക്ക്ബുക്ക് അല്ലെങ്കിൽ സാധാരണ ടെക്സ്റ്റ് ഫയലാക്കുന്നു.</string>
     <string name="tools_pdf2text_format">ഇങ്ങനെ സേവ് ചെയ്യുക</string>
     <string name="tools_pdf2text_word">Word ഡോക്യുമെന്റ് (.docx)</string>
     <string name="tools_pdf2text_plain">സാധാരണ ടെക്സ്റ്റ് (.txt)</string>
@@ -28,7 +28,7 @@
 
     <string name="tools_organizer_insert_pages">മറ്റൊരു PDF ൽ നിന്ന് പേജുകൾ ചേർക്കുക…</string>
     <string name="tools_insert_title">പേജുകൾ ചേർക്കുക</string>
-    <string name="tools_insert_body">മറ്റൊരു PDF തിരഞ്ഞെടുക്കുക, തുടർന്ന് അതിലെ ഏതൊക്കെ പേജുകൾ എവിടെ ചേർക്കണമെന്ന് പറയുക. നിങ്ങളുടെ PDF മാറില്ല; ഫലം പുതിയ PDF ആയി സേവ് ചെയ്യും.</string>
+    <string name="tools_insert_body">മറ്റൊരു PDF തിരഞ്ഞെടുക്കുക, തുടർന്ന് അതിലെ ഏതൊക്കെ പേജുകൾ എവിടെ ചേർക്കണമെന്ന് പറയുക.</string>
     <string name="tools_insert_choose_pdf">PDF തിരഞ്ഞെടുക്കുക</string>
     <string name="tools_insert_which_pages">ചേർക്കേണ്ട പേജുകൾ</string>
     <string name="tools_insert_all_pages">എല്ലാ പേജുകളും</string>

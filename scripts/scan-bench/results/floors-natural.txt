@@ -5,10 +5,10 @@ handwritten    AUTO  off |   43 |    4.5 | 12.26 |  90.6 |   5697 |    128 |  7
 handwritten    AUTO  on  |   11 |    4.6 | 13.35 |  87.4 |   7165 |    172 |  7
 handwritten    COLOR off |   95 |    3.1 |  8.92 |  75.8 |   2805 |    123 |  7
 handwritten    COLOR on  |   12 |    4.6 | 12.94 |  80.1 |   6716 |    196 |  7
-owner          AUTO  off |   56 |   19.7 |  6.01 |  54.4 |    982 |    117 | 15
-owner          AUTO  on  |   16 |   20.1 |  5.50 |  49.8 |    650 |    138 | 15
-owner          COLOR off |   67 |   19.3 |  5.12 |  32.9 |    638 |    143 | 15
-owner          COLOR on  |   16 |   20.1 |  5.50 |  36.0 |    620 |    162 | 15
+owner          AUTO  off |   56 |   19.6 |  6.00 |  54.5 |    981 |    118 | 15
+owner          AUTO  on  |   16 |   20.1 |  5.48 |  50.7 |    631 |    137 | 15
+owner          COLOR off |   67 |   19.2 |  5.10 |  33.2 |    638 |    144 | 15
+owner          COLOR on  |   17 |   20.1 |  5.45 |  34.8 |    593 |    160 | 15
 printed_a4     AUTO  off |    2 |    3.9 | 14.15 |  93.4 |   6515 |      - |  7
 printed_a4     AUTO  on  |    0 |    3.9 | 13.78 |  91.6 |   6149 |      - |  7
 printed_a4     COLOR off |   41 |    3.4 | 11.09 |  78.4 |   3828 |      - |  7

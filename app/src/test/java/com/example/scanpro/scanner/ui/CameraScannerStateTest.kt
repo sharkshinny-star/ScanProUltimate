@@ -373,7 +373,11 @@ class CameraScannerStateTest {
         assertEquals(IdCardKind.BOTH_SIDES, state.idKind)
         assertEquals(2, state.pageLimit(retakeOfPage = null))
         state.idComposite = "file:///composite.jpg"
-        assertEquals(1, state.pageLimit(retakeOfPage = null))
+        // F1007: a card already on its page leaves room for both sides of the next one.
+        assertEquals(3, state.pageLimit(retakeOfPage = null, cardsDone = 1))
+        assertEquals(4, state.pageLimit(retakeOfPage = null, cardsDone = 2))
+        assertEquals("never past the session's limit", com.example.scanpro.model.MAX_SCAN_SESSION_PAGES, state.pageLimit(retakeOfPage = null, cardsDone = 99))
+        assertEquals(1, state.pageLimit(retakeOfPage = 0, cardsDone = 2))
         state.forgetCompositeIfRemoved("file:///other.jpg")
         assertEquals("file:///composite.jpg", state.idComposite)
         state.forgetCompositeIfRemoved("file:///composite.jpg")

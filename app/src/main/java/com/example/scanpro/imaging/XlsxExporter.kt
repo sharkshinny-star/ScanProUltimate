@@ -13,7 +13,8 @@ import java.util.zip.ZipOutputStream
  * stored as numbers so they can be added up; anything else (amounts with a currency sign, dates) stays text.
  */
 object XlsxExporter {
-    data class Sheet(val name: String, val rows: List<List<String>>)
+    /** [widths] are the columns' widths in letters; Excel's own width when empty. */
+    data class Sheet(val name: String, val rows: List<List<String>>, val widths: List<Float> = emptyList())
 
     fun export(sheets: List<Sheet>, destination: File) {
         destination.parentFile?.mkdirs()
@@ -29,13 +30,19 @@ object XlsxExporter {
             zip.part("xl/workbook.xml", workbook(names))
             zip.part("xl/_rels/workbook.xml.rels", workbookRels(sheets.size))
             zip.part("xl/styles.xml", STYLES)
-            sheets.forEachIndexed { index, sheet -> zip.part("xl/worksheets/sheet${index + 1}.xml", sheetXml(sheet.rows)) }
+            sheets.forEachIndexed { index, sheet -> zip.part("xl/worksheets/sheet${index + 1}.xml", sheetXml(sheet.rows, sheet.widths)) }
         }
     }
 
-    internal fun sheetXml(rows: List<List<String>>): String = buildString {
+    internal fun sheetXml(rows: List<List<String>>, widths: List<Float> = emptyList()): String = buildString {
         append(XML_PROLOG)
-        append("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>""")
+        append("""<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">""")
+        if (widths.isNotEmpty()) {
+            append("<cols>")
+            widths.forEachIndexed { i, w -> append("""<col min="${i + 1}" max="${i + 1}" width="${"%.1f".format(java.util.Locale.ROOT, w.coerceIn(3f, 60f))}" customWidth="1"/>""") }
+            append("</cols>")
+        }
+        append("<sheetData>")
         rows.forEachIndexed { r, row ->
             append("""<row r="${r + 1}">""")
             row.forEachIndexed { c, value ->

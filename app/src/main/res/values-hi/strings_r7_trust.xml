@@ -11,7 +11,7 @@
     <string name="r7_protect_choose_one">कम से कम एक चुनें।</string>
     <string name="r7_protect_restrict_note">ज़्यादातर PDF ऐप ये रोक मानते हैं, पर कुछ नहीं मानते। बाकी सबको दूर रखने के लिए खोलने का पासवर्ड चुनें।</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
-    <string name="r7_meta_privacy_hint">हटाने के लिए टैप करें; रखने के लिए फिर टैप करें। कॉपी सहेजने तक कुछ नहीं बदलता, और मूल फ़ाइल वैसी ही रहती है।</string>
+    <string name="r7_meta_privacy_hint">हटाने के लिए टैप करें; रखने के लिए फिर टैप करें।</string>
     <string name="r7_meta_before_after">पहले: %1$d विवरण। बाद में: %2$d।</string>
     <string name="r7_meta_original_kept">एक कॉपी सहेजी जाती है; मूल फ़ाइल वैसी ही रहती है।</string>
     <string name="r7_meta_remove_confirm">हटाएँ और कॉपी सहेजें</string>

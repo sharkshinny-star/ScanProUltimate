@@ -6,11 +6,29 @@
     <string name="scan_review_scope_all">सभी पेज</string>
     <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">%1$d पेजों पर लागू किया गया</string>
     <string name="scan_review_changes_discarded">बदलाव हटा दिए गए</string>
-    <string name="scan_tip_camera_pages">पेज देखने के लिए उस पर टैप करें। हटाने के लिए दबाए रखें।</string>
-    <string name="scan_tip_review_reorder">क्रम बदलने के लिए पेज को दबाकर खींचें।</string>
-    <string name="scan_tip_review_swipe_remove">पेज हटाने के लिए उसे ऊपर की ओर स्वाइप करें।</string>
-    <string name="scan_tip_editor">तुलना के लिए मूल को दबाए रखें। रीसेट करने के लिए स्लाइडर पर दो बार टैप करें।</string>
+    <string name="scan_tip_camera_pages">टैप करके देखें · दबाकर हटाएं</string>
+    <string name="scan_tip_review_reorder">दबाकर खींचें और क्रम बदलें</string>
+    <string name="scan_tip_review_swipe_remove">हटाने के लिए ऊपर स्वाइप करें</string>
+    <string name="scan_tip_editor">तुलना के लिए मूल को दबाए रखें</string>
     <string name="scan_quality_retake_page">पेज %1$d फिर से लें</string>
     <string name="scan_quality_keep_as_is">जैसा है वैसा रखें</string>
     <string name="scan_quality_glare_tip">फ़ोन को थोड़ा झुकाएँ या फ़्लैश बंद करें।</string>
+    <!-- Another camera mode with pages taken (F1004); the hands of the first visit (F1005). -->
+    <string name="scan_switch_title">%1$s के लिए नया स्कैन शुरू करें?</string>
+    <plurals name="scan_switch_body">
+        <item quantity="one">इस स्कैन में %1$d पेज है। पहले उसे सहेजें या हटाएं।</item>
+        <item quantity="other">इस स्कैन में %1$d पेज हैं। पहले उन्हें सहेजें या हटाएं।</item>
+    </plurals>
+    <plurals name="scan_switch_delete">
+        <item quantity="one">%1$d पेज हटाकर बदलें</item>
+        <item quantity="other">%1$d पेज हटाकर बदलें</item>
+    </plurals>
+    <string name="hand_zoom">ज़ूम करने के लिए दो उंगलियां फैलाएं</string>
+    <string name="hand_crop">कोनों को खींचें</string>
+    <string name="id_crop_card">कार्ड क्रॉप करें</string>
+    <string name="id_crop_front">आगे का क्रॉप</string>
+    <string name="id_crop_back">पीछे का क्रॉप</string>
+    <string name="id_crop_page">पेज %1$d क्रॉप करें</string>
+    <string name="scan_id_hold_still">स्थिर रखें</string>
+    <string name="hand_move_mark">इसे खिसकाने के लिए खींचें</string>
 </resources>

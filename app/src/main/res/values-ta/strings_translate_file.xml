@@ -13,7 +13,7 @@
     <string name="tools_translate_as_pdf">PDF, அதே பக்கங்கள்</string>
     <string name="tools_translate_as_word">Word கோப்பு</string>
     <string name="tools_translate_as_text">எளிய உரை</string>
-    <string name="tools_translate_machine">இது உங்கள் ஃபோனிலேயே செய்த இயந்திர மொழிபெயர்ப்பு. பிழைகள் இருக்கலாம், முக்கிய விவரங்களைச் சரிபார்க்கவும்.</string>
+    <string name="tools_translate_machine">பிழைகள் இருக்கலாம், முக்கிய விவரங்களைச் சரிபார்க்கவும்.</string>
     <string name="tools_time_left_short">ஒரு நிமிடத்திற்கும் குறைவாக உள்ளது</string>
     <plurals name="tools_translate_left_as_is">
         <item quantity="one">வேறு மொழியில் உள்ள %1$d பகுதி அப்படியே விடப்பட்டது.</item>

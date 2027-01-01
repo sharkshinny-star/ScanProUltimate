@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_lock_after_title">इसके बाद लॉक करें</string>
-    <string name="settings_ux3_lock_after_body">ScanAnyTime बैकग्राउंड में कितनी देर रह सकता है, उसके बाद आपसे फिर से अनलॉक करने को कहेगा। फ़ोन रीस्टार्ट करने पर यह हमेशा लॉक हो जाता है।</string>
+    <string name="settings_ux3_lock_after_body">ScanAnyTime बैकग्राउंड में कितनी देर रह सकता है, उसके बाद आपसे फिर से अनलॉक करने को कहेगा।</string>
     <string name="settings_ux3_lock_immediately">तुरंत</string>
     <string name="settings_ux3_lock_30s">30 सेकंड</string>
     <string name="settings_ux3_lock_5min">5 मिनट</string>

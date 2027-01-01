@@ -133,7 +133,7 @@
     <string name="cvt_ximg_fact_pictures">Pictures</string>
     <string name="cvt_ximg_fact_pages">Pages with pictures</string>
     <string name="cvt_ximg_fact_formats">Formats</string>
-    <string name="cvt_ximg_hint">JPG pictures are saved exactly as stored, with no quality lost; the others, and any with see-through parts, are saved as PNG. A picture used on many pages is saved once.</string>
+    <string name="cvt_ximg_hint">JPG pictures are saved exactly as stored, with no quality lost; the others, and any with see-through parts, are saved as PNG.</string>
     <string name="cvt_ximg_choose_title">Choose pictures</string>
     <string name="cvt_ximg_choose_unopened">Save all of them, or tick only the ones you want</string>
     <string name="cvt_ximg_none_ticked">Tick at least one picture to save</string>

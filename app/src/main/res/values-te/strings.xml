@@ -12,7 +12,7 @@
     <string name="operation_channel_description">స్కాన్ ప్రాసెస్ అవుతున్నప్పుడు చూపిస్తుంది, మీరు వేరే యాప్‌కి మారినా పని పూర్తవుతుంది.</string>
     <string name="operation_notification_working">మీ డాక్యుమెంట్‌పై పని జరుగుతోంది…</string>
     <string name="crash_prompt_title">ScanAnyTime అనుకోకుండా ఆగిపోయింది</string>
-    <string name="crash_prompt_body">గత సారి, ఒక లోపం వల్ల యాప్ ఆగిపోయింది. రిపోర్ట్‌ను డెవలపర్‌లతో షేర్ చేస్తే దాన్ని సరిచేయడానికి సహాయపడుతుంది. రిపోర్ట్‌లో లోపం వివరాలు, మీ డివైజ్ మోడల్ మాత్రమే ఉంటాయి, మీ డాక్యుమెంట్‌లు కాదు.</string>
+    <string name="crash_prompt_body">గత సారి, ఒక లోపం వల్ల యాప్ ఆగిపోయింది. రిపోర్ట్‌లో లోపం వివరాలు, మీ డివైజ్ మోడల్ మాత్రమే ఉంటాయి, మీ డాక్యుమెంట్‌లు కాదు.</string>
     <string name="crash_prompt_share">రిపోర్ట్ షేర్ చేయండి</string>
     <string name="crash_prompt_dismiss">ఇప్పుడు కాదు</string>
     <string name="crash_share_subject">ScanAnyTime క్రాష్ రిపోర్ట్</string>

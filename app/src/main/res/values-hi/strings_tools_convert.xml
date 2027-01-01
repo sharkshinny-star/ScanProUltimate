@@ -117,7 +117,7 @@
     <string name="cvt_ximg_fact_pictures">तस्वीरें</string>
     <string name="cvt_ximg_fact_pages">तस्वीरों वाले पेज</string>
     <string name="cvt_ximg_fact_formats">फ़ॉर्मैट</string>
-    <string name="cvt_ximg_hint">JPG तस्वीरें ठीक वैसी ही सहेजी जाती हैं जैसी रखी हैं, बिना गुणवत्ता खोए; बाकी, और पारदर्शी हिस्सों वाली, PNG में सहेजी जाती हैं। कई पेजों पर आई तस्वीर एक बार सहेजी जाती है।</string>
+    <string name="cvt_ximg_hint">JPG तस्वीरें ठीक वैसी ही सहेजी जाती हैं जैसी रखी हैं, बिना गुणवत्ता खोए; बाकी, और पारदर्शी हिस्सों वाली, PNG में सहेजी जाती हैं।</string>
     <plurals name="cvt_ximg_tiny">
         <item quantity="one">%1$d बहुत छोटी इमेज (रेखा, बुलेट या खाली जगह) छोड़ दी गई है।</item>
         <item quantity="other">%1$d बहुत छोटी इमेज (रेखाएँ, बुलेट, खाली जगह) छोड़ दी गई हैं।</item>

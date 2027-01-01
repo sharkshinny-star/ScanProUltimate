@@ -181,6 +181,7 @@ class ScanJourneyUxLayoutTest {
         // ---- Filters editor
         tap(REVIEW_ACTION_FILTERS_TAG)
         compose.waitUntil(10_000) { exists(com.example.scanpro.scanner.ui.REVIEW_SIDE_BRIGHTNESS_TAG) }
+        assertTipThenDismiss(another = true) // F1010: "Pinch to zoom"
         assertTipThenDismiss() // "Hold Original to compare. Double-tap a slider to reset it."
         listOf(REVIEW_EDITOR_PREVIOUS_TAG, REVIEW_EDITOR_NEXT_PAGE_TAG, REVIEW_UNDO_TAG, REVIEW_REDO_TAG).forEach { tag ->
             val b = bounds(tag)
@@ -286,7 +287,7 @@ class ScanJourneyUxLayoutTest {
                     }
                     // The top bar may leave as little as 72 dp between Close and the other buttons on a 360 dp phone.
                     Box(Modifier.width(72.dp).testTag("mode_slot")) { DetectModeChip(auto = false, onLabel = "On", offLabel = "Off", onClick = {}) }
-                    Box(Modifier.width(300.dp).testTag("tip_slot")) { ScanTip(app.getString(R.string.scan_tip_camera_pages), onDismiss = {}) }
+                    Box(Modifier.width(300.dp).testTag("tip_slot")) { ScanTip(app.getString(R.string.scan_tip_camera_pages), com.example.scanpro.core.designsystem.HandMove.TAP, onDismiss = {}) }
                 }
             }
         }

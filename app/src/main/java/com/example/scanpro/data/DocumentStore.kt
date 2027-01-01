@@ -248,6 +248,21 @@ internal class DocumentStore(
         } else drawn
     }
 
+    /**
+     * [updated] is a page turned a quarter clockwise: its finished picture is turned as it is, and its words with it (F1016). Null when
+     * that cannot be done; the page is then drawn from its photo. The text is read again later, quietly: see [PageEditor.rereadPage].
+     */
+    internal fun turnedPage(updated: ScanPage): ScanPage? {
+        val picture = File(updated.imagePath)
+        ThumbnailStore.forget(context, updated.imagePath)
+        markPdfStaleBeforeRedraw(updated.documentId)
+        if (!ImageProcessor.turnPage(picture)) return null
+        return updated.copy(
+            imageRevision = updated.imageRevision + 1,
+            ocrWords = updated.ocrWords.map { it.copy(left = 1f - it.bottom, top = it.left, right = 1f - it.top, bottom = it.right) }
+        )
+    }
+
     /** One page's result from a step that began with [snapshot]; [imageEdit] is false for a step that only reads text. */
     internal class PageChange(val snapshot: ScanPage, val updated: ScanPage, val imageEdit: Boolean = true)
 

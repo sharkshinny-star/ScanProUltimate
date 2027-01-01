@@ -226,7 +226,7 @@
     <string name="settings_share_subtitle">दोस्त को Play Store लिंक भेजें</string>
     <string name="settings_library_title">आपकी लाइब्रेरी</string>
     <string name="settings_free_space_title">जगह खाली करें</string>
-    <string name="settings_free_space_subtitle">पुराने स्कैन ज़रूरत से बड़ी PDF में सेव हैं। इन्हें दोबारा बनाने से %1$s तक जगह खाली होगी, और हर पन्ना व खोजने लायक टेक्स्ट बना रहेगा।</string>
+    <string name="settings_free_space_subtitle">%1$s तक जगह खाली होती है। हर पेज और उसका टेक्स्ट बना रहता है।</string>
     <string name="settings_free_space_action">खाली करें</string>
     <string name="settings_free_space_running">जगह खाली की जा रही है…</string>
     <string name="settings_free_space_done">%1$s खाली हुई</string>
@@ -236,14 +236,14 @@
     <string name="lib_menu_lock_folder">फ़ोल्डर लॉक करें</string>
     <string name="lib_menu_unlock_folder">लॉक हटाएं</string>
     <string name="lib_lock_folder_title">“%1$s” लॉक करें?</string>
-    <string name="lib_lock_folder_message">इसके दस्तावेज़ सभी, हाल के और खोज में नहीं दिखेंगे, और फ़ोल्डर खोलने पर आपका फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक माँगा जाएगा। यह फ़ोल्डर को केवल ScanAnyTime के अंदर छिपाता है; फ़ाइलें एन्क्रिप्ट नहीं होतीं, और बैकअप में वे शामिल रहती हैं।</string>
+    <string name="lib_lock_folder_message">फ़िंगरप्रिंट, चेहरे या स्क्रीन लॉक से खोलने तक फ़ोल्डर छिपा रहता है। फ़ाइलें एन्क्रिप्ट नहीं होतीं और बैकअप में शामिल रहती हैं।</string>
     <string name="settings_default_mode_title">कैमरा इसमें खुलता है</string>
     <string name="settings_default_mode_subtitle">स्कैनर किस मोड में शुरू हो</string>
     <string name="settings_default_filter_title">शुरुआती फ़िल्टर</string>
     <string name="settings_default_filter_subtitle">नए स्कैन इसी लुक से शुरू होते हैं; आप हर पेज पर इसे बदल सकते हैं</string>
     <string name="settings_default_filter_automatic">अपने-आप</string>
     <string name="settings_review_mode_title">सेव करने से पहले पेज जाँचें</string>
-    <string name="settings_review_mode_subtitle">हमेशा: हर स्कैन के पेज सेव होने से पहले आप जाँचते हैं। ज़रूरत पड़ने पर: "हो गया" सीधे सेव करता है, जब तक किसी पेज की किनारी न मिले, वह धुँधला हो, चमक हो या बहुत गहरा हो। कभी नहीं: अपने-आप क्रॉप और फ़िल्टर के साथ हमेशा तुरंत सेव। Google AI स्कैनर के पेज तभी दिखते हैं जब किसी पेज को देखना ज़रूरी हो</string>
+    <string name="settings_review_mode_subtitle">सेव होने से पहले पेज देखें: हमेशा, सिर्फ़ जब कोई पेज ठीक न लगे, या कभी नहीं</string>
     <string name="lib_share_separate">अलग-अलग PDF (%1$d)</string>
     <string name="lib_share_one_pdf">एक PDF में</string>
     <string name="settings_search_placeholder">सेटिंग खोजें</string>
@@ -304,4 +304,5 @@
         <item quantity="one">%d दिन के लिए रीसायकल बिन में जाएगा</item>
         <item quantity="other">%d दिनों के लिए रीसायकल बिन में जाएगा</item>
     </plurals>
+    <string name="lib_deselect_all">चयन हटाएँ</string>
 </resources>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_lock_after_title">ಎಷ್ಟು ಸಮಯದ ನಂತರ ಲಾಕ್</string>
-    <string name="settings_ux3_lock_after_body">ScanAnyTime ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಎಷ್ಟು ಸಮಯ ಇದ್ದ ನಂತರ ಮತ್ತೆ ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಕೇಳಬೇಕು. ಫೋನ್ ಮರುಪ್ರಾರಂಭಿಸಿದರೆ ಯಾವಾಗಲೂ ಲಾಕ್ ಆಗುತ್ತದೆ.</string>
+    <string name="settings_ux3_lock_after_body">ScanAnyTime ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಎಷ್ಟು ಸಮಯ ಇದ್ದ ನಂತರ ಮತ್ತೆ ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಕೇಳಬೇಕು.</string>
     <string name="settings_ux3_lock_immediately">ತಕ್ಷಣ</string>
     <string name="settings_ux3_lock_30s">30 ಸೆಕೆಂಡುಗಳು</string>
     <string name="settings_ux3_lock_5min">5 ನಿಮಿಷಗಳು</string>

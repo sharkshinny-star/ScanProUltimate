@@ -43,12 +43,12 @@ class DocumentEditor @Inject constructor(
     private val textAfterEdits = TextAfterEdits(scope, operations, repository::readTextBehind)
 
     /** Queues [edit] on [documentId], recording it first. */
-    fun submit(documentId: String, edit: DocumentEdit) {
+    fun submit(documentId: String, edit: DocumentEdit, onFailed: () -> Unit = {}) {
         val seq = CompletableSeq()
         scope.launch(journalThread) {
             seq.value = runCatching { journal.add(DocumentEdit.encode(documentId, edit)) }.getOrNull()
         }
-        queue(documentId, edit) { seq.value }
+        queue(documentId, edit, onFailed) { seq.value }
     }
 
     /** Queues the edits a previous run of the app left waiting. Runs once per process; later calls do nothing. */
@@ -72,9 +72,9 @@ class DocumentEditor @Inject constructor(
         }
     }
 
-    private fun queue(documentId: String, edit: DocumentEdit, seq: () -> Long?) {
+    private fun queue(documentId: String, edit: DocumentEdit, onFailed: () -> Unit = {}, seq: () -> Long?) {
         val (label, success) = messages(edit)
-        operations.run(label, success) {
+        val work: suspend () -> Unit = {
             // Same thread as the write, so this waits for the record to exist. NonCancellable: a Stop that lands
             // here must not leave the record unmarked or, in finally, undeleted (it would be reported as interrupted).
             var number: Long? = null
@@ -89,6 +89,25 @@ class DocumentEditor @Inject constructor(
                 number?.let { n -> withContext(NonCancellable + journalThread) { runCatching { journal.remove(n) } } }
             }
         }
+        if (edit is DocumentEdit.RotatePage) {
+            operations.runQuick(onFailed) { work(); rereadLater(documentId, edit.pageId) }
+        } else operations.run(label, success, work)
+    }
+
+    private val rereads = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+
+    /** Reads a turned page's text again once the turning has stopped, outside the queue so that nothing waits for it. */
+    private fun rereadLater(documentId: String, pageId: String) {
+        rereads.put(pageId, scope.launch(Dispatchers.Default) {
+            kotlinx.coroutines.delay(REREAD_AFTER_MS)
+            // Quiet: the turned words stay when the page cannot be read now.
+            try {
+                if (repository.rereadPage(documentId, pageId)) operations.libraryChanged()
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+            }
+        })?.cancel()
     }
 
     private fun messages(edit: DocumentEdit): Pair<String?, String?> {
@@ -226,5 +245,6 @@ class DocumentEditor @Inject constructor(
 
     private companion object {
         const val JOURNAL_DIR = "edit_journal"
+        const val REREAD_AFTER_MS = 1_500L
     }
 }

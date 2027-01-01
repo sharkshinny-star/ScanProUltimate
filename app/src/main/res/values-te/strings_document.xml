@@ -32,8 +32,8 @@
     <string name="doc_txt_file">TXT ఫైల్</string>
     <string name="doc_word_file">Word ఫైల్</string>
     <string name="doc_excel_file">Excel ఫైల్</string>
-    <string name="doc_rerun_ocr">OCR మళ్లీ చేయండి</string>
-    <string name="doc_ocr_script">OCR లిపి</string>
+    <string name="doc_rerun_ocr">టెక్స్ట్ మళ్లీ చదవండి</string>
+    <string name="doc_ocr_script">లిపి</string>
     <string name="doc_translate">అనువదించండి</string>
     <string name="doc_translation_failed">అనువాదం విఫలమైంది</string>
     <string name="doc_preparing_translation">అనువాదం సిద్ధం చేస్తోంది…</string>
@@ -100,7 +100,7 @@
     <string name="doc_add_text_to_page">పేజీకి టెక్స్ట్ జోడించండి</string>
     <string name="doc_text">టెక్స్ట్</string>
     <string name="doc_add">జోడించండి</string>
-    <string name="doc_ocr_text">OCR టెక్స్ట్</string>
+    <string name="doc_ocr_text">పేజీలోని టెక్స్ట్</string>
     <string name="doc_save_text">టెక్స్ట్ సేవ్ చేయండి</string>
     <string name="doc_merge_with_another">మరో డాక్యుమెంట్‌తో కలపండి</string>
     <string name="doc_delete_this_page">ఈ పేజీని తొలగించాలా?</string>
@@ -206,7 +206,7 @@
     <string name="doc_no_documents_match">సరిపోయే డాక్యుమెంట్‌లు లేవు</string>
     <string name="doc_filters">ఫిల్టర్‌లు</string>
     <string name="doc_export">ఎక్స్‌పోర్ట్</string>
-    <string name="doc_ocr_script_current">OCR లిపి: %1$s</string>
+    <string name="doc_ocr_script_current">లిపి: %1$s</string>
     <string name="doc_translate_to">దీనిలోకి అనువదించండి</string>
     <string name="doc_translate_to_language">%1$sలోకి అనువదించండి</string>
     <string name="doc_opening_document">డాక్యుమెంట్ తెరుస్తోంది</string>
@@ -272,9 +272,9 @@
     <string name="doc_colour_picker_title">రంగును ఎంచుకోండి</string>
     <string name="doc_colour_use">ఈ రంగు వాడండి</string>
     <string name="doc_ink_custom">మీ రంగు</string>
-    <string name="doc_translate_download_title">భాషా ప్యాక్ డౌన్‌లోడ్ చేయాలా?</string>
-    <string name="doc_translate_download_body">%1$s లోకి మొదటిసారి అనువదించినప్పుడు దాని భాషా ప్యాక్ Google నుండి డౌన్‌లోడ్ అవుతుంది (ప్రతి భాషకు సుమారు 30 MB), మీ ఫోన్ ఇప్పుడు వాడుతున్న కనెక్షన్ ద్వారా, మొబైల్ డేటాతో సహా. ఆ తర్వాత %1$s లోకి అనువాదం ఆఫ్‌లైన్‌లో పనిచేస్తుంది.</string>
-    <string name="doc_translate_download_confirm">డౌన్‌లోడ్ చేసి అనువదించండి</string>
+    <string name="doc_translate_download_title">%1$s డౌన్‌లోడ్ చేయాలా?</string>
+    <string name="doc_translate_download_body">సుమారు 30 MB, ఒక్కసారే. తర్వాత ఆఫ్‌లైన్‌లో పనిచేస్తుంది.</string>
+    <string name="doc_translate_download_confirm">డౌన్‌లోడ్ చేయండి</string>
     <string name="ux4_saved_where">%1$s · %2$sలో</string>
     <string name="ux4_saved_where_none">%1$s · ఏ ఫోల్డర్‌లోనూ లేదు</string>
     <string name="ux4_saved_format_images">చిత్రాలు</string>

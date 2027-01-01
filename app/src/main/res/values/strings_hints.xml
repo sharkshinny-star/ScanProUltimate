@@ -33,7 +33,7 @@
 
     <!-- The short tour after the welcome. %1$s: the name of the button or tab the page is about (Scan, Files, Tools). -->
     <string name="hint_tour_scan_title">Scan in seconds</string>
-    <string name="hint_tour_scan_body">Tap the camera button in the middle of the bottom bar. ScanAnyTime finds the edges, straightens each page and cleans it up.</string>
+    <string name="hint_tour_scan_body">Tap the camera button in the middle of the bottom bar.</string>
     <string name="hint_tour_files_title">Everything in one place</string>
     <string name="hint_tour_files_body">Your scans are saved on this phone, in %1$s. Sort them into folders and find any of them with Search.</string>
     <string name="hint_tour_tools_title">PDF tools at hand</string>
@@ -49,5 +49,5 @@
     <string name="settings_show_intros_subtitle">See the tour and the camera and tool introductions once more</string>
     <string name="settings_show_intros_done">Introductions will show again</string>
     <string name="hint_tool_enhance_img">Clean up a photo like a scan, remove shadows, or rotate and mirror it. The original stays as it is.</string>
-    <string name="hint_tool_img2text">Read the words in a photo or screenshot on this phone, then copy, share or save them as a text file. The picture stays as it is.</string>
+    <string name="hint_tool_img2text">Read the words in a photo or screenshot on this phone, then copy, share or save them as a text file.</string>
 </resources>

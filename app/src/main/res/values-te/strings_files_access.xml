@@ -3,7 +3,7 @@
 <resources>
     <string name="phone_pdfs_title">ఈ ఫోన్‌లోని ఫైల్‌లు</string>
     <string name="phone_files_card_title">మీ అన్ని ఫైల్‌లను ఇక్కడ చూడండి</string>
-    <string name="phone_pdfs_card_body">డౌన్‌లోడ్‌లు, చాట్ యాప్‌లు మరియు ఇతర ఫోల్డర్‌ల నుండి PDF, ఫోటోలు మరియు Office ఫైల్‌లను కనుగొనండి. మీ డాక్యుమెంట్‌లు మీ ఫోన్‌లోనే ఉంటాయి, మరియు ఇది ఐచ్ఛికం.</string>
+    <string name="phone_pdfs_card_body">డౌన్‌లోడ్‌లు, చాట్ యాప్‌లు మరియు ఇతర ఫోల్డర్‌ల నుండి PDF, ఫోటోలు మరియు Office ఫైల్‌లను కనుగొనండి.</string>
     <string name="phone_pdfs_card_hide">ఈ కార్డ్‌ను దాచు</string>
     <string name="phone_files_tab_mine">స్కాన్‌లు</string>
     <string name="phone_files_tab_phone">ఈ ఫోన్‌లో</string>

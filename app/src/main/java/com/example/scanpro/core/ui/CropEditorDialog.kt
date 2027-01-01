@@ -1,5 +1,9 @@
 package com.example.scanpro.core.ui
 
+import androidx.compose.ui.platform.LocalContext
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.core.designsystem.HandMove
+import com.example.scanpro.core.designsystem.GestureHint
 import androidx.compose.runtime.LaunchedEffect
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
@@ -63,6 +67,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
@@ -277,34 +284,34 @@ fun CropEditorDialog(
                 bitmap?.let { image ->
                     // Fit the page to both the width and the height, with a safe gutter round it, so a tall page or a
                     // short landscape window can't push a corner handle off-screen or under the edge of the canvas.
-                    val imageRatio = image.width.toFloat() / image.height.toFloat()
                     val handleInset = minOf(18.dp, maxWidth / 10f, maxHeight / 10f)
-                    val contentMaxWidth = (maxWidth - handleInset * 2).coerceAtLeast(1.dp)
-                    val contentMaxHeight = (maxHeight - handleInset * 2).coerceAtLeast(1.dp)
-                    val contentWidthDp = minOf(contentMaxWidth, contentMaxHeight * imageRatio)
-                    val contentHeightDp = contentWidthDp / imageRatio
                     val insetPx = with(LocalDensity.current) { handleInset.toPx() }
+                    // F1014: the outlined page fills the view.
+                    val place by rememberCropPlace(
+                        crop, draggingCorner, Size(image.width.toFloat(), image.height.toFloat()), Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()),
+                        insetPx, with(LocalDensity.current) { minOf(30.dp, maxWidth / 8f, maxHeight / 8f).toPx() }
+                    )
                     // Keeps the corner handles out of Android's Back gesture; it must be in place before a finger lands,
                     // so it follows the outline all the time, not only while a handle is dragged.
                     CropCornerGestureExclusions(
                         corners = { listOf(crop.topLeft, crop.topRight, crop.bottomRight, crop.bottomLeft) },
-                        insetPx = insetPx,
-                        modifier = Modifier.width(contentWidthDp + handleInset * 2).height(contentHeightDp + handleInset * 2)
+                        place = { place },
+                        modifier = Modifier.fillMaxSize()
                     )
                     Canvas(
                         modifier = Modifier
-                            .width(contentWidthDp + handleInset * 2)
-                            .height(contentHeightDp + handleInset * 2)
+                            .fillMaxSize()
+                            .clipToBounds()
                             .semantics { contentDescription = pagePreview }
-                            .pointerInput(insetPx) {
+                            .pointerInput(Unit) {
                                 var currentCrop = latestCrop
                                 detectDragGestures(
                                     onDragStart = { start ->
                                         currentCrop = latestCrop
-                                        val contentWidth = (size.width - insetPx * 2f).coerceAtLeast(1f)
-                                        val contentHeight = (size.height - insetPx * 2f).coerceAtLeast(1f)
+                                        val contentWidth = place.width
+                                        val contentHeight = place.height
                                         val handles = handlesForCrop(currentCrop, contentWidth, contentHeight)
-                                            .map { Offset(it.x + insetPx, it.y + insetPx) }
+                                            .map { Offset(it.x + place.left, it.y + place.top) }
                                         val distance = { index: Int ->
                                             hypot((handles[index].x - start.x).toDouble(), (handles[index].y - start.y).toDouble())
                                         }
@@ -318,8 +325,8 @@ fun CropEditorDialog(
                                     onDrag = { change, dragAmount ->
                                         if (activeCorner < 0) return@detectDragGestures
                                         change.consume()
-                                        val contentWidth = (size.width - insetPx * 2f).coerceAtLeast(1f)
-                                        val contentHeight = (size.height - insetPx * 2f).coerceAtLeast(1f)
+                                        val contentWidth = place.width
+                                        val contentHeight = place.height
                                         val points = listOf(
                                             currentCrop.topLeft,
                                             currentCrop.topRight,
@@ -346,9 +353,10 @@ fun CropEditorDialog(
                                         if (activeCorner < 4) {
                                             // Corner handle
                                             val current = points[activeCorner]
+                                            val seen = place.inView(Size(size.width.toFloat(), size.height.toFloat()))
                                             points[activeCorner] = NormalizedPoint(
-                                                x = (current.x + dragAmount.x / contentWidth).coerceIn(0f, 1f),
-                                                y = (current.y + dragAmount.y / contentHeight).coerceIn(0f, 1f)
+                                                x = (current.x + dragAmount.x / contentWidth).coerceIn(minOf(seen.left, current.x), maxOf(seen.right, current.x)),
+                                                y = (current.y + dragAmount.y / contentHeight).coerceIn(minOf(seen.top, current.y), maxOf(seen.bottom, current.y))
                                             )
                                         } else {
                                             // Edge handle: the edge moves as one piece and stops at the image border.
@@ -376,15 +384,15 @@ fun CropEditorDialog(
                                 )
                             }
                     ) {
-                        val contentWidth = (size.width - insetPx * 2f).coerceAtLeast(1f)
-                        val contentHeight = (size.height - insetPx * 2f).coerceAtLeast(1f)
+                        val contentWidth = place.width
+                        val contentHeight = place.height
                         drawImage(
                             image = image.asImageBitmap(),
-                            dstOffset = IntOffset(insetPx.toInt(), insetPx.toInt()),
+                            dstOffset = IntOffset(place.left.toInt(), place.top.toInt()),
                             dstSize = IntSize(contentWidth.toInt(), contentHeight.toInt())
                         )
                         val handles = handlesForCrop(crop, contentWidth, contentHeight)
-                            .map { Offset(it.x + insetPx, it.y + insetPx) }
+                            .map { Offset(it.x + place.left, it.y + place.top) }
                         val corners = handles.take(4)
 
                         // Every edge is drawn as the curve the page will be flattened along.
@@ -445,6 +453,17 @@ fun CropEditorDialog(
                             drawLine(Color.White, Offset(center.x - 16.dp.toPx(), center.y), Offset(center.x + 16.dp.toPx(), center.y), strokeWidth = 2f)
                             drawLine(Color.White, Offset(center.x, center.y - 16.dp.toPx()), Offset(center.x, center.y + 16.dp.toPx()), strokeWidth = 2f)
                         }
+                    }
+                    // Once, for someone new: the corners can be dragged (F1005).
+                    val hintContext = LocalContext.current
+                    var cornerHint by rememberSaveable { mutableStateOf(FirstRunHints.isDue(hintContext, FirstRunHints.CROP_CORNER)) }
+                    if (cornerHint) {
+                        LaunchedEffect(Unit) { FirstRunHints.markSeen(hintContext, FirstRunHints.CROP_CORNER) }
+                        GestureHint(
+                            HandMove.DRAG_CORNER, stringResource(R.string.hand_crop), onEnd = { cornerHint = false },
+                            modifier = Modifier.fillMaxSize(),
+                            at = { place.at(crop.topLeft) }
+                        )
                     }
                 } ?: if (loadFailed) {
                     Column(
@@ -619,20 +638,15 @@ internal val CropCornerExclusionSize = 96.dp
  * does not recompose anything.
  */
 @Composable
-internal fun CropCornerGestureExclusions(corners: () -> List<NormalizedPoint>, insetPx: Float, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
-        val contentWidth = (constraints.maxWidth - insetPx * 2f).coerceAtLeast(1f)
-        val contentHeight = (constraints.maxHeight - insetPx * 2f).coerceAtLeast(1f)
+internal fun CropCornerGestureExclusions(corners: () -> List<NormalizedPoint>, place: () -> Rect, modifier: Modifier = Modifier) {
+    Box(modifier) {
         val sizePx = with(LocalDensity.current) { CropCornerExclusionSize.roundToPx() }
         for (index in 0 until 4) {
             Box(
                 Modifier
                     .offset {
-                        val point = corners()[index]
-                        IntOffset(
-                            (insetPx + point.x * contentWidth).roundToInt() - sizePx / 2,
-                            (insetPx + point.y * contentHeight).roundToInt() - sizePx / 2
-                        )
+                        val spot = place().at(corners()[index])
+                        IntOffset(spot.x.roundToInt() - sizePx / 2, spot.y.roundToInt() - sizePx / 2)
                     }
                     .requiredSize(CropCornerExclusionSize)
                     .systemGestureExclusion()

@@ -247,7 +247,7 @@ internal fun idSideCrops(session: File): List<CropQuad?> {
     return (0..1).map { i -> lines.getOrNull(i)?.trim()?.takeIf { it.startsWith("{") }?.let(JsonCodec::decodeCrop) }
 }
 
-/** The two side photos of a composed ID card, front first, or null when they are not both there. */
+/** The side photos of a composed ID card (one, or front then back), or null when one is not there. */
 internal fun idSidePhotos(session: File): List<File>? = idSideFiles(File(session, SESSION_ID_SIDES))
 
 /** Where the side photo [photo] is now: its own place, or the stash when a composing that was cut short had moved it there. */
@@ -260,7 +260,7 @@ internal fun idSidesOnFile(session: File): Boolean = idSideFiles(File(session, S
 private fun idSideFiles(folder: File): List<File>? {
     val names = runCatching { File(folder, SESSION_ID_SIDES_ORDER).takeIf { it.isFile }?.readLines() }.getOrNull().orEmpty()
         .map { it.trim() }.filter { it.isNotEmpty() }
-    if (names.size != 2 || names.any { !isPlainFileName(it) } || names[0] == names[1]) return null
+    if (names.size !in 1..2 || names.any { !isPlainFileName(it) } || names.distinct().size != names.size) return null
     val files = names.map { File(folder, it) }
     return files.takeIf { list -> list.all { it.isFile } }
 }

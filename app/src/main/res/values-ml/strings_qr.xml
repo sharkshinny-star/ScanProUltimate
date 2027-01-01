@@ -7,7 +7,7 @@
     <string name="qr_history_title">സ്കാൻ ചരിത്രം</string>
     <string name="qr_history_save_switch">സ്കാൻ ചരിത്രം സേവ് ചെയ്യുക</string>
     <string name="qr_history_search">ചരിത്രത്തിൽ തിരയുക</string>
-    <string name="qr_history_privacy">ചരിത്രം ഈ ഉപകരണത്തിൽ എൻക്രിപ്റ്റ് ചെയ്ത് സൂക്ഷിക്കുന്നു, ഒരിക്കലും അപ്‌ലോഡ് ചെയ്യില്ല. ഇതിൽ സ്വകാര്യ വിവരങ്ങൾ ഉണ്ടാകാം, മറ്റൊരു ഫോണിലേക്ക് മാറ്റാനും കഴിയില്ല.</string>
+    <string name="qr_history_privacy">ചരിത്രം ഈ ഉപകരണത്തിൽ എൻക്രിപ്റ്റ് ചെയ്ത് സൂക്ഷിക്കുന്നു, ഒരിക്കലും അപ്‌ലോഡ് ചെയ്യില്ല.</string>
     <string name="qr_history_clear_all">എല്ലാം മായ്ക്കുക</string>
     <string name="qr_history_clear_title">എല്ലാ സ്കാൻ ചരിത്രവും മായ്ക്കട്ടേ?</string>
     <string name="qr_history_clear_message">ഇഷ്ടപ്പെട്ടവ ഉൾപ്പെടെ സേവ് ചെയ്ത എല്ലാ സ്കാനുകളും ഈ ഉപകരണത്തിൽ നിന്ന് ഇല്ലാതാക്കും. ഇത് തിരികെ കൊണ്ടുവരാൻ കഴിയില്ല.</string>

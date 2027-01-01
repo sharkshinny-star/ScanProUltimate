@@ -6,11 +6,29 @@
     <string name="scan_review_scope_all">ಎಲ್ಲಾ ಪುಟಗಳು</string>
     <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">%1$d ಪುಟಗಳಿಗೆ ಅನ್ವಯಿಸಲಾಗಿದೆ</string>
     <string name="scan_review_changes_discarded">ಬದಲಾವಣೆಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ</string>
-    <string name="scan_tip_camera_pages">ಪುಟವನ್ನು ನೋಡಲು ಅದರ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ತೆಗೆದುಹಾಕಲು ಒತ್ತಿ ಹಿಡಿಯಿರಿ.</string>
-    <string name="scan_tip_review_reorder">ಕ್ರಮ ಬದಲಾಯಿಸಲು ಪುಟವನ್ನು ಒತ್ತಿ ಹಿಡಿದು ಎಳೆಯಿರಿ.</string>
-    <string name="scan_tip_review_swipe_remove">ಪುಟವನ್ನು ತೆಗೆದುಹಾಕಲು ಅದನ್ನು ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ.</string>
-    <string name="scan_tip_editor">ಹೋಲಿಸಲು ಮೂಲ ಬಟನ್ ಒತ್ತಿ ಹಿಡಿಯಿರಿ. ಮರುಹೊಂದಿಸಲು ಸ್ಲೈಡರ್ ಮೇಲೆ ಎರಡು ಬಾರಿ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
+    <string name="scan_tip_camera_pages">ಟ್ಯಾಪ್ ಮಾಡಿ ನೋಡಿ · ಹಿಡಿದು ತೆಗೆಯಿರಿ</string>
+    <string name="scan_tip_review_reorder">ಹಿಡಿದು ಎಳೆದು ಕ್ರಮ ಬದಲಿಸಿ</string>
+    <string name="scan_tip_review_swipe_remove">ತೆಗೆಯಲು ಮೇಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ</string>
+    <string name="scan_tip_editor">ಹೋಲಿಸಲು ಮೂಲ ಒತ್ತಿ ಹಿಡಿಯಿರಿ</string>
     <string name="scan_quality_retake_page">ಪುಟ %1$d ಮತ್ತೆ ತೆಗೆಯಿರಿ</string>
     <string name="scan_quality_keep_as_is">ಇದ್ದಂತೆಯೇ ಇರಿಸಿ</string>
     <string name="scan_quality_glare_tip">ಫೋನ್ ಅನ್ನು ಸ್ವಲ್ಪ ಓರೆಯಾಗಿಸಿ ಅಥವಾ ಫ್ಲ್ಯಾಶ್ ಆಫ್ ಮಾಡಿ.</string>
+    <!-- Another camera mode with pages taken (F1004); the hands of the first visit (F1005). -->
+    <string name="scan_switch_title">%1$s ಗಾಗಿ ಹೊಸ ಸ್ಕ್ಯಾನ್ ಪ್ರಾರಂಭಿಸಬೇಕೆ?</string>
+    <plurals name="scan_switch_body">
+        <item quantity="one">ಈ ಸ್ಕ್ಯಾನ್‌ನಲ್ಲಿ %1$d ಪುಟವಿದೆ. ಮೊದಲು ಅದನ್ನು ಉಳಿಸಿ ಅಥವಾ ಅಳಿಸಿ.</item>
+        <item quantity="other">ಈ ಸ್ಕ್ಯಾನ್‌ನಲ್ಲಿ %1$d ಪುಟಗಳಿವೆ. ಮೊದಲು ಅವುಗಳನ್ನು ಉಳಿಸಿ ಅಥವಾ ಅಳಿಸಿ.</item>
+    </plurals>
+    <plurals name="scan_switch_delete">
+        <item quantity="one">%1$d ಪುಟ ಅಳಿಸಿ ಬದಲಿಸಿ</item>
+        <item quantity="other">%1$d ಪುಟಗಳನ್ನು ಅಳಿಸಿ ಬದಲಿಸಿ</item>
+    </plurals>
+    <string name="hand_zoom">ಜೂಮ್ ಮಾಡಲು ಎರಡು ಬೆರಳು ಅಗಲಿಸಿ</string>
+    <string name="hand_crop">ಮೂಲೆಗಳನ್ನು ಎಳೆಯಿರಿ</string>
+    <string name="id_crop_card">ಕಾರ್ಡ್ ಕ್ರಾಪ್ ಮಾಡಿ</string>
+    <string name="id_crop_front">ಮುಂಭಾಗ ಕ್ರಾಪ್</string>
+    <string name="id_crop_back">ಹಿಂಭಾಗ ಕ್ರಾಪ್</string>
+    <string name="id_crop_page">ಪುಟ %1$d ಕ್ರಾಪ್</string>
+    <string name="scan_id_hold_still">ಅಲುಗಾಡಿಸಬೇಡಿ</string>
+    <string name="hand_move_mark">ಸರಿಸಲು ಎಳೆಯಿರಿ</string>
 </resources>

@@ -192,6 +192,19 @@ class OwnFontEditTest {
         assertTrue("in the file: ${unlike(cut(before), cut(after))}", unlike(cut(before), cut(after)) < 0.05f)
     }
 
+    /** F1001, the owner's videos: words drawn as a smear or on one spot, and the selection beside them. */
+    @Test fun aFontFileWithoutWidthsIsShownAsThePdfSays() {
+        val cache = DocFontCache(File(dir, "fonts"))
+        val file = OwnFontPdfs.page(File(dir, "z.pdf"), words, font = { OwnFontPdfs.widthless(context, it) })
+        val font = PDDocument.load(file).use { cache.extract(it, 0, "Inter-Regular") }!!
+        val real = ResourcesCompat.getFont(context, R.font.inter_regular)!!
+        val made = Typeface.createFromFile(font.file)
+        val text = "Pets are not allowed"
+        assertEquals(paint(real).measureText(text), paint(made).measureText(text), 1.5f)
+        assertTrue(unlike(ink(real, text), ink(made, text)) < 0.06f)
+        cache.clear()
+    }
+
     /** A letter the page has none of must not be taken from the wrong place of such a table. */
     @Test fun aWrongTableIsNotAskedForNewLetters() {
         PDDocument.load(mislabelled("w.pdf")).use { doc ->

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tools_card_pdf2text">PDF నుండి Word, Excel లేదా టెక్స్ట్</string>
-    <string name="tools_pdf2text_body">ఈ PDF ను సవరించగల Word పత్రం, Excel వర్క్‌బుక్ లేదా సాదా టెక్స్ట్ ఫైల్‌గా మారుస్తుంది. టెక్స్ట్ ఉన్న పేజీలు అలాగే కాపీ అవుతాయి; స్కాన్ చేసిన పేజీలు ఈ ఫోన్‌లోనే చదవబడతాయి.</string>
+    <string name="tools_pdf2text_body">ఈ PDF ను సవరించగల Word పత్రం, Excel వర్క్‌బుక్ లేదా సాదా టెక్స్ట్ ఫైల్‌గా మారుస్తుంది.</string>
     <string name="tools_pdf2text_format">ఇలా సేవ్ చేయండి</string>
     <string name="tools_pdf2text_word">Word పత్రం (.docx)</string>
     <string name="tools_pdf2text_plain">సాధారణ టెక్స్ట్ (.txt)</string>
@@ -28,7 +28,7 @@
 
     <string name="tools_organizer_insert_pages">మరో PDF నుండి పేజీలను చేర్చండి…</string>
     <string name="tools_insert_title">పేజీలను చేర్చండి</string>
-    <string name="tools_insert_body">మరో PDF ని ఎంచుకుని, దానిలోని ఏ పేజీలను ఎక్కడ చేర్చాలో చెప్పండి. మీ PDF మారదు; ఫలితం కొత్త PDF గా సేవ్ అవుతుంది.</string>
+    <string name="tools_insert_body">మరో PDF ని ఎంచుకుని, దానిలోని ఏ పేజీలను ఎక్కడ చేర్చాలో చెప్పండి.</string>
     <string name="tools_insert_choose_pdf">PDF ని ఎంచుకోండి</string>
     <string name="tools_insert_which_pages">చేర్చాల్సిన పేజీలు</string>
     <string name="tools_insert_all_pages">అన్ని పేజీలు</string>

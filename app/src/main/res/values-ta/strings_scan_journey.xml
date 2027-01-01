@@ -6,11 +6,29 @@
     <string name="scan_review_scope_all">எல்லா பக்கங்களும்</string>
     <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">%1$d பக்கங்களுக்குப் பயன்படுத்தப்பட்டது</string>
     <string name="scan_review_changes_discarded">மாற்றங்கள் நீக்கப்பட்டன</string>
-    <string name="scan_tip_camera_pages">பக்கத்தைப் பார்க்க அதைத் தட்டவும். நீக்க அழுத்திப் பிடிக்கவும்.</string>
-    <string name="scan_tip_review_reorder">வரிசையை மாற்ற பக்கத்தை அழுத்திப் பிடித்து இழுக்கவும்.</string>
-    <string name="scan_tip_review_swipe_remove">பக்கத்தை நீக்க அதை மேல்நோக்கி ஸ்வைப் செய்யவும்.</string>
-    <string name="scan_tip_editor">ஒப்பிட அசல் பொத்தானை அழுத்திப் பிடிக்கவும். மீட்டமைக்க ஸ்லைடரை இருமுறை தட்டவும்.</string>
+    <string name="scan_tip_camera_pages">தட்டிப் பார்க்கவும் · பிடித்து நீக்கவும்</string>
+    <string name="scan_tip_review_reorder">பிடித்து இழுத்து வரிசை மாற்றவும்</string>
+    <string name="scan_tip_review_swipe_remove">நீக்க மேலே ஸ்வைப் செய்யவும்</string>
+    <string name="scan_tip_editor">ஒப்பிட அசலை அழுத்திப் பிடிக்கவும்</string>
     <string name="scan_quality_retake_page">பக்கம் %1$d மீண்டும் எடு</string>
     <string name="scan_quality_keep_as_is">அப்படியே வைத்திரு</string>
     <string name="scan_quality_glare_tip">ஃபோனைச் சற்று சாய்க்கவும் அல்லது ஃபிளாஷை அணைக்கவும்.</string>
+    <!-- Another camera mode with pages taken (F1004); the hands of the first visit (F1005). -->
+    <string name="scan_switch_title">%1$s-க்குப் புதிய ஸ்கேன் தொடங்கவா?</string>
+    <plurals name="scan_switch_body">
+        <item quantity="one">இந்த ஸ்கேனில் %1$d பக்கம் உள்ளது. முதலில் அதைச் சேமிக்கவும் அல்லது நீக்கவும்.</item>
+        <item quantity="other">இந்த ஸ்கேனில் %1$d பக்கங்கள் உள்ளன. முதலில் அவற்றைச் சேமிக்கவும் அல்லது நீக்கவும்.</item>
+    </plurals>
+    <plurals name="scan_switch_delete">
+        <item quantity="one">%1$d பக்கத்தை நீக்கி மாற்று</item>
+        <item quantity="other">%1$d பக்கங்களை நீக்கி மாற்று</item>
+    </plurals>
+    <string name="hand_zoom">பெரிதாக்க இரு விரல்களை விரிக்கவும்</string>
+    <string name="hand_crop">மூலைகளை இழுக்கவும்</string>
+    <string name="id_crop_card">அட்டையைச் செதுக்கு</string>
+    <string name="id_crop_front">முன்பக்கம் செதுக்கு</string>
+    <string name="id_crop_back">பின்பக்கம் செதுக்கு</string>
+    <string name="id_crop_page">பக்கம் %1$d செதுக்கு</string>
+    <string name="scan_id_hold_still">அசையாமல் பிடிக்கவும்</string>
+    <string name="hand_move_mark">நகர்த்த இழுக்கவும்</string>
 </resources>

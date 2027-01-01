@@ -49,14 +49,12 @@
         <item quantity="one">%1$d of %2$d PDF imported. Could not import: %3$s</item>
         <item quantity="other">%1$d of %2$d PDFs imported. Could not import: %3$s</item>
     </plurals>
-    <string name="msg_finishing_scan_progress">Finishing %1$s scan, enhancing pages, and running OCR…</string>
+    <string name="msg_finishing_scan_progress">Saving your %1$s scan…</string>
     <string name="msg_could_not_save_scan">Could not save the scan: %1$s</string>
     <string name="msg_saving_scan_page" tools:ignore="PluralsCandidate">Saving scan: page %1$d of %2$d…</string>
     <string name="msg_scan_save_retrying">Could not save the scan yet. Trying again…</string>
     <string name="msg_unknown_error">unknown error</string>
     <string name="msg_no_text_found_in_scan">No text found in this scan</string>
-    <string name="msg_clip_extracted_text">Extracted text</string>
-    <string name="msg_text_copied_to_clipboard">Text copied to clipboard</string>
 
     <!-- DocumentViewModel -->
     <string name="msg_undoing">Undoing…</string>
@@ -110,12 +108,12 @@
     <string name="msg_pages_added">Pages added</string>
     <string name="msg_merging_documents">Merging documents…</string>
     <string name="msg_merged_copy_created">Merged copy created</string>
-    <string name="msg_updating_ocr_text">Updating OCR text and searchable PDF…</string>
-    <string name="msg_ocr_text_updated">OCR text updated</string>
-    <string name="msg_refreshing_ocr">Refreshing OCR on every page…</string>
-    <string name="msg_ocr_refreshed">OCR refreshed</string>
-    <string name="msg_running_script_ocr">Running %1$s OCR on every page…</string>
-    <string name="msg_script_ocr_applied">%1$s OCR applied</string>
+    <string name="msg_updating_ocr_text">Saving the text…</string>
+    <string name="msg_ocr_text_updated">Text saved</string>
+    <string name="msg_refreshing_ocr">Reading the text again…</string>
+    <string name="msg_ocr_refreshed">Text read again</string>
+    <string name="msg_running_script_ocr">Reading the text as %1$s…</string>
+    <string name="msg_script_ocr_applied">Text read as %1$s</string>
     <string name="msg_splitting_document">Splitting document into individual page documents…</string>
     <plurals name="msg_page_documents_created">
         <item quantity="one">%1$d page document created</item>
@@ -210,7 +208,7 @@
     <string name="msg_ocr_model_downloading">The %1$s text model is still downloading.</string>
     <string name="msg_ocr_needs_play_services">Text recognition needs Google Play services, which this phone does not have. Scanning, filters and PDF tools still work.</string>
     <string name="msg_ocr_play_services_off">Text recognition needs Google Play services, which are turned off or out of date on this phone. Turn them on or update them, then try again.</string>
-    <string name="msg_scan_text_gave_up">Text could not be read from this scan. Use Run OCR again to try once more.</string>
+    <string name="msg_scan_text_gave_up">Text could not be read from this scan. Use Read the text again to try once more.</string>
     <string name="msg_ocr_timed_out">Text recognition took too long and was stopped. Try again.</string>
     <string name="msg_ocr_model_downloading_retry">The %1$s text model is still downloading. Connect to the internet, then run OCR again.</string>
     <!-- Added by the compassionate-turing merge -->

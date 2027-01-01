@@ -65,6 +65,7 @@ class ScanTextWorker @AssistedInject constructor(
                 ScanTextRetry.Outcome.PAGES_FAILED
             }
             operations.libraryChanged()
+            if (com.example.scanpro.data.PhoneCopySetting.isOn(applicationContext)) PhoneCopies.of(applicationContext).copyWaiting(id)
             return when (ScanTextRetry.decide(outcome, runAttemptCount)) {
                 ScanTextRetry.Action.FINISH -> Result.success()
                 ScanTextRetry.Action.RETRY -> Result.retry()

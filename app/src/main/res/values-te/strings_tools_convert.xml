@@ -117,7 +117,7 @@
     <string name="cvt_ximg_fact_pictures">చిత్రాలు</string>
     <string name="cvt_ximg_fact_pages">చిత్రాలు ఉన్న పేజీలు</string>
     <string name="cvt_ximg_fact_formats">ఫార్మాట్‌లు</string>
-    <string name="cvt_ximg_hint">JPG చిత్రాలు ఉన్నట్లే, నాణ్యత తగ్గకుండా సేవ్ అవుతాయి; మిగతావి, పారదర్శక భాగాలు ఉన్నవి PNG గా సేవ్ అవుతాయి. చాలా పేజీలలో వాడిన చిత్రం ఒక్కసారే సేవ్ అవుతుంది.</string>
+    <string name="cvt_ximg_hint">JPG చిత్రాలు ఉన్నట్లే, నాణ్యత తగ్గకుండా సేవ్ అవుతాయి; మిగతావి, పారదర్శక భాగాలు ఉన్నవి PNG గా సేవ్ అవుతాయి.</string>
     <plurals name="cvt_ximg_tiny">
         <item quantity="one">%1$d చాలా చిన్న చిత్రం (గీత, బుల్లెట్ లేదా ఖాళీ) వదిలివేయబడింది.</item>
         <item quantity="other">%1$d చాలా చిన్న చిత్రాలు (గీతలు, బుల్లెట్‌లు, ఖాళీలు) వదిలివేయబడ్డాయి.</item>

@@ -1,10 +1,12 @@
 package com.example.scanpro.feature.library
 
 import android.app.Application
+import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -111,6 +113,34 @@ class FilesSelectionBarLayoutTest {
         rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
         rule.waitForIdle()
         assertTrue(rule.onAllNodes(hasTestTag(SELECTION_ACTION_BAR_TAG)).fetchSemanticsNodes().isEmpty())
+    }
+
+    /** F1029: Select at the top starts with nothing ticked and the actions off; Select all is a word there; X and Deselect all end it. */
+    @Test
+    fun selectAtTheTopStartsSelectingAndSelectAllTakesEverything() {
+        rule.setContent { val h = remember { FolderHarness() }; h.Screen(h.overview(listOf("Home"))) }
+        rule.awaitFirstPage()
+        saveRender(rule, "files-select-top")
+        rule.onNodeWithTag(SELECT_START_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(titleCount(0)).assertExists()
+        rule.onNodeWithTag(SELECTION_DELETE_TAG).assertIsNotEnabled()
+        saveRender(rule, "files-select-none")
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(titleCount(3)).assertExists()
+        rule.onNodeWithTag(SELECTION_DELETE_TAG).assertIsEnabled()
+        saveRender(rule, "files-select-all")
+        rule.onNodeWithTag(SELECT_ALL_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(SELECT_START_TAG).assertExists()
+        // A tap on a file while nothing is ticked ticks it instead of opening it.
+        rule.onNodeWithTag(SELECT_START_TAG).performClick()
+        rule.waitForIdle()
+        rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction()).performScrollToNode(androidx.compose.ui.test.hasText("Receipt number 1"))
+        rule.onNodeWithText("Receipt number 1").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(titleCount(1)).assertExists()
     }
 
     private fun listOf200(starred: Boolean = false) = (1..200).map { i ->

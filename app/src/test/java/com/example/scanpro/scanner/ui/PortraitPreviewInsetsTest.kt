@@ -53,4 +53,25 @@ class PortraitPreviewInsetsTest {
         // The smallest phones upright, with the ID card row and the navigation buttons in the panel.
         assertTrue(pageStripFits(568.dp, 264.dp, 24.dp, withTip = true))
     }
+
+    /** F1019: the owner's phone (895 x 2000 px, buttons end at 228): no black band between the buttons and the picture. */
+    @Test fun onATallPhoneThePictureReachesTheButtons() {
+        val insets = portraitPreviewInsets(895, 2000, 498, maxRise).grownTo(244f, 895, 2000, 498)
+        assertEquals(244f, insets.top, 0.5f)
+        assertEquals(498f, insets.bottom, 0.5f)
+        val w = 895 + 2 * insets.side; val h = 2000 - insets.top - insets.bottom
+        assertEquals("the box is the frame's shape, so nothing is black", 4f / 3f, h / w, 0.001f)
+        assertTrue("little is off the screen: ${insets.side}", insets.side < 895 * 0.06f)
+    }
+
+    @Test fun aVeryTallPhoneStopsBeforeMuchIsCutOff() {
+        val insets = PreviewInsets.NONE.grownTo(200f, 900, 2600, 500)
+        assertEquals(900 * 0.06f, insets.side, 1f)
+        assertEquals(500f, insets.bottom, 0f)
+    }
+
+    @Test fun aShortPhoneIsUnchanged() {
+        val before = portraitPreviewInsets(900, 1800, 700, maxRise)
+        assertEquals(before, before.grownTo(200f, 900, 1800, 700))
+    }
 }

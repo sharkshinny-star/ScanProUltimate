@@ -30,4 +30,5 @@
         <item quantity="one">%1$d PDF கோப்பு</item>
         <item quantity="other">%1$d PDF கோப்புகள்</item>
     </plurals>
+    <string name="tools_picked_tap_to_preview">பார்க்கத் தட்டவும்</string>
 </resources>

@@ -122,17 +122,44 @@ internal object DocSaver {
         /** The pages with a picture that was taken off or replaced, or with changed words, whose hidden words (OCR text) could not be cut: they stay in the file. */
         val hiddenWordsLeft: List<Int> = emptyList(),
         /** How many pages the saved document has. */
-        val pageCount: Int = 0
+        val pageCount: Int = 0,
+        /** Where the text of each block's column goes on to a page inserted after its own, by page and block id ([moved] is before that). */
+        val jumps: Map<Int, Map<Int, List<PageJump>>> = emptyMap()
     )
+
+    /** Lines [from] points down (and lower) are [offset] further down, on the page inserted number [sheet] (from 0) after their own. */
+    data class PageJump(val from: Float, val sheet: Int, val offset: Float)
+
+    /** A line (or anything moved whole) of a column, as if the page had no end; only one that [moves] can start a new page. */
+    class FlowPart(val top: Float, val bottom: Float, val moves: Boolean)
+
+    /** Where a column of [parts] (top first) goes on to new pages: the first part past [floor] starts one at [pageTop], and so on. */
+    fun pageJumps(parts: List<FlowPart>, floor: Float, pageTop: Float): List<PageJump> {
+        val first = parts.indexOfFirst { it.moves && it.bottom > floor + 0.5f }
+        if (first < 0) return emptyList()
+        val out = arrayListOf(PageJump(parts[first].top, 0, pageTop - parts[first].top))
+        for (p in parts.drop(first)) {
+            val offset = out.last().offset
+            if (p.bottom + offset > floor + 0.5f && p.top + offset > pageTop + 0.5f) out += PageJump(p.top, out.size, pageTop - p.top)
+        }
+        return out
+    }
+
+    /** How far down the column text of [page] may reach, and where it starts on a new page. */
+    fun flowLimits(page: DocPage, margin: Float): Pair<Float, Float> {
+        val footerTop = page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER && !it.atTop }.minOfOrNull { it.region.top }
+        return minOf(page.height - margin, (footerTop ?: Float.MAX_VALUE) - 4f) to
+            (page.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }.minOfOrNull { it.region.top } ?: margin)
+    }
 
     /**
      * Loads [input], saves [model]'s changes into it and writes it whole to [output] (never an incremental update). The
      * document is worked on in a scratch file ([PdfToolsEngine.openPdf]): held in memory, a long scan took its whole size
      * of the little that an app is given.
      */
-    fun saveTo(input: File, model: DocModel, output: File, options: Options = Options(), original: DocModel? = null): Report =
+    fun saveTo(input: File, model: DocModel, output: File, options: Options = Options(), original: DocModel? = null, margin: Float? = null): Report =
         PdfToolsEngine.openPdf(input).use { doc ->
-            val report = save(doc, model, options, original)
+            val report = save(doc, model, options, original, margin)
             output.outputStream().use { doc.save(it) }
             report.copy(pageCount = doc.numberOfPages)
         }
@@ -166,6 +193,8 @@ internal object DocSaver {
         val again = HashMap<Int, Relaid>()
         var lines: List<PdfTextEditor.TextLine> = emptyList()
         var continuations = 0
+        /** Where each block's column goes on to a page inserted after, by block id. */
+        val jumps = HashMap<Int, List<PageJump>>()
         var source: PDPage? = null
         var byBlock: Map<Int, List<Pair<LineRun, Float>>> = emptyMap()
         val shiftOf = HashMap<Any, Float>()
@@ -181,12 +210,12 @@ internal object DocSaver {
      * extracted from [doc] before any change (extracted again when null): paragraphs equal to one of it are kept as
      * they are on the page.
      */
-    fun save(doc: PDDocument, model: DocModel, options: Options = Options(), original: DocModel? = null): Report {
+    fun save(doc: PDDocument, model: DocModel, options: Options = Options(), original: DocModel? = null, givenMargin: Float? = null): Report {
         val before = original ?: DocExtractor.extract(doc)
         val rich = richFonts(doc, options)
         val stops = ArrayList<FlowStop>()
         val skipped = ArrayList<Int>()
-        val margin = bottomMargin(model)
+        val margin = givenMargin ?: bottomMargin(model)
         val plans = ArrayList<PagePlan>()
         val cutTexts = ArrayList<String>()
         // 0. Pictures the person moved, resized, replaced or deleted: first, so the text is planned on the page as it
@@ -376,13 +405,14 @@ internal object DocSaver {
             plans.sumOf { it.dirty.size } + scanEdited, shifted, newPages.sorted(), stops, skipped, kept, dropped, notes, scrubbed, outcome, mentions,
             scanEdited, scanTooLong, scanFailed,
             plans.associate { p ->
-                p.page.index to p.shiftOf.entries.mapNotNull { (k, v) -> if (k is DocBlock && v != 0f && k !in p.contOf) k.id to v else null }.toMap()
+                p.page.index to p.shiftOf.entries.mapNotNull { (k, v) -> if (k is DocBlock && v != 0f) k.id to v else null }.toMap()
             },
             imagesChanged, imagesFailed,
             plans.associate { p ->
                 p.page.index to p.objectMoves.entries.mapNotNull { (o, dy) -> p.pictures[o]?.takeIf { dy != 0f && o !in p.objectRemoves }?.let { it to dy } }.toMap()
             },
-            hiddenWordsLeft
+            hiddenWordsLeft,
+            jumps = plans.associate { it.page.index to it.jumps }
         )
     }
 
@@ -419,7 +449,7 @@ internal object DocSaver {
     }
 
     /** The bottom margin: the smallest the document keeps below its body text, 24 to 72 points. */
-    private fun bottomMargin(model: DocModel): Float {
+    fun bottomMargin(model: DocModel): Float {
         val margins = model.pages.mapNotNull { p ->
             p.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }.maxOfOrNull { it.region.bottom }?.let { p.height - it }
         }
@@ -476,9 +506,7 @@ internal object DocSaver {
         }
         for (t in page.tables) if (t.cellBlocks.any { it.dirty }) plan.dirtyTables += t.id
         val height = page.height
-        val footerTop = page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER && !it.atTop }.minOfOrNull { it.region.top }
-        val pageFloor = minOf(height - margin, (footerTop ?: Float.MAX_VALUE) - 4f)
-        val pageTop = page.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }.minOfOrNull { it.region.top } ?: margin
+        val (pageFloor, pageTop) = flowLimits(page, margin)
 
         val body = page.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }
         // A changed running head or foot is outside the column's flow: laid again on its own, where it is (F914).
@@ -506,7 +534,7 @@ internal object DocSaver {
             // Floor: the bottom margin, or the first thing below the band that is not in it.
             // Text added by a tap, and a running head or foot, stays where it was put: only the page's own foot stops it
             // (F916), and nothing round it moves.
-            val apart = blocks.all { it is TextBlock && (it.kind == BlockKind.HEADER_FOOTER || original != null && extractedBlock(it, original) == null) }
+            val apart = blocks.all { it is TextBlock && (it.inPlace || it.kind == BlockKind.HEADER_FOOTER || original != null && extractedBlock(it, original) == null) }
             val below = (page.blocks - blocks.toSet()).filter { it.region.top >= band.bottom - 1f && it.region.left < band.right && it.region.right > band.left }
             // Lines that reach lower than that already have their room: with it left out of account, the last line of a full page
             // went to a page of its own when nothing had grown (F899).
@@ -588,20 +616,17 @@ internal object DocSaver {
             }
             // Overflow: what would pass the floor goes to continuation pages, in order.
             flow.sortBy { it.top + it.dy }
-            val first = flow.indexOfFirst { u -> (u.laid != null || u.dy > 0f) && u.bottom + u.dy > floor + 0.5f }
-            if (first >= 0) {
-                var k = 0
-                var offset = pageTop - (flow[first].top + flow[first].dy)
-                for (u in flow.subList(first, flow.size)) {
-                    if (u.bottom + u.dy + offset > floor + 0.5f && u.top + u.dy + offset > pageTop + 0.5f) {
-                        k++
-                        offset = pageTop - (u.top + u.dy)
-                    }
-                    u.cont = k
-                    u.dy += offset
-                    plan.contOf[u.owner] = k to u.dy
+            val parts = flow.map { u -> FlowPart(u.top + u.dy, u.bottom + u.dy, u.laid != null || u.dy > 0f) }
+            val jumps = pageJumps(parts, floor, pageTop)
+            if (jumps.isNotEmpty()) {
+                for ((u, part) in flow.zip(parts)) {
+                    val jump = jumps.lastOrNull { part.top >= it.from } ?: continue
+                    u.cont = jump.sheet
+                    u.dy += jump.offset
+                    plan.contOf[u.owner] = jump.sheet to u.dy
                 }
-                plan.continuations = maxOf(plan.continuations, k + 1)
+                plan.continuations = maxOf(plan.continuations, jumps.size)
+                for (b in blocks) { plan.jumps[b.id] = jumps; if (b is DocTable) for (c in b.cellBlocks) plan.jumps[c.id] = jumps }
             }
             // What stays moves in place; what goes is cut and drawn again there.
             for (u in flow) {
