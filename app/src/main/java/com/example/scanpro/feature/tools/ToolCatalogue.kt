@@ -274,7 +274,7 @@ internal val TOOL_SECTIONS = listOf(
             PdfToolCard("convert_img", R.string.tools_card_convert_img, Icons.Default.SyncAlt, TileTone.Teal, label = R.string.tools_tile_convert_img),
             PdfToolCard("resize_img", R.string.tools_card_resize_img, Icons.Default.AspectRatio, TileTone.Sky, label = R.string.tools_ux3_label_resize),
             PdfToolCard("enhance_img", R.string.tools_card_enhance_img, Icons.Default.AutoFixHigh, TileTone.Teal, label = R.string.tools_ux3_label_enhance),
-            PdfToolCard(PASSPORT_ID, R.string.tools_card_passport, Icons.Default.Portrait, TileTone.Coral),
+            PdfToolCard(PASSPORT_ID, R.string.tools_card_passport, Icons.Default.Portrait, TileTone.Coral, label = R.string.tools_passport_size_passport),
             PdfToolCard("img2text", R.string.tools_card_img2text, Icons.AutoMirrored.Filled.TextSnippet, TileTone.Violet, label = R.string.tools_tile_img2text)
         )
     )

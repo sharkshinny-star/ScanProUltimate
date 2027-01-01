@@ -235,4 +235,41 @@ class PdfAddImageToolsTest {
         assertTrue(kept.centreX + kept.width / 2f <= 1.0001f)
         assertTrue(kept.centreY - kept.width * 0.5f / 1.414f / 2f >= -0.0001f)
     }
+
+    private val redLine = Mark.Border(Color.RED, thicknessPt = 5f, insetPt = 28.35f)
+
+    /** F1030: 10 mm from every edge of the page as it is shown, however it is turned or cropped; inside it nothing changes. */
+    @Test
+    fun aBorderStandsAsFarFromEveryEdgeOnTurnedAndCroppedPages() {
+        for ((rotation, crop) in listOf(0 to null, 90 to null, 270 to null, 0 to PDRectangle(50f, 60f, 400f, 500f), 90 to PDRectangle(50f, 60f, 400f, 500f))) {
+            val doc = doc(rotation = rotation, crop = crop)
+            assertEquals(1, PdfAddImageTools.addToDocument(doc, PdfAddImageTools.Options(redLine, Placement(0.5f, 0.5f, 0.3f))))
+            reload(doc).use { out ->
+                val box = redBox(out, 0)!!
+                val page = out.getPage(0)
+                val w = if (rotation % 180 == 0) page.cropBox.width else page.cropBox.height
+                val h = if (rotation % 180 == 0) page.cropBox.height else page.cropBox.width
+                val inset = 28.35f * minOf(w, h) / 595f
+                listOf(box[0] * w, box[1] * h, (1 - box[2]) * w, (1 - box[3]) * h).forEach { assertNear(inset, it, 2.5f) }
+                assertEquals("its own stamp mark", 1, stamps(page))
+                val picture = PDFRenderer(out).renderImage(0, 0.5f)
+                assertEquals("the middle stays white", Color.WHITE, picture.getPixel(picture.width / 2, picture.height / 4))
+            }
+        }
+    }
+
+    @Test
+    fun aBorderGoesOnTheChosenPagesOnlyAndMayBeDouble() {
+        val doc = doc(pages = 3)
+        PdfAddImageTools.addToDocument(doc, PdfAddImageTools.Options(redLine.copy(double = true), Placement(0.5f, 0.5f, 0.3f), pages = setOf(1)))
+        reload(doc).use { out ->
+            assertNull(redBox(out, 0))
+            assertNotNull(redBox(out, 1))
+            assertNull(redBox(out, 2))
+            // Across the left edge, half way down: line, paper, line.
+            val picture = PDFRenderer(out).renderImage(1, 2f)
+            val row = (0 until picture.width / 4).map { Color.green(picture.getPixel(it, picture.height / 2)) < 90 }
+            assertEquals("two lines", 2, row.zipWithNext().count { (a, b) -> !a && b })
+        }
+    }
 }

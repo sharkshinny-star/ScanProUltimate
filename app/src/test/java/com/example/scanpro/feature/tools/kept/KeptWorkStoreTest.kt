@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.kept
 
+import com.example.scanpro.imaging.PdfAddImageTools
 import android.app.Application
 import android.net.Uri
 import androidx.compose.material3.MaterialTheme
@@ -265,7 +266,7 @@ class KeptWorkStoreTest {
 
     @Test fun aMarkBeingSetUpComesBack() {
         val picture = Uri.fromFile(stamp())
-        val setup = MarkSetup(true, -1, "Seen; by \"R\"", true, 0xFF1565C0.toInt(), false, false, picture, 0.6f, "choose", "1-2", MarkPose(0.3f, 0.4f, 0.5f, 90f))
+        val setup = MarkSetup(com.example.scanpro.feature.tools.image.MarkKind.PICTURE, -1, "Seen; by \"R\"", true, 0xFF1565C0.toInt(), false, false, picture, 0.6f, "choose", "1-2", MarkPose(0.3f, 0.4f, 0.5f, 90f), PdfAddImageTools.Mark.Border(0xFF1565C0.toInt(), 5f, 12f, true))
         assertEquals(setup, MarkSetup.decode(keptAndBack(EditMode.IMAGE, mark = setup.encode()).markSetup!!))
         File(picture.path!!).delete()
         assertNull(MarkSetup.decode(setup.encode())!!.pictureUri)

@@ -45,6 +45,9 @@ enum class PassportPaper(val widthMm: Float, val heightMm: Float, val marginMm: 
     INCH_5_7(127f, 177.8f, 3f, true);
 }
 
+/** A frame printed round each photo, inside its size, so the photo stays the size asked for. */
+enum class PassportBorder(val widthMm: Float) { NONE(0f), THIN(0.4f), MEDIUM(0.8f), THICK(1.6f) }
+
 /** What the Passport photos tool makes: one photo, cut and coloured, [count] times on a sheet at its true size. */
 data class PassportSheetConfig(
     val size: PassportPhotoSize = PassportPhotoSize.MM_35_45,
@@ -55,6 +58,8 @@ data class PassportSheetConfig(
     /** The part kept, as fractions of the turned picture. */
     val crop: ImageCropSpec = ImageCropSpec(),
     val cutLines: Boolean = true,
+    val border: PassportBorder = PassportBorder.NONE,
+    val borderColour: Int = Color.BLACK,
     /** A PDF prints at the true size anywhere; a JPG is what a photo shop takes. */
     val asPdf: Boolean = true,
 )
@@ -148,7 +153,14 @@ object PassportSheet {
         if (cut !== looked && looked !== source) looked.recycle()
         val small = ImageToolsEngine.smoothScale(cut, w, h)
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        Canvas(out).apply { drawColor(Color.WHITE); drawBitmap(small, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG)) }
+        Canvas(out).apply {
+            drawColor(Color.WHITE)
+            drawBitmap(small, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), Paint(Paint.FILTER_BITMAP_FLAG))
+            if (config.border != PassportBorder.NONE) {
+                val line = max(1f, config.border.widthMm / config.size.widthMm * w)
+                drawRect(RectF(line / 2f, line / 2f, w - line / 2f, h - line / 2f), Paint().apply { style = Paint.Style.STROKE; strokeWidth = line; color = config.borderColour })
+            }
+        }
         if (small !== cut && small !== source) small.recycle()
         if (cut !== source) cut.recycle()
         return out

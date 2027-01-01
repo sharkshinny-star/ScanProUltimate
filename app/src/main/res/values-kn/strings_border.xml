@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page border and photo border (F1030); machine-drafted, see R19 -->
+    <string name="border_kind">ಪುಟದ ಅಂಚು</string>
+    <string name="border_photo">ಫೋಟೋ ಅಂಚು</string>
+    <string name="border_none">ಬೇಡ</string>
+    <string name="border_thin">ತೆಳು</string>
+    <string name="border_medium">ಮಧ್ಯಮ</string>
+    <string name="border_thick">ದಪ್ಪ</string>
+    <string name="border_line">ಗೆರೆ</string>
+    <string name="border_double">ಎರಡು ಗೆರೆ</string>
+    <string name="border_distance">ಬದಿಯಿಂದ ದೂರ</string>
+    <string name="border_mm">%1$d ಮಿಮೀ</string>
+    <string name="border_black">ಕಪ್ಪು</string>
+    <string name="border_grey">ಬೂದು</string>
+    <string name="border_blue">ನೀಲಿ</string>
+    <string name="border_red">ಕೆಂಪು</string>
+    <string name="border_white">ಬಿಳಿ</string>
+</resources>

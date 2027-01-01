@@ -88,6 +88,7 @@ import com.example.scanpro.imaging.ImageEnhanceConfig
 import com.example.scanpro.imaging.ImageLook
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.ImageToolsEngine
+import com.example.scanpro.imaging.PassportBorder
 import com.example.scanpro.imaging.PassportLayout
 import com.example.scanpro.imaging.PassportPaper
 import com.example.scanpro.imaging.PassportPhotoSize
@@ -123,6 +124,8 @@ internal fun PassportPhotosPage(
     var wanted by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_PASSPORT_COUNT, PassportSheet.COUNTS, 6)) }
     var asPdf by rememberSaveable { mutableStateOf(readToolInt(context, PREF_PASSPORT_PDF, listOf(0, 1), 1) == 1) }
     var cutLines by rememberSaveable { mutableStateOf(true) }
+    var border by rememberSaveable { mutableStateOf(PassportBorder.NONE) }
+    var borderColour by rememberSaveable { mutableIntStateOf(BORDER_COLOURS[0].first) }
     var look by rememberSaveable { mutableStateOf(ImageLook.ORIGINAL) }
     var rotation by rememberSaveable { mutableIntStateOf(0) }
     var flip by rememberSaveable { mutableStateOf(false) }
@@ -161,7 +164,7 @@ internal fun PassportPhotosPage(
     val pinned = window.screenHeightDp >= 560 && window.fontScale <= 1.3f
     val frame = @Composable {
         PhotoFrame(
-            picture, unreadable, size.ratio, { w, h -> cropOf(w, h) },
+            picture, unreadable, size.ratio, { w, h -> cropOf(w, h) }, border.widthMm / size.widthMm, Color(borderColour),
             onMove = { pan, by, frame, w, h ->
                 val next = (zoom * by).coerceIn(1f, MAX_ZOOM)
                 val c = cropOf(w, h)
@@ -175,14 +178,14 @@ internal fun PassportPhotosPage(
         title = stringResource(R.string.tools_card_passport),
         demoToolId = "passport_photo",
         onClose = onDismiss,
-        unsaved = rememberChangedFromStart(look, rotation, flip, brightness, contrast, zoom, centreX, centreY),
+        unsaved = rememberChangedFromStart(look, rotation, flip, brightness, contrast, zoom, centreX, centreY, border, borderColour),
         actionLabel = stringResource(R.string.tools_passport_action),
         onAction = {
             saveToolChoice(context, PREF_PASSPORT_SIZE, size)
             saveToolChoice(context, PREF_PASSPORT_PAPER, paper)
             saveToolInt(context, PREF_PASSPORT_COUNT, count)
             saveToolInt(context, PREF_PASSPORT_PDF, if (asPdf) 1 else 0)
-            onConfirm(PassportSheetConfig(size, count, paper, colours, cropOf(fullWidth, fullHeight), cutLines, asPdf))
+            onConfirm(PassportSheetConfig(size, count, paper, colours, cropOf(fullWidth, fullHeight), cutLines, border, borderColour, asPdf))
         },
         actionEnabled = image != null && layout != null,
         actionSupport = if (unreadable) stringResource(R.string.img_tool_unreadable_short) else null,
@@ -238,6 +241,16 @@ internal fun PassportPhotosPage(
             EnhanceSlider(stringResource(R.string.doc_brightness), "${(brightness * 100).roundToInt()}", brightness, -1f..1f, "passport-brightness") { brightness = it }
             EnhanceSlider(stringResource(R.string.doc_contrast), stringResource(R.string.doc_percent_value, (contrast * 100).roundToInt()), contrast, 0.6f..1.6f, "passport-contrast") { contrast = it }
         }
+        ToolSection(stringResource(R.string.border_photo)) {
+            SegmentedChoice(
+                listOf(
+                    PassportBorder.NONE to stringResource(R.string.border_none), PassportBorder.THIN to stringResource(R.string.border_thin),
+                    PassportBorder.MEDIUM to stringResource(R.string.border_medium), PassportBorder.THICK to stringResource(R.string.border_thick)
+                ),
+                border, { border = it }
+            )
+            if (border != PassportBorder.NONE) ColourDots(BORDER_COLOURS, borderColour) { borderColour = it }
+        }
         ToolSection(stringResource(R.string.tools_passport_count)) {
             FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PassportSheet.COUNTS.forEach { n ->
@@ -261,7 +274,7 @@ internal fun PassportPhotosPage(
                 ),
                 paper, { paper = it }
             )
-            if (layout != null) SheetPicture(layout, count, picture, { w, h -> cropOf(w, h) }, cutLines)
+            if (layout != null) SheetPicture(layout, count, picture, { w, h -> cropOf(w, h) }, cutLines, border.widthMm, Color(borderColour))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
@@ -292,6 +305,11 @@ private fun DrawScope.drawCut(picture: ImageBitmap, crop: ImageCropSpec, at: Off
     )
 }
 
+/** A frame [line] pixels thick just inside [area], as the engine draws it. */
+private fun DrawScope.drawBorder(at: Offset, area: Size, line: Float, colour: Color) {
+    if (line > 0f) drawRect(colour, at + Offset(line / 2f, line / 2f), Size(area.width - line, area.height - line), style = Stroke(line))
+}
+
 /** The photo in its own shape: one finger moves the picture under the frame, two make it bigger; an oval shows where the head goes. */
 @Composable
 private fun PhotoFrame(
@@ -299,6 +317,9 @@ private fun PhotoFrame(
     unreadable: Boolean,
     ratio: Float,
     crop: (width: Int, height: Int) -> ImageCropSpec,
+    /** The border's thickness as a share of the photo's width; 0 for none. */
+    borderShare: Float,
+    borderColour: Color,
     onMove: (pan: Offset, zoom: Float, frame: IntSize, width: Int, height: Int) -> Unit,
 ) {
     val move by rememberUpdatedState(onMove)
@@ -327,6 +348,7 @@ private fun PhotoFrame(
             when {
                 picture != null -> Canvas(Modifier.matchParentSize()) {
                     drawCut(picture, crop(picture.width, picture.height), Offset.Zero, size)
+                    drawBorder(Offset.Zero, size, borderShare * size.width, borderColour)
                     // A head is about three quarters of the photo's height.
                     val head = Size(size.height * 0.74f * 0.74f, size.height * 0.74f)
                     val at = Offset((size.width - head.width) / 2f, size.height * 0.1f)
@@ -345,7 +367,7 @@ private fun PhotoFrame(
 
 /** The sheet as it will be printed, small. */
 @Composable
-private fun SheetPicture(layout: PassportLayout, count: Int, picture: ImageBitmap?, crop: (width: Int, height: Int) -> ImageCropSpec, cutLines: Boolean) {
+private fun SheetPicture(layout: PassportLayout, count: Int, picture: ImageBitmap?, crop: (width: Int, height: Int) -> ImageCropSpec, cutLines: Boolean, borderMm: Float, borderColour: Color) {
     val words = stringResource(R.string.tools_passport_sheet, count)
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val ratio = layout.sheetWidthMm / layout.sheetHeightMm
@@ -359,6 +381,7 @@ private fun SheetPicture(layout: PassportLayout, count: Int, picture: ImageBitma
                 val at = Offset(p.left * mm, p.top * mm)
                 val area = Size(p.width() * mm, p.height() * mm)
                 if (picture != null) drawCut(picture, crop(picture.width, picture.height), at, area) else drawRect(Color(0xFFE2E5EA), at, area)
+                drawBorder(at, area, borderMm * mm, borderColour)
                 if (cutLines) drawRect(Color(0xFF999999), at, area, style = Stroke(1f))
             }
         }

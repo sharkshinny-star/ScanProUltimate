@@ -112,4 +112,18 @@ class PassportSheetTest {
         assertEquals("300/1", ExifInterface(file).getAttribute(ExifInterface.TAG_X_RESOLUTION))
         for (x in listOf(300, 900)) for (y in listOf(300, 900, 1500)) assertTrue("$x,$y", near(Color.BLUE, sheet.getPixel(x, y)))
     }
+
+    @Test fun aBorderIsInsideThePhotoOnEveryEdgeAndNoneIsNone() {
+        val source = BitmapFactory.decodeFile(picture().path)
+        val config = PassportSheetConfig(size = PassportPhotoSize.INCH_2_2, crop = PassportSheet.cropFor(800, 600, 1f, 2f, 1f, 0.5f))
+        val plain = PassportSheet.photo(source, config)
+        assertTrue(near(Color.BLUE, plain.getPixel(0, 0)))
+        val framed = PassportSheet.photo(source, config.copy(border = PassportBorder.THICK, borderColour = Color.BLACK))
+        assertEquals("the photo keeps its size", plain.width to plain.height, framed.width to framed.height)
+        val last = framed.width - 1
+        listOf(0 to 50, last to 50, 50 to 0, 50 to last).forEach { (x, y) -> assertEquals("$x,$y", Color.BLACK, framed.getPixel(x, y)) }
+        val line = (0 until framed.width).takeWhile { framed.getPixel(it, last / 2) == Color.BLACK }.size
+        assertEquals("1.6 mm thick", 1.6f / 50.8f * framed.width, line.toFloat(), 1.5f)
+        assertTrue(near(Color.BLUE, framed.getPixel(last / 2, last / 2)))
+    }
 }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Page border and photo border (F1030); machine-drafted, see R19 -->
+    <string name="border_kind">पेज बॉर्डर</string>
+    <string name="border_photo">फ़ोटो बॉर्डर</string>
+    <string name="border_none">नहीं</string>
+    <string name="border_thin">पतला</string>
+    <string name="border_medium">मध्यम</string>
+    <string name="border_thick">मोटा</string>
+    <string name="border_line">रेखा</string>
+    <string name="border_double">दोहरी रेखा</string>
+    <string name="border_distance">किनारे से दूरी</string>
+    <string name="border_mm">%1$d मिमी</string>
+    <string name="border_black">काला</string>
+    <string name="border_grey">स्लेटी</string>
+    <string name="border_blue">नीला</string>
+    <string name="border_red">लाल</string>
+    <string name="border_white">सफ़ेद</string>
+</resources>

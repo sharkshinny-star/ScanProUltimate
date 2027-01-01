@@ -97,6 +97,9 @@ class ScanSavedSuggestionsTest {
     private fun nameText() = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().firstOrNull()?.config?.getOrNull(SemanticsProperties.EditableText)?.text
         ?: compose.onNodeWithTag(SCAN_SAVED_RENAME_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
 
+    /** The names are worked out on another thread, which the rule's idling does not wait for. */
+    private fun awaitChips() = compose.waitUntil(10_000) { chipTexts().isNotEmpty() }
+
     private fun chipTexts() = (0 until MAX_NAME_SUGGESTIONS).mapNotNull { i ->
         compose.onAllNodesWithTag(scanSavedNameChipTag(i)).fetchSemanticsNodes().firstOrNull()
             ?.config?.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }
@@ -113,6 +116,7 @@ class ScanSavedSuggestionsTest {
     @Test
     fun `up to three name chips sit under the name field and one tap applies the name`() {
         show(receipt)
+        awaitChips()
         val chips = chipTexts()
         assertEquals("Receipt · Blue Bottle Coffee · 12 Dec", chips.first())
         assertTrue("at most three: $chips", chips.size in 1..3)
@@ -128,6 +132,7 @@ class ScanSavedSuggestionsTest {
     @Test
     fun `another chip can be picked after the first`() {
         show(receipt)
+        awaitChips()
         compose.onNodeWithTag(scanSavedNameChipTag(0)).performClick()
         compose.waitForIdle()
         val second = chipTexts().first()

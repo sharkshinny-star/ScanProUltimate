@@ -30,6 +30,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -45,6 +46,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -191,6 +194,14 @@ internal suspend fun loadPdfFactsFor(
     }
 }
 
+/** What the page puts on a PDF page. */
+internal enum class MarkKind { STAMP, PICTURE, BORDER }
+
+private val BorderSaver = androidx.compose.runtime.saveable.listSaver<Mark.Border, Any>(
+    save = { listOf(it.colour, it.thicknessPt, it.insetPt, it.double) },
+    restore = { Mark.Border(it[0] as Int, it[1] as Float, it[2] as Float, it[3] as Boolean) }
+)
+
 /** [AddImagePage] with the PDF's [facts] already read (null while reading), so a test can hand them in. */
 @Composable
 internal fun AddImagePageContent(
@@ -209,7 +220,10 @@ internal fun AddImagePageContent(
     var keptFor by rememberSaveable { mutableStateOf(uri.toString().takeIf { kept != null }) }
     // Once it was added the page shows another PDF: Undo back to this one must not make the mark wait again.
     LaunchedEffect(uri) { if (keptFor != uri.toString()) keptFor = null }
-    var picture by rememberSaveable { mutableStateOf(kept?.picture ?: false) }
+    var kind by rememberSaveable { mutableStateOf(kept?.kind ?: MarkKind.STAMP) }
+    val picture = kind == MarkKind.PICTURE
+    val border = kind == MarkKind.BORDER
+    var frame by rememberSaveable(stateSaver = BorderSaver) { mutableStateOf(kept?.border ?: Mark.Border()) }
     var preset by rememberSaveable { mutableIntStateOf(kept?.preset ?: 0) } // index in STAMP_PRESETS, or -1 for the person's own text
     var custom by rememberSaveable { mutableStateOf(kept?.custom.orEmpty()) }
     var withDate by rememberSaveable { mutableStateOf(kept?.withDate ?: false) }
@@ -280,6 +294,7 @@ internal fun AddImagePageContent(
         else -> Result.success(null)
     }
     val mark: Mark? = when {
+        border -> frame
         picture -> pictureUri?.takeIf { previewPicture != null }?.let { Mark.Picture(it) }
         stampText.isEmpty() -> null
         else -> Mark.Stamp(stampText, dateLine, colour, outline, if (tilt) STAMP_TILT else 0f)
@@ -288,7 +303,7 @@ internal fun AddImagePageContent(
         f != null && pageCount == null -> stringResource(R.string.edit_err_cannot_read)
         picture && pictureFailed -> stringResource(R.string.add_image_err_picture)
         picture && pictureUri == null -> stringResource(R.string.add_image_need_picture)
-        !picture && stampText.isEmpty() -> stringResource(R.string.add_image_err_no_text)
+        kind == MarkKind.STAMP && stampText.isEmpty() -> stringResource(R.string.add_image_err_no_text)
         chosenPages.isFailure -> chosenPages.exceptionOrNull()?.message
         else -> null
     }
@@ -298,7 +313,7 @@ internal fun AddImagePageContent(
     }
     // Set up but not on the page yet; once added the page works on the new copy ([uri]) and starts afresh.
     val changed = rememberChangedFromStart(
-        picture, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, centreX, centreY, width, rotation, key = uri
+        kind, frame, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, centreX, centreY, width, rotation, key = uri
     ) || keptFor == uri.toString()
     if (host != null) {
         val addNow by rememberUpdatedState(add)
@@ -310,7 +325,7 @@ internal fun AddImagePageContent(
         LaunchedEffect(changed, uri) {
             if (!changed) { host.onMarkSetup(null); return@LaunchedEffect }
             snapshotFlow {
-                MarkSetup(picture, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, MarkPose(centreX, centreY, width, rotation))
+                MarkSetup(kind, preset, custom, withDate, colour, outline, tilt, pictureUri, opacity, pagesMode, range, MarkPose(centreX, centreY, width, rotation), frame)
             }.collectLatest { setup -> delay(MARK_KEEP_MS); host.onMarkSetup(setup.encode()) }
         }
         DisposableEffect(Unit) { onDispose { host.onMarkSetup(null) } }
@@ -329,7 +344,7 @@ internal fun AddImagePageContent(
         actionSupport = problem,
         // Waiting for its picture, its words or its pages.
         actionSupportIsHint = (f == null || pageCount != null) &&
-            if (picture) !pictureFailed && (pictureUri == null || range.isBlank()) else stampText.isEmpty() || range.isBlank(),
+            if (picture) !pictureFailed && (pictureUri == null || range.isBlank()) else (kind == MarkKind.STAMP && stampText.isEmpty()) || range.isBlank(),
         demoToolId = "add_image",
         about = stringResource(R.string.hint_tool_stamp_watermark),
         topBarActions = { if (host == null) HistoryButtons(history, tagPrefix = "add_image") },
@@ -350,9 +365,12 @@ internal fun AddImagePageContent(
         if (host == null) PickedFileRow(uri)
         if (onSwitchMode != null) StampModeSwitch(StampMode.ON_PAGE, onSwitchMode)
         SegmentedChoice(
-            options = listOf(false to stringResource(R.string.add_image_kind_stamp), true to stringResource(R.string.add_image_kind_picture)),
-            selected = picture,
-            onSelect = { picture = it }
+            options = listOf(
+                MarkKind.STAMP to stringResource(R.string.add_image_kind_stamp), MarkKind.PICTURE to stringResource(R.string.add_image_kind_picture),
+                MarkKind.BORDER to stringResource(R.string.border_kind)
+            ),
+            selected = kind,
+            onSelect = { kind = it }
         )
         PlacementPreview(
             page = f?.firstPage,
@@ -360,7 +378,9 @@ internal fun AddImagePageContent(
             placement = placement,
             aspect = aspect,
             opacity = opacity,
-            stamp = if (picture) null else (mark as? Mark.Stamp)?.let { it to layout },
+            pageWidthPt = f?.pageWidthPt ?: 0,
+            border = frame.takeIf { border },
+            stamp = if (kind != MarkKind.STAMP) null else (mark as? Mark.Stamp)?.let { it to layout },
             picture = if (picture) previewPicture else null,
             onMove = { dx, dy, zoom, twist ->
                 val now = placement()
@@ -381,8 +401,8 @@ internal fun AddImagePageContent(
                 width = (width * scale).coerceIn(PdfAddImageTools.MIN_WIDTH, PdfAddImageTools.MAX_WIDTH)
             }
         )
-        ToolHint(stringResource(R.string.add_image_drag_hint))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (!border) ToolHint(stringResource(R.string.add_image_drag_hint))
+        if (!border) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.add_image_size), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
             val sizeName = stringResource(R.string.add_image_size)
             Slider(
@@ -393,7 +413,7 @@ internal fun AddImagePageContent(
             )
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (!border) Row(verticalAlignment = Alignment.CenterVertically) {
             val turnName = stringResource(R.string.stamp_rotate)
             Text(turnName, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(96.dp))
             Slider(
@@ -404,7 +424,20 @@ internal fun AddImagePageContent(
             )
         }
 
-        if (picture) {
+        if (border) {
+            ToolSection(stringResource(R.string.border_line)) {
+                SegmentedChoice(
+                    listOf(1f to stringResource(R.string.border_thin), 2.5f to stringResource(R.string.border_medium), 5f to stringResource(R.string.border_thick)),
+                    frame.thicknessPt, { frame = frame.copy(thicknessPt = it) }
+                )
+                ColourDots(BORDER_COLOURS, frame.colour) { frame = frame.copy(colour = it) }
+                SwitchRow(stringResource(R.string.border_double), frame.double) { frame = frame.copy(double = it) }
+            }
+            EnhanceSlider(
+                stringResource(R.string.border_distance), stringResource(R.string.border_mm, (frame.insetPt * 25.4f / 72f).roundToInt()),
+                frame.insetPt, 0f..PdfAddImageTools.MAX_BORDER_INSET, "border-distance"
+            ) { frame = frame.copy(insetPt = it) }
+        } else if (picture) {
             ToolSection(stringResource(R.string.add_image_section_picture)) {
                 FilledTonalButton(onClick = { picker.launchOrExplain(context, "image/*") }, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -432,25 +465,7 @@ internal fun AddImagePageContent(
                 SwitchRow(stringResource(R.string.add_image_date), withDate) { withDate = it }
             }
             ToolSection(stringResource(R.string.add_image_section_look)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    STAMP_COLOURS.forEach { (argb, name) ->
-                        val chosen = colour == argb
-                        val label = stringResource(name)
-                        Box(
-                            Modifier
-                                .requiredSize(48.dp)
-                                .selectable(selected = chosen, role = Role.RadioButton) { colour = argb }
-                                .padding(4.dp)
-                                .clip(CircleShape)
-                                .background(Color(argb))
-                                .border(if (chosen) 3.dp else 1.dp, if (chosen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                .semantics { contentDescription = label },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (chosen) Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
+                ColourDots(STAMP_COLOURS, colour) { colour = it }
                 SwitchRow(stringResource(R.string.add_image_outline), outline) { outline = it }
                 SwitchRow(stringResource(R.string.add_image_tilt), tilt) { tilt = it }
             }
@@ -491,6 +506,38 @@ internal fun AddImagePageContent(
     }
 }
 
+/** Round 48 dp colours side by side (on the next row where they do not fit), the chosen one ticked. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ColourDots(colours: List<Pair<Int, Int>>, chosen: Int, onPick: (Int) -> Unit) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        colours.forEach { (argb, name) ->
+            val selected = chosen == argb
+            val label = stringResource(name)
+            Box(
+                Modifier
+                    .requiredSize(48.dp)
+                    .selectable(selected = selected, role = Role.RadioButton) { onPick(argb) }
+                    .padding(4.dp)
+                    .clip(CircleShape)
+                    .background(Color(argb))
+                    .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape)
+                    .semantics { contentDescription = label }
+                    .testTag("colour-dot-${Integer.toHexString(argb)}"),
+                contentAlignment = Alignment.Center
+            ) {
+                if (selected) Icon(Icons.Default.Check, contentDescription = null, tint = if (Color(argb).luminance() > 0.5f) Color.Black else Color.White, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+/** The colours of a page border and of the frame round a passport photo; black first, as most forms have it. */
+internal val BORDER_COLOURS = listOf(
+    0xFF000000.toInt() to R.string.border_black, 0xFF757575.toInt() to R.string.border_grey,
+    0xFF1565C0.toInt() to R.string.border_blue, 0xFFC62828.toInt() to R.string.border_red, 0xFFFFFFFF.toInt() to R.string.border_white
+)
+
 @Composable
 private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
@@ -517,6 +564,9 @@ private fun PlacementPreview(
     placement: () -> Placement,
     aspect: Float,
     opacity: Float,
+    /** The page's width in points, for the border's real thickness. */
+    pageWidthPt: Int,
+    border: Mark.Border?,
     stamp: Pair<Mark.Stamp, PdfAddImageTools.StampLayout?>?,
     picture: Bitmap?,
     onMove: (dx: Float, dy: Float, zoom: Float, twist: Float) -> Unit,
@@ -577,6 +627,16 @@ private fun PlacementPreview(
             pageRect = rect
             drawImage(pageImage, dstOffset = IntOffset(rect.left.roundToInt(), rect.top.roundToInt()), dstSize = IntSize(w.roundToInt(), h.roundToInt()))
             drawRect(outlineColour, rect.topLeft, rect.size, style = Stroke(1f))
+            if (border != null && pageWidthPt > 0) {
+                val perPt = rect.width / pageWidthPt
+                PdfAddImageTools.borderLines(border, rect.width / perPt, rect.height / perPt).forEach { l ->
+                    drawRect(
+                        Color(border.colour).copy(alpha = opacity), Offset(rect.left + l.inset * perPt, rect.top + l.inset * perPt),
+                        Size((rect.width - 2 * l.inset * perPt).coerceAtLeast(0f), (rect.height - 2 * l.inset * perPt).coerceAtLeast(0f)), style = Stroke(l.width * perPt)
+                    )
+                }
+                return@Canvas
+            }
             if (aspect <= 0f) return@Canvas
             val spot = placement()
             val boxW = spot.width * rect.width

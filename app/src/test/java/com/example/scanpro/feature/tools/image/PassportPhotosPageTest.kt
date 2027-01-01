@@ -114,8 +114,11 @@ class PassportPhotosPageTest {
         frame().performTouchInput { swipe(center, center + Offset(width / 4f, 0f), 300) }
         rule.onNodeWithTag("passport-mirror").performScrollTo().performClick()
         rule.onNodeWithTag("passport-count-24").performScrollTo().performClick()
+        rule.onNodeWithText("Thick").performScrollTo().performClick()
+        rule.onNodeWithTag("colour-dot-ff000000").performScrollTo().assertHeightIsAtLeast(48.dp).assertIsSelected()
         rule.waitForIdle()
         val config = save()
+        assertEquals(com.example.scanpro.imaging.PassportBorder.THICK to 0xFF000000.toInt(), config.border to config.borderColour)
         assertEquals(24, config.count)
         assertTrue(config.look.flipHorizontal)
         // Dragged right shows more of the left; mirrored, that part is right of the middle.
