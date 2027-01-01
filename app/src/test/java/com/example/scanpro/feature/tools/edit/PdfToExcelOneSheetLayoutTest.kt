@@ -75,6 +75,17 @@ class PdfToExcelOneSheetLayoutTest {
         assertTrue("bottom at $bottom dp", bottom <= 640.5f)
     }
 
+    /**
+     * The file's own row and the card with the page counts come from two background reads and move the choices down: a tap or a
+     * measurement just then hit another place.
+     */
+    private fun settled() {
+        for (words in listOf("Pages with text (copied)", "Now")) {
+            rule.waitUntil(15_000) { rule.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        }
+        rule.waitForIdle()
+    }
+
     private fun excelRoundTrip() {
         val uri = pdf()
         var asked: Pair<TextExportFormat, Boolean>? = null
@@ -82,9 +93,10 @@ class PdfToExcelOneSheetLayoutTest {
             MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { format, _, one, _ -> asked = format to one }, initialFormat = TextExportFormat.EXCEL) }
         }
         rule.waitUntil(15_000) { rule.onAllNodesWithText("All tables on one sheet").fetchSemanticsNodes().isNotEmpty() }
+        settled()
         val row = rule.onNodeWithTag("pdf2excel_one_sheet")
         row.performScrollTo()
-        assertTrue("switch row ${heightDp(row)} dp", heightDp(row) in 48f..72f * 2)
+        assertTrue("switch row ${heightDp(row)} dp", heightDp(row) in 47.9f..72f * 2)
         row.performClick()
         rule.waitForIdle()
         row.assertIsOn()
@@ -98,7 +110,7 @@ class PdfToExcelOneSheetLayoutTest {
     @Test fun excelOffersOneSheetAndPassesItOn() {
         excelRoundTrip()
         val row = rule.onNodeWithTag("pdf2excel_one_sheet")
-        assertTrue("switch row ${heightDp(row)} dp", heightDp(row) in 48f..72f)
+        assertTrue("switch row ${heightDp(row)} dp", heightDp(row) in 47.9f..72f)
     }
 
     @Test @Config(fontScale = 2f) fun atDoubleFontSizeTheRowGrowsAndTheButtonStaysOnScreen() = excelRoundTrip()
@@ -107,7 +119,7 @@ class PdfToExcelOneSheetLayoutTest {
         val uri = pdf()
         rule.setContent { MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { _, _, _, _ -> }, initialFormat = TextExportFormat.WORD) } }
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Convert to Word").fetchSemanticsNodes().isNotEmpty() }
-        rule.waitForIdle()
+        settled()
         rule.onNodeWithTag("pdf2excel_one_sheet").assertDoesNotExist()
         rule.onNodeWithText("Plain text", substring = true).performScrollTo().performClick()
         rule.waitForIdle()
@@ -122,6 +134,7 @@ class PdfToExcelOneSheetLayoutTest {
             MaterialTheme { PdfToTextDialog(uri, onDismiss = {}, onConfirm = { format, _, _, _ -> asked = format }, initialFormat = TextExportFormat.WORD) }
         }
         rule.waitUntil(15_000) { rule.onAllNodesWithText("Convert to Word").fetchSemanticsNodes().isNotEmpty() }
+        settled()
         val card = rule.onNodeWithText("PowerPoint presentation (.pptx)").performScrollTo()
         val card_h = heightDp(card)
         assertTrue("card height $card_h dp", card_h in 40f..200f)

@@ -43,6 +43,7 @@ import com.example.scanpro.R
 import com.example.scanpro.model.OcrWord
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -85,9 +86,10 @@ open class R7cLayoutTest {
         withScale(scale) { OcrScriptDialogContent(uri, onDismiss = {}, onConfirm = { _, _ -> }, reader = { _, _ -> invoice }, pageBitmap = page()) }
         // The reader runs on a background thread; under a full suite it can take longer than 10 s to get its turn.
         rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag(OCR_PREVIEW_TAG)).fetchSemanticsNodes().isNotEmpty() }
-        val preview = rule.onNodeWithTag(OCR_PREVIEW_TAG).performScrollTo()
+        val preview = rule.onNodeWithTag(OCR_PREVIEW_TAG)
+        // What loads a moment later moves the page, and a picture half out of sight measures less: scrolled to again until it is whole.
+        rule.waitUntil(30_000) { preview.performScrollTo(); rule.waitForIdle(); abs(preview.fetchSemanticsNode().boundsInRoot.height / rule.density.density - 300f) <= 0.6f }
         preview.insideWidth()
-        assertEquals(300f, preview.fetchSemanticsNode().boundsInRoot.height / rule.density.density, 0.6f)
         rule.waitForIdle()
         // A tap on the third word box copies "4521"; a long press on it copies the whole line.
         val size = preview.fetchSemanticsNode().size
