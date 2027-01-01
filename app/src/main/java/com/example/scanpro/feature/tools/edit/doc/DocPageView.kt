@@ -95,6 +95,7 @@ import com.example.scanpro.R
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.input.key.isShiftPressed
 import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocImage
 import com.example.scanpro.imaging.doc.DocLayout
@@ -117,6 +118,7 @@ internal const val DOC_BLOCK_TAG = "doc_block_"
 internal const val DOC_FIELD_TAG = "doc_field"
 internal const val DOC_MOVE_LINE_TAG = "doc_move_line"
 internal const val DOC_SPLIT_TAG = "doc_split_here"
+internal const val DOC_SELECT_MORE_TAG = "doc_select_more"
 internal const val DOC_JOIN_TAG = "doc_join_next"
 
 /** The room kept above and below the cursor's line when it is brought into view. */
@@ -338,7 +340,18 @@ internal fun DocPageView(
     onDeleteImage: (id: Int) -> Unit = {},
     /** A tap on a scan with no words (R6): the screen says it can't be edited until it is made searchable. */
     onScanWithoutText: () -> Unit = {},
-    /** The height the pages are seen through, in pixels: when it changes (the keyboard, the bars) the cursor's line is kept in view. */
+    /** Words marked on this page: selected over several blocks, or found. */
+    marks: List<DocMark> = emptyList(),
+    /** Where the page's text is, each time that changes. */
+    onLive: (DocPageLayout) -> Unit = {},
+    /** A word is held: the screen does [then] when the finger lifts without having moved on to select more. */
+    onHold: (blockId: Int, word: TextRange, then: () -> Unit) -> Unit = { _, _, then -> then() },
+    onSelectMore: (blockId: Int, word: TextRange) -> Unit = { _, _ -> },
+    onSelectAll: () -> Unit = {},
+    /** The cursor leaves the block by its start (-1) or its end (1); false when there is nothing there. */
+    onStep: (blockId: Int, by: Int) -> Boolean = { _, _ -> false },
+    onDeleteAtEnd: (blockId: Int) -> Boolean = { false },
+    /** What the pages are seen through, as a number: when it changes (the keyboard, the bars, the zoom) the cursor's line is kept in view. */
     viewportHeight: () -> Int = { 0 },
     /** How many pixels the block in hand reaches below the page's foot. */
     onOverhang: (Int) -> Unit = {},
@@ -389,7 +402,8 @@ internal fun DocPageView(
         val margin = remember(original) { DocSaver.bottomMargin(original) }
         val live = remember(current, before, shown, letters, margin) { DocPageLayout(current, before, shown, letters, margin) }
         val onSheetsNow by rememberUpdatedState(onSheets)
-        LaunchedEffect(live) { tall = live.height; onSheetsNow(live.sheets) }
+        val onLiveNow by rememberUpdatedState(onLive)
+        LaunchedEffect(live) { tall = live.height; onSheetsNow(live.sheets); onLiveNow(live) }
         val drawn: List<ImageBitmap> = remember(shown) { shown.sheets.map { it.asImageBitmap() } }
         drawn.forEachIndexed { n, sheet ->
             if (n < live.sheets) Image(
@@ -419,6 +433,7 @@ internal fun DocPageView(
         val onImage by rememberUpdatedState(onTapImage)
         val onLocked by rememberUpdatedState(onImageLocked)
         val onReset by rememberUpdatedState(onResetZoom)
+        val onHoldNow by rememberUpdatedState(onHold)
         var menuFor by remember(page.index) { mutableStateOf<Triple<Int, Offset, Int>?>(null) }
         val slack = TAP_SLACK_DP * density.density / scale
         val seen by rememberUpdatedState(live)
@@ -452,8 +467,8 @@ internal fun DocPageView(
                             return@detectTapGestures
                         }
                         val offset = offsetIn(hit, at.x / scale, at.y / scale)
-                        onLong(hit.id, docWordAt(hit.text, offset))
-                        menuFor = Triple(hit.id, at, offset)
+                        val word = docWordAt(hit.text, offset)
+                        onHoldNow(hit.id, word) { onLong(hit.id, word); menuFor = Triple(hit.id, at, offset) }
                     }
                 )
             }
@@ -465,6 +480,15 @@ internal fun DocPageView(
                 c.save(); c.scale(scale, scale)
                 live.draw(c)
                 c.restore()
+            }
+        }
+        if (marks.isNotEmpty()) {
+            val boxes = remember(marks, live) {
+                marks.map { m -> m.kind to runCatching { live.laid(m.block)?.let { docMarkBoxes(docFieldLines(it, live.sheetStep), m.from, m.to, live.screen.measure) } }.getOrNull().orEmpty() }
+            }
+            val colours = DocMark.Kind.entries.associateWith { it.colour() }
+            Canvas(Modifier.fillMaxSize()) {
+                for ((kind, found) in boxes) for (b in found) drawRect(colours.getValue(kind), Offset(b.left * scale, b.top * scale), Size(b.width * scale, b.height * scale))
             }
         }
         // The desk between the page and the pages inserted after it.
@@ -541,7 +565,7 @@ internal fun DocPageView(
             val foot = (widthPx * tall / page.width).toInt()
             // The page's letters are as large as the page is shown: the phone's text size setting has no say in them.
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1f), LocalTextSelectionColors provides onPaperSelectionColours()) { DocField(
-                f, block, shape, scale, onType = onType, onBackspaceAtStart = onBackspaceAtStart, viewportHeight = viewportHeight,
+                f, block, shape, scale, onType = onType, onBackspaceAtStart = onBackspaceAtStart, onStep = onStep, onDeleteAtEnd = onDeleteAtEnd, viewportHeight = viewportHeight,
                 modifier = Modifier.onSizeChanged { onOverhang((top + it.height - foot).coerceAtLeast(0)) }
             ) }
         }
@@ -555,6 +579,17 @@ internal fun DocPageView(
                     )
                     // Words that do not read across the page: this editor can do no more with them.
                     if (current.textBlocks.any { it.id == id && it.kind == BlockKind.TURNED }) return@DropdownMenu
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.doc_range_more)) },
+                        onClick = {
+                            menuFor = null
+                            val word = focused?.takeIf { it.blockId == id }?.field?.selection?.takeIf { !it.collapsed }
+                                ?: current.editBlocks.firstOrNull { it.id == id }?.let { docWordAt(it.text, offset) }
+                            if (word != null) onSelectMore(id, word)
+                        },
+                        modifier = Modifier.testTag(DOC_SELECT_MORE_TAG)
+                    )
+                    DropdownMenuItem(text = { Text(stringResource(R.string.ux3_org_select_all)) }, onClick = { menuFor = null; onSelectAll() })
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.doc_fmt_split)) },
                         onClick = { menuFor = null; onSplit(id, offset) },
@@ -582,7 +617,7 @@ internal fun DocPageView(
 @Composable
 private fun DocField(
     f: RichBlockState, block: TextBlock, shape: DocFieldShape?, scale: Float, onType: (Int, String) -> Unit, onBackspaceAtStart: (Int) -> Boolean,
-    viewportHeight: () -> Int, modifier: Modifier
+    onStep: (Int, Int) -> Boolean, onDeleteAtEnd: (Int) -> Boolean, viewportHeight: () -> Int, modifier: Modifier
 ) {
     val density = LocalDensity.current
     val own = docTextStyle(block, scale, density)
@@ -686,8 +721,24 @@ private fun DocField(
             }
             .onPreviewKeyEvent { e ->
                 // Backspace with the cursor at the very start joins the block with the one before it (or drops its bullet).
-                e.type == KeyEventType.KeyDown && e.key == Key.Backspace && f.field.selection.collapsed && f.field.selection.start == 0 &&
-                    onBackspaceAtStart(block.id)
+                // The arrow keys and Delete go on past the block's edges too, as if it were all one text (F1033).
+                val at = f.field.selection
+                if (e.type != KeyEventType.KeyDown || !at.collapsed || e.isShiftPressed) return@onPreviewKeyEvent false
+                val start = at.start == 0
+                val end = at.start == f.field.text.length
+                fun line() = laid[0]?.invoke()?.let { l ->
+                    val shown = (shapeNow?.shown(at.start) ?: (at.start + markerShift(marks, at.start, true))).coerceIn(0, l.layoutInput.text.length)
+                    l.getLineForOffset(shown) to l.lineCount
+                }
+                when (e.key) {
+                    Key.Backspace -> start && onBackspaceAtStart(block.id)
+                    Key.Delete -> end && onDeleteAtEnd(block.id)
+                    Key.DirectionLeft -> start && onStep(block.id, -1)
+                    Key.DirectionRight -> end && onStep(block.id, 1)
+                    Key.DirectionUp -> line()?.let { it.first == 0 } == true && onStep(block.id, -1)
+                    Key.DirectionDown -> line()?.let { it.first >= it.second - 1 } == true && onStep(block.id, 1)
+                    else -> false
+                }
             }
             .testTag(DOC_FIELD_TAG)
     )

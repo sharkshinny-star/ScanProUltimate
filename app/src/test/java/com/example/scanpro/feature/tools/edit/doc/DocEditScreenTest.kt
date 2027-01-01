@@ -230,6 +230,84 @@ open class DocEditScreenTest {
 
     @Test fun layoutHoldsAtTextSize1() = layoutHolds(1f)
     @Test fun layoutHoldsAtTextSize2() = layoutHolds(2f)
+
+    /** F1031: hold a word, go on down without letting go, and the text in between is selected; the handles then move its ends. */
+    @Test fun holdingAWordAndMovingOnSelectsOverBlocks() {
+        show()
+        val page = rule.onNodeWithTag(DOC_PAGE_TAG + 0)
+        page.performTouchInput {
+            down(Offset(73f * scale, 107f * scale)); advanceEventTime(800); move()
+        }
+        rule.mainClock.advanceTimeBy(800)
+        page.performTouchInput { moveTo(Offset(100f * scale, 140f * scale)); moveTo(Offset((72f + 290f) * scale, 167f * scale)) }
+        rule.waitForIdle()
+        page.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(DocEditTestKit.FIRST + "\nSecond block", DocRange.text(vm.parts()))
+        assertNull(vm.focus)
+        rule.onNodeWithTag(DOC_MOVE_LINE_TAG).assertDoesNotExist()
+        // The second handle, back up to the first block: the first word of the two ends stays.
+        val list = rule.onNodeWithTag(DOC_LIST_TAG).fetchSemanticsNode().positionInRoot
+        val end = lastHandle()
+        rule.onNodeWithTag(DOC_LIST_TAG).performTouchInput { down(end + Offset(0f, 20f)); moveBy(Offset(-20f, 0f)); moveTo(Offset(110f * scale, end.y - 60f * scale)); up() }
+        rule.waitForIdle()
+        assertTrue("now ${DocRange.text(vm.parts())}", vm.parts().last().block.id == 1 && list.y >= 0f)
+        // Delete: what is selected goes, in one step.
+        rule.runOnIdle { vm.select(DocSelection(DocPos(0, 1, 5), DocPos(0, 2, 6))) }
+        rule.onNodeWithTag(DOC_RANGE_DELETE_TAG).performClick()
+        rule.waitForIdle()
+        assertEquals("Hello block", text())
+    }
+
+    private fun lastHandle(): Offset {
+        // Right of the last letter, at the foot of the last line: as the handle is drawn.
+        val lines = vm.model!!.textBlock(0, 2)!!.let { com.example.scanpro.imaging.doc.DocLayout.block(it, DocScreenText.plain().measure, 0f, it) { true } }.let { docFieldLines(it) }
+        val page = rule.onNodeWithTag(DOC_PAGE_TAG + 0).fetchSemanticsNode().positionInRoot
+        val list = rule.onNodeWithTag(DOC_LIST_TAG).fetchSemanticsNode().positionInRoot
+        return Offset(docPlaceOn(lines.last(), 12, DocScreenText.plain().measure) * scale, lines.last().bottom * scale) + page - list
+    }
+
+    /** F1031: one press offers to go on selecting from the word, and Back ends it. */
+    @Test fun theMenuOffersToSelectMore() {
+        show()
+        rule.onNodeWithTag(DOC_PAGE_TAG + 0).performTouchInput { longClick(Offset(73f * scale, 107f * scale)) }
+        rule.waitForIdle()
+        rule.onNodeWithTag(DOC_SELECT_MORE_TAG).performClick()
+        rule.waitForIdle()
+        assertEquals("Hello", DocRange.text(vm.parts()))
+        rule.onNodeWithTag(DOC_RANGE_BAR_TAG).assertExists()
+        rule.onNodeWithTag(DOC_RANGE_ALL_TAG).performClick()
+        rule.waitForIdle()
+        assertEquals(4, vm.parts().size)
+        // A tap beside the text ends it and starts nothing new.
+        tapAt(200f, 400f)
+        rule.waitForIdle()
+        assertNull(vm.range); assertNull(vm.focus)
+    }
+
+    /** F1032: find from the menu, go on to the next one, replace one, then all the others. */
+    @Test fun findAndReplace() {
+        show()
+        rule.onNodeWithTag(com.example.scanpro.feature.tools.edit.EDIT_MORE_TAG).performClick()
+        rule.onNodeWithTag(DOC_OPEN_FIND_TAG).performClick()
+        rule.onNodeWithTag(DOC_FIND_TAG).performTextInput("new")
+        fun count(words: String) = rule.waitUntil(5_000) { rule.onAllNodes(androidx.compose.ui.test.hasText(words), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        count("1/2")
+        rule.onNodeWithTag(DOC_FIND_NEXT_TAG).performClick()
+        count("2/2")
+        rule.onNodeWithTag(DOC_FIND_NEXT_TAG).performClick()
+        count("1/2")
+        rule.onNodeWithTag(DOC_REPLACE_TAG).performTextInput("old")
+        rule.onNodeWithTag(DOC_REPLACE_ONE_TAG).performClick()
+        count("1/1")
+        assertEquals("Hello brave old world", text())
+        assertEquals(DocEditTestKit.FIRST, vm.model!!.textBlock(1, 1)!!.text)
+        rule.onNodeWithTag(DOC_REPLACE_ALL_TAG).performClick()
+        rule.waitForIdle()
+        assertEquals("Hello brave old world", vm.model!!.textBlock(1, 1)!!.text)
+        rule.onNodeWithTag(DOC_FIND_CLOSE_TAG).performClick()
+        rule.onNodeWithTag(DOC_FIND_BAR_TAG).assertDoesNotExist()
+    }
 }
 
 /** UI-3 in Tamil (the longest strings and the tallest script). */

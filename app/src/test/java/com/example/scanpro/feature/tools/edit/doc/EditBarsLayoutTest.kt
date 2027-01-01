@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import com.example.scanpro.feature.tools.edit.EDIT_MORE_TAG
+import androidx.compose.ui.test.assertIsFocused
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -134,13 +137,13 @@ class EditBarsLayoutTest {
         )
     })
 
-    private fun show(fontScale: Float = 1f, model: DocModel = modelAt(100f, 160f, 220f, 280f, 340f, 400f)) {
+    private fun show(fontScale: Float = 1f, model: DocModel = modelAt(100f, 160f, 220f, 280f, 340f, 400f), larger: Boolean = false) {
         vm.begin("file:///a.pdf"); vm.loaded(model)
         rule.setContent {
             view = LocalView.current
             val d = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(d.density, fontScale)) {
-                ScanProTheme { DocEditScreen(uri = Uri.parse("file:///a.pdf"), vm = vm, host = host, onMoveLine = {}, source = DocEditTestKit.FakePages()) }
+                ScanProTheme { DocEditScreen(uri = Uri.parse("file:///a.pdf"), vm = vm, host = host, onMoveLine = {}, source = DocEditTestKit.FakePages(), larger = larger, onLarger = {}) }
             }
         }
         rule.waitForIdle()
@@ -371,7 +374,9 @@ class EditBarsLayoutTest {
         assertTrue("mode row is ${row.height} dp $label", row.height in 55.9f..100f)
         // The page is at the right end, just before Save, with the title on the left where there is room for it.
         assertTrue("page before Save $label", bounds(EDIT_PAGE_COUNTER_TAG).left >= bounds(REDO_ACTION_TAG).right - 0.1f && bounds(EDIT_PAGE_COUNTER_TAG).right <= bounds(EDIT_SAVE_TAG).left + 0.1f)
-        if (fontScale == 1f) assertEquals("title $label", 1, count(EDIT_TITLE_TAG))
+        // On the narrowest phones the menu button (F1032) has the title's room; the chosen mode is named right below, as checked above.
+        val narrow = width < 360f || width <= 360f && context.resources.configuration.locales[0].language == "ml"
+        if (fontScale == 1f && !narrow) assertEquals("title $label", 1, count(EDIT_TITLE_TAG))
         for (tag in listOf(EDIT_PAGE_COUNTER_TAG, UNDO_ACTION_TAG, REDO_ACTION_TAG, EDIT_SAVE_TAG)) assertWhole(tag, width, label)
         assertEquals(56f, bounds(EDIT_MODE_BAR_TAG).height, 0.4f)
         shoot("bars-${width.toInt()}-x${fontScale.toInt()}-${context.resources.configuration.locales[0]}")
@@ -448,5 +453,108 @@ class EditBarsLayoutTest {
         assertTrue(bounds(DOC_DONE_TAG).right <= 804f - 48f + 0.4f)
         insets(status = 24, nav = 0, navSide = 48)
         assertEquals(1, count(EDIT_MODE_BAR_TAG))
+    }
+
+    // ---- the bars of a selection over several blocks, and of find and replace (F1031, F1032)
+
+    /** Each of [tags] 48 dp high inside the window, its words whole. */
+    private fun assertButtons(tags: List<String>, width: Float, label: String) {
+        for (tag in tags) {
+            assertWhole(tag, width, label)
+            val b = bounds(tag)
+            assertTrue("$tag is ${b.width} x ${b.height} dp $label", b.height in 47.9f..56.1f && b.width >= 47.9f)
+        }
+    }
+
+    private fun checkSelecting(fontScale: Float = 1f, sideNav: Int = 0) {
+        show(fontScale)
+        if (sideNav > 0) insets(status = 24, nav = 0, navSide = sideNav)
+        rule.runOnIdle { vm.selectAll() }
+        rule.waitForIdle()
+        val width = context.resources.configuration.screenWidthDp - sideNav.toFloat()
+        val label = "at $width dp x$fontScale ${context.resources.configuration.locales[0]}"
+        assertButtons(listOf(DOC_RANGE_DELETE_TAG, DOC_RANGE_CUT_TAG, DOC_RANGE_COPY_TAG, DOC_RANGE_ALL_TAG), width, label)
+        assertEquals("the hint is out of the way $label", 0, rule.onAllNodesWithText(context.getString(R.string.doc_edit_hint)).fetchSemanticsNodes().size)
+        assertWhole(DOC_DONE_TAG, width, label)
+        assertEquals(48f, bounds(DOC_FORMAT_BAR_TAG).height, 0.4f)
+        val page = bounds(DOC_LIST_TAG)
+        assertTrue("page has ${page.height} dp $label", page.height >= 120f)
+        assertTrue("the buttons are under the page $label", bounds(DOC_RANGE_BAR_TAG).top >= page.bottom - 0.5f)
+        shoot("select-${width.toInt()}-x${fontScale.toInt()}-${context.resources.configuration.locales[0]}")
+    }
+
+    @Test fun selecting() = checkSelecting()
+    @Test fun selectingLarge() = checkSelecting(2f)
+    @Test @Config(qualifiers = "w320dp-h569dp-xhdpi") fun selectingOnASmallPhone() = checkSelecting()
+    @Test @Config(qualifiers = "ta-w320dp-h569dp-xhdpi") fun selectingOnASmallPhoneTamilLarge() = checkSelecting(2f)
+    @Test @Config(qualifiers = "ml-w360dp-h640dp-xxhdpi") fun selectingMalayalamLarge() = checkSelecting(2f)
+    @Test @Config(qualifiers = "w344dp-h882dp-420dpi") fun selectingOnAFoldedPhone() = checkSelecting()
+    @Test @Config(qualifiers = "w673dp-h841dp-420dpi") fun selectingOnAnOpenFoldable() = checkSelecting()
+    @Test @Config(qualifiers = "w804dp-h360dp-land-xxhdpi") fun selectingInLandscape() = checkSelecting(sideNav = 48)
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi") fun selectingOnATabletOnItsSide() = checkSelecting()
+
+    private fun checkFinding(ime: Int, fontScale: Float = 1f, sideNav: Int = 0, least: Float = 96f) {
+        show(fontScale)
+        rule.onNodeWithTag(EDIT_MORE_TAG).performClick()
+        rule.onNodeWithTag(DOC_OPEN_FIND_TAG).performClick()
+        insets(status = 24, nav = if (sideNav > 0) 0 else 16, navSide = sideNav, ime = ime)
+        rule.onNodeWithTag(DOC_FIND_TAG).assertIsFocused().performTextInput("line")
+        rule.onNodeWithTag(DOC_REPLACE_TAG).performClick().assertIsFocused().performTextInput("row")
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitUntil(5_000) { count(DOC_FIND_COUNT_TAG) > 0 || rule.onAllNodesWithTag(DOC_FIND_COUNT_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        val width = context.resources.configuration.screenWidthDp - sideNav.toFloat()
+        val height = context.resources.configuration.screenHeightDp.toFloat()
+        val label = "at $width x $height dp, keyboard $ime, x$fontScale ${context.resources.configuration.locales[0]}"
+        for (tag in listOf(DOC_FIND_TAG, DOC_REPLACE_TAG)) {
+            val b = bounds(tag)
+            assertEquals("$tag $label", 48f, b.height, 0.4f)
+            assertTrue("$tag $b $label", b.left >= 0f && b.right <= width + 0.1f && b.width >= 90f)
+        }
+        assertButtons(listOf(DOC_FIND_PREVIOUS_TAG, DOC_FIND_NEXT_TAG, DOC_FIND_CLOSE_TAG, DOC_FIND_CASE_TAG, DOC_REPLACE_ONE_TAG, DOC_REPLACE_ALL_TAG), width, label)
+        val bar = bounds(DOC_FIND_BAR_TAG)
+        assertTrue("the bar ${bar.bottom} is on the keyboard $label", bar.bottom <= height - ime + 0.6f && bar.bottom >= height - ime - 5f)
+        val page = bounds(DOC_LIST_TAG)
+        assertTrue("page has ${page.height} dp $label", page.height >= least)
+        shoot("find-${width.toInt()}-x${fontScale.toInt()}-${context.resources.configuration.locales[0]}")
+    }
+
+    @Test fun finding() = checkFinding(ime = 300)
+    @Test fun findingLarge() = checkFinding(ime = 300, fontScale = 2f)
+    @Test @Config(qualifiers = "w320dp-h569dp-xhdpi") fun findingOnASmallPhone() = checkFinding(ime = 250, least = 96f)
+    @Test @Config(qualifiers = "ta-w320dp-h569dp-xhdpi") fun findingOnASmallPhoneTamilLarge() = checkFinding(ime = 250, fontScale = 2f, least = 80f)
+    @Test @Config(qualifiers = "ml-w360dp-h640dp-xxhdpi") fun findingMalayalamLarge() = checkFinding(ime = 280, fontScale = 2f)
+    @Test @Config(qualifiers = "w344dp-h882dp-420dpi") fun findingOnAFoldedPhone() = checkFinding(ime = 320)
+    @Test @Config(qualifiers = "w673dp-h841dp-420dpi") fun findingOnAnOpenFoldable() = checkFinding(ime = 330)
+    @Test @Config(qualifiers = "w804dp-h360dp-land-xxhdpi") fun findingInLandscape() = checkFinding(ime = 200, sideNav = 48, least = 79f)
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-xhdpi") fun findingOnATabletOnItsSide() = checkFinding(ime = 380)
+
+    /** F1034: small print grows until the column fills the screen while it is typed in, and the page is as it was afterwards. */
+    @Test fun smallPrintIsLargerWhileItIsTypedIn() {
+        show(larger = true)
+        val before = bounds(DOC_PAGE_TAG + 0).width
+        rule.runOnIdle { vm.focusBlock(0, 6) }
+        insets(ime = 300)
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        val page = bounds(DOC_PAGE_TAG + 0)
+        // The column is 451 points wide with 8 beside it on each side.
+        assertEquals(before * 595f / 467f, page.width, 2f)
+        val field = bounds(DOC_FIELD_TAG)
+        assertTrue("the field $field is on the screen", field.left >= 0f && field.right <= 360f)
+        assertTrue("in view", field.top >= bounds(DOC_LIST_TAG).top - 1f && field.bottom <= bounds(DOC_LIST_TAG).bottom + 1f)
+        rule.runOnIdle { vm.blur() }
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        assertEquals(before, bounds(DOC_PAGE_TAG + 0).width, 0.5f)
+        assertEquals(0f, bounds(DOC_PAGE_TAG + 0).left, 0.5f)
+    }
+
+    @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun onATabletTheLettersAreLargeEnoughAsTheyAre() {
+        show(larger = true)
+        val before = bounds(DOC_PAGE_TAG + 0).width
+        rule.runOnIdle { vm.focusBlock(0, 1) }
+        rule.mainClock.advanceTimeBy(600)
+        rule.waitForIdle()
+        assertEquals(before, bounds(DOC_PAGE_TAG + 0).width, 0.5f)
     }
 }

@@ -36,7 +36,9 @@ class DocOldStepsTest {
         // As it is kept now: read back the same.
         assertEquals(kept, DocSnapshot.decode(kept.encode(), model))
         // As an older version kept it: no version, no marker styles or tab places, and its estimated spacing.
-        val old = JSONObject(kept.encode())
+        val old = JSONObject(DocEditTestKit.stepsOfOldVersion(kept.encode(), 3))
+        // (Version 3 as it was written still reads the same.)
+        assertEquals(kept, DocSnapshot.decode(old.toString(), model))
         old.remove("v")
         val blocks = old.getJSONArray("steps").getJSONArray(1)
         for (i in 0 until blocks.length()) {

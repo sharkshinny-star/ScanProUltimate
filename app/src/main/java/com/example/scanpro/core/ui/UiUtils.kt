@@ -251,10 +251,11 @@ fun sensitiveClip(label: String, text: String): ClipData = ClipData.newPlainText
     }
 }
 
-fun copyText(context: Context, text: String) {
+/** Copies [text] and says so; false when it could not be copied. */
+fun copyText(context: Context, text: String): Boolean {
     if (text.length > MAX_INLINE_TEXT_CHARS) {
         Toast.makeText(context, context.getString(R.string.core_text_too_long_to_copy), Toast.LENGTH_LONG).show()
-        return
+        return false
     }
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clip = sensitiveClip(context.getString(R.string.core_clip_recognized_text), text)
@@ -265,6 +266,7 @@ fun copyText(context: Context, text: String) {
         false
     }
     Toast.makeText(context, context.getString(if (copied) R.string.core_text_copied else R.string.core_text_too_long_to_copy), Toast.LENGTH_SHORT).show()
+    return copied
 }
 
 fun pagesLabel(context: Context, count: Int): String = context.resources.getQuantityString(R.plurals.core_pages, count, count)
