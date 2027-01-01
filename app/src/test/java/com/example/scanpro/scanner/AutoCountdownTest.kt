@@ -16,16 +16,16 @@ class AutoCountdownTest {
         assertEquals(AutoCountdown.IDLE, c.update(0, false))
     }
 
-    @Test fun countsThreeTwoOneThenCompletesAfterAboutTwoSeconds() {
+    @Test fun countsThreeTwoOneThenCompletesAfterASecondAndAHalf() {
         assertEquals(3, c.update(1000, true).number)
-        assertEquals(3, c.update(1600, true).number)
-        assertEquals(2, c.update(1650, true).number)
-        assertEquals(2, c.update(2250, true).number)
-        assertEquals(1, c.update(2300, true).number)
-        val almost = c.update(2940, true)
+        assertEquals(3, c.update(1490, true).number)
+        assertEquals(2, c.update(1500, true).number)
+        assertEquals(2, c.update(1990, true).number)
+        assertEquals(1, c.update(2000, true).number)
+        val almost = c.update(2490, true)
         assertEquals(1, almost.number); assertFalse(almost.complete)
-        assertTrue(c.update(2950, true).complete)
-        assertTrue("about 2 s in all", c.totalMs in 1800L..2100L)
+        assertTrue(c.update(2500, true).complete)
+        assertEquals(1500L, c.totalMs)
     }
 
     @Test fun movementOrALostPageCancelsAndItStartsAgainAtThree() {
@@ -33,7 +33,7 @@ class AutoCountdownTest {
         assertEquals(2, c.update(700, true).number)
         assertEquals("a long gap cancels", 0, c.update(1100, false).number)
         assertEquals(3, c.update(1200, true).number)
-        assertEquals("restarted from the top", 3, c.update(1700, true).number)
+        assertEquals("restarted from the top", 3, c.update(1600, true).number)
     }
 
     @Test fun aSingleDroppedFrameDoesNotRestartIt() {
@@ -84,11 +84,11 @@ class AutoCountdownTest {
 
     @Test fun movingTheCameraResetsTheCountdown() {
         val r = Run()
-        r.hold(1, 15)
+        r.hold(1, 12)
         r.hold(1, 4, stable = false)
         assertEquals(0, r.last.number)
-        r.hold(1, 15)
-        assertEquals("1.5 s since the restart: not yet", 0, r.captures)
+        r.hold(1, 12)
+        assertEquals("1.2 s since the restart: not yet", 0, r.captures)
         r.hold(1, 10)
         assertEquals(1, r.captures)
     }
