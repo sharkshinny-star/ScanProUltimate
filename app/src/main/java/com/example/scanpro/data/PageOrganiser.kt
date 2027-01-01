@@ -1,5 +1,6 @@
 package com.example.scanpro.data
 
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.MAX_PAGES
 import com.example.scanpro.model.OcrScript
@@ -58,7 +59,7 @@ internal class PageOrganiser(private val store: DocumentStore, private val trash
         sourcePages: List<ScanPage>, title: String, quality: PdfQuality, pageSize: PdfPageSize, searchable: Boolean,
         pageNumbers: Boolean, mode: ScanMode, like: ScanDocument? = null
     ) = store.createFromPages(sourcePages, title, quality, pageSize, searchable, pageNumbers, mode, like)
-    private fun copyUri(source: Uri, destination: File) = store.copyUri(source, destination)
+    private suspend fun copyUri(source: Uri, destination: File) = FileLimits.stoppable { store.copyUri(source, destination) }
 
     suspend fun movePage(documentId: String, pageId: String, delta: Int) = withContext(Dispatchers.IO) {
         val doc = requireDocument(documentId)

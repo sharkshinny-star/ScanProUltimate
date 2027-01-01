@@ -39,7 +39,6 @@
         <item quantity="one">%1$d ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ</item>
         <item quantity="other">%1$d ಆಯ್ಕೆಮಾಡಲಾಗಿದೆ</item>
     </plurals>
-    <string name="phone_pdfs_loading">ಫೈಲ್‌ಗಳನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…</string>
     <string name="phone_pdfs_no_match">\"%1$s\" ಗೆ ಹೊಂದುವ ಫೈಲ್ ಇಲ್ಲ.</string>
     <string name="phone_pdfs_more">%1$s ಗಾಗಿ ಇನ್ನಷ್ಟು ಆಯ್ಕೆಗಳು</string>
     <string name="phone_pdfs_open">ತೆರೆಯಿರಿ</string>

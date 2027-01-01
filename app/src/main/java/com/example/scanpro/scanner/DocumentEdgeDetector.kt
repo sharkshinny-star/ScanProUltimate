@@ -1274,7 +1274,8 @@ object DocumentEdgeDetector {
         val mean = MatOfDouble()
         val stdDev = MatOfDouble()
         try {
-            Imgproc.Laplacian(region, laplacian, CvType.CV_64F)
+            // Whole numbers from -1020 to 1020: 16 bits hold them exactly, in a quarter of the memory of doubles (F887).
+            Imgproc.Laplacian(region, laplacian, CvType.CV_16S)
             Core.meanStdDev(laplacian, mean, stdDev)
             return stdDev.toArray().firstOrNull()?.let { it * it } ?: 0.0
         } finally {

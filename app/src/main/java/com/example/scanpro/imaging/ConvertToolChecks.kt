@@ -5,7 +5,6 @@ import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.InputStream
 import java.io.Writer
@@ -145,7 +144,7 @@ object PageTextRules {
     fun visibleCharsPerPage(document: PDDocument): IntArray {
         val counts = IntArray(document.numberOfPages)
         var pageText = StringBuilder()
-        val stripper = object : PDFTextStripper() {
+        val stripper = object : PdfWordReader() {
             override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
                 pageText.append(text).append('\n')
             }

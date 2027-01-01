@@ -12,9 +12,10 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.PhoneTextShaper
 import com.example.scanpro.imaging.RenderedBackground
 import com.example.scanpro.imaging.phoneUnicodeFont
-import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.cos.COSName
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
@@ -63,9 +64,8 @@ internal object DocEditTool {
             ensureActive()
             if (!staging.renameTo(out)) staging.copyTo(out, overwrite = true)
             val warnings = notes(report).joinToString(" ")
-            val pages = PDDocument.load(out).use { it.numberOfPages }
             PdfToolResult(
-                outputFile = out, pageCount = pages, originalSizeBytes = temp.length(), outputSizeBytes = out.length(),
+                outputFile = out, pageCount = report.pageCount, originalSizeBytes = temp.length(), outputSizeBytes = out.length(),
                 message = warnings, warnings = warnings
             )
         } finally {
@@ -78,23 +78,44 @@ internal object DocEditTool {
     class Preview(val picture: android.graphics.Bitmap, val moved: Map<Int, Float>, val movedImages: Map<Int, Float> = emptyMap())
 
     /**
-     * A page of [file] with the model's changes drawn, for the screen: the page alone is copied out of the PDF, the
-     * changed blocks are cut and laid out again by the same save (continuation pages it makes are left out), and it is
-     * rendered [widthPx] wide. Null when anything fails; the screen then draws the blocks itself.
+     * Page [page] of [file] on its own, written to [out]: what [previewPage] works on. The bookmarks, the tag tree, named
+     * places, links and form fields all lead to other pages, and saving writes whatever can be reached, so the other pages
+     * are emptied, not only taken out: the copy of one page of a PDF with bookmarks used to be as big as the PDF.
      */
-    suspend fun previewPage(context: Context, file: File, page: Int, model: DocModel, original: DocModel, widthPx: Int): Preview? = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
-        val one = File(context.cacheDir, "pdfedit_doc/page_${page}_${UUID.randomUUID()}.pdf").also { it.parentFile?.mkdirs() }
-        val out = File(one.parentFile, "out_${UUID.randomUUID()}.pdf")
-        try {
-            PDDocument.load(file).use { doc ->
-                for (i in doc.numberOfPages - 1 downTo 0) if (i != page) doc.removePage(i)
-                doc.save(one)
-            }
-            fun only(m: DocModel) = DocModel(m.pages.filter { it.index == page }.map { it.copy(index = 0) })
-            val report = DocSaver.saveTo(one, only(model), out, options(context, true), only(original))
-            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s -> s.render(0, widthPx) }?.let { Preview(it, report.moved[0].orEmpty(), report.movedImages[0].orEmpty()) }
-        } finally {
-            one.delete(); out.delete()
+    fun pageAlone(file: File, page: Int, out: File) = PdfToolsEngine.openPdf(file).use { doc ->
+        val kept = doc.getPage(page).cosObject
+        for (i in doc.numberOfPages - 1 downTo 0) if (i != page) {
+            val other = doc.getPage(i).cosObject
+            doc.removePage(i)
+            if (other !== kept) other.clear()
         }
-    }.getOrNull() }
+        val catalog = doc.documentCatalog.cosObject
+        NOT_DRAWN.forEach { catalog.removeItem(COSName.getPDFName(it)) }
+        out.outputStream().buffered().use { doc.save(it) }
+    }
+
+    /** Parts of a PDF's catalogue that no page is drawn with, and that can be as long as the document. */
+    private val NOT_DRAWN = listOf("Outlines", "StructTreeRoot", "Names", "Dests", "PageLabels", "Threads", "OpenAction", "AA", "AF", "Metadata", "PieceInfo")
+
+    /**
+     * Page [page] with the model's changes drawn, for the screen, from [alone], a PDF of that page only ([pageAlone]): the
+     * changed blocks are cut and laid out again by the same save (continuation pages it makes are left out), and it is
+     * rendered [widthPx] wide. Null when anything fails; the screen then draws the blocks itself. Stopped between its
+     * steps when the caller is (a key pressed meanwhile), as its picture would already be out of date.
+     */
+    suspend fun previewPage(context: Context, alone: File, page: Int, model: DocModel, original: DocModel, widthPx: Int): Preview? = withContext(BackgroundWork.previews) {
+        val out = File(alone.parentFile, "out_${UUID.randomUUID()}.pdf")
+        try {
+            fun only(m: DocModel) = DocModel(m.pages.filter { it.index == page }.map { it.copy(index = 0) })
+            val report = DocSaver.saveTo(alone, only(model), out, options(context, true), only(original))
+            ensureActive()
+            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s -> s.render(0, widthPx) }?.let { Preview(it, report.moved[0].orEmpty(), report.movedImages[0].orEmpty()) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            null
+        } finally {
+            out.delete()
+        }
+    }
 }

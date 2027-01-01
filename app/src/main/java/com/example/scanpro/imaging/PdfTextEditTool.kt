@@ -283,8 +283,11 @@ internal object PhoneTextShaper : PdfTextEditor.Shaper {
     /** Outlines are taken at this size and scaled down, so curves keep their shape. */
     private const val EM = 200f
 
-    private fun paint(family: PdfTextEditor.Family, bold: Boolean, italic: Boolean) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = EM
+    /** Emoji are pictures this many pixels to their size: sharp in print at the sizes words are written in. */
+    private const val PICTURE_EM = 128f
+
+    private fun paint(family: PdfTextEditor.Family, bold: Boolean, italic: Boolean, em: Float = EM) = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = em
         val base = when (family) {
             PdfTextEditor.Family.SERIF, PdfTextEditor.Family.GELASIO -> Typeface.SERIF
             PdfTextEditor.Family.MONO -> Typeface.MONOSPACE
@@ -332,6 +335,19 @@ internal object PhoneTextShaper : PdfTextEditor.Shaper {
             if (points.size >= 6) contours += points
         } while (measure.nextContour())
         return contours
+    }
+
+    override fun picture(letter: String): PdfTextEditor.Picture? {
+        val paint = paint(PdfTextEditor.Family.SANS, bold = false, italic = false, em = PICTURE_EM)
+        val m = paint.fontMetrics
+        val wide = kotlin.math.ceil(paint.measureText(letter)).toInt()
+        val high = kotlin.math.ceil(m.descent - m.ascent).toInt()
+        if (wide <= 0 || high <= 0) return null
+        val bitmap = createBitmap(wide, high)
+        android.graphics.Canvas(bitmap).drawText(letter, 0f, -m.ascent, paint)
+        val pixels = IntArray(wide * high).also { bitmap.getPixels(it, 0, wide, 0, 0, wide, high) }
+        if (pixels.all { it ushr 24 == 0 }) { bitmap.recycle(); return null }
+        return PdfTextEditor.Picture(bitmap, left = 0f, bottom = -(high + m.ascent) / PICTURE_EM, width = wide / PICTURE_EM, height = high / PICTURE_EM)
     }
 }
 

@@ -82,7 +82,13 @@ data class DocumentFacet(val folder: String, val favorite: Boolean, val tags: Li
 
 /**
  * What changes when a document is edited, saved or rebuilt: enough to know whether to reload its pages.
- * [isFavorite] is part of the stamp because starring no longer bumps [updatedAt] (it is not an edit), and the document
- * screen reloads the document only when its stamp changes.
+ * [isFavorite], [folder] and [tags] (as they are stored) are part of the stamp because starring, filing and tagging do
+ * not bump [updatedAt] (they are not edits), and the document screen reloads the document only when its stamp changes.
  */
-data class DocumentStamp(val updatedAt: Long, val sizeBytes: Long, val isFavorite: Boolean = false)
+data class DocumentStamp(
+    val updatedAt: Long,
+    val sizeBytes: Long,
+    val isFavorite: Boolean = false,
+    val folder: String = "",
+    val tags: String = ""
+)

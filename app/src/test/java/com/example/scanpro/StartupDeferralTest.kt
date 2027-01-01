@@ -7,9 +7,17 @@ import android.os.Looper
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.example.scanpro.backup.ScheduledBackupStore
 import com.example.scanpro.data.FeedbackPrompts
 import com.example.scanpro.data.FilesAccessPrompts
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.data.prefs.PhoneFilesPrefs
+import com.example.scanpro.data.prefs.ScannerPrefs
+import com.example.scanpro.data.prefs.ToolUiPrefs
+import com.example.scanpro.data.prefs.TranslationDownloadPrefs
+import com.example.scanpro.feature.library.HomeBackupNudge
 import com.example.scanpro.feature.viewer.ViewerPrefs
+import com.example.scanpro.ui.LaunchIntroSchedule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -33,9 +41,17 @@ class StartupDeferralTest {
         FilesAccessPrompts.markPdfOpened(app)
         FeedbackPrompts.recordCompletedScan(app)
         ViewerPrefs.setKeepScreenOn(app, true)
+        LaunchIntroSchedule.consumeIfDue(app)
+        FirstRunHints.arm(app)
+        HomeBackupNudge.finish(app)
+        ScheduledBackupStore(app).setEveryDays(7)
+        ScannerPrefs(app).edit { putBoolean("any", true) }
+        ToolUiPrefs(app).putBoolean("any", true)
+        TranslationDownloadPrefs(app).approve("fr")
+        PhoneFilesPrefs(app).grid = true
         val written = ScanProApplication.PRE_OPENED_PREFS
             .filter { app.getSharedPreferences(it, Context.MODE_PRIVATE).all.isNotEmpty() }
-        assertEquals(listOf("viewer_prefs", "files_access_prompts", "feedback_prompts"), written)
+        assertEquals(ScanProApplication.PRE_OPENED_PREFS, written)
     }
 
     /**

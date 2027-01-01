@@ -414,7 +414,6 @@
     <string name="straighten_straight">सीधा</string>
     <string name="straighten_unmeasured">मापने के लिए पेज पर बहुत कम है</string>
     <string name="straighten_note">पेज अपने केंद्र पर घूमते हैं और आकार वही रहता है, इसलिए घुमाए गए स्कैन के कोने थोड़े कट जाते हैं।</string>
-    <string name="straighten_save">सीधा करें (%1$d)</string>
     <plurals name="straighten_done">
         <item quantity="one">%d पेज सीधा किया</item>
         <item quantity="other">%d पेज सीधे किए</item>

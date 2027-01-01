@@ -9,6 +9,7 @@ import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocPage
 import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.DocSaver
+import com.example.scanpro.imaging.doc.EmbeddedFont
 import com.example.scanpro.imaging.doc.FontLink
 import com.example.scanpro.imaging.doc.RunStyle
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -42,7 +43,7 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
         if (closed) return emptyMap()
         // The fonts are chosen again each time for the blocks as they are now, as the save does; the pages are read once.
         val shaper = DocSaver.shaperFor(rich.again(), page)
-        val laid = page.editBlocks.filter { it.dirty }.mapNotNull { b -> runCatching { b.id to DocLayout.block(b, shaper, keep = DocSaver.keeps(b, original)) }.getOrNull() }.toMap()
+        val laid = page.editBlocks.filter { it.dirty }.mapNotNull { b -> runCatching { b.id to DocLayout.block(b, shaper, original = DocSaver.extractedBlock(b, original), keep = DocSaver.keeps(b, original)) }.getOrNull() }.toMap()
         // Which link draws each piece, worked out here (off the main thread, while the copy is in hand) for [runsOf].
         val chain = chain(page.index)
         for (l in laid.values) for (p in l.paragraphs) {
@@ -76,15 +77,22 @@ internal class DocScreenFonts(private val doc: PDDocument, private val options: 
             val style = own.first().style.copy(size = 100f)
             letters.associateWith { runCatching { measure.width(it.toString(), style) / 100f }.getOrDefault(0f) }.filterValues { it > 0f }
         }
-        val embedded = byStyle.keys.map { it.fontRef }.distinct().associateWith { ref -> if (ref.isEmpty()) null else runCatching { cache.extract(doc, page.index, ref) }.getOrNull() }
-        return DocScreenText(advances, embedded, embedded.values.filterNotNull().associate { it.file to loaded(it.file) }, options.shaper, carried)
+        val embedded = byStyle.keys.map { it.fontRef }.distinct().associateWith { ref -> if (ref.isEmpty()) null else runCatching { own(page.index, ref) }.getOrNull() }
+        val joined = byStyle.mapValues { (face, own) ->
+            val style = own.first().style.copy(size = 100f)
+            embedded[face.fontRef]?.joined.orEmpty().associateWith { runCatching { measure.width(it, style) / 100f }.getOrDefault(0f) }.filterValues { it > 0f }
+        }
+        return DocScreenText(advances, embedded, embedded.values.filterNotNull().associate { it.file to loaded(it.file) }, options.shaper, carried, joined)
     }
 
     /** The fallback chain for page [page] (used under this object's lock: it reads the copy). */
     @Synchronized
     fun chain(page: Int): DocFontChain = chains.getOrPut(page) {
-        DocFontChain({ ref -> if (closed) null else cache.extract(doc, page, ref) })
+        DocFontChain({ ref -> if (closed) null else own(page, ref) })
     }
+
+    /** The PDF's font [ref] for the screen. The page is read before: only then is known which shapes of it have no letter ([PdfOwnLetters.unnamed]). */
+    private fun own(page: Int, ref: String): EmbeddedFont? { rich.read(page); return cache.extract(doc, page, ref) }
 
     /** The typeface that draws [link] in [style]. */
     fun typeface(link: FontLink, style: RunStyle): Typeface = when (link) {

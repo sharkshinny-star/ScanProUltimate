@@ -124,7 +124,7 @@ internal object RichFormat {
         FormatOp.Bold -> style.copy(bold = on)
         FormatOp.Italic -> style.copy(italic = on)
         FormatOp.Underline -> style.copy(underline = on)
-        is FormatOp.SizeBy -> style.copy(size = (style.size + op.delta).coerceIn(MIN_SIZE, MAX_SIZE))
+        is FormatOp.SizeBy -> (style.size + op.delta).coerceIn(MIN_SIZE, MAX_SIZE).let { style.copy(size = it, rise = style.rise * it / style.size) }
         is FormatOp.Colour -> style.copy(colour = op.rgb and 0xFFFFFF)
         is FormatOp.Font -> font(op, style)
         else -> style

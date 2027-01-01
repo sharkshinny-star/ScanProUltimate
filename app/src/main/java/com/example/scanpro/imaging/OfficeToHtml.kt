@@ -824,7 +824,8 @@ object OfficeToHtml {
                         "p" -> paragraph(e, out, lists, expected, ::closeTo)
                         "tbl" -> { closeTo(0); table(e, out) }
                         "sdt" -> e.child("sdtContent")?.let { walk(it) }
-                        "customXml", "ins", "smartTag" -> walk(e)
+                        // moveTo: where text moved with Track changes stands now ("moveFrom", its old place, is left out as a deletion is).
+                        "customXml", "ins", "moveTo", "smartTag" -> walk(e)
                         "AlternateContent" -> (e.child("Choice") ?: e.child("Fallback"))?.let { walk(it) }
                         else -> Unit
                     }
@@ -923,10 +924,10 @@ object OfficeToHtml {
                             if (href != null) cur.append(" title=\"").append(esc(href)).append('"')
                             cur.append('>').append(inner.joinToString("")).append("</span>")
                         }
-                        "ins", "smartTag", "customXml", "fldSimple", "bdo", "dir" -> inline(e, pieces)
+                        "ins", "moveTo", "smartTag", "customXml", "fldSimple", "bdo", "dir" -> inline(e, pieces)
                         "sdt" -> e.child("sdtContent")?.let { inline(it, pieces) }
                         "AlternateContent" -> (e.child("Choice") ?: e.child("Fallback"))?.let { inline(it, pieces) }
-                        else -> Unit // del, bookmarks, proofing marks, comments …
+                        else -> Unit // del, moveFrom, bookmarks, proofing marks, comments …
                     }
                 }
             }

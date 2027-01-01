@@ -38,7 +38,6 @@ internal class PageEditor(private val store: DocumentStore) {
     private val ocr get() = store.ocr
     private val history get() = store.history
     private fun requireDocument(id: String) = store.requireDocument(id)
-    private fun saveWithStalePdf(document: ScanDocument) = store.saveWithStalePdf(document)
 
     /**
      * Saves the pages that differ from [doc]'s into the document as it is now (R185), so a step that read [doc] a while
@@ -59,21 +58,63 @@ internal class PageEditor(private val store: DocumentStore) {
         page: ScanPage, runOcr: Boolean = true, redactionChanged: Boolean = false, script: OcrScript? = null, wordsMoved: Boolean = true
     ) = store.renderAndOcr(page, runOcr, redactionChanged, script, wordsMoved)
 
-    suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter) =
-        editSinglePage(documentId, pageId) { page ->
-            val updated = page.copy(filter = filter)
-            renderAndOcr(updated, wordsMoved = false)
+    /** Pages drawn again whose text was left for later ([redraw]), by document. Read and written holding itself. */
+    private val textBehind = HashMap<String, LinkedHashSet<String>>()
+
+    /**
+     * [page] drawn again after a change that moves no word. With [textLater] it keeps the text it has, to be read again by
+     * [readTextBehind], so nobody waits for that to see the picture. A page with something blacked out or erased is read at
+     * once all the same: its text must never be older than what hides a part of it.
+     */
+    private suspend fun redraw(page: ScanPage, textLater: Boolean): ScanPage {
+        val later = textLater && page.annotations.none { it.hidesContent }
+        val drawn = renderAndOcr(page, runOcr = !later, wordsMoved = false)
+        if (later && !page.ocrEdited) synchronized(textBehind) { textBehind.getOrPut(page.documentId, ::LinkedHashSet) += page.id }
+        return drawn
+    }
+
+    /**
+     * Reads the text of the next page of [documentId] whose picture is newer than its text; false when there is none. A page
+     * that was corrected by hand, blacked out in, drawn again or removed meanwhile keeps what it has.
+     */
+    suspend fun readTextBehind(documentId: String): Boolean = withContext(Dispatchers.IO) {
+        val pageId = synchronized(textBehind) { textBehind[documentId]?.firstOrNull() } ?: return@withContext false
+        val doc = db.loadDocument(documentId)
+        val page = doc?.pages?.firstOrNull { it.id == pageId }
+        if (page != null && !page.ocrEdited && page.annotations.none { it.hidesContent }) {
+            // A stop leaves the page in the list; a page that cannot be read keeps its text.
+            val read = try {
+                ocr.recognizeDetailed(File(page.imagePath), doc.ocrScript)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (read != null && (read.text != page.ocrText || read.words != page.ocrWords)) {
+                store.commitPages(documentId, listOf(DocumentStore.PageChange(page, page.copy(ocrText = read.text, ocrWords = read.words), imageEdit = false)))
+            }
         }
+        synchronized(textBehind) {
+            textBehind[documentId]?.let { pages ->
+                pages -= pageId
+                if (pages.isEmpty()) textBehind -= documentId
+            }
+        }
+        true
+    }
+
+    suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter, textLater: Boolean = false) =
+        editSinglePage(documentId, pageId) { page -> redraw(page.copy(filter = filter), textLater) }
 
     /** Applies [filter] to every page whose filter differs, as one undoable step. */
-    suspend fun applyFilterToAll(documentId: String, filter: PageFilter) = withContext(Dispatchers.IO) {
+    suspend fun applyFilterToAll(documentId: String, filter: PageFilter, textLater: Boolean = false) = withContext(Dispatchers.IO) {
         val doc = requireDocument(documentId)
         if (doc.pages.all { it.filter == filter }) return@withContext doc
         allOrNothing { touched ->
             val pages = doc.pages.map { page ->
                 if (page.filter == filter) page else {
                     touched += page
-                    renderAndOcr(page.copy(filter = filter), wordsMoved = false)
+                    redraw(page.copy(filter = filter), textLater)
                 }
             }
             commitEdits(doc, pages)
@@ -112,13 +153,11 @@ internal class PageEditor(private val store: DocumentStore) {
     private fun keepsShape(page: ScanPage, crop: CropQuad): Boolean = page.crop.asSeen && !crop.isIdentity() &&
         (crop.copy(asSeen = true) == page.crop || page.annotations.any { it.strokes.isNotEmpty() || it.rotationDegrees % 90f != 0f })
 
-    suspend fun applyAdjustments(documentId: String, pageId: String, adjustments: PageAdjustments) =
-        editSinglePage(documentId, pageId) { page ->
-            renderAndOcr(page.copy(adjustments = adjustments.normalized()), wordsMoved = false)
-        }
+    suspend fun applyAdjustments(documentId: String, pageId: String, adjustments: PageAdjustments, textLater: Boolean = false) =
+        editSinglePage(documentId, pageId) { page -> redraw(page.copy(adjustments = adjustments.normalized()), textLater) }
 
     /** [adjustments] on [pageId]; every other page gets only its shadow and finger clean-up switches. */
-    suspend fun applyAdjustmentsToAll(documentId: String, pageId: String, adjustments: PageAdjustments) = withContext(Dispatchers.IO) {
+    suspend fun applyAdjustmentsToAll(documentId: String, pageId: String, adjustments: PageAdjustments, textLater: Boolean = false) = withContext(Dispatchers.IO) {
         val doc = requireDocument(documentId)
         val clean = adjustments.normalized()
         fun adjustmentsFor(page: ScanPage) = if (page.id == pageId) clean
@@ -130,7 +169,7 @@ internal class PageEditor(private val store: DocumentStore) {
                 val updated = adjustmentsFor(page)
                 if (updated == page.adjustments) page else {
                     touched += page
-                    renderAndOcr(page.copy(adjustments = updated), wordsMoved = false)
+                    redraw(page.copy(adjustments = updated), textLater)
                 }
             }
             commitEdits(doc, pages)
@@ -297,7 +336,9 @@ internal class PageEditor(private val store: DocumentStore) {
                 assetPath = asset.absolutePath
             )
             try {
-                renderAndOcr(page.copy(annotations = page.annotations + annotation), wordsMoved = false)
+                // The signature is drawn over the page, as a watermark is: every word stays where it was and readable. Reading
+                // the page again took a second or two, and gave the pen strokes as words.
+                renderAndOcr(page.copy(annotations = page.annotations + annotation), runOcr = false)
             } catch (error: Throwable) {
                 asset.delete()
                 throw error

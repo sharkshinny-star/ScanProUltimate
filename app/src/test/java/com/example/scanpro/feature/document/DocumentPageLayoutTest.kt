@@ -16,7 +16,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -143,6 +143,20 @@ class DocumentPageLayoutTest {
             rule.mainClock.advanceTimeByFrame()
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         }
+    }
+
+    /** What the newest dialog says, read without waiting for it: a window with a text field never goes idle in Robolectric. */
+    private fun dialogTexts(): List<String> {
+        val left = ArrayDeque<android.view.View>().apply { add(org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView) }
+        while (left.isNotEmpty()) when (val view = left.removeFirst()) {
+            is androidx.compose.ui.platform.ViewRootForTest -> {
+                fun texts(node: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+                    node.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.Text) { emptyList() }.map { it.text } + node.children.flatMap(::texts)
+                return texts(view.semanticsOwner.unmergedRootSemanticsNode)
+            }
+            is android.view.ViewGroup -> for (i in 0 until view.childCount) left += view.getChildAt(i)
+        }
+        return emptyList()
     }
 
     private fun capture(name: String) {
@@ -340,7 +354,7 @@ class DocumentPageLayoutTest {
         rule.mainClock.autoAdvance = false
         rule.onNodeWithContentDescription(text(R.string.doc_details_folder).replace("%1\$s", "Work")).performClick()
         settle()
-        rule.onNodeWithText(text(R.string.doc_move_to_folder)).assertExists()
+        assertTrue("${dialogTexts()}", text(R.string.doc_move_to_folder) in dialogTexts())
     }
 
     @Test

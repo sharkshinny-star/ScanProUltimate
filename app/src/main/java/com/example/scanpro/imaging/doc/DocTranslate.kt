@@ -1,12 +1,14 @@
 package com.example.scanpro.imaging.doc
 
+import com.example.scanpro.imaging.PdfOwnLetters
+
 /** A document's words put into another language, block by block: tables, lists, headings and running heads keep their places. */
 internal object DocTranslate {
     /** The first pages' words, to find the document's language from. */
     fun sample(model: DocModel, max: Int = 12_000): String = buildString {
         for (page in model.pages) for (block in page.editBlocks) {
             if (length >= max) return@buildString
-            append(block.text).append('\n')
+            append(PdfOwnLetters.named(block.text)).append('\n')
         }
     }
 
@@ -29,9 +31,12 @@ internal object DocTranslate {
         })
 
     private suspend fun words(block: TextBlock, translate: suspend (String) -> String): TextBlock {
+        // Words that do not read across the page cannot be laid out again: they stay as they are (F976).
+        if (block.kind == BlockKind.TURNED) return block
         var changed = false
         val paragraphs = block.paragraphs.map { paragraph ->
-            val text = paragraph.text
+            // Shapes the PDF has no letter for are none in another language either (F982).
+            val text = PdfOwnLetters.named(paragraph.text)
             val next = if (text.isBlank()) text else translate(text)
             if (next == text) paragraph
             else {

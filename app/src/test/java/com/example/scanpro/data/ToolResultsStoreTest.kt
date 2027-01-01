@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -40,6 +41,24 @@ class ToolResultsStoreTest {
         assertEquals("a (2).pdf", second.name)
         assertEquals("first", first.readText())
         assertEquals(2, store.items.value.size)
+    }
+
+    /** F887: a split into hundreds of parts read the whole folder again after each one. */
+    @Test
+    fun `all parts of a result are kept in their order and listed together`() {
+        store.keep(output("part 2.pdf", "older"))
+        var listed = 0
+        val seen = kotlinx.coroutines.runBlocking {
+            val watching = launch(kotlinx.coroutines.Dispatchers.Unconfined) { store.items.collect { listed++ } }
+            val kept = store.keepAll(List(4) { output("part ${it + 1}.pdf", "part ${it + 1}") })
+            watching.cancel()
+            kept
+        }
+        assertEquals(listOf("part 1", "part 2", "part 3", "part 4"), seen.map { it.readText() })
+        assertEquals("part 2 (2).pdf", seen[1].name)
+        assertEquals(5, store.items.value.size)
+        assertEquals("the list as it was, and once with all of them", 2, listed)
+        assertEquals(emptyList<File>(), store.keepAll(emptyList()))
     }
 
     @Test

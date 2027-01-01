@@ -169,6 +169,36 @@ class PdfMakeRoomTest {
         assertEquals(PDRectangle.A4.height, mediaHeight(out), 0.01f)
     }
 
+    /** F884: a stamp up the side of the page (as arXiv puts one) counted as text at its edge, so every page was made smaller. */
+    @Test
+    fun textUpTheSideCountsWhereItStands() {
+        fun box(rotation: Int, turn: Double, x: Float, y: Float) = PDDocument().use { doc ->
+            val page = PDPage(PDRectangle.A4).also { it.rotation = rotation; doc.addPage(it) }
+            PDPageContentStream(doc, page).use { cs ->
+                cs.beginText(); cs.setFont(PDType1Font.HELVETICA, 10f)
+                cs.setTextMatrix(com.tom_roush.pdfbox.util.Matrix.getRotateInstance(turn, x, y))
+                cs.showText("SIDEWAYS STAMP"); cs.endText()
+            }
+            val boxes = PdfMakeRoom.textBoxes(doc, 0)
+            boxes.minOf { it.top } to boxes.maxOf { it.bottom }
+        }
+        val high = PDRectangle.A4.height
+        val wide = PDRectangle.A4.width
+        val long = PDType1Font.HELVETICA.getStringWidth("SIDEWAYS STAMP") / 100f
+        fun near(what: String, top: Float, bottom: Float, seen: Pair<Float, Float>) {
+            assertEquals("$what: top", top, seen.first, 3f)
+            assertEquals("$what: bottom", bottom, seen.second, 3f)
+        }
+        near("up the left side", high - 300f - long, high - 300f, box(0, Math.PI / 2, 20f, 300f))
+        near("down the right side", high - 500f, high - 500f + long, box(0, -Math.PI / 2, 570f, 500f))
+        near("level", high - 407f, high - 398f, box(0, 0.0, 72f, 400f))
+        near("upside down", high - 402f, high - 393f, box(0, Math.PI, 372f, 400f))
+        // A page shown turned a quarter: its text is written turned the other way, and stands level.
+        near("level on a turned page", 93f, 102f, box(90, Math.PI / 2, 100f, 300f))
+        near("level on a page turned the other way", wide - 107f, wide - 98f, box(270, -Math.PI / 2, 100f, 300f))
+        near("up the side of a turned page", 100f, 100f + long, box(90, 0.0, 100f, 300f))
+    }
+
     @Test
     fun linkRectanglesFollowTheScale() {
         val input = pdfWithLine(20f, link = true)

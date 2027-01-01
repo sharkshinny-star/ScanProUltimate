@@ -154,7 +154,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
             .put("t", r.text).put("font", r.style.fontRef).put("family", r.style.family.name).putF("size", r.style.size)
             .put("b", r.style.bold).put("i", r.style.italic).put("c", r.style.colour).put("u", r.style.underline)
             .put("s", r.style.strike).apply { r.style.highlight?.let { put("h", it) } }
-            .put("script", r.style.script.name).apply { r.link?.let { put("link", it) } }
+            .put("script", r.style.script.name).putF("rise", r.style.rise).apply { r.link?.let { put("link", it) } }
 
         private fun decodeBlock(o: JSONObject): Pair<Int, TextBlock> {
             val paragraphs = o.getJSONArray("paragraphs").let { a -> (0 until a.length()).map { decodeParagraph(a.getJSONObject(it)) } }
@@ -185,7 +185,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
             RunStyle(
                 o.getString("font"), PdfTextEditor.Family.valueOf(o.getString("family")), o.getF("size", 11f),
                 o.getBoolean("b"), o.getBoolean("i"), o.getInt("c"), o.getBoolean("u"), o.getBoolean("s"),
-                if (o.has("h")) o.getInt("h") else null, PdfTextEditor.Script.valueOf(o.getString("script"))
+                if (o.has("h")) o.getInt("h") else null, PdfTextEditor.Script.valueOf(o.getString("script")), o.getF("rise", 0f)
             ),
             if (o.has("link")) o.getString("link") else null
         )

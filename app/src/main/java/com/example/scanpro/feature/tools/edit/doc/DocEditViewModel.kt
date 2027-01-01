@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.tools.edit.doc
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
@@ -28,7 +29,9 @@ import com.example.scanpro.imaging.doc.withBlock
 import com.example.scanpro.imaging.doc.withNewBlock
 import com.example.scanpro.imaging.doc.withoutBlock
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
@@ -75,11 +78,11 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     var scrubMentions: Boolean by mutableStateOf(true)
 
     /** What the last write found: how many of those mentions there are, and where text could not move past a drawing. */
-    var mentions: Int by mutableStateOf(0)
+    var mentions: Int by mutableIntStateOf(0)
         private set
     var stops: List<DocSaver.FlowStop> by mutableStateOf(emptyList())
         private set
-    var newPages: Int by mutableStateOf(0)
+    var newPages: Int by mutableIntStateOf(0)
         private set
 
     /** Replaceable in tests. */
@@ -542,29 +545,48 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     @Volatile private var latest: Triple<File, String, DocSnapshot>? = null
     private val writeLock = Any()
 
+    /** A write of [latest] is on its way and has not begun: what changes until then goes with it. */
+    private val writeDue = AtomicBoolean(false)
+
     private fun persist() {
         val file = stateFile ?: return
         val uri = source ?: return
         latest = Triple(file, uri, snapshot() ?: return)
+        if (!writeDue.compareAndSet(false, true)) return
         viewModelScope.launch(Dispatchers.IO) {
-            // Whatever is newest when this runs is written: a burst of keystrokes makes a few writes, never an older one last.
-            synchronized(writeLock) {
-                // Read under the lock: once clear() has run there is nothing to write.
-                val (f, u, snap) = latest ?: return@launch
-                runCatching {
-                    f.parentFile?.mkdirs()
-                    // Written whole beside the file, then put in its place: a write cut short never leaves half a file.
-                    val part = File(f.path + PART)
-                    part.writeText(org.json.JSONObject().put("source", u).put("snapshot", snap.encode()).toString())
-                    if (!part.renameTo(f)) { part.copyTo(f, overwrite = true); part.delete() }
-                }
-            }
+            // Every step there is to undo is written each time, up to a hundred: not after each letter, but as often as a
+            // letter more or less matters should the app be ended (F887).
+            delay(WRITE_AFTER_MS)
+            writeDue.set(false)
+            writeLatest()
         }
+    }
+
+    /** Writes whatever is newest when this runs, so an older one is never the last. */
+    private fun writeLatest() = synchronized(writeLock) {
+        // Read under the lock: once clear() has run there is nothing to write.
+        val (f, u, snap) = latest ?: return
+        runCatching {
+            f.parentFile?.mkdirs()
+            // Written whole beside the file, then put in its place: a write cut short never leaves half a file.
+            val part = File(f.path + PART)
+            part.writeText(org.json.JSONObject().put("source", u).put("snapshot", snap.encode()).toString())
+            if (!part.renameTo(f)) { part.copyTo(f, overwrite = true); part.delete() }
+        }
+        Unit
+    }
+
+    /** The screen went with a write still to come (Android let it go in the background): it is made now. */
+    override fun onCleared() {
+        if (writeDue.getAndSet(false)) Thread { writeLatest() }.start()
     }
 
     internal companion object {
         const val STEPS = 100
         const val COALESCE_MS = 1000L
+
+        /** How long after a change the steps are written to the phone. */
+        private const val WRITE_AFTER_MS = 500L
         /** Where the steps are kept, under the cache folder. */
         const val STATE_PATH = "pdfedit_doc/state.json"
         private const val PART = ".part"

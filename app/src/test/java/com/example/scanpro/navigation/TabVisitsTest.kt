@@ -20,8 +20,9 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -251,7 +252,9 @@ class TabVisitsTest {
         rule.waitForIdle()
         onUi { words["home"]!!("typed") }
         rule.onNodeWithTag("list-home").performScrollToIndex(40)
+        rule.waitUntil { rule.onAllNodesWithText("home row 40").fetchSemanticsNodes().isNotEmpty() }
         tap(ScanProDestinations.HOME)
+        rule.mainClock.advanceTimeBy(2_000) // the list glides to its top
         rule.onNodeWithText("home row 0").assertIsDisplayed()
         rule.onNodeWithText("home typed").assertExists()
         tap(ScanProDestinations.HOME)

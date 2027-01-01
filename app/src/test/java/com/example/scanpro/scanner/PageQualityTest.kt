@@ -30,6 +30,21 @@ class PageQualityTest {
 
     private val whole = Rect(0, 0, 600, 800)
 
+    /** F887: worked out in whole numbers, a quarter of the memory; every limit stays right because the number is the same. */
+    @Test
+    fun sharpnessIsWhatItWasInDoubles() {
+        val noise = Mat(800, 600, CvType.CV_8UC1).also { org.opencv.core.Core.randu(it, 0.0, 256.0) }
+        for (m in listOf(page(), noise)) {
+            val exact = Mat()
+            Imgproc.Laplacian(m, exact, CvType.CV_64F)
+            val spread = org.opencv.core.MatOfDouble()
+            org.opencv.core.Core.meanStdDev(exact, org.opencv.core.MatOfDouble(), spread)
+            val expected = spread.toArray()[0].let { it * it }
+            assertEquals(expected, PageQuality.sharpness(m, whole), expected * 1e-9)
+            m.release(); exact.release(); spread.release()
+        }
+    }
+
     @Test
     fun aReflectionIsGlare() {
         val m = page()

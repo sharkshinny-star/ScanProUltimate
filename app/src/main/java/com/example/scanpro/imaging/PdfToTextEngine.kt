@@ -20,7 +20,6 @@ import com.example.scanpro.imaging.doc.FixedItem
 import com.example.scanpro.imaging.doc.BlockKind
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import com.example.scanpro.intelligence.OcrLayout
 import com.example.scanpro.model.OcrWord
@@ -101,7 +100,7 @@ object PdfToTextEngine {
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> }
     ): List<PdfTextPage> {
         val total = document.numberOfPages
-        val stripper = PDFTextStripper()
+        val stripper = PdfWordReader()
         val pages = ArrayList<PdfTextPage>(total)
         for (index in 0 until total) {
             currentCoroutineContext().ensureActive()
@@ -381,7 +380,7 @@ object PdfToTextEngine {
      * Words of one page with their boxes as fractions of the page, from the text layer. PDFBox hands over one word at a
      * time with the position of every character, so each word's box is the span of its characters.
      */
-    private class WordPositionStripper private constructor() : PDFTextStripper() {
+    private class WordPositionStripper private constructor() : PdfWordReader() {
         private val found = mutableListOf<OcrWord>()
 
         init { sortByPosition = true }

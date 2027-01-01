@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Density
@@ -92,6 +93,7 @@ import com.example.scanpro.imaging.doc.BlockKind
 import androidx.compose.ui.semantics.onClick
 import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocImage
+import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.ImageLock
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocPage
@@ -158,7 +160,9 @@ private fun docSpanStyle(s: RunStyle, scale: Float, density: androidx.compose.ui
     fontStyle = if (s.italic) FontStyle.Italic else FontStyle.Normal, color = Color(0xFF000000.toInt() or s.colour),
     textDecoration = listOfNotNull(
         TextDecoration.Underline.takeIf { s.underline }, TextDecoration.LineThrough.takeIf { s.strike }
-    ).let { if (it.isEmpty()) null else TextDecoration.combine(it) }
+    ).let { if (it.isEmpty()) null else TextDecoration.combine(it) },
+    // Counted in the letters' own height above the baseline; raised letters are about two thirds as large as the others.
+    baselineShift = DocLayout.rise(s, s.size * 1.5f).let { if (it == 0f) null else BaselineShift(it / (0.93f * s.size)) }
 )
 
 /** Shown in place of the new line that ends a paragraph with its own alignment: a paragraph style breaks the line itself. */
@@ -257,8 +261,16 @@ internal fun docMarkers(block: TextBlock): List<Pair<Int, String>> {
 }
 
 /** The block of [page] under a touch at [x],[y] points (within [slack]), the nearest when several; OCR text only on a scan (R6). */
-/** OCR words can be edited on a scan (R6, [DocScanPatch]); elsewhere they stay as they are. */
-internal fun editableKind(page: DocPage, block: TextBlock): Boolean = block.kind != BlockKind.OCR || DocScanPatch.editable(page)
+/** OCR words can be edited on a scan (R6, [DocScanPatch]); elsewhere they stay as they are, as words that do not read across the page do (F976). */
+internal fun editableKind(page: DocPage, block: TextBlock): Boolean = when (block.kind) {
+    BlockKind.OCR -> DocScanPatch.editable(page)
+    BlockKind.TURNED -> false
+    else -> true
+}
+
+/** The words up, down or upside down on [page] under a touch at [x],[y] points: the line editor can change those, this one cannot. */
+internal fun turnedAt(page: DocPage, x: Float, y: Float, slack: Float, region: (TextBlock) -> DocRect = { it.region }): TextBlock? =
+    page.textBlocks.filter { it.turn > 0 && region(it).contains(x, y, slack) }.minByOrNull { it.region.width * it.region.height }
 
 /**
  * The picture of [page] under a touch at [x],[y] points: one that can be changed before one that cannot, the one drawn
@@ -410,14 +422,18 @@ internal fun DocPageView(
                         } else if (image != null) {
                             // A picture: taken in hand, or (inside a drawing, cropped, turned) said to be out of reach.
                             if (image.lock == null) onImage(image.id) else onLocked()
-                        } else {
+                        } else if (turnedAt(seen.page, x, y, slack, seen::region)?.also { menuFor = Triple(it.id, at, 0) } == null) {
                             val column = if (seen.page.kind == PageKind.SCANNED) null else columnAt(seen.page, x)
                             if (column != null) onBlank(x, y, column.first, column.second) else onBlurNow()
                             if (DocScanPatch.scanWithoutText(seen.page)) onNoText()
                         }
                     },
                     onLongPress = { at ->
-                        val hit = blockAt(seen.page, at.x / scale, at.y / scale, slack, seen::region) ?: return@detectTapGestures
+                        val hit = blockAt(seen.page, at.x / scale, at.y / scale, slack, seen::region)
+                        if (hit == null) {
+                            turnedAt(seen.page, at.x / scale, at.y / scale, slack, seen::region)?.let { menuFor = Triple(it.id, at, 0) }
+                            return@detectTapGestures
+                        }
                         val offset = offsetIn(hit, at.x / scale, at.y / scale)
                         onLong(hit.id, docWordAt(hit.text, offset))
                         menuFor = Triple(hit.id, at, offset)
@@ -454,6 +470,22 @@ internal fun DocPageView(
                             CustomAccessibilityAction(edit) { onTap(block.id, block.text.length); true },
                             CustomAccessibilityAction(delete) { onDelete(block.id); true }
                         )
+                    }
+            )
+        }
+        // Words up or down the page: read out, with the way to the editor that can change them (F976).
+        val moveLine = stringResource(R.string.doc_edit_move_line)
+        for (block in current.textBlocks) if (block.turn > 0) {
+            val description = stringResource(R.string.doc_edit_block_desc, block.text)
+            val at = live.region(block)
+            Box(
+                Modifier
+                    .offset { IntOffset((at.left * scale).toInt(), (at.top * scale).toInt()) }
+                    .size(with(density) { (at.width * scale).toDp() }, with(density) { (at.height * scale).toDp() })
+                    .testTag(DOC_BLOCK_TAG + page.index + "_" + block.id)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = description
+                        customActions = listOf(CustomAccessibilityAction(moveLine) { onMoveLine(); true })
                     }
             )
         }
@@ -499,6 +531,8 @@ internal fun DocPageView(
                         onClick = { menuFor = null; onMoveLine() },
                         modifier = Modifier.testTag(DOC_MOVE_LINE_TAG)
                     )
+                    // Words that do not read across the page: this editor can do no more with them.
+                    if (current.textBlocks.any { it.id == id && it.kind == BlockKind.TURNED }) return@DropdownMenu
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.doc_fmt_split)) },
                         onClick = { menuFor = null; onSplit(id, offset) },

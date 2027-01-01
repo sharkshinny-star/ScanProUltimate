@@ -726,6 +726,8 @@ internal fun ResultPreviewScreen(
      * under the title, and each page says "Page n of N" with its real number.
      */
     changedPages: Set<Int>? = null,
+    /** Editor mode while [changedPages] are still being found: the filter is there (nothing moves when they come), not yet to use. */
+    findingChanges: Boolean = false,
     /** Editor mode: a tap on a page returns to that page in the editor instead of opening it full screen. */
     onOpenPage: ((index: Int) -> Unit)? = null
 ) {
@@ -735,8 +737,9 @@ internal fun ResultPreviewScreen(
     val pages = remember(pageCount, changedPages, changedOnly) {
         (0 until pageCount).filter { !changedOnly || changedPages == null || it in changedPages }.map { ThumbnailPageModel(it) }
     }
-    val resources = androidx.compose.ui.platform.LocalContext.current.resources
-    val pageNote: (Int) -> String? = if (changedPages != null) {
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val editorMode = changedPages != null || findingChanges
+    val pageNote: (Int) -> String? = if (editorMode) {
         { index -> noteFor(index) ?: resources.getString(R.string.viewer_page_of, index + 1, pageCount) }
     } else noteFor
     val none = remember { PageEdits(PreviewCapabilities(canMove = false, canRotate = false, canRemove = false), { _, _ -> }, { _, _ -> }, {}) }
@@ -764,9 +767,10 @@ internal fun ResultPreviewScreen(
                         )
                     }
                 }
-                if (changedPages != null) {
+                if (editorMode) {
                     FilterChip(
                         selected = changedOnly,
+                        enabled = changedPages != null,
                         onClick = { changedOnly = !changedOnly },
                         label = { Text(stringResource(R.string.review_changed_only), maxLines = 1) },
                         modifier = Modifier.padding(horizontal = 16.dp).heightIn(min = 48.dp).testTag(REVIEW_CHANGED_ONLY_TAG)

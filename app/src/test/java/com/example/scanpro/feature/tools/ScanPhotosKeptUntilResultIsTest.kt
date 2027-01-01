@@ -96,9 +96,8 @@ class ScanPhotosKeptUntilResultIsTest : RepositoryTestBase() {
         val copy = File(File(context.cacheDir, "protected_${System.nanoTime()}").apply { mkdirs() }, "contract.pdf")
         vm // PDFBox is set up with it.
         PDDocument().use { doc -> doc.addPage(PDPage()); doc.save(copy) }
-        mapOf("workingCopy" to copy, "reprotectPassword" to password).forEach { (name, value) ->
-            PdfToolsViewModel::class.java.getDeclaredField(name).apply { isAccessible = true }.set(vm, value)
-        }
+        PdfToolsViewModel::class.java.getDeclaredField("unlocked").apply { isAccessible = true }
+            .set(vm, UnlockedSource(copy, Uri.fromFile(copy), password, com.example.scanpro.imaging.PdfLimits.NONE))
         return Uri.fromFile(copy)
     }
 

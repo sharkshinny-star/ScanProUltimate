@@ -67,8 +67,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -88,6 +90,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.feature.tools.edit.EraserIcon
@@ -142,39 +145,50 @@ internal class LiveInk {
  * the pen redraws this layer and does not recompose the page. Highlighter strokes are flat-tipped, translucent and
  * multiplied, so the page's text stays dark under them; all of one colour are laid down as one layer, so going over the
  * same words twice does not make them darker. The pen is drawn over the highlighter.
+ *
+ * The finished strokes are put together once, when one is added or taken away, and not for every movement of the pen (F887).
  */
 internal fun Modifier.markupLayer(page: Int, markup: ViewerMarkup, live: LiveInk, pageWidthPt: () -> Float): Modifier =
-    drawWithContent {
-        drawContent()
-        live.tick
-        val style = live.style?.takeIf { live.page == page && it.widthPt > 0f }
-        val ink = if (style != null) live.preview() else null
+    drawWithCache {
         val shown = if (markup.visible) markup.strokes.filter { it.page == page } else emptyList()
-        // Nothing to draw on this page: its width is not read, so the pages of a long PDF being measured one by one (each
-        // writes its width) no longer redraw every page on screen each time (speed review 2026-12-24).
-        if (style == null && shown.isEmpty()) return@drawWithContent
-        val pt = pageWidthPt().coerceAtLeast(1f)
-        val scale = size.width / pt
-        val colours = LinkedHashSet<Int>()
-        for (s in shown) if (s.highlighter) colours += s.colour
-        if (style != null && style.highlighter) colours += style.colour
-        for (colour in colours) {
-            drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = PdfAnnotateTools.HIGHLIGHT_OPACITY; blendMode = BlendMode.Multiply }) }
-            for (s in shown) if (s.highlighter && s.colour == colour) drawStroke(s.points, s.points.size, colour, s.widthPt * scale, true)
-            if (style != null && style.highlighter && style.colour == colour && ink != null) drawStroke(ink.first.asList(), ink.second, colour, style.widthPt * scale, true)
-            drawIntoCanvas { it.restore() }
+        val shapes = shown.map { strokeShape(it.points, it.points.size, size) }
+        val finished = shown.filter { it.highlighter }.map { it.colour }
+        onDrawWithContent {
+            drawContent()
+            live.tick
+            val style = live.style?.takeIf { live.page == page && it.widthPt > 0f }
+            val ink = if (style != null) live.preview()?.let { (points, count) -> strokeShape(points.asList(), count, size) } else null
+            // Nothing to draw on this page: its width is not read, so the pages of a long PDF being measured one by one (each
+            // writes its width) no longer redraw every page on screen each time (speed review 2026-12-24).
+            if (style == null && shown.isEmpty()) return@onDrawWithContent
+            val pt = pageWidthPt().coerceAtLeast(1f)
+            val scale = size.width / pt
+            val colours = LinkedHashSet(finished)
+            if (style != null && style.highlighter) colours += style.colour
+            for (colour in colours) {
+                drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint().apply { alpha = PdfAnnotateTools.HIGHLIGHT_OPACITY; blendMode = BlendMode.Multiply }) }
+                shown.forEachIndexed { i, s -> if (s.highlighter && s.colour == colour) drawStroke(shapes[i], colour, s.widthPt * scale, true) }
+                if (style != null && style.highlighter && style.colour == colour) drawStroke(ink, colour, style.widthPt * scale, true)
+                drawIntoCanvas { it.restore() }
+            }
+            shown.forEachIndexed { i, s -> if (!s.highlighter) drawStroke(shapes[i], s.colour, s.widthPt * scale, false) }
+            if (style != null && !style.highlighter) drawStroke(ink, style.colour, style.widthPt * scale, false)
         }
-        for (s in shown) if (!s.highlighter) drawStroke(s.points, s.points.size, s.colour, s.widthPt * scale, false)
-        if (style != null && !style.highlighter && ink != null) drawStroke(ink.first.asList(), ink.second, style.colour, style.widthPt * scale, false)
     }
 
-private fun DrawScope.drawStroke(points: List<Float>, count: Int, colour: Int, widthPx: Float, highlighter: Boolean) {
-    if (count < 2) return
+/** The line through the first [count] numbers of [points] (x, y pairs, 0..1) on an area of [size]; null for no point at all. */
+private fun strokeShape(points: List<Float>, count: Int, size: Size): Path? {
+    if (count < 2) return null
     val path = Path()
     path.moveTo(points[0] * size.width, points[1] * size.height)
     if (count == 2) path.lineTo(points[0] * size.width + 0.1f, points[1] * size.height)
     var i = 2
     while (i + 1 < count) { path.lineTo(points[i] * size.width, points[i + 1] * size.height); i += 2 }
+    return path
+}
+
+private fun DrawScope.drawStroke(shape: Path?, colour: Int, widthPx: Float, highlighter: Boolean) {
+    val path = shape ?: return
     val c = Color(colour)
     if (highlighter) {
         // Solid here: the layer it is drawn in is see-through.
@@ -186,10 +200,23 @@ private fun DrawScope.drawStroke(points: List<Float>, count: Int, colour: Int, w
 
 // ------------------------------------------------------------------ gestures
 
-/** Where a touch landed: the page, and the page's box in the list's own coordinates. */
+/** Where a touch landed: the page, and the page's box on the screen. */
 internal data class PageHit(val page: Int, val left: Float, val top: Float, val width: Float, val height: Float) {
     fun nx(x: Float) = ((x - left) / width).coerceIn(0f, 1f)
     fun ny(y: Float) = ((y - top) / height).coerceIn(0f, 1f)
+}
+
+/**
+ * The page under [point], out of [pages] with their boxes in the list as it is laid out, which is then drawn zoomed by [scale] about
+ * the middle of [viewport] and moved by [offset]. The box that comes back is the one on the screen, where the finger is: with the
+ * list's own box every stroke on a zoomed page landed away from the finger (F885).
+ */
+internal fun pageHitAt(point: Offset, viewport: IntSize, scale: Float, offset: Offset, pages: List<PageHit>): PageHit? {
+    val middleX = viewport.width / 2f
+    val middleY = viewport.height / 2f
+    return pages.map {
+        PageHit(it.page, middleX + (it.left - middleX) * scale + offset.x, middleY + (it.top - middleY) * scale + offset.y, it.width * scale, it.height * scale)
+    }.firstOrNull { point.x in it.left..it.left + it.width && point.y in it.top..it.top + it.height }
 }
 
 /**

@@ -35,7 +35,6 @@ import com.tom_roush.pdfbox.pdmodel.common.PDStream
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -540,7 +539,7 @@ object PdfRedactTools {
         val lineOf = ArrayList<Int>()
         val units = ArrayList<Int>()
         var line = 0
-        val stripper = object : PDFTextStripper() {
+        val stripper = object : PdfWordReader() {
             override fun writeString(string: String, textPositions: List<TextPosition>) {
                 // One unit per glyph, with the glyph's own text: a ligature ("ﬁ") stays one glyph with two letters.
                 for (p in textPositions) {
@@ -1206,7 +1205,7 @@ object PdfRedactTools {
             // extraction itself fails, the file is refused.
             if (!leaked && unicodeNeedles.isNotEmpty()) {
                 leaked = try {
-                    val extracted = fold(PDFTextStripper().getText(doc))
+                    val extracted = fold(PdfWordReader().getText(doc))
                     unicodeNeedles.any { occurrences(extracted, it, wholeWords).isNotEmpty() }
                 } catch (error: Exception) {
                     true

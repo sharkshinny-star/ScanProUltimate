@@ -32,7 +32,7 @@ internal fun SupportPage(snackbarHostState: SnackbarHostState) = SettingsPageCol
     val scope = rememberCoroutineScope()
     var whatsNewOpen by rememberSaveable { mutableStateOf(false) }
     if (whatsNewOpen) {
-        WhatsNewSheet(onPickColours = { whatsNewOpen = false }, onDismiss = { whatsNewOpen = false })
+        WhatsNewSheet(onPickColours = { whatsNewOpen = false; SettingsDeepLink.open(SettingsPage.APPEARANCE) }, onDismiss = { whatsNewOpen = false })
     }
     // Give feedback opens "Rate your experience"; Report an issue and Suggest a feature open the form. Each ends in
     // the user's email app with the message filled in.

@@ -414,7 +414,6 @@
     <string name="straighten_straight">നേരെ</string>
     <string name="straighten_unmeasured">അളക്കാൻ പേജിൽ വളരെ കുറവേ ഉള്ളൂ</string>
     <string name="straighten_note">പേജുകൾ അവയുടെ മധ്യത്തിൽ തിരിയുകയും വലുപ്പം മാറാതിരിക്കുകയും ചെയ്യുന്നു, അതിനാൽ തിരിച്ച സ്കാനിന്റെ മൂലകൾ അൽപ്പം മുറിയും.</string>
-    <string name="straighten_save">നേരെയാക്കുക (%1$d)</string>
     <plurals name="straighten_done">
         <item quantity="one">%d പേജ് നേരെയാക്കി</item>
         <item quantity="other">%d പേജുകൾ നേരെയാക്കി</item>

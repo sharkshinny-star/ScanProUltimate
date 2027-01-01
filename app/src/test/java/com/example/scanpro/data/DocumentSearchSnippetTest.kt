@@ -70,6 +70,30 @@ class DocumentSearchSnippetTest {
         assertNull(byName.matchPage)
     }
 
+    /** F887: the snippets come together for all documents, whatever word each was found by, from the first page with the word. */
+    @Test
+    fun `every document found by its text quotes its own first page with the word`() {
+        fun page(document: String, at: Int, text: String) =
+            ScanPage(id = "$document-p$at", documentId = document, position = at, sourcePath = "", imagePath = "", ocrText = text)
+        io {
+            repeat(12) { i ->
+                // The page with the word is read into the index after a later one that has it too (re-ordered pages).
+                val pages = listOf(page("d$i", 2, "Kestrel copy $i"), page("d$i", 1, "Paid to Kestrel Lettings number $i"), page("d$i", 0, "Cover"))
+                db.saveDocument(ScanDocument(id = "d$i", title = if (i % 3 == 0) "Rent $i" else "Paper $i", createdAt = 1L, updatedAt = i.toLong(), pdfPath = "", sizeBytes = 0L, pages = pages))
+            }
+        }
+        val hits = search("kestrel")
+        assertEquals((11 downTo 0).map { "d$it" }, hits.map { it.id })
+        for (hit in hits) {
+            assertEquals(hit.id, 2, hit.matchPage)
+            assertEquals("Paid to ${SNIPPET_MATCH_START}Kestrel$SNIPPET_MATCH_END Lettings number ${hit.id.drop(1)}", hit.matchSnippet)
+        }
+        // Found by another word: the quote is that word's.
+        val both = search("lettings rent")
+        assertEquals(listOf("d9", "d6", "d3", "d0"), both.map { it.id })
+        assertTrue(both.all { "${SNIPPET_MATCH_START}Lettings$SNIPPET_MATCH_END" in it.matchSnippet!! })
+    }
+
     @Test
     fun `a title match needs no snippet`() {
         save("a", "Invoice 4471", "Bill to: Northwind Studio")

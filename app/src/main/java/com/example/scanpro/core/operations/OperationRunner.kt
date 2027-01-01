@@ -14,6 +14,10 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -204,6 +208,8 @@ class OperationRunner @Inject constructor(
     private var pending = 0
     // Jobs outside the queue (the PDF tools) that also need the process kept alive while they run.
     private var keptAlive = 0
+    /** What the work in [keepAlive] is called, oldest first: the notification names the newest that still runs. */
+    private val keptLabels = ArrayList<String?>()
 
     /**
      * Runs an edit the user triggered from a screen, then reloads the library. Requests made while
@@ -237,6 +243,28 @@ class OperationRunner @Inject constructor(
         }
     }
 
+    /** Work under way in [inGap]: stopped as soon as an operation is asked for. */
+    private val inGaps = CopyOnWriteArraySet<Job>()
+
+    /**
+     * Runs [block] while nothing else is being done, showing nothing. It never overlaps an operation, and nobody waits for
+     * it: it is stopped as soon as one is asked for. Null when that happened, or when one is running already; the caller
+     * tries again later.
+     */
+    suspend fun <T : Any> inGap(block: suspend () -> T): T? = coroutineScope {
+        val work = async(start = CoroutineStart.LAZY) { mutex.withLock { block() } }
+        val free = synchronized(stateLock) { (pending == 0).also { if (it) inGaps += work } }
+        try {
+            if (free) work.await() else null
+        } catch (stopped: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            null
+        } finally {
+            work.cancel()
+            inGaps -= work
+        }
+    }
+
     /**
      * Runs [action] in the caller's coroutine (a WorkManager worker, for instance) while holding the same
      * lock and busy state as the queued operations, so it never overlaps an edit and the screens show its
@@ -246,6 +274,7 @@ class OperationRunner @Inject constructor(
         synchronized(stateLock) {
             pending++
             _busy.value = true
+            inGaps.forEach { it.cancel() }
         }
         try {
             return mutex.withLock {
@@ -267,7 +296,7 @@ class OperationRunner @Inject constructor(
                     _busyLabel.value = null
                     _busy.value = false
                     // A queued job started the service while this one waited; whichever finishes last stops it.
-                    if (keptAlive == 0) OperationForegroundService.stop(context)
+                    if (keptAlive == 0) OperationForegroundService.stop(context) else OperationForegroundService.show(context, keptLabels.lastOrNull())
                 }
             }
         }
@@ -281,6 +310,7 @@ class OperationRunner @Inject constructor(
     suspend fun <T> keepAlive(label: String?, block: suspend () -> T): T {
         synchronized(stateLock) {
             keptAlive++
+            keptLabels += label
             OperationForegroundService.show(context, label ?: _busyLabel.value)
         }
         val job = kotlin.coroutines.coroutineContext[Job]
@@ -291,7 +321,10 @@ class OperationRunner @Inject constructor(
             if (job != null) keptJobs -= job
             synchronized(stateLock) {
                 keptAlive--
+                keptLabels -= label
                 if (keptAlive == 0 && pending == 0) OperationForegroundService.stop(context)
+                // Something else goes on (a translation that waits for its language pack): the notification is about that again.
+                else OperationForegroundService.show(context, keptLabels.lastOrNull() ?: _busyLabel.value)
             }
         }
     }
@@ -300,6 +333,7 @@ class OperationRunner @Inject constructor(
         synchronized(stateLock) {
             pending++
             _busy.value = true
+            inGaps.forEach { it.cancel() }
             // Keeps the process alive if the user leaves the app before the work is done. Start and stop
             // requests are sent under the same lock that counts running jobs, so they reach the service in
             // the order of the count: a job finishing as another starts can't switch the service off after
@@ -343,7 +377,7 @@ class OperationRunner @Inject constructor(
                     if (pending == 0) {
                         _busyLabel.value = null
                         _busy.value = false
-                        if (keptAlive == 0) OperationForegroundService.stop(context)
+                        if (keptAlive == 0) OperationForegroundService.stop(context) else OperationForegroundService.show(context, keptLabels.lastOrNull())
                     }
                 }
             }

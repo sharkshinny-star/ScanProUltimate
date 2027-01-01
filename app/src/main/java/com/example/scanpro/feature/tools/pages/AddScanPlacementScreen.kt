@@ -69,10 +69,7 @@ import com.example.scanpro.core.designsystem.scenes.FileLoadingState
 import com.example.scanpro.feature.tools.ToolScanPages
 import com.example.scanpro.imaging.PageSpec
 import com.example.scanpro.imaging.PdfPreviewSession
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
@@ -133,7 +130,7 @@ internal fun AddScanPlacementScreen(
     // What Undo took back, newest last; any new change empties it.
     val redoStack = remember { mutableStateListOf<List<ThumbnailPageModel>>() }
     val snackbar = remember { SnackbarHostState() }
-    var newFrom by remember { mutableStateOf(0) }
+    var newFrom by remember { mutableIntStateOf(0) }
     var pickAfter by remember { mutableStateOf(false) }
     var viewerId by remember { mutableStateOf<Int?>(null) }
     val cache = remember { object : LruCache<Int, Bitmap>(24 * 1024 * 1024) { override fun sizeOf(key: Int, value: Bitmap) = value.byteCount } }
@@ -143,7 +140,8 @@ internal fun AddScanPlacementScreen(
         var opened: PdfPreviewSession? = null
         val job = scope.launch {
             try {
-                val preview = withContext(NonCancellable + Dispatchers.IO) { PdfPreviewSession.open(context, baseUri) }
+                // Closes what it opened itself when the page is left meanwhile (F962).
+                val preview = PdfPreviewSession.open(context, baseUri)
                 opened = preview
                 val (dir, files) = prepare(scan)
                 folder = dir
@@ -153,7 +151,8 @@ internal fun AddScanPlacementScreen(
                 startPlacement(pages, preview.pageCount + files.size)
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (_: Throwable) {
+                // Out of memory too: a picture there is no room for ended the app (F963).
                 failed = true
             }
         }

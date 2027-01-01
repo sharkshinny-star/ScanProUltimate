@@ -583,6 +583,9 @@ internal fun AdjustmentRow(label: String, value: Int, enabled: Boolean, onValueC
  * [curveMode] the handle in the middle of each edge bends that edge; otherwise it moves the whole edge (both its corners)
  * straight in or out, as in other scanner apps (S5). A side handle is hidden on an edge shorter than
  * [SIDE_HANDLE_MIN_EDGE], so it never crowds the corner handles of a small page.
+ *
+ * While a handle is dragged the outline is kept here and only this canvas is drawn again; [onCropChange] is told when the
+ * finger lifts. It used to be told of every movement, and the whole review screen was put together again for each (F887).
  */
 @Composable
 internal fun CropCanvas(
@@ -597,7 +600,8 @@ internal fun CropCanvas(
 ) {
     val haptic = LocalHapticFeedback.current
     var active by remember { mutableIntStateOf(0) }
-    var dragging by remember { mutableStateOf(false) }
+    // The outline as it is being dragged; null when nothing is.
+    var held by remember { mutableStateOf<CropQuad?>(null) }
     val latest by rememberUpdatedState(crop)
     val latestEnabled by rememberUpdatedState(enabled)
     val latestCurveMode by rememberUpdatedState(curveMode)
@@ -632,23 +636,27 @@ internal fun CropCanvas(
                         // Away from every corner the touch is left alone, so the page can be swiped.
                         if (distance > reach || !latestEnabled) return@awaitEachGesture
                         active = nearest
-                        dragging = true
+                        val before = latest
+                        var quad = before
+                        held = quad
                         var buzzed = false
-                        drag(down.id) { change ->
+                        // The last place counts however the drag ends: the finger lifts, or the picture goes away under it.
+                        try { drag(down.id) { change ->
                             change.consume()
                             val delta = change.position - change.previousPosition
                             if (active >= 4) {
                                 if (latestCurveMode) {
-                                    onCropChange(bend(latest, active - 4, delta.x / contentWidth, delta.y / contentHeight))
+                                    quad = bend(quad, active - 4, delta.x / contentWidth, delta.y / contentHeight)
                                 } else {
-                                    val shifted = shiftEdge(latest, active - 4, delta.x, delta.y, contentWidth, contentHeight)
+                                    val shifted = shiftEdge(quad, active - 4, delta.x, delta.y, contentWidth, contentHeight)
                                     // A buzz when the frame or the outline's shape stops the edge short of the finger.
                                     if (shifted.stopped && !buzzed) { buzzed = true; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
-                                    onCropChange(shifted.crop)
+                                    quad = shifted.crop
                                 }
+                                held = quad
                                 return@drag
                             }
-                            val list = corners(latest).toMutableList()
+                            val list = corners(quad).toMutableList()
                             val p = list[active]
                             val wanted = NormalizedPoint(
                                 (p.x + delta.x / contentWidth).coerceIn(0f, 1f),
@@ -664,9 +672,12 @@ internal fun CropCanvas(
                             if (moved != wanted && !buzzed) { buzzed = true; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                             list[active] = moved
                             // copy() keeps any bends: they are stored relative to the corners, so they follow them.
-                            onCropChange(latest.copy(topLeft = list[0], topRight = list[1], bottomRight = list[2], bottomLeft = list[3]))
+                            quad = quad.copy(topLeft = list[0], topRight = list[1], bottomRight = list[2], bottomLeft = list[3])
+                            held = quad
+                        } } finally {
+                            if (quad != before) onCropChange(quad)
+                            held = null
                         }
-                        dragging = false
                     }
                 }
         ) {
@@ -678,7 +689,8 @@ internal fun CropCanvas(
                 dstOffset = IntOffset(insetPx.toInt(), insetPx.toInt()),
                 dstSize = IntSize(contentWidth.toInt(), contentHeight.toInt())
             )
-            val all = handles(crop, curveMode = true).map { Offset(insetPx + it.x * contentWidth, insetPx + it.y * contentHeight) }
+            val shown = held ?: crop
+            val all = handles(shown, curveMode = true).map { Offset(insetPx + it.x * contentWidth, insetPx + it.y * contentHeight) }
             val points = all.take(4)
             // Each edge as the curve it will be flattened along (a straight edge's midpoint gives a straight line).
             fun control(a: Offset, b: Offset, mid: Offset) = Offset(2f * mid.x - (a.x + b.x) / 2f, 2f * mid.y - (a.y + b.y) / 2f)
@@ -720,7 +732,7 @@ internal fun CropCanvas(
                 val minEdge = SIDE_HANDLE_MIN_EDGE.toPx()
                 val half = 11.dp.toPx()
                 for (edge in 0 until 4) {
-                    if (!sideHandleShown(crop, edge, contentWidth, contentHeight, minEdge)) continue
+                    if (!sideHandleShown(shown, edge, contentWidth, contentHeight, minEdge)) continue
                     val a = points[edge]
                     val b = points[(edge + 1) % 4]
                     val length = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(1f)
@@ -730,8 +742,8 @@ internal fun CropCanvas(
                     drawLine(Color.White, centre - along, centre + along, strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
                 }
             }
-            if (dragging && active < 4) {
-                val corner = corners(crop)[active]
+            if (held != null && active < 4) {
+                val corner = corners(shown)[active]
                 val sample = 96
                 val sx = (corner.x * image.width).toInt().coerceIn(0, image.width - 1)
                 val sy = (corner.y * image.height).toInt().coerceIn(0, image.height - 1)

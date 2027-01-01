@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="main_compat_scanner_no_pages">Google AI స్కానర్ ఏ పేజీలను ఇవ్వలేదు</string>
     <string name="main_screen_lock_removed">ఈ డివైజ్‌లో ఇప్పుడు స్క్రీన్ లాక్ లేదు, కాబట్టి యాప్ లాక్ ఆఫ్ చేయబడింది</string>
     <string name="main_compat_scanner_unavailable">ఈ పరికరంలో Google AI స్కానర్ అందుబాటులో లేదు. బదులుగా ScanAnyTime స్కానర్ వాడండి.</string>
     <string name="main_compat_scanner_open_native">ScanAnyTime స్కానర్ తెరవండి</string>
@@ -276,7 +275,6 @@
     <string name="scan_mode_locked">మోడ్ మార్చడానికి ఈ స్కాన్‌ను పూర్తి చేయండి లేదా రద్దు చేయండి</string>
     <string name="scan_review_name_label">పేరు</string>
     <string name="scan_review_name_auto">ఆటోమేటిక్</string>
-    <string name="scan_review_name_dialog_title">ఈ స్కాన్‌కు పేరు పెట్టండి</string>
     <string name="scan_review_folder_label">ఫోల్డర్</string>
     <string name="scan_review_folder_dialog_title">ఫోల్డర్‌లో సేవ్ చేయి</string>
     <string name="scan_review_reorder">క్రమం మార్చు</string>
@@ -294,10 +292,7 @@
     <string name="scan_review_action_delete">తొలగించండి</string>
     <string name="scan_review_action_retake">మళ్లీ తీయండి</string>
     <string name="scan_review_save_summary">%1$s · సుమారు %2$s</string>
-    <string name="scan_review_next">తరువాత</string>
     <string name="scan_review_apply_all">అన్ని పేజీలకు వర్తింపజేయండి</string>
     <string name="scan_review_save_title">పత్రాన్ని సేవ్ చేయండి</string>
-    <string name="scan_review_editor_cancel">మార్పులను రద్దు చేయండి</string>
-    <string name="scan_review_editor_done">వర్తింపజేసి మూసివేయండి</string>
     <string name="main_backup_in_progress">ScanAnyTime బ్యాకప్ అవుతోంది లేదా మరో ఫోన్‌కు బదిలీ అవుతోంది. కాసేపట్లో మళ్లీ ప్రయత్నించండి.</string>
 </resources>

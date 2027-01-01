@@ -2,6 +2,8 @@ package com.example.scanpro.imaging
 
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.text.takeWhole
+import com.example.scanpro.core.util.fittingName
+import com.example.scanpro.core.util.takeBytes
 import com.example.scanpro.core.text.userRequire
 import com.example.scanpro.core.text.userError
 import com.example.scanpro.core.text.UserFacingPluralException
@@ -28,7 +30,6 @@ import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationPopup
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.util.Matrix
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -57,8 +58,6 @@ import com.tom_roush.pdfbox.pdmodel.font.PDFont
 import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.util.zip.Deflater
@@ -260,7 +259,7 @@ object PdfToolsEngine {
                         for (i in 0 until totalPages) {
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             onProgress(i + 1, totalPages, AppStrings.get(R.string.tools_progress_splitting_page, i + 1, totalPages))
-                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_page, base, (i + 1).toString().padStart(pageNumberWidth(totalPages), '0')) + ".pdf")
+                            val outFile = File(outputDir, fittingName(base) { AppStrings.get(R.string.tools_split_name_page, it, (i + 1).toString().padStart(pageNumberWidth(totalPages), '0')) + ".pdf" })
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             PDDocument().use { singleDoc ->
                                 singleDoc.addImportedPage(doc.getPage(i))
@@ -282,7 +281,7 @@ object PdfToolsEngine {
                             if (!coroutineContext.isActive) throw InterruptedException(ERR_SPLIT_CANCELLED)
                             val end = (pageIndex + chunkSize).coerceAtMost(totalPages)
                             onProgress(chunkIndex, ((totalPages + chunkSize) - 1) / chunkSize, AppStrings.get(R.string.tools_progress_splitting_chunk, chunkIndex))
-                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_part, base, chunkIndex, pageIndex + 1, end) + ".pdf")
+                            val outFile = File(outputDir, fittingName(base) { AppStrings.get(R.string.tools_split_name_part, it, chunkIndex, pageIndex + 1, end) + ".pdf" })
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             PDDocument().use { chunkDoc ->
                                 for (i in pageIndex until end) chunkDoc.addImportedPage(doc.getPage(i))
@@ -303,9 +302,12 @@ object PdfToolsEngine {
                         parts.forEachIndexed { idx, part ->
                             if (!coroutineContext.isActive) throw InterruptedException("Split operation cancelled")
                             onProgress(idx + 1, parts.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, parts.size))
-                            val title = part.title?.let { com.example.scanpro.core.util.fileSafeName(it).takeWhole(60).trim() }
+                            // The title is what tells the parts apart: when both are long, the PDF's own name is cut first.
+                            val title = part.title?.let { com.example.scanpro.core.util.fileSafeName(it).takeWhole(60).takeBytes(120).trim() }
                             val number = (idx + 1).toString().padStart(digits, '0')
-                            val outFile = File(outputDir, if (title != null) "$base $number $title.pdf" else AppStrings.get(R.string.tools_split_name_chapter, base, number, part.pages.first, part.pages.last) + ".pdf")
+                            val outFile = File(outputDir, fittingName(base) { name ->
+                                (if (title != null) "$name $number $title" else AppStrings.get(R.string.tools_split_name_chapter, name, number, part.pages.first, part.pages.last)) + ".pdf"
+                            })
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             writePart(doc, part.pages, outFile)
                         }
@@ -322,7 +324,7 @@ object PdfToolsEngine {
                             val range = pending.removeFirst()
                             written++
                             onProgress(written, written + pending.size, AppStrings.get(R.string.tools_progress_splitting_chunk, written))
-                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_part, base, written, range.first, range.last) + ".pdf")
+                            val outFile = File(outputDir, fittingName(base) { AppStrings.get(R.string.tools_split_name_part, it, written, range.first, range.last) + ".pdf" })
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             writePart(doc, range, outFile)
                             if (outFile.length() > maxPartBytes && range.first < range.last) {
@@ -346,7 +348,7 @@ object PdfToolsEngine {
                             val overlaps = range.any { it in used }
                             used.addAll(range)
                             onProgress(idx + 1, ranges.size, AppStrings.get(R.string.tools_progress_extracting_range, idx + 1, ranges.size))
-                            val outFile = File(outputDir, AppStrings.get(R.string.tools_split_name_range, base, idx + 1, range.first, range.last) + ".pdf")
+                            val outFile = File(outputDir, fittingName(base) { AppStrings.get(R.string.tools_split_name_range, it, idx + 1, range.first, range.last) + ".pdf" })
                             outputFiles.add(outFile) // listed before it is written, so a failed or cancelled run removes it
                             val source = if (overlaps) loadPdf(tempFile) else doc
                             try {
@@ -560,11 +562,8 @@ object PdfToolsEngine {
                 // If the URI is already a local file (e.g. from the ordering staging folder), use it directly
                 // to avoid duplicating hundreds of megabytes of image bytes on disk.
                 val localFile = if (uri.scheme == "file") uri.path?.let(::File)?.takeIf { it.exists() && it.isFile && isOrderStagingFile(it, context) } else null
-                if (localFile == null) FileLimits.check(context, uri, MAX_TOOL_INPUT_BYTES)
                 val imgFile = localFile ?: File(tempDir, "img_$index").also { target ->
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(target).buffered(COPY_BUFFER).use { output -> copyCapped(input, output, MAX_TOOL_INPUT_BYTES) }
-                    } ?: userError(R.string.tools_err_image_unreadable, index + 1)
+                    FileLimits.copy(context, uri, target, MAX_TOOL_INPUT_BYTES, R.string.tools_err_image_unreadable, index + 1)
                 }
                 // Only the header is read here: a file that is not a picture is named before any page is drawn.
                 ImageProcessor.imageAspect(imgFile.absolutePath) ?: userError(R.string.tools_err_image_undecodable, index + 1)
@@ -1339,7 +1338,7 @@ object PdfToolsEngine {
                 val totalPages = doc.numberOfPages
                 userRequire(totalPages > 0, R.string.tools_err_no_pages)
 
-                val stripper = PDFTextStripper()
+                val stripper = PdfWordReader()
                 val text = stripper.getText(doc).trim()
                 val wordCount = if (text.isBlank()) 0 else text.split("\\s+".toRegex()).count { it.isNotBlank() }
                 Triple(totalPages, text, wordCount)
@@ -1425,19 +1424,6 @@ object PdfToolsEngine {
         val tempFile = File(context.cacheDir, fileName)
         FileLimits.copy(context, uri, tempFile, maxBytes, R.string.tools_err_unreadable_location)
         return tempFile
-    }
-
-    /** Copies [input] to [output], stopping with the "too large" message once more than [maxBytes] have been read. */
-    internal fun copyCapped(input: InputStream, output: OutputStream, maxBytes: Long) {
-        val buffer = ByteArray(COPY_BUFFER)
-        var total = 0L
-        while (true) {
-            val n = input.read(buffer)
-            if (n < 0) break
-            total += n
-            if (total > maxBytes) userError(R.string.err_file_too_large_to_open, (maxBytes / (1024 * 1024)).toInt())
-            output.write(buffer, 0, n)
-        }
     }
 
     private fun parsePageRanges(rangeStr: String, maxPages: Int): List<IntRange> =

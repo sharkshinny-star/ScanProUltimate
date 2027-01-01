@@ -505,7 +505,6 @@
     <string name="tools_edit_smaller">ಚಿಕ್ಕದು</string>
     <string name="tools_edit_larger">ದೊಡ್ಡದು</string>
     <string name="tools_edit_delete">ಪಠ್ಯ ಅಳಿಸಿ</string>
-    <string name="tools_edit_undo">ಕೊನೆಯ ಬದಲಾವಣೆ ರದ್ದುಮಾಡಿ</string>
     <string name="tools_edit_progress">ಬದಲಿಸಿದ PDF ಉಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_edit_err_failed">ಬದಲಿಸಿದ PDF ಉಳಿಸಲು ಆಗಲಿಲ್ಲ. ಫೋನ್‌ನಲ್ಲಿ ಖಾಲಿ ಜಾಗ ಕಡಿಮೆ ಇರಬಹುದು. ಸ್ವಲ್ಪ ಜಾಗ ಖಾಲಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <plurals name="tools_edit_done">
@@ -563,7 +562,6 @@
     <string name="tools_edit_match_case">ದೊಡ್ಡ-ಚಿಕ್ಕ ಅಕ್ಷರ ಹೊಂದಿಸಿ</string>
     <string name="tools_edit_replace_all">ಎಲ್ಲವನ್ನೂ ಬದಲಿಸಿ</string>
     <string name="tools_edit_no_matches">\"%1$s\" ಗೆ ಹೊಂದುವ ಪಠ್ಯವಿಲ್ಲ. ಕಾಗುಣಿತ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
-    <string name="tools_edit_redo">ಮತ್ತೆ ಮಾಡಿ</string>
     <string name="tools_edit_changes_title">ಬದಲಾವಣೆಗಳು</string>
     <string name="tools_edit_change_page">ಪುಟ %1$d</string>
     <string name="tools_edit_change_added">ಸೇರಿಸಲಾಗಿದೆ</string>

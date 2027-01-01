@@ -309,7 +309,9 @@ internal fun WatermarkEditor(
                     PdfAddImageTools.Placement(cx, cy, pictureShare(sizePt), -angle),
                     pages,
                     opacity / 100f,
-                    behind
+                    behind,
+                    watermark = true,
+                    replaceExisting = canReplace && replaceExisting
                 )
             )
             return@save

@@ -4,7 +4,7 @@ import android.app.Application
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.data.ToolResultsStore
 import kotlinx.coroutines.flow.MutableStateFlow

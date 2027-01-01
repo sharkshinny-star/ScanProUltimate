@@ -311,7 +311,7 @@ fun PdfViewerScreen(
     val listState = rememberLazyListState()
     // Immersive reading and markup (viewer round): see ViewerMarkup.kt and ViewerMarkupUi.kt.
     val chrome = remember { ViewerChromeState() }
-    val markup = remember { ViewerMarkup() }
+    val markup = rememberViewerMarkup(pdfUri)
     val liveInk = remember { LiveInk() }
     var stylusSeen by remember { mutableStateOf(false) }
     val pageWidthsPt = remember { mutableStateMapOf<Int, Float>() }
@@ -517,7 +517,7 @@ fun PdfViewerScreen(
                     } else {
                         val copy = File(context.cacheDir, "view_${UUID.randomUUID()}.img")
                         try {
-                            FileLimits.copy(context, pdfUri, copy, MAX_IMPORT_BYTES)
+                            FileLimits.stoppable { FileLimits.copy(context, pdfUri, copy, MAX_IMPORT_BYTES) }
                             ImageProcessor.decodeOrientedScaled(copy.absolutePath, 2400)
                         } finally {
                             copy.delete()
@@ -538,7 +538,8 @@ fun PdfViewerScreen(
                 if (local == null && pdfUri.scheme == "content" && openInPlace(pdfUri)) return@launch
                 val file = local ?: File(context.cacheDir, "view_temp_${System.currentTimeMillis()}.pdf").also { temp ->
                     tempFiles += temp
-                    FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
+                    // Closing the viewer ends it: the rest of a large file from the cloud is not fetched for nobody.
+                    FileLimits.stoppable { FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES) }
                 }
                 try {
                     openRenderer(file)
@@ -591,11 +592,10 @@ fun PdfViewerScreen(
         }
     }
 
-    val pageSideMarginPx = with(LocalDensity.current) { 24.dp.toPx() }
     // E17: the hit's page, scrolled so the hit sits about a third of the way down the screen, not at the page's top.
     suspend fun scrollToHit(hit: PdfRedactTools.TextHit) {
         val widthPt = pageWidthsPt[hit.page] ?: 595f
-        val scale = (viewportSize.width - pageSideMarginPx).coerceAtLeast(1f) / widthPt.coerceAtLeast(1f)
+        val scale = viewportSize.width.coerceAtLeast(1) / widthPt.coerceAtLeast(1f)
         val top = hit.boxes.minOfOrNull { it.top } ?: 0f
         listState.scrollToItem(hit.page, (top * scale - viewportSize.height * 0.3f).toInt().coerceAtLeast(0))
     }
@@ -729,7 +729,6 @@ fun PdfViewerScreen(
     val showControlsLabel = stringResource(R.string.viewer_show_controls)
     val zoomInLabel = stringResource(R.string.viewer_zoom_in)
     val resetZoomLabel = stringResource(R.string.viewer_reset_zoom)
-    val density = LocalDensity.current
     val canZoom = pdfReady || imageBitmap != null
     /** Zooms on the middle of the view, for the menu, TalkBack and the keyboard; a pinch and a double tap have their own spot. */
     fun zoomTo(target: Float) {
@@ -780,7 +779,7 @@ fun PdfViewerScreen(
                 runCatching {
                     File(context.cacheDir, "view_print_${System.currentTimeMillis()}.pdf").also { temp ->
                         tempFiles += temp
-                        FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES)
+                        FileLimits.stoppable { FileLimits.copy(context, pdfUri, temp, MAX_IMPORT_BYTES) }
                     }
                 }.getOrNull()
             }
@@ -1094,18 +1093,11 @@ fun PdfViewerScreen(
                                         markup = markup,
                                         live = liveInk,
                                         hitPage = { p ->
-                                            val w = viewportSize.width.toFloat()
-                                            val h = viewportSize.height.toFloat()
-                                            val cx = w / 2f + (p.x - w / 2f - offsetX) / scale
-                                            val cy = h / 2f + (p.y - h / 2f - offsetY) / scale
                                             val info = listState.layoutInfo
-                                            val pad = with(density) { 12.dp.toPx() }
-                                            info.visibleItemsInfo.firstOrNull {
-                                                val top = (it.offset - info.viewportStartOffset).toFloat()
-                                                cy >= top && cy <= top + it.size
-                                            }?.takeIf { cx in pad..(w - pad) }?.let {
-                                                PageHit(it.index, pad, (it.offset - info.viewportStartOffset).toFloat(), w - 2f * pad, it.size.toFloat())
-                                            }
+                                            // The pages fill the width, edge to edge.
+                                            pageHitAt(p, viewportSize, scale, Offset(offsetX, offsetY), info.visibleItemsInfo.map {
+                                                PageHit(it.index, 0f, (it.offset - info.viewportStartOffset).toFloat(), viewportSize.width.toFloat(), it.size.toFloat())
+                                            })
                                         },
                                         pageSizePt = pageSizePt,
                                         onTransform = ::transformPages,

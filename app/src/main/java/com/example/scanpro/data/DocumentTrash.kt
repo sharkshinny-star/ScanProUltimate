@@ -43,7 +43,7 @@ internal class DocumentTrash(private val store: DocumentStore) {
         // undone), then the trash lock, so a purge that is running can't delete the document just after it was restored.
         store.metadataLock.withLock {
             synchronized(trashLock) {
-                val doc = store.requireDocument(id)
+                val doc = store.requireHeader(id)
                 db.saveDocumentMetadata(doc.copy(isTrashed = false, trashedAt = 0L))
             }
         }

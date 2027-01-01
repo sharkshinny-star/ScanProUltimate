@@ -278,6 +278,58 @@ class KeptScanStoreTest {
         assertEquals(ScanMode.ID_CARD, KeptScanStore.collect(root, emptySet()).single().mode)
     }
 
+    /** F886: the import that waited knew only the photos copied at first, so Save now lost what was added after Continue. */
+    @Test
+    fun `save now after Continue saves the pages as they are now, not the import that waited`() {
+        val root = temp.newFolder("sessions")
+        val dir = session(root, "gallery_1", photos = 2, pending = false)
+        val inked = PageAdjustments(contrast = 1.2f, penInk = PenInk.BLUE)
+        val waiting = ImportRequest.Builder()
+            .putStringArray(ImportScanWorker.KEY_URIS, arrayOf(uri(File(dir, "raw_0.jpg")), uri(File(dir, "raw_1.jpg"))))
+            .putString(ImportScanWorker.KEY_MODE, ScanMode.DOCUMENT.name)
+            .putString(ImportScanWorker.KEY_FOLDER, "Bills")
+            .putStringArray(ImportScanWorker.KEY_FILTERS, arrayOf(PageFilter.ORIGINAL.name, PageFilter.entries.last().name))
+            .putStringArray(ImportScanWorker.KEY_ADJUSTMENTS, arrayOf(JsonCodec.encodeAdjustments(inked), ""))
+            .build()
+        File(dir, SESSION_IMPORT_REQUEST).writeText(waiting.toJson())
+
+        // Continue: the camera starts from what that import would have made.
+        val review = KeptScanStore.reviewToResume(dir)!!
+        assertEquals("Bills", review.folder)
+        assertEquals(listOf(PageFilter.ORIGINAL, PageFilter.entries.last()), review.pages.values.map { it.filter })
+        assertEquals(PenInk.BLUE, review.pages.getValue("raw_0.jpg").adjustments?.penInk)
+        assertEquals("the review outlines a gallery photo", listOf(null, null), review.pages.values.map { it.quad })
+        assertEquals(emptyList<String>(), review.googlePages)
+        KeptScanStore.takeOver(dir, review)
+        assertTrue(!File(dir, SESSION_IMPORT_REQUEST).exists())
+        assertEquals(review, KeptScanStore.reviewToResume(dir))
+
+        // A page more, one taken again, and the app is closed.
+        File(dir, "raw_1.jpg").delete()
+        File(dir, "raw_1b.jpg").writeText("again")
+        File(dir, "raw_2.jpg").writeText("added")
+        writeSessionPageOrder(dir, listOf("raw_0.jpg", "raw_1b.jpg", "raw_2.jpg"))
+        val scan = KeptScanStore.collect(root, emptySet()).single()
+        assertEquals(3, scan.photos.size)
+        val input = KeptScanStore.retryInput(dir, scan.photos)
+        assertEquals(listOf("raw_0.jpg", "raw_1b.jpg", "raw_2.jpg"), input.getNullableStringArray(ImportScanWorker.KEY_URIS)!!.map { File(it!!).name })
+        assertEquals("Bills", input.getString(ImportScanWorker.KEY_FOLDER))
+        assertEquals(PageFilter.ORIGINAL.name, input.getNullableStringArray(ImportScanWorker.KEY_FILTERS)!!.first())
+    }
+
+    @Test
+    fun `pages of the Google scanner are picked up whole, and a failed save keeps its request`() {
+        val root = temp.newFolder("sessions")
+        val dir = session(root, GoogleScanStaging.GOOGLE_PREFIX + "1", photos = 2, pending = false)
+        request(dir, listOf(File(dir, "raw_0.jpg"), File(dir, "raw_1.jpg")), ScanMode.DOCUMENT, emptyList(), listOf("ORIGINAL", "ORIGINAL"))
+        val review = KeptScanStore.reviewToResume(dir)!!
+        assertEquals(listOf(CropQuad.DEFAULT, CropQuad.DEFAULT), review.pages.values.map { it.quad })
+        assertEquals(listOf("raw_0.jpg", "raw_1.jpg"), review.googlePages)
+        File(dir, SESSION_PENDING_IMPORT).createNewFile()
+        KeptScanStore.takeOver(dir, review)
+        assertTrue("the saving work's own request", File(dir, SESSION_IMPORT_REQUEST).exists())
+    }
+
     @Test
     fun `without detection the worker reads outlines as before`() {
         assertEquals(listOf(CropQuad.DEFAULT), ImportScanWorker.cropsOf(arrayOf(null, ""), detectCrops = false))

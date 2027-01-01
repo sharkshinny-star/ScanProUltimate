@@ -115,6 +115,19 @@ class OfficeToHtmlTest {
         assertEquals(pngBytes.toList(), OfficeToHtml.unbase64(b64).toList())
     }
 
+    /** F884: Track changes writes text that was moved twice: where it was (left out, as a deletion is) and where it is now. */
+    @Test fun docxTextMovedWithTrackChangesStandsAtItsNewPlace() {
+        fun run(text: String) = "<w:r><w:t>$text</w:t></w:r>"
+        val html = docx(
+            "<w:p>${run("First. ")}<w:moveFrom w:id=\"1\">${run("Moved sentence.")}</w:moveFrom></w:p>" +
+                "<w:p>${run("Second. ")}<w:moveTo w:id=\"2\">${run("Moved sentence.")}</w:moveTo></w:p>" +
+                "<w:moveTo w:id=\"3\"><w:p>${run("A whole moved paragraph.")}</w:p></w:moveTo>"
+        )
+        assertEquals(1, Regex("Moved sentence").findAll(html).count())
+        assertTrue(html, html.indexOf("Moved sentence") > html.indexOf("Second."))
+        assertTrue(html, html.contains("A whole moved paragraph."))
+    }
+
     @Test fun docxTextBoxesAndRepeatedPicturesStoredOnce() {
         val drawing = "<w:p><w:r><w:drawing><wp:inline><wp:extent cx=\"952500\" cy=\"476250\"/>" +
             "<a:graphic><a:graphicData><pic:pic><pic:blipFill><a:blip r:embed=\"rId5\"/></pic:blipFill></pic:pic>" +

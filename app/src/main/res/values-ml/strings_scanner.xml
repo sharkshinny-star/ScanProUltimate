@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="main_compat_scanner_no_pages">Google AI സ്കാനർ പേജുകളൊന്നും തിരികെ നൽകിയില്ല</string>
     <string name="main_screen_lock_removed">ഈ ഡിവൈസിൽ ഇപ്പോൾ സ്ക്രീൻ ലോക്ക് ഇല്ലാത്തതിനാൽ ആപ്പ് ലോക്ക് ഓഫാക്കി</string>
     <string name="main_compat_scanner_unavailable">ഈ ഡിവൈസിൽ Google AI സ്കാനർ ലഭ്യമല്ല. പകരം ScanAnyTime സ്കാനർ ഉപയോഗിക്കുക.</string>
     <string name="main_compat_scanner_open_native">ScanAnyTime സ്കാനർ തുറക്കുക</string>
@@ -276,7 +275,6 @@
     <string name="scan_mode_locked">മോഡ് മാറ്റാൻ ഈ സ്കാൻ പൂർത്തിയാക്കുക അല്ലെങ്കിൽ ഉപേക്ഷിക്കുക</string>
     <string name="scan_review_name_label">പേര്</string>
     <string name="scan_review_name_auto">സ്വയമേവ</string>
-    <string name="scan_review_name_dialog_title">ഈ സ്കാനിന് പേര് നൽകുക</string>
     <string name="scan_review_folder_label">ഫോൾഡർ</string>
     <string name="scan_review_folder_dialog_title">ഫോൾഡറിൽ സേവ് ചെയ്യുക</string>
     <string name="scan_review_reorder">ക്രമം മാറ്റുക</string>
@@ -294,10 +292,7 @@
     <string name="scan_review_action_delete">ഇല്ലാതാക്കുക</string>
     <string name="scan_review_action_retake">വീണ്ടും എടുക്കുക</string>
     <string name="scan_review_save_summary">%1$s · ഏകദേശം %2$s</string>
-    <string name="scan_review_next">അടുത്തത്</string>
     <string name="scan_review_apply_all">എല്ലാ പേജുകളിലും പ്രയോഗിക്കുക</string>
     <string name="scan_review_save_title">ഡോക്യുമെന്റ് സേവ് ചെയ്യുക</string>
-    <string name="scan_review_editor_cancel">മാറ്റങ്ങൾ റദ്ദാക്കുക</string>
-    <string name="scan_review_editor_done">പ്രയോഗിച്ച് അടയ്ക്കുക</string>
     <string name="main_backup_in_progress">ScanAnyTime ബാക്കപ്പ് ചെയ്യുകയോ മറ്റൊരു ഫോണിലേക്ക് മാറ്റുകയോ ആണ്. അൽപ്പസമയം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.</string>
 </resources>

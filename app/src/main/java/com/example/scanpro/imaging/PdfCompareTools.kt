@@ -18,7 +18,6 @@ import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotation
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationText
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationTextMarkup
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import java.util.UUID
@@ -212,7 +211,7 @@ object PdfCompareTools {
         val keys: HashMap<String, Int>,
         val cancelled: () -> Boolean,
         val onPage: (Int) -> Unit
-    ) : PDFTextStripper() {
+    ) : PdfWordReader() {
         val words = ArrayList<Word>()
         val lineStarts = ArrayList<Int>()
         private var lineOpen = false

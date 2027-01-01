@@ -38,6 +38,7 @@ object DocFixtures {
             cs.newLineAtOffset(x, H - top)
             cs.showText(s)
             cs.endText()
+            if (invisible) cs.setRenderingMode(RenderingMode.FILL)
             if (wordSpacing != 0f) cs.setWordSpacing(0f)
         }
         fun hline(x0: Float, x1: Float, top: Float, width: Float = 0.8f) { cs.setLineWidth(width); cs.moveTo(x0, H - top); cs.lineTo(x1, H - top); cs.stroke() }
@@ -220,6 +221,40 @@ object DocFixtures {
         }
         doc
     }.let { save(it, dir, "scanned.pdf") }
+
+    /** A scanned form with its words recognised (hidden), filled in with printed text between them. */
+    fun typedOnAScan(dir: File): File = PDDocument().let { doc ->
+        page(doc) {
+            text(80f, 200f, "Name", size = 12f, invisible = true)
+            text(80f, 215f, "Ravi Kumar", size = 12f)
+            text(80f, 230f, "Address", size = 12f, invisible = true)
+            text(80f, 245f, "12 Hill Road", size = 12f)
+            text(80f, 260f, "Mysuru", size = 12f)
+            text(80f, 275f, "Signature", size = 12f, invisible = true)
+        }
+        doc
+    }.let { save(it, dir, "typed.pdf") }
+
+    /** Printed text with the same words recognised over it, a little lower than they are printed. */
+    fun recognisedAgain(dir: File): File = PDDocument().let { doc ->
+        page(doc) {
+            var top = 100f
+            wrap(LOREM, 480f).forEach { text(50f, top, it); text(50f, top + 3f, it, invisible = true); top += 12f }
+        }
+        doc
+    }.let { save(it, dir, "twice.pdf") }
+
+    /** Two printed lines, each with the words a recognition read from it a little lower, and hidden words with no print under them. */
+    fun printReadAgain(dir: File): File = PDDocument().let { doc ->
+        page(doc) {
+            listOf("Invoice for Ravi Kumar", "Total due in May").forEachIndexed { k, line ->
+                text(80f, 200f + 60f * k, line, size = 12f)
+                text(80f, 204.5f + 60f * k, line, size = 12f, invisible = true)
+            }
+            text(80f, 500f, "Stamp of the office", size = 12f, invisible = true)
+        }
+        doc
+    }.let { save(it, dir, "readagain.pdf") }
 
     fun report(dir: File): File = PDDocument().let { doc ->
         for (n in 1..3) page(doc) {

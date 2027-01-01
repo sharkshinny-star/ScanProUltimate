@@ -505,7 +505,6 @@
     <string name="tools_edit_smaller">छोटा</string>
     <string name="tools_edit_larger">बड़ा</string>
     <string name="tools_edit_delete">टेक्स्ट हटाएँ</string>
-    <string name="tools_edit_undo">पिछला बदलाव वापस लें</string>
     <string name="tools_edit_progress">बदली हुई PDF सेव हो रही है…</string>
     <string name="tools_edit_err_failed">बदली हुई PDF सेव नहीं हो सकी। फ़ोन में खाली जगह कम हो सकती है। कुछ जगह खाली करके दोबारा कोशिश करें।</string>
     <plurals name="tools_edit_done">
@@ -563,7 +562,6 @@
     <string name="tools_edit_match_case">बड़े-छोटे अक्षर मिलाएँ</string>
     <string name="tools_edit_replace_all">सब बदलें</string>
     <string name="tools_edit_no_matches">\"%1$s\" से कोई टेक्स्ट नहीं मिला। वर्तनी जाँचें और दोबारा कोशिश करें।</string>
-    <string name="tools_edit_redo">फिर से करें</string>
     <string name="tools_edit_changes_title">बदलाव</string>
     <string name="tools_edit_change_page">पेज %1$d</string>
     <string name="tools_edit_change_added">जोड़ा गया</string>

@@ -512,7 +512,8 @@ internal fun LibraryScreen(
     // export still runs, and would cancel it.
     val expenses = rememberExpenseExporter(loadForExport)
     var swipeHintShown by rememberSaveable { mutableStateOf(swipeHintDue) }
-    var deleteFolderOpen by rememberSaveable { mutableStateOf(false) }
+    // The folder it asks about, not just that it asks: Files can show another folder by the time it is answered (F885).
+    var removingFolder by rememberSaveable { mutableStateOf<String?>(null) }
     var renameMergeTarget by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var renameFolderSource by rememberSaveable { mutableStateOf<String?>(null) }
@@ -875,7 +876,7 @@ internal fun LibraryScreen(
                                             text = { Text(stringResource(R.string.lib_menu_remove_folder)) },
                                             leadingIcon = { Icon(Icons.Rounded.FolderDelete, contentDescription = null) },
                                             enabled = !busy,
-                                            onClick = { moreMenuOpen = false; if (folderLocked) deviceUnlock { deleteFolderOpen = true } else deleteFolderOpen = true }
+                                            onClick = { moreMenuOpen = false; val name = folder; if (folderLocked) deviceUnlock { removingFolder = name } else removingFolder = name }
                                         )
                                     }
                                     DropdownMenuItem(
@@ -1342,16 +1343,17 @@ internal fun LibraryScreen(
             }
         )
     }
-    if (deleteFolderOpen && folder.isNotBlank()) {
+    removingFolder?.let { removed ->
         ConfirmDialog(
-            title = stringResource(R.string.lib_remove_folder_title, folder),
+            title = stringResource(R.string.lib_remove_folder_title, removed),
             message = stringResource(R.string.lib_remove_folder_message),
             confirmLabel = stringResource(R.string.lib_menu_remove_folder),
             destructive = true,
-            onDismiss = { deleteFolderOpen = false },
+            onDismiss = { removingFolder = null },
             onConfirm = {
-                deleteFolderOpen = false
-                onDeleteFolder(folder); onFolderChange("")
+                removingFolder = null
+                onDeleteFolder(removed)
+                if (folder == removed) onFolderChange("")
             }
         )
     }

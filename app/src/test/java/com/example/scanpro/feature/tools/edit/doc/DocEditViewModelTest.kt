@@ -132,6 +132,34 @@ class DocEditViewModelTest {
         file.delete()
     }
 
+    /** F887: a letter typed no longer writes all the steps there are to undo; what was typed within half a second goes at once. */
+    @Test fun lettersTypedOneAfterTheOtherAreWrittenTogether() {
+        val file = File.createTempFile("docstate", ".json").also { it.delete() }
+        val vm = DocEditViewModel().also { it.clock = { now }; it.begin("file:///a.pdf", file); it.loaded(DocEditTestKit.model()) }
+        val began = System.currentTimeMillis()
+        for (text in listOf("O", "On", "One")) { vm.typed(0, 1, text); ShadowLooper.idleMainLooper() }
+        if (System.currentTimeMillis() - began < 400) assertFalse("not after each letter", file.exists())
+        val until = System.currentTimeMillis() + 10_000
+        while (!file.exists()) { check(System.currentTimeMillis() < until) { "never written" }; ShadowLooper.idleMainLooper(); Thread.sleep(20) }
+        assertEquals("One", restored(file))
+        file.delete()
+    }
+
+    /** Android let the screen go within that half second: the last letters are written all the same. */
+    @Test fun lettersStillToBeWrittenAreWrittenWhenTheScreenGoes() {
+        val file = File.createTempFile("docstate", ".json").also { it.delete() }
+        val vm = DocEditViewModel().also { it.clock = { now }; it.begin("file:///a.pdf", file); it.loaded(DocEditTestKit.model()) }
+        val store = androidx.lifecycle.ViewModelStore().also { it.put("doc", vm) }
+        vm.typed(0, 1, "Last words")
+        store.clear()
+        val until = System.currentTimeMillis() + 10_000
+        while (!file.exists()) { check(System.currentTimeMillis() < until) { "lost" }; ShadowLooper.idleMainLooper(); Thread.sleep(20) }
+        assertEquals("Last words", restored(file))
+        file.delete()
+    }
+
+    private fun restored(file: File) = DocEditViewModel().also { it.begin("file:///a.pdf", file); it.loaded(DocEditTestKit.model()) }.text()
+
     /** F787: kept work that is removed takes its editor steps with it, and nobody else's. */
     @Test fun removedWorkLeavesNoSteps() {
         val file = File.createTempFile("docstate", ".json").apply { writeText("""{"source":"file:///a.pdf"}""") }

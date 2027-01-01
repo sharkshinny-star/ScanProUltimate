@@ -505,7 +505,6 @@
     <string name="tools_edit_smaller">ചെറുത്</string>
     <string name="tools_edit_larger">വലുത്</string>
     <string name="tools_edit_delete">ടെക്സ്റ്റ് മായ്ക്കുക</string>
-    <string name="tools_edit_undo">അവസാന മാറ്റം പഴയപടിയാക്കുക</string>
     <string name="tools_edit_progress">മാറ്റിയ PDF സേവ് ചെയ്യുന്നു…</string>
     <string name="tools_edit_err_failed">മാറ്റിയ PDF സേവ് ചെയ്യാനായില്ല. ഫോണിൽ ഒഴിഞ്ഞ സ്ഥലം കുറവായിരിക്കാം. കുറച്ച് സ്ഥലം ഒഴിവാക്കി വീണ്ടും ശ്രമിക്കുക.</string>
     <plurals name="tools_edit_done">
@@ -563,7 +562,6 @@
     <string name="tools_edit_match_case">വലിയ-ചെറിയ അക്ഷരം ഒത്തുനോക്കുക</string>
     <string name="tools_edit_replace_all">എല്ലാം മാറ്റുക</string>
     <string name="tools_edit_no_matches">\"%1$s\" എന്നതുമായി ചേരുന്ന ടെക്സ്റ്റ് ഇല്ല. അക്ഷരശുദ്ധി പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.</string>
-    <string name="tools_edit_redo">വീണ്ടും ചെയ്യുക</string>
     <string name="tools_edit_changes_title">മാറ്റങ്ങൾ</string>
     <string name="tools_edit_change_page">പേജ് %1$d</string>
     <string name="tools_edit_change_added">ചേർത്തു</string>

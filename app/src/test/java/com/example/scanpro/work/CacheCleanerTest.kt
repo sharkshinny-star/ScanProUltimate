@@ -80,6 +80,23 @@ class CacheCleanerTest {
     }
 
     @Test
+    fun `the unlocked copy a tool still has open is not swept from under it (F884)`() {
+        val cache = temp.newFolder("cache")
+        val folder = File(cache, "tool_input").apply { mkdirs() }
+        val copy = File(folder, "contract.pdf").apply { writeText("x"); setLastModified(now - 2 * 60 * 60 * 1000) }
+        folder.setLastModified(now - 2 * 60 * 60 * 1000)
+        CacheCleaner.hold(copy)
+        try {
+            CacheCleaner.purgeFolders(cache, temp.newFolder("files"), now)
+            assertTrue(copy.exists())
+        } finally {
+            CacheCleaner.release(copy)
+        }
+        CacheCleaner.purgeFolders(cache, temp.newFolder("files2"), now)
+        assertFalse(copy.exists())
+    }
+
+    @Test
     fun `temp files the tools leave after a cancel are swept after an hour`() {
         val cache = temp.newFolder("cache")
         val leftovers = listOf("wm_in_1.pdf", "num_in_2.pdf", "resize_in_3.jpg", "crop_staged_4.jpg", "repair_5", "pdf2ppt_6", "PDFBox7.tmp")

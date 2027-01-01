@@ -1,6 +1,8 @@
 package com.example.scanpro.scanner.ui
 
 import com.example.scanpro.core.designsystem.MotionTokens
+import com.example.scanpro.core.text.isOutOfSpace
+import com.example.scanpro.data.copyStreamCapped
 import com.example.scanpro.data.prefs.ScannerPrefs
 
 import com.example.scanpro.scanner.DocumentDetection
@@ -224,6 +226,25 @@ internal suspend fun awaitCropJobs(jobs: MutableMap<String, Job>, keys: List<Str
     keys.forEach { jobs.remove(it)?.join() }
 }
 
+/** The two-page Book shots still being cut into their two pages, by the shot's page; Done and Save wait for them. */
+internal class SpreadSplits {
+    private val jobs = HashMap<String, Job>()
+
+    /** True while Done or Save waits in [join]: the cut pages may land then, although the pages are held. */
+    var joining by mutableStateOf(false)
+        private set
+
+    fun started(page: String, job: Job) { jobs[page] = job }
+
+    /** Whether one of [pages] is still being cut. */
+    fun pending(pages: List<String>): Boolean = pages.any { jobs[it]?.isActive == true }
+
+    suspend fun join(pages: List<String>) {
+        joining = true
+        try { awaitCropJobs(jobs, pages) } finally { joining = false }
+    }
+}
+
 /** File deletes happen off the main thread; the UI never waits on the disk. */
 internal fun deleteInBackground(file: File) {
     Thread { file.delete() }.start()
@@ -311,36 +332,23 @@ internal sealed interface PickResult {
     data object Heic : PickResult
     /** Missing, unreadable or not an image. */
     data object Unreadable : PickResult
+    /** The phone is full: this photo and those after it cannot be copied. */
+    data object NoRoom : PickResult
 }
+
+/** Largest picked photo copied into a session (a real photo is far smaller). */
+private const val MAX_PICK_BYTES = 200L * 1024 * 1024
 
 /**
  * Copies a pick into the session folder: the picker's read grant ends with the process, so pages restored after
  * process death would otherwise be unreadable. A photo that can't be decoded is removed again and reported.
  */
-/** Largest picked photo copied into a session (a real photo is far smaller). */
-private const val MAX_PICK_BYTES = 200L * 1024 * 1024
-
 internal fun copyPick(context: Context, uri: Uri, sessionDir: File): PickResult {
     val target = File(sessionDir, "pick_${UUID.randomUUID()}.jpg")
-    val opened = runCatching {
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            target.outputStream().use { output ->
-                // Capped: a provider that returns a huge or endless stream must not fill the phone.
-                val buffer = ByteArray(64 * 1024)
-                var total = 0L
-                while (true) {
-                    val n = input.read(buffer)
-                    if (n < 0) break
-                    total += n
-                    if (total > MAX_PICK_BYTES) throw java.io.IOException("Picked file is too large")
-                    output.write(buffer, 0, n)
-                }
-            }
-        }
-    }.getOrNull()
-    if (opened == null) {
-        target.delete()
-        return PickResult.Unreadable
+    try {
+        copyStreamCapped(context.contentResolver.openInputStream(uri), target, MAX_PICK_BYTES)
+    } catch (error: Throwable) {
+        return if (isOutOfSpace(error)) PickResult.NoRoom else PickResult.Unreadable
     }
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(target.absolutePath, bounds)
@@ -357,8 +365,9 @@ internal fun copyPick(context: Context, uri: Uri, sessionDir: File): PickResult 
 }
 
 /** One line on the photos that were left out of a gallery pick, or null when every photo was added. */
-internal fun skippedPicksMessage(resources: Resources, heic: Int, unreadable: Int, overLimit: Int, limit: Int): String? {
+internal fun skippedPicksMessage(resources: Resources, heic: Int, unreadable: Int, overLimit: Int, limit: Int, noRoom: Boolean = false): String? {
     val parts = buildList {
+        if (noRoom) add(resources.getString(R.string.err_no_space))
         if (heic > 0) add(resources.getQuantityString(R.plurals.scan_pick_skipped_heic, heic, heic))
         if (unreadable > 0) add(resources.getQuantityString(R.plurals.scan_pick_skipped_unreadable, unreadable, unreadable))
         if (overLimit > 0) add(resources.getQuantityString(R.plurals.scan_pick_skipped_limit, overLimit, overLimit, limit))

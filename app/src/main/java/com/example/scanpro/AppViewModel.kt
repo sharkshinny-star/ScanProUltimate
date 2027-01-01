@@ -46,6 +46,10 @@ import com.example.scanpro.scanner.scannerSessionRoot
 import com.example.scanpro.core.text.isAppMessage
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -221,6 +225,12 @@ class AppViewModel @Inject constructor(
     val openToolsRequest: StateFlow<Boolean> = operations.openToolsRequest
     fun clearOpenToolsRequest() = operations.clearOpenToolsRequest()
 
+    private val _unlockProblem = MutableStateFlow<String?>(null)
+    /** Why the app could not be unlocked, for the lock screen itself: ordinary messages can name documents and wait behind it. */
+    val unlockProblem: StateFlow<String?> = _unlockProblem.asStateFlow()
+    fun showUnlockProblem(text: String) { _unlockProblem.value = text }
+    fun clearUnlockProblem() { _unlockProblem.value = null }
+
     fun showMessage(value: String) = operations.showMessage(value)
     fun showMessage(value: UiMessage) = operations.showMessage(value)
     fun clearMessage(shown: UiMessage) = operations.clearMessage(shown)
@@ -294,7 +304,8 @@ class AppViewModel @Inject constructor(
 
     private fun isLibraryOpen() = appLockEnabled.value == false || _sessionUnlocked.value
 
-    fun markUnlocked() { _sessionUnlocked.value = true; relockClock.unlocked() }
+    // An old problem is not for the next time the app locks.
+    fun markUnlocked() { _sessionUnlocked.value = true; relockClock.unlocked(); clearUnlockProblem() }
 
     /** The app was left; [ownLaunch] when for an activity it had just started itself (picker, share, settings: L1). */
     fun onAppStopped(nowMs: Long, ownLaunch: Boolean = false) {
@@ -330,6 +341,7 @@ class AppViewModel @Inject constructor(
      * camera route as it was, so "x&append=<id>" opened the camera adding pages to someone's document (F293).
      */
     fun requestScan(mode: String = "") {
+        showWholeApp()
         val known = mode == ScanProDestinations.CAMERA_QR || ScanMode.entries.any { it.name == mode }
         _scanRequestMode.value = if (known) mode else ""
         _scanRequested.value = true
@@ -342,10 +354,13 @@ class AppViewModel @Inject constructor(
     private val _destinationRequest = MutableStateFlow<String?>(null)
     /** A screen a notification asked to open; shown once the library is unlocked. */
     val destinationRequest: StateFlow<String?> = _destinationRequest.asStateFlow()
-    fun requestDestination(route: String) { _destinationRequest.value = route }
+    fun requestDestination(route: String) { showWholeApp(); _destinationRequest.value = route }
     fun clearDestinationRequest() { _destinationRequest.value = null }
     /** A notification asked to open this document; it opens below the lock gate like a finished scan does. */
-    fun requestOpenDocument(id: String) = operations.requestOpenDocument(id)
+    fun requestOpenDocument(id: String) { showWholeApp(); operations.requestOpenDocument(id) }
+
+    /** The viewer-only screen ([standalonePdf]) gives way: the newest thing the person asked for is what they want to see. */
+    private fun showWholeApp() { if (_standalonePdf.value != null) leaveStandalonePdf() }
 
     /** An external PDF (ACTION_VIEW) to show in the viewer: its address and display name, if the sender gave one. */
     data class ExternalPdfViewRequest(val uri: Uri, val title: String)
@@ -386,8 +401,7 @@ class AppViewModel @Inject constructor(
             importImages(uris)
             return
         }
-        // The viewer-only screen gives way: the newest thing the person sent is what they want to see.
-        if (_standalonePdf.value != null) leaveStandalonePdf()
+        showWholeApp()
         // Photos that arrived before the review took the earlier batch are joined to it, not dropped (audit R287).
         _photosToReview.value = mergePhotoBatches(_photosToReview.value?.map { it.toString() }, uris.map { it.toString() }).map { Uri.parse(it) }
     }
@@ -562,7 +576,6 @@ class AppViewModel @Inject constructor(
 
     override fun onCleared() {
         synchronized(lockedScans) { lockedScans.toList() }.forEach { ScanSessionClaims.release(it, ScanSessionClaims.STAGING) }
-        super.onCleared()
     }
 
     /**
@@ -623,11 +636,17 @@ class AppViewModel @Inject constructor(
         operations.enqueue(progressLabel, null) {
             val filter = look()
             val adjustments = start()
-            val staged = withContext(Dispatchers.IO) {
+            val gallery = prefix == GoogleScanStaging.GALLERY_PREFIX
+            val job = currentCoroutineContext().job
+            // Not cancellable as a whole: Stop used to throw the finished copies' folder away unseen, still held, so the
+            // scan was neither saved nor listed until the app was started again (F886). It is asked for between photos.
+            val staged = withContext(Dispatchers.IO + NonCancellable) {
                 GoogleScanStaging.stage(
                     scannerSessionRoot(context), imageUris, filter, adjustments, folder, prefix,
                     // Gallery photos: one that cannot be read is left out and counted, as the old import did.
-                    skipUnreadable = prefix == GoogleScanStaging.GALLERY_PREFIX
+                    skipUnreadable = gallery,
+                    // The gallery still has its photos; the Google scanner's pages are only here.
+                    checkStopped = job::ensureActive, keepWhenStopped = !gallery
                 ) { uri, file ->
                     GoogleScanStaging.copyWithRoomCheck(context.contentResolver.openInputStream(uri), file)
                 }

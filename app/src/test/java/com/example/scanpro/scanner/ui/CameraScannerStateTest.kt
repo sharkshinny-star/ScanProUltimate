@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.data.prefs.ScannerPrefs
 import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.model.ScanMode
+import kotlinx.coroutines.launch
 import org.junit.Before
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,6 +108,44 @@ class CameraScannerStateTest {
         // No retake: an Undo leaves it at none.
         state.shiftRetakeAfterInsert(0)
         assertEquals(-1, state.retakeIndex)
+    }
+
+    /** F886: with a book spread cut in two, Retake and the review were one page off for every page behind it. */
+    @Test
+    fun `what points at a page stays on it when a spread before it becomes two pages`() {
+        val state = newState()
+        state.retakeIndex = 3
+        state.reviewIndex = 3
+        state.shiftAfterSplit(3) // the page itself: its first half
+        assertEquals(3 to 3, state.retakeIndex to state.reviewIndex)
+        state.shiftAfterSplit(1)
+        assertEquals(4 to 4, state.retakeIndex to state.reviewIndex)
+        state.shiftAfterSplit(6)
+        assertEquals(4 to 4, state.retakeIndex to state.reviewIndex)
+        state.retakeIndex = -1
+        state.shiftAfterSplit(0)
+        assertEquals(-1 to 5, state.retakeIndex to state.reviewIndex)
+    }
+
+    /** F886: Done straight after the last Book shot saved the spread as one uncut page. */
+    @Test
+    fun `Done waits for the spreads still being cut, and only for those of its pages`() = kotlinx.coroutines.test.runTest {
+        val splits = SpreadSplits()
+        val cut = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var joiningWhenCut = false
+        val job = backgroundScope.launch { cut.await(); joiningWhenCut = splits.joining }
+        splits.started("spread", job)
+        assertFalse("a spread that was removed is nobody's page", splits.pending(listOf("other")))
+        assertTrue(splits.pending(listOf("other", "spread")))
+        var goesOn = false
+        val done = launch { splits.join(listOf("other", "spread")); goesOn = true }
+        testScheduler.runCurrent()
+        assertTrue(splits.joining && !goesOn)
+        cut.complete(Unit)
+        done.join()
+        assertTrue("the cut pages may land while Done waits", joiningWhenCut)
+        assertTrue(goesOn && !splits.joining)
+        assertFalse(splits.pending(listOf("spread")))
     }
 
     @Test

@@ -97,6 +97,17 @@ class AppLockRelockTest : RepositoryTestBase() {
         assertFalse(newViewModel().unlocked())
     }
 
+    /** F885: why the unlock failed was an ordinary message, and those wait behind the lock: a tap on Unlock did nothing. */
+    @Test
+    fun aProblemWithTheUnlockIsForTheLockScreenAndGoesWithTheUnlock() {
+        val vm = newViewModel()
+        vm.showUnlockProblem("Too many attempts")
+        assertEquals("Too many attempts", vm.unlockProblem.value)
+        assertEquals("not among the messages that wait for the unlock", null, vm.message.value)
+        vm.markUnlocked()
+        assertEquals("not said again the next time it locks", null, vm.unlockProblem.value)
+    }
+
     /** oem-security-2: with no screen lock, Android 12+ may report the weak sensor's error instead of "none enrolled". */
     @Test
     fun aMissingScreenLockIsRecognisedWhateverTheSensorReports() {

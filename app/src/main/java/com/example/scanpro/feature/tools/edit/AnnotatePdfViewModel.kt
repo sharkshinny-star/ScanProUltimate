@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.imaging.PdfAnnotateTools
 import com.example.scanpro.imaging.TextMarks
@@ -16,6 +17,7 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
+import java.util.IdentityHashMap
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -200,6 +202,9 @@ class AnnotatePdfViewModel @Inject constructor(
     private var persisted: List<PageAnnotation>? = null
     private var persistJob: Job? = null
 
+    /** Each annotation as [encode] wrote it, for [persistAnnotations]. */
+    private var encoded = IdentityHashMap<PageAnnotation, String>()
+
     init {
         saved.get<Uri>(KEY_URI)?.let { uri ->
             // A large session was kept in a file rather than in the saved state (see persistAnnotations).
@@ -253,7 +258,11 @@ class AnnotatePdfViewModel @Inject constructor(
         if (annotations === persisted) return
         persisted = annotations
         persistJob?.cancel()
-        val items = annotations.map(::encode)
+        // Only what is new is written out: with hundreds of strokes on a page, each further one had to wait for all the others.
+        val before = encoded
+        val now = IdentityHashMap<PageAnnotation, String>(annotations.size)
+        val items = annotations.map { a -> (before[a] ?: encode(a)).also { now[a] = it } }
+        encoded = now
         val texts = annotations.map { it.text }
         if (items.sumOf { it.length } + texts.sumOf { it.length } <= SAVED_BUDGET_CHARS) {
             saved[KEY_ITEMS] = ArrayList(items)
@@ -333,7 +342,7 @@ class AnnotatePdfViewModel @Inject constructor(
             // while the copy was made, withContext threw as it returned and the copy was left in the cache.
             var opened: Opened? = null
             try {
-                withContext(Dispatchers.IO) { opened = openCopy(uri, _state.value.page) }
+                withContext(Dispatchers.IO) { FileLimits.stoppable { opened = openCopy(uri, _state.value.page) } }
             } catch (error: Throwable) {
                 opened?.let { closeLater(it.reader) }
                 throw error

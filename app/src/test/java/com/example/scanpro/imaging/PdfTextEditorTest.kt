@@ -797,8 +797,9 @@ class PdfTextEditorTest {
         assertEquals("a long example of it", PdfTextEditor.joinWords(listOf(" a long exam- ", "ple of it")))
         assertEquals("a long example of it", PdfTextEditor.joinWords(listOf("a long exam\u00AD", "ple of it")))
         assertEquals("one example split twice", PdfTextEditor.joinWords(listOf("one ex-", "am-", "ple split", "", "twice")))
-        assertEquals("pages 10- 12 of it", PdfTextEditor.joinWords(listOf("pages 10-", "12 of it")))
-        assertEquals("Smith- Jones", PdfTextEditor.joinWords(listOf("Smith-", "Jones")))
+        assertEquals("pages 10-12 of it", PdfTextEditor.joinWords(listOf("pages 10-", "12 of it")))
+        assertEquals("Smith-Jones", PdfTextEditor.joinWords(listOf("Smith-", "Jones")))
+        assertEquals("a well-known name", PdfTextEditor.joinWords(listOf("a well-", "known name")))
         assertEquals("a dash - then more", PdfTextEditor.joinWords(listOf("a dash -", "then more")))
         assertEquals("- then", PdfTextEditor.joinWords(listOf("-", "then")))
         // The line that held the rest of the word was taken out: what follows it is another word.

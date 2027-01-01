@@ -3,6 +3,7 @@ package com.example.scanpro.imaging.doc
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.graphics.PointF
+import com.example.scanpro.imaging.PageInk
 import com.tom_roush.pdfbox.contentstream.PDFGraphicsStreamEngine
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
@@ -70,6 +71,8 @@ internal object FixedItemScanner {
     }
 
     private class Engine(page: PDPage, val shape: Shape, val withData: Boolean, val out: MutableList<FixedItem>) : PDFGraphicsStreamEngine(page) {
+        init { PageInk.listen(this) }
+
         /** Segments of the path being built (page coordinates), and its rectangles. */
         private val segments = ArrayList<FloatArray>()
         private val rects = ArrayList<FloatArray>()

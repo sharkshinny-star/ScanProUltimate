@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="main_compat_scanner_no_pages">Google AI ஸ்கேனர் எந்தப் பக்கங்களையும் தரவில்லை</string>
     <string name="main_screen_lock_removed">இந்தச் சாதனத்தில் இப்போது ஸ்கிரீன் லாக் இல்லை, எனவே ஆப் லாக் ஆஃப் செய்யப்பட்டது</string>
     <string name="main_compat_scanner_unavailable">இந்தச் சாதனத்தில் Google AI ஸ்கேனர் கிடைக்கவில்லை. அதற்குப் பதிலாக ScanAnyTime ஸ்கேனர் பயன்படுத்தவும்.</string>
     <string name="main_compat_scanner_open_native">ScanAnyTime ஸ்கேனரைத் திற</string>
@@ -276,7 +275,6 @@
     <string name="scan_mode_locked">பயன்முறையை மாற்ற, இந்த ஸ்கேனை முடிக்கவும் அல்லது நிராகரிக்கவும்</string>
     <string name="scan_review_name_label">பெயர்</string>
     <string name="scan_review_name_auto">தானியங்கு</string>
-    <string name="scan_review_name_dialog_title">இந்த ஸ்கேனுக்குப் பெயரிடுங்கள்</string>
     <string name="scan_review_folder_label">கோப்புறை</string>
     <string name="scan_review_folder_dialog_title">கோப்புறையில் சேமி</string>
     <string name="scan_review_reorder">வரிசை மாற்று</string>
@@ -294,10 +292,7 @@
     <string name="scan_review_action_delete">நீக்கு</string>
     <string name="scan_review_action_retake">மீண்டும் எடு</string>
     <string name="scan_review_save_summary">%1$s · சுமார் %2$s</string>
-    <string name="scan_review_next">அடுத்து</string>
     <string name="scan_review_apply_all">எல்லா பக்கங்களுக்கும் பயன்படுத்து</string>
     <string name="scan_review_save_title">ஆவணத்தைச் சேமி</string>
-    <string name="scan_review_editor_cancel">மாற்றங்களை ரத்து செய்</string>
-    <string name="scan_review_editor_done">பயன்படுத்தி மூடு</string>
     <string name="main_backup_in_progress">ScanAnyTime காப்புப் பிரதி எடுக்கப்படுகிறது அல்லது வேறு ஃபோனுக்கு மாற்றப்படுகிறது. சிறிது நேரத்தில் மீண்டும் முயலுங்கள்.</string>
 </resources>

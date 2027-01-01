@@ -8,7 +8,9 @@ import com.example.scanpro.core.designsystem.bottomBarPadding
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.example.scanpro.model.PdfPageSize
+import com.example.scanpro.imaging.KeptOpen
 import com.example.scanpro.imaging.PdfPageFit
+import com.example.scanpro.imaging.PdfPreviewSession
 import com.example.scanpro.feature.tools.saveToolChoice
 import com.example.scanpro.feature.tools.readToolChoice
 import com.example.scanpro.feature.tools.paperSizeOptions
@@ -73,6 +75,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -203,25 +206,13 @@ internal val mergeTurnsSaver = listSaver<SnapshotStateMap<Uri, Map<Int, Int>>, S
  * Page [page] (0-based) of [uri] as a bitmap [width] px wide, turned clockwise by [turn] degrees (the rotation chosen in
  * the editor). Null when the file cannot be rendered (locked or damaged). Called off the main thread.
  */
-internal fun renderMergePage(context: Context, uri: Uri, page: Int, width: Int, turn: Int, pageSize: PdfPageSize = PdfPageSize.AUTO): Bitmap? {
-    return runCatching {
-        context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
-            PdfRenderer(pfd).use { renderer ->
-                if (page !in 0 until renderer.pageCount) return@runCatching null
-                renderer.openPage(page).use { p ->
-                    val w = width.coerceAtLeast(16)
-                    val h = (w.toFloat() * p.height / p.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)
-                    val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                    bitmap.eraseColor(AndroidColor.WHITE)
-                    p.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                    val seen = if (turn % 360 == 0) bitmap
-                    else Bitmap.createBitmap(bitmap, 0, 0, w, h, Matrix().apply { postRotate(((turn % 360) + 360) % 360f) }, true)
-                    onPaper(seen, pageSize)
-                }
-            }
-        }
-    }.getOrNull()
-}
+private fun KeptOpen<Uri, PdfPreviewSession>.mergePage(uri: Uri, page: Int, width: Int, turn: Int, pageSize: PdfPageSize = PdfPageSize.AUTO): Bitmap? =
+    use(uri) { file -> file.render(page, width.coerceAtLeast(16)) }?.let { onPaper(turnedPage(it, turn), pageSize) }
+
+/** [page] turned clockwise by [turn] degrees; the picture itself when it is not turned. */
+internal fun turnedPage(page: Bitmap, turn: Int): Bitmap =
+    if (turn % 360 == 0) page
+    else Bitmap.createBitmap(page, 0, 0, page.width, page.height, Matrix().apply { postRotate(((turn % 360) + 360) % 360f) }, true)
 
 /** [page] placed on [pageSize]'s paper exactly as the merge places it ([PdfPageFit]); the picture itself when sizes are kept. */
 internal fun onPaper(page: Bitmap, pageSize: PdfPageSize): Bitmap {
@@ -275,6 +266,10 @@ internal fun MergeEditor(
     // Read once per file, off the main thread, and kept while the editor is open: the cards and the totals both use it
     // (F210; each card used to read its file again whenever it scrolled back into view).
     val infos = remember { mutableStateMapOf<Uri, MergeFileInfo>() }
+    // The files whose pages are shown, in the page strip and in the preview. Two at a time: a scroll through the preview
+    // needs a file and the one after it, and alternating pages the two it is about.
+    val opened = remember { KeptOpen<Uri, PdfPreviewSession>(limit = 2) { PdfPreviewSession.openOrNull(context, it) } }
+    DisposableEffect(opened) { onDispose { BackgroundWork.closeInBackground(opened) } }
     val thumbPx = with(LocalDensity.current) { 88.dp.roundToPx() }
     val orderNow = order.toList()
     LaunchedEffect(orderNow) {
@@ -330,7 +325,7 @@ internal fun MergeEditor(
             render = { index, width ->
                 val (file, page) = sequence[index]
                 val uri = files[file]
-                withContext(BackgroundWork.thumbnails) { renderMergePage(context, uri, page, width, options.rotations[file]?.get(page) ?: 0, options.pageSize) }
+                withContext(BackgroundWork.thumbnails) { opened.mergePage(uri, page, width, options.rotations[file]?.get(page) ?: 0, options.pageSize) }
             },
             confirmLabel = stringResource(R.string.tools_merge_action, files.size),
             onConfirm = { previewing = false; confirm() },
@@ -458,7 +453,7 @@ internal fun MergeEditor(
                                 pagePanel = {
                                     val count = infos[uri]?.pages
                                     if (count != null && count > 0) MergePagePanel(
-                                        context = context,
+                                        opened = opened,
                                         uri = uri,
                                         pageCount = count,
                                         excluded = excluded[uri].orEmpty(),
@@ -647,13 +642,10 @@ private fun MergeSwitchRow(title: String, subtitle: String, checked: Boolean, on
     }
 }
 
-/**
- * What the merge will make, above its button: one PDF of so many pages and about so big (the sizes added up), or
- * "Counting pages" while files are still being read. Files that need a password are counted when the merge asks for it.
- */
+/** A file's pages under its card: how many go into the merge, a strip of them, and leaving out or turning the current one. */
 @Composable
 private fun MergePagePanel(
-    context: Context,
+    opened: KeptOpen<Uri, PdfPreviewSession>,
     uri: Uri,
     pageCount: Int,
     excluded: Set<Int>,
@@ -676,7 +668,7 @@ private fun MergePagePanel(
             currentPage = current,
             onJump = onCurrent,
             cacheKey = uri to turns,
-            thumbnail = { page -> renderMergePage(context, uri, page, 96, turns[page] ?: 0) },
+            thumbnail = { page -> opened.mergePage(uri, page, 96, turns[page] ?: 0) },
             selected = included,
             floating = false,
             modifier = Modifier.fillMaxWidth()
@@ -705,6 +697,7 @@ private fun MergePagePanel(
 /**
  * What the merge will make, above its button: one PDF of so many pages and about so big (the sizes added up), or
  * "Counting pages" while files are still being read. [includedPages], when known, is the count after pages were left out.
+ * Files that need a password are counted when the merge asks for it.
  */
 @Composable
 private fun MergeSummary(order: List<Uri>, infos: Map<Uri, MergeFileInfo>, includedPages: Int? = null) {

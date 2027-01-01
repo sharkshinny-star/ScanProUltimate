@@ -415,6 +415,12 @@ internal class CameraScannerState(
         if (retakeIndex >= index) retakeIndex++
     }
 
+    /** The page at [index] became two (a book spread was cut): what points at a page after it moves along (F886). */
+    fun shiftAfterSplit(index: Int) {
+        shiftRetakeAfterInsert(index + 1)
+        if (reviewIndex > index) reviewIndex++
+    }
+
     companion object {
         private const val REVIEWING = "reviewing"
         private const val REVIEW_INDEX = "reviewIndex"

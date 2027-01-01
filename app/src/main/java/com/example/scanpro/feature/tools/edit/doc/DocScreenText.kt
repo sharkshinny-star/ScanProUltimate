@@ -24,7 +24,9 @@ internal class DocScreenText(
     private val faces: Map<File, Typeface?> = emptyMap(),
     private val shaper: PdfTextEditor.Shaper? = null,
     /** The typeface of a font the app carries, for text set in one; null for any other. */
-    private val carried: (RunStyle) -> Typeface? = { null }
+    private val carried: (RunStyle) -> Typeface? = { null },
+    /** How wide the letters a font draws as one joined shape are ("ti", F881), as the save measures them. */
+    private val joined: Map<Face, Map<String, Float>> = emptyMap()
 ) {
     /** What decides a letter's width besides its size. */
     data class Face(val fontRef: String, val family: PdfTextEditor.Family, val bold: Boolean, val italic: Boolean) {
@@ -55,16 +57,27 @@ internal class DocScreenText(
         return runs(text, style).sumOf { (range, link) -> paint.typeface = face(link, style); paint.measureText(text, range.first, range.last + 1).toDouble() }.toFloat() / EM
     }
 
+    /** How wide the save makes [text], for each point of its size, letter by letter; null when it has a letter not measured beforehand. */
+    private fun savedWidth(text: String, style: RunStyle): Float? {
+        val table = advances[Face(style)] ?: return null
+        val shapes = joined[Face(style)].orEmpty()
+        val own = if (shapes.isEmpty()) null else embedded[style.fontRef]
+        var total = 0.0
+        var i = 0
+        while (i < text.length) {
+            val n = own?.joinedAt(text, i) ?: 0
+            total += (if (n > 0) shapes[text.substring(i, i + n)] else table[text[i]]) ?: return null
+            i += maxOf(n, 1)
+        }
+        return total.toFloat()
+    }
+
     val measure = DocLayout.TextShaper { text, style ->
         if (text.isEmpty()) 0f else {
             if (widths.size > KEPT) widths.clear()
             style.size * widths.getOrPut(Face(style) to text) {
-                val table = advances[Face(style)]
-                when {
-                    shaper != null && PdfTextEditor.needsShaping(text) -> shaper.width(text, style.family, style.bold, style.italic)
-                    table != null && text.all { it in table } -> text.sumOf { table.getValue(it).toDouble() }.toFloat()
-                    else -> drawnWidth(text, style)
-                }
+                if (shaper != null && PdfTextEditor.needsShaping(text)) shaper.width(text, style.family, style.bold, style.italic)
+                else savedWidth(text, style) ?: drawnWidth(text, style)
             }
         }
     }

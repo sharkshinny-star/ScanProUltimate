@@ -3,6 +3,7 @@ package com.example.scanpro.imaging
 import android.content.Context
 import android.net.Uri
 import androidx.core.content.edit
+import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.R
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.text.AppStrings
@@ -218,9 +219,8 @@ object BatchTools {
                 var current: BatchStep? = null
                 try {
                     val source = File(work, "source.pdf")
-                    context.contentResolver.openInputStream(uri)?.use { stream ->
-                        source.outputStream().buffered().use { PdfToolsEngine.copyCapped(stream, it, PdfToolsEngine.MAX_TOOL_INPUT_BYTES) }
-                    } ?: throw UserFacingException(R.string.tools_err_unreadable_location)
+                    // A file that is too big is one of the skipped ones listed at the end, not a pop-up over the others (F964).
+                    FileLimits.copy(context, uri, source, PdfToolsEngine.MAX_TOOL_INPUT_BYTES, R.string.tools_err_unreadable_location, popUp = false)
                     if (PdfSecurity.protection(source) == PdfProtection.PASSWORD_REQUIRED) {
                         skipped += BatchSkip(name, null, AppStrings.get(R.string.tools_batch_skip_protected))
                         return@forEachIndexed

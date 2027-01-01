@@ -26,6 +26,7 @@ import com.example.scanpro.imaging.IdShare
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.data.JsonCodec
 import com.example.scanpro.model.CropQuad
+import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.defaultFilter
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -283,6 +284,51 @@ class KeptScanStore @Inject constructor(@ApplicationContext private val context:
                     root.mkdirs()
                     if (session.renameTo(target)) target.setLastModified(age)
                 }
+        }
+
+        /**
+         * What the camera starts from when it picks up the scan in [session] again (Continue): the review edits kept there or,
+         * for photos whose copying was cut short before any review, the looks, name and folder of the import that waited for
+         * them. Null when there is neither.
+         */
+        internal fun reviewToResume(session: File): SessionReviewState? =
+            readSessionReviewState(session) ?: readRequest(session)?.let { reviewOf(session, it) }
+
+        /**
+         * The camera has the scan in [session] now, so what it shows is what Save now saves later: the waiting import is
+         * dropped, after its looks are kept as [review] when there is no review yet. It used to win over everything done since
+         * Continue: pages added or taken again were not saved, and then deleted with the session (F886).
+         */
+        internal fun takeOver(session: File, review: SessionReviewState?) {
+            val request = File(session, SESSION_IMPORT_REQUEST)
+            // With the marker the saving work has it, or it failed: that request is the scan.
+            if (!request.isFile || File(session, SESSION_PENDING_IMPORT).exists()) return
+            if (review != null && readSessionReviewState(session) == null) writeSessionReviewState(session, review)
+            request.delete()
+        }
+
+        /** A [request] as review edits. Google's pages are cut out and cleaned already; other photos are outlined in the review. */
+        private fun reviewOf(session: File, request: ImportRequest): SessionReviewState {
+            val photos = request.getNullableStringArray(ImportScanWorker.KEY_URIS).orEmpty().map { uri -> uri?.let(::fileOf)?.name }
+            fun values(key: String) = request.getNullableStringArray(key).orEmpty().takeIf { it.size == photos.size }
+            val crops = values(ImportScanWorker.KEY_CROPS)
+            val filters = values(ImportScanWorker.KEY_FILTERS)
+            val adjustments = values(ImportScanWorker.KEY_ADJUSTMENTS)
+            val google = session.name.startsWith(GoogleScanStaging.GOOGLE_PREFIX)
+            val pages = LinkedHashMap<String, SessionPageReview>()
+            photos.forEachIndexed { i, name ->
+                if (name != null) pages[name] = SessionPageReview(
+                    quad = crops?.get(i)?.takeIf { it.isNotBlank() }?.let(JsonCodec::decodeCrop) ?: CropQuad.DEFAULT.takeIf { google },
+                    filter = filters?.get(i)?.let { look -> PageFilter.entries.firstOrNull { it.name == look } },
+                    adjustments = adjustments?.get(i)?.takeIf { it.isNotBlank() }?.let(JsonCodec::decodeAdjustments)
+                )
+            }
+            return SessionReviewState(
+                pages = pages,
+                mode = ScanMode.entries.firstOrNull { it.name == request.getString(ImportScanWorker.KEY_MODE) },
+                name = request.getString(ImportScanWorker.KEY_TITLE), folder = request.getString(ImportScanWorker.KEY_FOLDER),
+                googlePages = if (google) pages.keys.toList() else emptyList()
+            )
         }
 
         private fun readRequest(session: File): ImportRequest? =

@@ -65,12 +65,25 @@ internal object PdfMakeRoom {
     /** Existing text boxes of page [index] (0-based), in points down from the top of the page as seen. Empty if unreadable. */
     fun textBoxes(doc: PDDocument, index: Int): List<SeenBox> = runCatching {
         val out = ArrayList<SeenBox>()
+        val page = doc.getPage(index)
+        val turn = ((page.rotation % 360) + 360) % 360
+        val box = page.cropBox
+        /** How far down the page as seen the point ([x], [y]) of the page (from the corner of its crop box) is. */
+        fun down(x: Float, y: Float) = when (turn) { 90 -> x; 180 -> y; 270 -> box.width - x; else -> box.height - y }
         val stripper = object : PDFTextStripper() {
             override fun processTextPosition(text: TextPosition) {
                 val s = text.unicode
                 if (s.isNullOrBlank()) return
                 val h = text.heightDir.takeIf { it > 0f } ?: PdfTextEditor.sizeOf(text)
-                out.add(SeenBox(text.yDirAdj - h, text.yDirAdj + 0.2f * h))
+                // From the letter's own corners, not yDirAdj: that is measured across the text's reading direction, so a stamp
+                // that runs up the side of the page counted as text at its top or bottom edge.
+                val (alongX, alongY) = when (text.dir) { 90f -> 0f to 1f; 180f -> -1f to 0f; 270f -> 0f to -1f; else -> 1f to 0f }
+                val downs = listOf(0f, text.widthDirAdj).flatMap { along ->
+                    listOf(-0.2f * h, h).map { up ->
+                        down(text.textMatrix.translateX + alongX * along - alongY * up, text.textMatrix.translateY + alongY * along + alongX * up)
+                    }
+                }
+                out.add(SeenBox(downs.min(), downs.max()))
             }
         }
         stripper.startPage = index + 1

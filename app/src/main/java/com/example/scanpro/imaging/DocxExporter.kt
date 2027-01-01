@@ -82,9 +82,9 @@ object DocxExporter {
         return null
     }
 
-    /** XML-escapes [text] and drops characters XML 1.0 cannot hold (OCR occasionally yields control characters). */
+    /** XML-escapes [text] and drops characters XML 1.0 cannot hold (OCR occasionally yields control characters), and shapes only their PDF can draw. */
     internal fun escape(text: String): String = buildString(text.length) {
-        for (c in text) {
+        for (c in PdfOwnLetters.named(text)) {
             when {
                 c == '&' -> append("&amp;")
                 c == '<' -> append("&lt;")

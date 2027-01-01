@@ -17,17 +17,22 @@ import kotlin.math.abs
 internal object DocTables {
     data class Found(val table: DocTable, val lines: Set<TextLine>)
 
-    /** [style] gives a run's style (with underline and link already worked out). */
-    fun detect(lines: List<TextLine>, rules: List<FixedItem.Rule>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?): List<Found> {
+    /** Makes paragraphs of the lines of a cell, set to the side [align] in [room], the space they may take. */
+    fun interface InCell {
+        fun paragraphs(lines: List<TextLine>, room: DocRect, align: DocAlign): List<DocParagraph>
+    }
+
+    /** [style] gives a run's style (with underline and link already worked out), [inCell] a cell's paragraphs. */
+    fun detect(lines: List<TextLine>, rules: List<FixedItem.Rule>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell): List<Found> {
         val found = ArrayList<Found>()
         val used = HashSet<TextLine>()
         for (grid in ruledGrids(rules)) {
             val inside = lines.filter { it !in used && grid.region.contains((it.left + it.right) / 2f, (it.top + it.bottom) / 2f, 1f) }
-            val table = grid.fill(inside, style, link) ?: continue
+            val table = grid.fill(inside, style, link, inCell) ?: continue
             found += Found(table, inside.toSet())
             used += inside
         }
-        found += ruleless(lines.filter { it !in used }, style, link)
+        found += ruleless(lines.filter { it !in used }, style, link, inCell)
         return found
     }
 
@@ -37,7 +42,7 @@ internal object DocTables {
         val region = DocRect(xs.first(), ys.first(), xs.last(), ys.last())
 
         /** The table with [inside]'s runs in its cells, or null when fewer than two cells hold text. */
-        fun fill(inside: List<TextLine>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?): DocTable? {
+        fun fill(inside: List<TextLine>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell): DocTable? {
             val rows = ys.size - 1
             val cols = xs.size - 1
             // Merged cells: union of grid cells across missing rules, kept only where the union is a rectangle.
@@ -60,31 +65,46 @@ internal object DocTables {
             for (line in inside) for (run in line.runs) {
                 val cx = (run.left + run.right) / 2f
                 val cy = (run.top + run.bottom) / 2f
-                val k = spans.indexOfFirst { s -> cx >= xs[s[1]] && cx <= xs[s[1] + s[3]] && cy >= ys[s[0]] && cy <= ys[s[0] + s[2]] }
-                    .takeIf { it >= 0 } ?: spans.indices.minByOrNull { k ->
-                        val s = spans[k]
-                        abs((xs[s[1]] + xs[s[1] + s[3]]) / 2f - cx) + abs((ys[s[0]] + ys[s[0] + s[2]]) / 2f - cy)
-                    } ?: continue
+                // (Words that stand a little outside every cell are the nearest one's, by its box: a year as large as the cell under
+                // it was read into one at the other end of the table, whose middle was nearer, F972.)
+                val k = spans.indices.minByOrNull { k -> spans[k].let { s -> away(cx, xs[s[1]], xs[s[1] + s[3]]) + away(cy, ys[s[0]], ys[s[0] + s[2]]) } } ?: continue
                 texts.getOrPut(k) { ArrayList() } += line to run
             }
             if (texts.count { (_, v) -> v.any { it.second.text.isNotBlank() } } < 2) return null
+            /** Words that run up or down the cell (a narrow column's heading): the editor cannot lay those out, so it leaves the cell alone (F976). */
+            fun turned(k: Int) = texts[k].orEmpty().any { it.second.span.turn != 0 }
+            val edges = spans.indices.map { edgesOf(texts[it].orEmpty()) }
+            class Made(val cell: DocCell, val rect: DocRect, val runs: List<Pair<TextLine, LineRun>>, val edges: List<Pair<Float, Float>>, val turned: Boolean)
             val made = spans.mapIndexed { k, s ->
-                val runs = texts[k].orEmpty()
-                val cellRect = DocRect(xs[s[1]], ys[s[0]], xs[s[1] + s[3]], ys[s[0] + s[2]])
-                Triple(cellOf(s[0], s[1], s[2], s[3], runs, cellRect, style, link), cellRect, runs)
-            }.sortedWith(compareBy({ it.first.row }, { it.first.col }))
+                val rect = DocRect(xs[s[1]], ys[s[0]], xs[s[1] + s[3]], ys[s[0] + s[2]])
+                val others = spans.indices.filter { it != k && spans[it][1] == s[1] && spans[it][3] == s[3] }.flatMap { edges[it] }
+                Made(cellOf(s[0], s[1], s[2], s[3], texts[k].orEmpty(), alignOf(edges[k], rect, others), style, link), rect, texts[k].orEmpty(), edges[k], turned(k))
+            }.sortedWith(compareBy({ it.cell.row }, { it.cell.col }))
             // One editable block per cell (R7); ids are 0, 1, 2 … here and the extractor gives them the page's numbers.
-            val fallback = made.firstOrNull { it.first.text.isNotBlank() }?.first?.style ?: RunStyle.PLAIN
+            val filled = made.filter { it.edges.isNotEmpty() && !it.turned }
+            if (filled.isEmpty()) return DocTable(0, region, 0, 0, rows, cols, made.map { it.cell }, ruled = true, colEdges = xs, rowEdges = ys)
             val cells = ArrayList<DocCell>()
             val blocks = ArrayList<TextBlock>()
-            made.forEachIndexed { k, (cell, rect, runs) ->
-                val colStyle = made.firstOrNull { it.first.col == cell.col && it.first.text.isNotBlank() }?.first?.style ?: fallback
-                cells += cell.copy(blockId = k)
-                blocks += cellBlock(k, rect, runs, cell, colStyle, style, link)
+            made.forEachIndexed { k, m ->
+                if (m.turned) { cells += m.cell; return@forEachIndexed }
+                // What is typed into an empty cell is set as the nearest cell of its column is, the heading last of all.
+                val like = if (m.edges.isNotEmpty()) m else filled.filter { it.cell.col == m.cell.col && it.cell.colSpan == m.cell.colSpan }
+                    .minByOrNull { abs(it.cell.row - m.cell.row) + if (it.cell.row == 0) rows else 0 }
+                val style = (like ?: filled.first()).cell.style
+                val side = like?.cell?.align ?: DocAlign.LEFT
+                val room = if (like == null) DocRect(m.rect.left + CELL_PAD, m.rect.top, maxOf(m.rect.left + CELL_PAD + 4f, m.rect.right - CELL_PAD), m.rect.bottom)
+                else roomOf(m.rect, like.edges.minOf { it.first }, like.edges.maxOf { it.second }, side)
+                val beside = filled.filter { it.cell.row == m.cell.row }.minOfOrNull { o -> o.runs.minOf { it.first.baseline } }
+                cells += m.cell.copy(blockId = k, align = side)
+                // (The layout puts an empty block's first line 0.8 of its size under its top.)
+                blocks += cellBlock(k, room, m.rect, m.runs, side, style, inCell, if (beside == null) m.rect.top + CELL_PAD else beside - style.size * 0.8f)
             }
             return DocTable(0, region, 0, 0, rows, cols, cells, ruled = true, colEdges = xs, rowEdges = ys, cellBlocks = blocks)
         }
     }
+
+    /** How far [at] is outside [from] to [to]. */
+    private fun away(at: Float, from: Float, to: Float): Float = maxOf(from - at, at - to, 0f)
 
     private fun ruledGrids(rules: List<FixedItem.Rule>): List<Grid> {
         val hs = rules.filter { it.horizontal && it.rect.width >= 10f }
@@ -141,8 +161,8 @@ internal object DocTables {
         val size = lines.maxOf { it.size }
     }
 
-    private fun ruleless(lines: List<TextLine>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?): List<Found> {
-        val candidates = lines.filterNot { it.shaped }.sortedBy { it.baseline }
+    private fun ruleless(lines: List<TextLine>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell): List<Found> {
+        val candidates = lines.filterNot { it.shaped || it.turned }.sortedBy { it.baseline }
         val rows = ArrayList<MutableList<TextLine>>()
         for (line in candidates) {
             val last = rows.lastOrNull()
@@ -164,7 +184,7 @@ internal object DocTables {
                 j++
             }
             val run = rowList.subList(i, lastMulti + 1)
-            val table = if (run.count { it.lines.size >= 2 } >= 3) tableOf(run, style, link) else null
+            val table = if (run.count { it.lines.size >= 2 } >= 3) tableOf(run, style, link, inCell) else null
             if (table != null) {
                 out += table
                 i = lastMulti + 1
@@ -173,7 +193,7 @@ internal object DocTables {
         return out
     }
 
-    private fun tableOf(rows: List<Row>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?): Found? {
+    private fun tableOf(rows: List<Row>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell): Found? {
         val multi = rows.filter { it.lines.size >= 2 }
         // Column bands: the phrases of the multi-phrase rows, overlapping ones made one.
         val intervals = multi.flatMap { r -> r.lines.map { floatArrayOf(it.left, it.right) } }.sortedBy { it[0] }
@@ -228,7 +248,9 @@ internal object DocTables {
             for (c in 0 until k) {
                 val ls = m[c].orEmpty()
                 val runs = ls.flatMap { l -> l.runs.map { l to it } }
-                cells += cellOf(r, c, 1, 1, runs, DocRect(bands[c][0], rowEdges[r], bands[c][1], rowEdges[r + 1]), style, link)
+                val others = tableRows.filter { it !== m }.flatMap { o -> o[c].orEmpty().map { it.left to it.right } }
+                val align = alignOf(ls.map { it.left to it.right }, DocRect(bands[c][0], rowEdges[r], bands[c][1], rowEdges[r + 1]), others)
+                cells += cellOf(r, c, 1, 1, runs, align, style, link)
             }
         }
         val region = DocRect(colEdges.first(), rowEdges.first(), colEdges.last(), rowEdges.last())
@@ -272,15 +294,13 @@ internal object DocTables {
                     side == DocAlign.CENTRE && abs((ls.minOf { it.left } + ls.maxOf { it.right }) / 2f - (bands[c][0] + bands[c][1]) / 2f) <= tolerance -> DocAlign.CENTRE
                     else -> null
                 }
-                val aligned = cell.copy(align = own ?: DocAlign.LEFT)
-                val colStyle = cells.firstOrNull { it.col == c && it.text.isNotBlank() }?.style ?: fallback
-                val block = cellBlock(
-                    id, DocRect(colEdges[c], rowEdges[r], colEdges[c + 1], rowEdges[r + 1]), ls.flatMap { l -> l.runs.map { l to it } }, aligned, colStyle, style, link,
-                    room = if (own == null) room.copy(left = bands[c][0], right = maxOf(room.right, bands[c][1])) else room, emptyBaseline = rowBaseline
-                )
+                val style = (cell.takeIf { it.text.isNotBlank() } ?: cells.filter { it.col == c && it.text.isNotBlank() }.minByOrNull { abs(it.row - r) + if (it.row == 0) tableRows.size else 0 })?.style ?: fallback
                 made += cell.copy(blockId = id)
-                // Off its column's side: where its words start is kept as an indent.
-                blocks += if (own != null || ls.isEmpty()) block else block.copy(paragraphs = block.paragraphs.map { it.copy(indentLeft = maxOf(0f, ls.minOf { l -> l.left } - bands[c][0])) })
+                blocks += cellBlock(
+                    id, if (own == null) room.copy(left = bands[c][0], right = maxOf(room.right, bands[c][1])) else room, DocRect(colEdges[c], rowEdges[r], colEdges[c + 1], rowEdges[r + 1]),
+                    ls.flatMap { l -> l.runs.map { l to it } },
+                    own ?: DocAlign.LEFT, style, inCell, rowBaseline - style.size * 0.8f
+                )
             }
         }
         return Found(table.copy(cells = made, cellBlocks = blocks), all.toSet())
@@ -363,8 +383,63 @@ internal object DocTables {
         return t.isNotEmpty() && t.count { it.isDigit() } * 2 >= t.count { !it.isWhitespace() }
     }
 
+    /** Where the lines of a cell's [runs] start and end. */
+    private fun edgesOf(runs: List<Pair<TextLine, LineRun>>): List<Pair<Float, Float>> =
+        runs.filter { it.second.text.isNotBlank() }.groupBy { it.first }.values.map { rs -> rs.minOf { it.second.left } to rs.maxOf { it.second.right } }
+
+    /**
+     * The side the lines [own] of the cell at [rect] are set to: the one they share with each other or with the lines [others]
+     * of its column (amounts end on one line, however far from the rule), else the one they are near. A changed amount used to
+     * go to the left of its cell when it stood more than 4 points from the rule at its right (F899).
+     */
+    private fun alignOf(own: List<Pair<Float, Float>>, rect: DocRect, others: List<Pair<Float, Float>>): DocAlign {
+        if (own.isEmpty()) return DocAlign.LEFT
+        val votes = IntArray(3)
+        fun compare(a: Pair<Float, Float>, b: Pair<Float, Float>, weight: Int) {
+            // As wide as each other they share every side or none.
+            if (abs(a.second - a.first - b.second + b.first) < 2f) return
+            if (abs(a.first - b.first) < 0.75f) votes[0] += weight
+            if (abs(a.second - b.second) < 0.75f) votes[1] += weight
+            if (abs(a.first + a.second - b.first - b.second) < 1.5f) votes[2] += weight
+        }
+        own.forEachIndexed { i, a ->
+            for (j in i + 1 until own.size) compare(a, own[j], 3)
+            for (b in others) compare(a, b, 1)
+        }
+        // Lines set to the right all end at one place, and those set to the middle have one middle. The short last line of a justified cell
+        // does neither: its first lines ended at the edge, and it was moved there too (F985).
+        val ends = own.maxOf { it.second } - own.minOf { it.second } <= 1.5f
+        val middles = own.map { (it.first + it.second) / 2f }
+        val middle = middles.max() - middles.min() <= 2f
+        if (!ends) votes[1] = 0
+        if (!middle) votes[2] = 0
+        val most = votes.max()
+        if (most > 0 && votes.count { it == most } == 1) return listOf(DocAlign.LEFT, DocAlign.RIGHT, DocAlign.CENTRE)[votes.indexOf(most)]
+        val before = own.minOf { it.first } - rect.left
+        val after = rect.right - own.maxOf { it.second }
+        return when {
+            middle && abs(before - after) < 4f && before > 6f -> DocAlign.CENTRE
+            ends && before > 8f && (after < 4f || after <= 10f && before > 3f * after) -> DocAlign.RIGHT
+            else -> DocAlign.LEFT
+        }
+    }
+
+    /** The room the words of the ruled cell at [rect] may take, now from [left] to [right]: as far inside its rules as they are. */
+    private fun roomOf(rect: DocRect, left: Float, right: Float, side: DocAlign): DocRect {
+        val from = minOf(rect.left + CELL_PAD, left)
+        return when (side) {
+            DocAlign.RIGHT -> rect.copy(left = from, right = right)
+            DocAlign.CENTRE -> {
+                val middle = (left + right) / 2f
+                val half = maxOf((right - left) / 2f, minOf(middle - rect.left, rect.right - middle) - CELL_PAD)
+                rect.copy(left = middle - half, right = middle + half)
+            }
+            else -> rect.copy(left = from, right = maxOf(rect.right - ((left - rect.left).takeIf { it in CELL_PAD..12f } ?: CELL_PAD), right))
+        }
+    }
+
     private fun cellOf(
-        row: Int, col: Int, rowSpan: Int, colSpan: Int, runs: List<Pair<TextLine, LineRun>>, rect: DocRect,
+        row: Int, col: Int, rowSpan: Int, colSpan: Int, runs: List<Pair<TextLine, LineRun>>, align: DocAlign,
         style: (LineRun) -> RunStyle, link: (LineRun) -> String?
     ): DocCell {
         val sorted = runs.sortedWith(compareBy({ it.first.baseline }, { it.second.left }))
@@ -375,61 +450,36 @@ internal object DocTables {
             text.append(run.text)
             lastLine = line
         }
-        val first = sorted.firstOrNull()?.second
-        val left = sorted.minOfOrNull { it.second.left }
-        val right = sorted.maxOfOrNull { it.second.right }
-        val align = when {
-            left == null || right == null -> DocAlign.LEFT
-            abs((left + right) / 2f - rect.centreX) < 2f && left - rect.left > 6f -> DocAlign.CENTRE
-            rect.right - right < 4f && left - rect.left > 8f -> DocAlign.RIGHT
-            else -> DocAlign.LEFT
-        }
+        val first = sorted.firstOrNull { it.second.text.isNotBlank() }?.second
         return DocCell(
             row, col, rowSpan, colSpan, text.toString().trim(), first?.let(style) ?: RunStyle.PLAIN, align,
             sorted.firstNotNullOfOrNull { link(it.second) }
         )
     }
 
-    /** Cell padding the editor and the save keep: text starts this far inside the rules. */
+    /** Cell padding the editor and the save keep where the cell's own words don't show it: text starts this far inside the rules. */
     const val CELL_PAD = 3f
 
-    /** The editable block of a cell: its words as one paragraph (wrapped to the cell by the layout), each run in its own style. */
+    /**
+     * The editable block of a cell: its words in the paragraphs they make in [room], the space they may take, set to [side]
+     * (F899). [cell] is the whole of it, up to its rules. [top]: where the first line of an empty cell starts, and [emptyStyle]
+     * what is typed there is set in.
+     */
     private fun cellBlock(
-        id: Int, rect: DocRect, runs: List<Pair<TextLine, LineRun>>, cell: DocCell, emptyStyle: RunStyle,
-        style: (LineRun) -> RunStyle, link: (LineRun) -> String?,
-        /** A ruleless table's cell: the room its words may take (no rules to keep clear of), and the row's baseline for an empty cell. */
-        room: DocRect? = null, emptyBaseline: Float = Float.NaN
+        id: Int, room: DocRect, cell: DocRect, runs: List<Pair<TextLine, LineRun>>, side: DocAlign, emptyStyle: RunStyle, inCell: InCell, top: Float
     ): TextBlock {
-        val inner = room ?: DocRect(rect.left + CELL_PAD, rect.top, maxOf(rect.left + CELL_PAD + 4f, rect.right - CELL_PAD), rect.bottom)
-        val sorted = runs.filter { it.second.text.isNotBlank() }.sortedWith(compareBy({ it.first.baseline }, { it.second.left }))
-        if (sorted.isEmpty()) {
-            // The layout puts an empty block's first line 0.8 of its size under its top.
-            val top = if (emptyBaseline.isFinite()) emptyBaseline - emptyStyle.size * 0.8f else rect.top + CELL_PAD
-            val region = DocRect(inner.left, top, inner.right, top + emptyStyle.size * 1.2f)
-            val para = DocParagraph(listOf(DocRun("", emptyStyle)), region, cell.align)
-            return TextBlock(id, region, 0, 0, listOf(para), BlockKind.CELL, band = inner)
+        val lines = runs.filter { it.second.text.isNotBlank() }.groupBy { it.first }
+            .map { (line, rs) -> TextLine(line.page, rs.map { it.second }.sortedBy { it.left }, line.baseline) }.sortedWith(compareBy({ it.baseline }, { it.left }))
+        if (lines.isEmpty()) {
+            val region = DocRect(room.left, top, room.right, top + emptyStyle.size * 1.2f)
+            return TextBlock(id, region, 0, 0, listOf(DocParagraph(listOf(DocRun("", emptyStyle)), region, side)), BlockKind.CELL, band = room)
         }
-        val out = ArrayList<DocRun>()
-        var lastLine: TextLine? = null
-        for ((line, run) in sorted) {
-            val sep = if (lastLine == null) "" else if (line !== lastLine) " " else if (run.spaceBefore) " " else ""
-            val st = style(run)
-            val lk = link(run)
-            val text = sep + run.text
-            val prev = out.lastOrNull()
-            if (prev != null && prev.style == st && prev.link == lk) out[out.lastIndex] = prev.copy(text = prev.text + text) else out += DocRun(text, st, lk)
-            lastLine = line
-        }
-        val baselines = sorted.map { it.first.baseline }.distinct().sorted()
-        val size = out.first().style.size.coerceAtLeast(1f)
-        val spacing = if (baselines.size > 1) ((baselines.last() - baselines.first()) / (baselines.size - 1) / size).coerceIn(0.8f, 4f) else 1.2f
-        val region = DocRect(sorted.minOf { it.second.left }, sorted.minOf { it.second.top }, sorted.maxOf { it.second.right }, sorted.maxOf { it.second.bottom })
-        val para = DocParagraph(
-            out, region, cell.align, lineSpacing = spacing, lineCount = baselines.size, baseline = baselines.first(), lastBaseline = baselines.last()
-        )
+        val region = DocRect(lines.minOf { it.left }, lines.minOf { it.top }, lines.maxOf { it.right }, lines.maxOf { it.bottom })
+        val paragraphs = inCell.paragraphs(lines, room, side)
         return TextBlock(
-            id, region, 0, 0, listOf(para), BlockKind.CELL, sourceSpans = sorted.map { it.second.span.index }.distinct().sorted(),
-            band = inner, baseline = baselines.first(), lastBaseline = baselines.last()
+            id, region, 0, 0, paragraphs, BlockKind.CELL, sourceSpans = lines.flatMap { l -> l.runs.map { it.span.index } }.distinct().sorted(),
+            band = room, baseline = paragraphs.first().baseline, lastBaseline = paragraphs.last().lastBaseline,
+            spareLeft = (room.left - cell.left - 1f).coerceAtLeast(0f), spareRight = (cell.right - room.right - 1f).coerceAtLeast(0f)
         )
     }
 }

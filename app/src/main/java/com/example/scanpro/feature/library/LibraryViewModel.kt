@@ -61,6 +61,7 @@ import com.example.scanpro.data.ToolResultFile
 import com.example.scanpro.data.ToolResultsStore
 import com.example.scanpro.feature.phonepdfs.PhoneFile
 import com.example.scanpro.core.util.fileSafeName
+import com.example.scanpro.core.ui.inShareFolder
 import com.example.scanpro.imaging.PdfToolsEngine
 import kotlin.time.Duration
 
@@ -398,14 +399,10 @@ class LibraryViewModel @Inject constructor(
         null,
     ) {
         // Where each document was, so the message's Undo puts every one back in its own folder.
-        val before = LinkedHashMap<String, String>()
-        ids.forEach { id ->
-            val doc = repository.loadDocument(id) ?: return@forEach
-            if (!FolderLock.hides(folderLock.hidden.value, doc.folderName)) before[id] = doc.folderName
-        }
+        val before = repository.folderNamesOf(ids.toList()).filterValues { !FolderLock.hides(folderLock.hidden.value, it) }
         val landed = try {
             before.keys.forEach { repository.setFolder(it, folder) }
-            before.keys.firstOrNull()?.let { repository.loadDocument(it)?.folderName }.orEmpty()
+            before.keys.firstOrNull()?.let { repository.folderNamesOf(listOf(it))[it] }.orEmpty()
         } catch (cancelled: CancellationException) {
             throw stoppedMove(before) ?: cancelled
         }
@@ -438,9 +435,10 @@ class LibraryViewModel @Inject constructor(
     private fun moveBack(folders: Map<String, String>) = operations.enqueue(null, null) {
         var back = 0
         var locked = 0
+        val now = repository.folderNamesOf(folders.keys.toList())
         folders.forEach { (id, was) ->
-            val doc = repository.loadDocument(id) ?: return@forEach
-            if (FolderLock.hides(folderLock.hidden.value, doc.folderName)) locked++
+            val folder = now[id] ?: return@forEach
+            if (FolderLock.hides(folderLock.hidden.value, folder)) locked++
             else { repository.setFolder(id, was); back++ }
         }
         // Said only when something did go back; none did when the folder was locked in the meantime.
@@ -458,11 +456,16 @@ class LibraryViewModel @Inject constructor(
         null,
         context.getString(if (favorite) R.string.lib_msg_added_to_favorites else R.string.lib_msg_removed_from_favorites),
     ) {
-        val accessibleIds = ids.filter { id ->
-            val doc = repository.loadDocument(id) ?: return@filter false
-            !FolderLock.hides(folderLock.hidden.value, doc.folderName)
-        }
-        accessibleIds.forEach { id -> if (repository.loadDocument(id)?.isFavorite == !favorite) repository.toggleFavorite(id) }
+        accessible(ids).forEach { id -> repository.setFavorite(id, favorite) }
+    }
+
+    /**
+     * The documents among [ids] that are in the library and not in a closed locked folder, in the order given. Their
+     * records only: loading each one whole decoded the text of all its pages just to see its folder.
+     */
+    private suspend fun accessible(ids: Set<String>): List<String> {
+        val active = repository.existingIds(ids)
+        return repository.folderNamesOf(ids.filter { it in active }).filterValues { !FolderLock.hides(folderLock.hidden.value, it) }.keys.toList()
     }
 
     /** Takes every document out of the folder; the folder is gone once it holds nothing. */
@@ -521,10 +524,7 @@ class LibraryViewModel @Inject constructor(
     fun moveManyToTrash(ids: Set<String>): Boolean {
         if (ids.isEmpty()) return false
         operations.run(context.resources.getQuantityString(R.plurals.msg_moving_documents_to_recycle_bin, ids.size, ids.size), null) {
-            val accessibleIds = ids.filter { id ->
-                val doc = repository.loadDocument(id) ?: return@filter false
-                !doc.isTrashed && !FolderLock.hides(folderLock.hidden.value, doc.folderName)
-            }
+            val accessibleIds = accessible(ids)
             try {
                 accessibleIds.forEach { repository.moveToTrash(it) }
             } catch (cancelled: CancellationException) {
@@ -585,10 +585,13 @@ class LibraryViewModel @Inject constructor(
             val name = fileSafeName(
                 if (accessible.size == 1) accessible.single().title else "${accessible.first().title} (+${accessible.size - 1})",
             )
-            val out = java.io.File(java.io.File(context.cacheDir, "exports").apply { mkdirs() }, "$name.pdf")
-            if (accessible.size == 1) java.io.File(accessible.single().pdfPath).copyTo(out, overwrite = true)
-            else PdfToolsEngine.mergePdfs(context, accessible.map { Uri.fromFile(java.io.File(it.pdfPath)) }, out)
-            withContext(Dispatchers.Main) { onReady(out) }
+            // A folder of its own, as every other share has: the next one wrote over a file the first app was still reading (F885).
+            inShareFolder(context) { folder ->
+                val out = java.io.File(folder, "$name.pdf")
+                if (accessible.size == 1) java.io.File(accessible.single().pdfPath).copyTo(out, overwrite = true)
+                else PdfToolsEngine.mergePdfs(context, accessible.map { Uri.fromFile(java.io.File(it.pdfPath)) }, out)
+                withContext(Dispatchers.Main) { onReady(out) }
+            }
         }
     }
 

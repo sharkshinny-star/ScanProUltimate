@@ -54,6 +54,9 @@ internal object PageCover {
     fun isCovered(page: PDPage): Boolean = runCatching { Engine(page).hiddenShare() >= COVERED }.getOrDefault(false)
 
     private class Engine(page: PDPage) : PDFGraphicsStreamEngine(page) {
+        // Without it a pattern reads as a plain colour, and a page seen through one as covered (F978).
+        init { PageInk.listen(this) }
+
         private val box = page.cropBox
         private val hidden = BooleanArray(CELLS * CELLS)
         private var path = Path()

@@ -27,7 +27,6 @@ import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationTextMarku
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDBorderStyleDictionary
-import com.tom_roush.pdfbox.text.PDFTextStripper
 import com.tom_roush.pdfbox.text.TextPosition
 import java.io.File
 import java.util.Calendar
@@ -509,7 +508,7 @@ object PdfAnnotateTools {
         if (index !in 0 until doc.numberOfPages) return emptyList()
         val shape = Shape.of(doc.getPage(index))
         val words = ArrayList<WordBox>()
-        val stripper = object : PDFTextStripper() {
+        val stripper = object : PdfWordReader() {
             override fun writeString(text: String, textPositions: MutableList<TextPosition>) {
                 var run = ArrayList<TextPosition>()
                 fun emit() {

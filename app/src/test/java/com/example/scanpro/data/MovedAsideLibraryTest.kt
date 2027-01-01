@@ -84,6 +84,30 @@ class MovedAsideLibraryTest : RepositoryTestBase() {
         assertTrue(recoveryCopies.none { it.exists() })
     }
 
+    /** F888: filing and tagging leave the times alike, so the folder and the tags themselves keep a copy that was put in order. */
+    @Test fun aRecoveredCopyThatWasFiledOrTaggedIsLeftAsItIs() = runBlocking {
+        fun recovered(title: String): ScanDocument {
+            val made = newDocument(1, title = title)
+            return made.copy(pages = made.pages.map { page ->
+                val copy = File(File(page.sourcePath).parentFile, "recovered_${page.id}.jpg")
+                File(page.sourcePath).renameTo(copy)
+                page.copy(sourcePath = copy.absolutePath)
+            }).also { runBlocking(Dispatchers.IO) { db.saveDocument(it) } }
+        }
+        val filed = recovered("Filed")
+        val tagged = recovered("Tagged")
+        val untouched = recovered("Untouched")
+        moveAside(5, filed.copy(title = "Old 1"), tagged.copy(title = "Old 2"), untouched.copy(title = "Old 3"))
+        repository.setFolder(filed.id, "Bills")
+        repository.setTags(tagged.id, "tax")
+
+        assertEquals(1, repository.restoreMovedAsideLibrary(repository.movedAsideLibrary()!!))
+        assertEquals("Filed", load(filed.id)!!.title)
+        assertEquals("Bills", load(filed.id)!!.folderName)
+        assertEquals("Tagged", load(tagged.id)!!.title)
+        assertEquals("Old 3", load(untouched.id)!!.title)
+    }
+
     /** Binning a recovered copy leaves its times alike, so the bin itself must keep it from coming back as an active document. */
     @Test fun aRecoveredCopyInTheBinStaysThere() = runBlocking {
         val made = newDocument(1, title = "Recovered")

@@ -207,6 +207,8 @@ internal fun PagePreviewDialog(
                     onJump = { target -> latestOnPage?.invoke(target) },
                     cacheKey = pages,
                     thumbnail = { i -> ImageProcessor.decodeOrientedScaled(pages[i].imagePath, 96) },
+                    // Pictures in files of their own: two can be read side by side.
+                    drawsAtOnce = 2,
                     floating = false,
                     modifier = Modifier.fillMaxWidth().background(DarkChrome.panel).sideBarsPadding().testTag(PAGE_PREVIEW_STRIP_TAG)
                 )

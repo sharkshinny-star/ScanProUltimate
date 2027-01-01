@@ -51,13 +51,21 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.example.scanpro.R
+import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.memory.MemoryTrim
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 /** Where a dragged page lands: [from] moved by [offsetPx] over cells [stepPx] wide, kept inside [count] pages. Pure, for tests. */
 fun dragTarget(from: Int, offsetPx: Float, stepPx: Float, count: Int): Int =
     if (stepPx <= 0f || count <= 0) from else (from + Math.round(offsetPx / stepPx)).coerceIn(0, count - 1)
+
+/** A cache for the strip's pictures: at most 6 MB, given up when the phone is short of memory. */
+fun pageThumbCache(): LruCache<Int, Bitmap> = MemoryTrim.track(object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
+    override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
+})
 
 /**
  * The strip of small page pictures shared by the viewer, Annotate, Sign and Fill scan (A6). [currentPage] is 0-based and
@@ -66,12 +74,11 @@ fun dragTarget(from: Int, offsetPx: Float, stepPx: Float, count: Int): Int =
  * earlier and later moves also offered as TalkBack actions. Pictures come from [thumbnail] (called off the main thread)
  * and are cached per [cacheKey], so scrolling back does not draw them again. The strip is bounded in width and each cell
  * is a fixed 48 dp, so it never stretches inside a bar.
+ *
+ * [drawsAtOnce] pictures are drawn at a time, however many cells are waiting. A PDF draws one page at a time, so the
+ * others would only wait for its lock, where they cannot be stopped: a fling through a long PDF's strip used to put a
+ * drawing for every page it passed in front of the page being read. A cell scrolled away before its turn is dropped.
  */
-/** A cache for the strip's pictures: at most 6 MB, given up when the phone is short of memory. */
-fun pageThumbCache(): LruCache<Int, Bitmap> = MemoryTrim.track(object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
-    override fun sizeOf(key: Int, value: Bitmap) = value.byteCount
-})
-
 @Composable
 fun PageThumbStrip(
     pageCount: Int,
@@ -86,8 +93,10 @@ fun PageThumbStrip(
     onReorder: ((from: Int, to: Int) -> Unit)? = null,
     floating: Boolean = true,
     /** The pictures, when the caller keeps them longer than the strip is on screen ([pageThumbCache]); else the strip's own. */
-    cache: LruCache<Int, Bitmap>? = null
+    cache: LruCache<Int, Bitmap>? = null,
+    drawsAtOnce: Int = 1
 ) {
+    val turns = remember(cacheKey, drawsAtOnce) { Semaphore(drawsAtOnce) }
     val own = remember(cacheKey, cache == null) { if (cache == null) pageThumbCache() else null }
     val thumbs = cache ?: own!!
     val stripState = rememberLazyListState()
@@ -112,8 +121,17 @@ fun PageThumbStrip(
                 var thumb by remember(cacheKey, index) { mutableStateOf(thumbs[index]) }
                 LaunchedEffect(cacheKey, index) {
                     if (thumb != null) return@LaunchedEffect
-                    thumb = withContext(Dispatchers.IO) {
-                        runCatching { thumbnail(index) }.getOrNull()?.also { thumbs.put(index, it) }
+                    thumb = turns.withPermit {
+                        withContext(BackgroundWork.thumbnails) {
+                            val drawn = try {
+                                thumbnail(index)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Throwable) {
+                                null
+                            }
+                            drawn?.also { thumbs.put(index, it) }
+                        }
                     }
                 }
                 val isMarked = index in marked

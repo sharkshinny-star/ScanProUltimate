@@ -30,7 +30,13 @@ internal object DocLayout {
      */
     data class Line(
         val pieces: List<Piece>, val baseline: Float, val left: Float, val right: Float, val wordSpacing: Float, val size: Float,
-        val start: Int, val end: Int, val last: Boolean
+        val start: Int, val end: Int, val last: Boolean,
+        /** Which of the paragraph's lines on the page ([DocParagraph.places]) it starts as; -1 for none of them. */
+        val place: Int = -1,
+        /** True when it is that line, word for word: it stays as it is drawn there, moved at most (F958). */
+        val stays: Boolean = false,
+        /** The hyphen it ends with, where the page splits a word and the paragraph's text has it whole. */
+        val hyphen: Piece? = null
     ) {
         val text: String get() = pieces.joinToString("") { it.text }
         val top: Float get() = baseline - size * 0.9f
@@ -56,16 +62,26 @@ internal object DocLayout {
     /** The baseline step of a line [size] high in [p]. */
     fun step(p: DocParagraph, size: Float): Float = size.coerceAtLeast(1f) * p.lineSpacing.coerceIn(0.8f, 4f)
 
+    /** How far above the baseline of a line [lineSize] large letters in [style] stand ("15th", "m2"); below it when negative. */
+    fun rise(style: RunStyle, lineSize: Float): Float = if (style.rise != 0f) style.rise else when (style.script) {
+        PdfTextEditor.Script.SUPER -> lineSize * 0.33f
+        PdfTextEditor.Script.SUB -> -lineSize * 0.14f
+        PdfTextEditor.Script.NONE -> 0f
+    }
+
     /** The size of [p]'s first letters (11 for an empty paragraph). */
     fun firstSize(p: DocParagraph): Float = p.runs.firstOrNull { it.text.isNotBlank() }?.style?.size ?: p.runs.firstOrNull()?.style?.size ?: 11f
 
     /**
      * [p] laid out in a column from [left] to [right] (infinite: one line per paragraph), its first baseline at
      * [firstBaseline]. Indents and the marker as [DocParagraph] says. [extraWordSpacing] is added at every space (a line
-     * already justified elsewhere); [justifyLast] stretches the last line too.
+     * already justified elsewhere); [justifyLast] stretches the last line too. With [onPage], the paragraph as the page has it,
+     * its lines are broken as they are there as far as the changed words allow ([PageLines]); one of them may then be a little
+     * longer than the column where there is nothing beside it for [spareLeft] and [spareRight] points.
      */
     fun paragraph(
-        p: DocParagraph, left: Float, right: Float, firstBaseline: Float, measure: TextShaper, extraWordSpacing: Float = 0f, justifyLast: Boolean = false
+        p: DocParagraph, left: Float, right: Float, firstBaseline: Float, measure: TextShaper, extraWordSpacing: Float = 0f, justifyLast: Boolean = false,
+        onPage: DocParagraph? = null, spareLeft: Float = 0f, spareRight: Float = 0f
     ): Para {
         val letters = Letters(p, measure)
         val text = letters.text
@@ -89,23 +105,36 @@ internal object DocLayout {
         // A line as long as the paragraph has on the page fits, also when it reaches past the column's other lines.
         val own = if (p.align == DocAlign.LEFT || p.align == DocAlign.JUSTIFY) p.places.maxOfOrNull { it.right } ?: Float.NEGATIVE_INFINITY else Float.NEGATIVE_INFINITY
         val lineRight = maxOf(right - p.indentRight, own)
-        letters.fitTabs(firstLeft, p.tabs)
+        letters.fitTabs(p.tabs) { 0 to firstLeft }
         val wrap = right.isFinite()
-        val ranges = breakRanges(text, { n ->
-            if (!wrap) null else (lineRight + 0.01f - if (n == 0) firstLeft else inner).coerceAtLeast(MIN_WIDTH)
-        }) { a, b -> width(a, b) }
+        fun roomOf(n: Int) = (lineRight + 0.01f - if (n == 0) firstLeft else inner).coerceAtLeast(MIN_WIDTH)
+        val page = if (wrap && onPage != null) PageLines.of(onPage, p, letters, measure, lineRight, spareLeft, spareRight) else null
+        val ranges = breakRanges(text, { n -> if (wrap) roomOf(n) else null }, { a, b -> width(a, b) }) { start, n -> page?.lineFrom(start, roomOf(n)) }
         val lines = ArrayList<Line>(ranges.size)
         var baseline = firstBaseline
         ranges.forEachIndexed { n, range ->
             val a = range.first
             val b = range.last + 1
-            val x0 = if (n == 0) firstLeft else inner
-            val natural = width(a, b)
-            val spaces = (a until b).count { text[it] == ' ' }
-            val room = lineRight - x0
             val last = n == ranges.lastIndex
-            val stretch = wrap && p.align == DocAlign.JUSTIFY && (!last || justifyLast) && spaces > 0 && natural < room
-            val ws = if (stretch) (room - natural) / spaces else extraWordSpacing
+            val place = page?.placeOf(a) ?: -1
+            // As far below the line above as it is on the page, when that is the line above there too.
+            val pitch = if (n > 0 && place > 0 && lines[n - 1].place == place - 1) page!!.pitch(place) else null
+            val same = if (place >= 0) page!!.unchanged(place, a, b) else null
+            if (same != null) {
+                if (n > 0) baseline += pitch ?: step(p, same.size)
+                lines += same.copy(baseline = baseline, last = last)
+                return@forEachIndexed
+            }
+            val hyphen = page?.hyphenAfter(a, b)?.let { Piece("-", it, 0f, measure.width("-", it), b) }
+            val x0 = if (place < 0 || p.align == DocAlign.CENTRE || p.align == DocAlign.RIGHT) (if (n == 0) firstLeft else inner) else page!!.at(place).left
+            val natural = width(a, b) + (hyphen?.width ?: 0f)
+            val spaces = (a until b).count { text[it] == ' ' }
+            // (The last line of a paragraph that goes on on the next page is as wide as the others.)
+            val toEnd = !last || justifyLast || page?.lastIsFull(lineRight) == true && natural > 0.85f * (lineRight - x0)
+            val room = (if (place >= 0 && p.align == DocAlign.JUSTIFY && toEnd) maxOf(page!!.at(place).right, lineRight - 1.5f) else lineRight) - x0
+            // A line that was as full on the page may have its words a little closer.
+            val stretch = wrap && p.align == DocAlign.JUSTIFY && toEnd && spaces > 0 && (natural < room || place >= 0)
+            val ws = if (stretch) ((room - natural) / spaces).coerceAtLeast(-CLOSER * styleAt(a).size) else if (place >= 0) page!!.evenness(place) else extraWordSpacing
             val shift = if (!wrap) 0f else when (p.align) {
                 DocAlign.LEFT, DocAlign.JUSTIFY -> 0f
                 DocAlign.CENTRE -> (room - natural - ws * spaces) / 2f
@@ -113,7 +142,7 @@ internal object DocLayout {
             }
             val size = (a until b).map { styleAt(it) }.filter { it.script == PdfTextEditor.Script.NONE }.maxOfOrNull { it.size }
                 ?: (if (b > a) styleAt(a).size else styleAt(minOf(a, text.length - 1).coerceAtLeast(0)).size)
-            if (n > 0) baseline += step(p, size)
+            if (n > 0) baseline += pitch ?: step(p, size)
             val pieces = segments(a, b).map { r ->
                 val s = r.first
                 val e = r.last + 1
@@ -121,7 +150,8 @@ internal object DocLayout {
                 val inside = (s until e).count { text[it] == ' ' }
                 Piece(text.substring(s, e), styleAt(s), x0 + shift + width(a, s) + before * ws, width(s, e) + inside * ws, s, letters.linkAt(s))
             }
-            lines += Line(pieces, baseline, x0 + shift, x0 + shift + natural + ws * spaces, ws, size, a, b, last)
+            val end = x0 + shift + natural + ws * spaces
+            lines += Line(pieces, baseline, x0 + shift, end, ws, size, a, b, last, place, hyphen = hyphen?.copy(x = end - hyphen.width))
         }
         return Para(p, lines, marker)
     }
@@ -137,15 +167,30 @@ internal object DocLayout {
         /** How wide each tab is, by its offset ([fitTabs]). */
         private val tabs = HashMap<Int, Float>()
 
-        /** Gives each tab the room to the place its words had on the page ([stops], one per tab), for a line from [left]. */
-        fun fitTabs(left: Float, stops: List<Float>) {
+        /** Gives each tab the room to the place its words had on the page ([stops], one per tab); [lineOf] says where the line a tab is on starts, as an offset and a place. */
+        fun fitTabs(stops: List<Float>, lineOf: (Int) -> Pair<Int, Float>) {
             val at = text.indices.filter { text[it] == '\t' }
+            if (at.isEmpty()) return
             at.forEachIndexed { k, i ->
                 val least = styleAt(i).size * 0.5f
-                tabs[i] = if (stops.size == at.size) maxOf(stops[k] - left - width(0, i), least) else least
+                val (start, left) = lineOf(i)
+                tabs[i] = if (stops.size == at.size) maxOf(stops[k] - left - width(start, i), least) else least
             }
             widths.clear()
         }
+
+        /**
+         * Words after a tab that end at the column's right edge are set to it (the page numbers of a contents list, a date): the
+         * last tab before [end] of the line from [start] is as wide as lets them end [long] points from the line's start.
+         */
+        fun endTab(start: Int, end: Int, long: Float) {
+            val i = (end - 1 downTo start).firstOrNull { text[it] == '\t' } ?: return
+            tabs[i] = maxOf(long - width(start, i) - width(i + 1, end), styleAt(i).size * 0.5f)
+            widths.clear()
+        }
+
+        /** The same for a paragraph with its lines where the page has them ([places]). */
+        fun fitTabs(p: DocParagraph) = fitTabs(p.tabs) { i -> p.places.last { it.start <= i }.let { it.start to it.left } }
 
         val text = p.text
         private val styles = ArrayList<RunStyle>(text.length)
@@ -157,6 +202,10 @@ internal object DocLayout {
 
         fun styleAt(i: Int) = styles.getOrNull(i) ?: fallback
         fun linkAt(i: Int): String? = links.getOrNull(i)
+
+        /** True when its letter [i] is letter [j] of [other], drawn alike. */
+        fun alike(i: Int, other: Letters, j: Int): Boolean =
+            text[i] == other.text[j] && links[i] == other.links[j] && (styles[i] === other.styles[j] || styles[i] == other.styles[j])
 
         /** Characters [a] until [b] cut where the style or link changes. */
         fun segments(a: Int, b: Int): List<IntRange> {
@@ -170,6 +219,9 @@ internal object DocLayout {
             }
             return out
         }
+
+        /** How wide [other] is, drawn as letter [i] is. */
+        fun width(other: String, i: Int): Float = measure.width(other, styleAt(i))
 
         fun width(a: Int, b: Int): Float = if (b <= a) 0f else widths.getOrPut(a.toLong() shl 32 or b.toLong()) {
             segments(a, b).sumOf { r -> (if (text[r.first] == '\t') tabs[r.first] ?: 0f else measure.width(text.substring(r.first, r.last + 1), styleAt(r.first))).toDouble() }.toFloat()
@@ -192,25 +244,234 @@ internal object DocLayout {
      * there, with the letters shared out by how wide they measure. Null when the places are not known.
      */
     private fun asPlaced(p: DocParagraph, measure: TextShaper, dy: Float): List<Line>? {
-        val places = p.places
+        if (!placesKnown(p)) return null
         val letters = Letters(p, measure)
+        letters.fitTabs(p)
+        return p.places.indices.map { lineAt(p, letters, it).let { l -> l.copy(baseline = l.baseline + dy) } }
+    }
+
+    private fun placesKnown(p: DocParagraph) =
+        p.places.isNotEmpty() && p.places.last().start <= p.text.length && p.places.zipWithNext().none { (a, b) -> b.start < a.start }
+
+    /** Where the letters of line [n] of [p] on the page end, the space after them left out. */
+    private fun endOf(p: DocParagraph, text: String, n: Int): Int {
+        val a = p.places[n].start
+        var b = p.places.getOrNull(n + 1)?.start ?: return text.length
+        while (b > a && text[b - 1] == ' ') b--
+        return b
+    }
+
+    /** True when a word of [text] that is split at [i] has a hyphen there on the page: not in a script without spaces between words. */
+    private fun splitsAt(text: String, i: Int): Boolean {
+        fun hyphenated(c: Char) = c.isLetter() && Character.UnicodeScript.of(c.code) in HYPHENATED
+        return i in 1 until text.length && hyphenated(text[i - 1]) && hyphenated(text[i])
+    }
+
+    /** Line [n] of [p] as it is on the page. */
+    private fun lineAt(p: DocParagraph, letters: Letters, n: Int): Line {
+        val at = p.places[n]
         val text = letters.text
-        if (places.isEmpty() || places.last().start > text.length || places.zipWithNext().any { (a, b) -> b.start < a.start }) return null
-        letters.fitTabs(places.first().left, p.tabs)
-        return places.mapIndexed { n, at ->
-            val a = at.start
-            var b = places.getOrNull(n + 1)?.start ?: text.length
-            while (b > a && n < places.lastIndex && text[b - 1] == ' ') b--
-            val natural = letters.width(a, b)
-            val spaces = (a until b).count { text[it] == ' ' }
-            val room = at.right - at.left
-            val last = n == places.lastIndex
-            val ws = if (p.align == DocAlign.JUSTIFY && !last && spaces > 0) (room - natural) / spaces else 0f
-            val factor = if (ws != 0f || natural <= 0f) 1f else room / natural
-            fun x(i: Int) = at.left + letters.width(a, i) * factor + (a until i).count { text[it] == ' ' } * ws
-            val pieces = letters.segments(a, b).map { r -> Piece(text.substring(r.first, r.last + 1), letters.styleAt(r.first), x(r.first), x(r.last + 1) - x(r.first), r.first, letters.linkAt(r.first)) }
-            val size = (a until b).maxOfOrNull { letters.styleAt(it).size } ?: firstSize(p)
-            Line(pieces, at.baseline + dy, at.left, at.right, ws, size, a, b, last)
+        val a = at.start
+        val b = endOf(p, text, n)
+        val hyphen = if (b > a && n < p.places.lastIndex && splitsAt(text, b)) Piece("-", letters.styleAt(b - 1), 0f, letters.width("-", b - 1), b) else null
+        val natural = letters.width(a, b) + (hyphen?.width ?: 0f)
+        val spaces = (a until b).count { text[it] == ' ' }
+        val room = at.right - at.left
+        val last = n == p.places.lastIndex
+        val ws = if (p.align == DocAlign.JUSTIFY && !last && spaces > 0) (room - natural) / spaces else 0f
+        val factor = if (ws != 0f || natural <= 0f) 1f else room / natural
+        fun x(i: Int) = at.left + letters.width(a, i) * factor + (a until i).count { text[it] == ' ' } * ws
+        val pieces = letters.segments(a, b).map { r -> Piece(text.substring(r.first, r.last + 1), letters.styleAt(r.first), x(r.first), x(r.last + 1) - x(r.first), r.first, letters.linkAt(r.first)) }
+        val size = (a until b).maxOfOrNull { letters.styleAt(it).size } ?: firstSize(p)
+        return Line(pieces, at.baseline, at.left, at.right, ws, size, a, b, last, n, stays = true, hyphen = hyphen?.copy(x = at.right - hyphen.width))
+    }
+
+    /**
+     * The lines a changed paragraph has on the page, and where in its new text they start (F958). A page's lines are not where this
+     * layout would break them: the program that made the PDF measured with other widths, split words and evened lines out over the
+     * whole paragraph. Broken anew, one letter put right changed lines nobody had touched, and the text below moved up or down. So a
+     * line whose words did not change stays, and the changed one ends where it did as long as its words fit it.
+     */
+    private class PageLines private constructor(
+        private val was: DocParagraph, private val old: Letters, private val p: DocParagraph, private val new: Letters, private val spareLeft: Float, private val spareRight: Float
+    ) {
+        private val places = was.places
+        /** Where each line of the page starts in the new text; -1 where that is not known. */
+        private val starts = IntArray(places.size) { -1 }
+        private val byStart = HashMap<Int, Int>()
+
+        fun placeOf(start: Int): Int = byStart[start] ?: -1
+        fun at(place: Int): LinePlace = places[place]
+        fun pitch(place: Int): Float = places[place].baseline - places[place - 1].baseline
+
+        /**
+         * How much wider each space of line [place] is on the page than in its font, or narrower: Word sets letters a little closer
+         * than the font does, and a line set anew without that came out longer than its room (F973). None in a justified line, whose
+         * spaces are worked out, or one with tabs.
+         */
+        fun evenness(place: Int): Float {
+            val from = places[place].start
+            val to = endOf(was, old.text, place)
+            val spaces = (from until to).count { old.text[it] == ' ' }
+            if (spaces == 0 || p.align == DocAlign.JUSTIFY || (from until to).any { old.text[it] == '\t' }) return 0f
+            val hyphen = if (place < places.lastIndex && splitsAt(old.text, to)) old.width("-", to - 1) else 0f
+            val most = CLOSER * old.styleAt(from).size
+            return ((places[place].right - places[place].left - old.width(from, to) - hyphen) / spaces).coerceIn(-most, most)
+        }
+
+        /** Letters [a] until [b] of [l], with the spaces of line [place]. */
+        private fun long(l: Letters, a: Int, b: Int, place: Int): Float = l.width(a, b) + evenness(place).let { e -> if (e == 0f) 0f else e * (a until b).count { l.text[it] == ' ' } }
+        fun lastIsFull(right: Float): Boolean = was.align == DocAlign.JUSTIFY && places.size > 1 && right - places.last().right <= 1.5f
+
+        /** Line [place] as the page has it, when letters [a] until [b] of the new text are its letters; else null. */
+        fun unchanged(place: Int, a: Int, b: Int): Line? {
+            if (!same(place, a, b)) return null
+            val from = places[place].start
+            val line = lineAt(was, old, place)
+            return line.copy(pieces = line.pieces.map { it.copy(start = it.start - from + a) }, start = a, end = b, hyphen = line.hyphen?.copy(start = b))
+        }
+
+        private fun same(place: Int, a: Int, b: Int): Boolean {
+            val from = places[place].start
+            // The line of a list's item has its number, often in one piece with the words.
+            if (place == 0 && (p.list != was.list || p.listMarker != was.listMarker)) return false
+            return endOf(was, old.text, place) - from == b - a && (0 until b - a).all { old.alike(from + it, new, a + it) }
+        }
+
+        /** True when the page breaks before line [place] inside a word: at a hyphen, or in a script that has no spaces. */
+        private fun insideWord(place: Int) = places[place].start.let { it > 0 && old.text[it - 1] != ' ' }
+
+        /** Where the line from [start] of the new text ends and where the next one starts, as on the page; null when it is to be broken anew for [room]. */
+        fun lineFrom(start: Int, room: Float): Pair<Int, Int>? {
+            val place = byStart[start] ?: return null
+            val text = new.text
+            if (place == places.lastIndex) {
+                val fits = same(place, start, text.length) || long(new, start, text.length, place) <= maxOf(room + give(start, text.length, true), long(old, places[place].start, old.text.length, place))
+                return if (fits) text.length to text.length + 1 else null
+            }
+            val next = starts[place + 1]
+            if (next <= start || next >= text.length) return null
+            val inside = insideWord(place + 1)
+            if ((text[next - 1] != ' ') != inside || inside && text[next] == ' ') return null
+            var end = next
+            while (end > start && text[end - 1] == ' ') end--
+            if (same(place, start, end)) return end to next
+            val from = places[place].start
+            val to = endOf(was, old.text, place)
+            val hyphen = if (hyphenAfter(start, end) != null) new.width("-", end - 1) else 0f
+            if (long(new, start, end, place) + hyphen > maxOf(room + give(start, end, false), long(old, from, to, place) + hyphen)) return null
+            // Shorter now, so that the next word fits, as it did not before.
+            fun withNext(l: Letters, a: Int, at: Int): Float = long(l, a, if (inside) DocClusters.ceiling(l.text, at + 1) else l.text.indexOf(' ', at).let { if (it < 0) l.text.length else it }, place)
+            return if (withNext(new, start, next) <= room && withNext(old, from, places[place + 1].start) > room) null else end to next
+        }
+
+        /**
+         * How much longer than its room the line of letters [a] until [b] may be (F973): as much as its words can stand closer in a
+         * justified one, else a letter or so where nothing is beside it, less in a line with others below it.
+         */
+        private fun give(a: Int, b: Int, last: Boolean): Float {
+            val size = new.styleAt(a).size
+            if (p.align == DocAlign.JUSTIFY && !last) return CLOSER * size * (a until b).count { new.text[it] == ' ' }
+            val spare = when (p.align) {
+                DocAlign.CENTRE -> 2f * minOf(spareLeft, spareRight)
+                DocAlign.RIGHT -> spareLeft
+                else -> spareRight
+            }
+            return minOf(spare, if (last) size else 0.5f * size)
+        }
+
+        /** What the hyphen after a line of letters [a] until [b] is drawn in, when the page splits a word there; else null. */
+        fun hyphenAfter(a: Int, b: Int): RunStyle? {
+            val place = byStart[a] ?: return null
+            return if (b > a && starts.getOrNull(place + 1) == b && insideWord(place + 1) && splitsAt(new.text, b)) new.styleAt(b - 1) else null
+        }
+
+        private fun find() {
+            val a = old.text
+            val b = new.text
+            val most = minOf(a.length, b.length)
+            var head = 0
+            while (head < most && old.alike(head, new, head)) head++
+            var tail = 0
+            while (tail < most - head && old.alike(a.length - 1 - tail, new, b.length - 1 - tail)) tail++
+            val words = lazy(LazyThreadSafetyMode.NONE) { SameWords(old, new) }
+            var before = -1
+            for ((k, place) in places.withIndex()) {
+                val s = place.start
+                val at = if (k == 0) 0 else if (s <= head) s else if (s >= a.length - tail) s + b.length - a.length else words.value.of(s)
+                if (at <= before || at > b.length) continue
+                starts[k] = at
+                byStart[at] = k
+                before = at
+            }
+        }
+
+        companion object {
+            /** Null when the lines of [was] are not known, or [p] is not set as it was: then all of it is laid out anew. [right] is where its lines end. */
+            fun of(was: DocParagraph, p: DocParagraph, new: Letters, measure: TextShaper, right: Float, spareLeft: Float, spareRight: Float): PageLines? {
+                if (!placesKnown(was) || p.align != was.align || p.indentLeft != was.indentLeft || p.indentRight != was.indentRight || p.firstIndent != was.firstIndent || p.lineSpacing != was.lineSpacing) return null
+                val old = Letters(was, measure)
+                old.fitTabs(was)
+                return PageLines(was, old, p, new, spareLeft, spareRight).apply {
+                    find()
+                    new.fitTabs(p.tabs) { i -> places.indices.last { k -> starts[k] in 0..i }.let { k -> starts[k] to places[k].left } }
+                    if (p.tabs.isNotEmpty()) for ((k, place) in places.withIndex()) if (starts[k] >= 0 && place.right >= right - 1.5f) {
+                        val end = if (k == places.lastIndex) new.text.length else starts[k + 1].let { e -> if (e < 0) e else e - (if (new.text[e - 1] == ' ') 1 else 0) }
+                        if (end > starts[k]) new.endTab(starts[k], end, place.right - place.left)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Which words of [new] the words of [old] are: the most of them in one order, so that several changes in one paragraph are told apart. */
+    private class SameWords(private val old: Letters, private val new: Letters) {
+        private val was = words(old.text)
+        private val now = words(new.text)
+        private val match = IntArray(was.size) { -1 }
+
+        private fun words(text: String): List<IntRange> {
+            val out = ArrayList<IntRange>()
+            var a = 0
+            for (i in 0..text.length) if (i == text.length || text[i] == ' ') { if (i > a) out += a until i; a = i + 1 }
+            return out
+        }
+
+        private fun same(i: Int, j: Int): Boolean {
+            val a = was[i]
+            val b = now[j]
+            return a.last - a.first == b.last - b.first && (0..a.last - a.first).all { old.alike(a.first + it, new, b.first + it) }
+        }
+
+        init {
+            var head = 0
+            while (head < minOf(was.size, now.size) && same(head, head)) { match[head] = head; head++ }
+            var tail = 0
+            while (tail < minOf(was.size, now.size) - head && same(was.lastIndex - tail, now.lastIndex - tail)) { match[was.lastIndex - tail] = now.lastIndex - tail; tail++ }
+            val n = was.size - head - tail
+            val m = now.size - head - tail
+            if (n > 0 && m > 0 && n.toLong() * m <= MOST_PAIRS) {
+                val longest = Array(n + 1) { IntArray(m + 1) }
+                for (i in n - 1 downTo 0) for (j in m - 1 downTo 0) longest[i][j] = if (same(head + i, head + j)) longest[i + 1][j + 1] + 1 else maxOf(longest[i + 1][j], longest[i][j + 1])
+                var i = 0
+                var j = 0
+                while (i < n && j < m) when {
+                    same(head + i, head + j) -> { match[head + i] = head + j; i++; j++ }
+                    longest[i + 1][j] >= longest[i][j + 1] -> i++
+                    else -> j++
+                }
+            }
+        }
+
+        /** Where the word, or part of a word, that starts at [offset] of the old text is in the new one; -1 when that is not known. */
+        fun of(offset: Int): Int {
+            val i = was.indexOfFirst { offset in it }
+            if (i < 0) return -1
+            if (match[i] >= 0) return now[match[i]].first + offset - was[i].first
+            // The word itself is another one: it is where the word before it ends.
+            if (offset != was[i].first || i == 0 || match[i - 1] < 0) return -1
+            val end = now[match[i - 1]].last + 1
+            return if (end < new.text.length) end + 1 else -1
         }
     }
 
@@ -257,7 +518,10 @@ internal object DocLayout {
                     else -> 0f
                 }
                 if (move == 0f) one else one.copy(lines = one.lines.map { l -> l.copy(left = l.left + move, right = l.right + move, pieces = l.pieces.map { it.copy(x = it.x + move) }) })
-            } else paragraph(p, band.left, if (p.align == DocAlign.LEFT && block.roomRight > band.right) block.roomRight else band.right, first, measure)
+            } else paragraph(
+                p, band.left, if (p.align == DocAlign.LEFT && block.roomRight > band.right) block.roomRight else band.right, first, measure,
+                onPage = extracted.firstOrNull { p.samePlace(it) }, spareLeft = original?.spareLeft ?: 0f, spareRight = original?.spareRight ?: 0f
+            )
             val one = if (!kept) laid else (if (running) laid else within(laid, p)).copy(kept = true, shift = first - p.baseline)
             paras += one
             previousLast = one.lastBaseline
@@ -275,44 +539,55 @@ internal object DocLayout {
      * [PdfTextEditor.layoutRanges] does for the save engine's other paths; a word wider than a whole line is cut where it
      * fills one, but only between grapheme clusters ([DocClusters]), never inside a conjunct, before a vowel sign or
      * between the halves of an emoji. [wrapWidth] gives line n's room (null: no wrapping); [width] measures characters
-     * a until b shaped as one run.
+     * a until b shaped as one run. [asOnPage] may say where the line n that starts at an offset ends and where the next one
+     * starts (past the text's end for none), or null to break it here ([PageLines]).
      */
-    fun breakRanges(text: String, wrapWidth: (Int) -> Float?, width: (Int, Int) -> Float): List<IntRange> {
+    fun breakRanges(text: String, wrapWidth: (Int) -> Float?, width: (Int, Int) -> Float, asOnPage: (start: Int, n: Int) -> Pair<Int, Int>? = { _, _ -> null }): List<IntRange> {
         val lines = ArrayList<IntRange>()
-        var lineStart = 0
-        var lineEnd = 0
-        var empty = true
-        var at = 0
-        val to = text.length
-        while (at <= to) {
-            var wordEnd = at
-            while (wordEnd < to && text[wordEnd] != ' ') wordEnd++
-            val limit = wrapWidth(lines.size)
-            if (empty || limit == null || width(lineStart, wordEnd) <= limit) {
-                lineEnd = wordEnd
-                empty = false
-            } else {
-                lines += lineStart until lineEnd
-                lineStart = at
-                lineEnd = wordEnd
-            }
-            while (true) {
-                val room = wrapWidth(lines.size) ?: break
-                if (width(lineStart, lineEnd) <= room) break
-                val firstCluster = DocClusters.ceiling(text, lineStart + 1)
-                if (firstCluster >= lineEnd) break
-                var cut = DocClusters.floor(text, lineEnd - 1)
-                while (cut > firstCluster && width(lineStart, cut) > room) cut = DocClusters.floor(text, cut - 1)
-                if (cut <= lineStart) cut = firstCluster
-                if (cut >= lineEnd) break
-                lines += lineStart until cut
-                lineStart = cut
-            }
-            at = wordEnd + 1
+        var start = 0
+        while (start <= text.length) {
+            val (end, next) = asOnPage(start, lines.size) ?: lineOf(text, start, wrapWidth(lines.size), width)
+            lines += start until end
+            start = next
         }
-        lines += lineStart until lineEnd
         return lines
     }
 
+    /** The end of the line of [text] from [start] that fills [room], and where the next one starts: past the text's end when this is the last. */
+    private fun lineOf(text: String, start: Int, room: Float?, width: (Int, Int) -> Float): Pair<Int, Int> {
+        var end = start
+        var at = start
+        while (at <= text.length) {
+            var wordEnd = at
+            while (wordEnd < text.length && text[wordEnd] != ' ') wordEnd++
+            if (room != null && width(start, wordEnd) > room) {
+                if (at > start) return end to at
+                // One word wider than the line. The most letters that fit, by halves: a word without spaces can be a whole paragraph (Chinese, F896).
+                var cut = DocClusters.ceiling(text, start + 1)
+                if (cut < wordEnd) {
+                    var most = DocClusters.floor(text, wordEnd - 1)
+                    while (cut < most) {
+                        val middle = (cut + most + 1) / 2
+                        val mid = DocClusters.floor(text, middle).takeIf { it > cut } ?: DocClusters.ceiling(text, middle)
+                        if (width(start, mid) <= room) cut = mid else most = DocClusters.floor(text, mid - 1)
+                    }
+                    if (cut < wordEnd) return cut to cut
+                }
+            }
+            end = wordEnd
+            at = wordEnd + 1
+        }
+        return end to text.length + 1
+    }
+
+    /** Scripts whose words are split with a hyphen. */
+    private val HYPHENATED = setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.GREEK, Character.UnicodeScript.CYRILLIC, Character.UnicodeScript.ARMENIAN, Character.UnicodeScript.GEORGIAN)
+
+    /** The most pairs of words compared to find which words of a changed paragraph are the old ones. */
+    private const val MOST_PAIRS = 250_000L
+
     private const val MIN_WIDTH = 12f
+
+    /** How much closer the words of a line may stand to fit it, in font sizes for each space. */
+    private const val CLOSER = 0.06f
 }

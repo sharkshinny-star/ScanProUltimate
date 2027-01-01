@@ -123,12 +123,14 @@ class CropCornerGuardTest {
             moveTo(Offset(inset + 0.5f * side, inset + 0.1f * side))
             moveTo(Offset(inset + 0.97f * side, inset + 0.1f * side))
             moveTo(Offset(inset + 0.97f * side, inset + 0.95f * side))
-            up()
         }
-        assertTrue("the drag must have produced at least one change", quads.isNotEmpty())
+        // The outline follows the finger on the canvas alone; the screen, and what it works out from the outline, hears once.
+        assertEquals("nothing is told while the finger is down", 0, quads.size)
+        compose.onNodeWithContentDescription(description).performTouchInput { up() }
+        assertEquals("the drag is one change", 1, quads.size)
         quads.forEach { q ->
             val corners = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).map { QuadGeometry.P(it.x.toDouble(), it.y.toDouble()) }
-            assertTrue("every outline during the drag is convex: $corners", QuadGeometry.isConvex(corners))
+            assertTrue("the outline is convex: $corners", QuadGeometry.isConvex(corners))
             assertFalse(QuadGeometry.normalisedArea(corners) < QuadGeometry.MIN_OUTLINE_AREA)
         }
     }

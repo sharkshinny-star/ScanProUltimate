@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,7 +86,7 @@ internal fun rememberNotificationAsker(state: NotificationSettings): Notificatio
     // so only "no rationale before and after" can mean Android refused without showing a dialog. A first dialog closed
     // without a choice gives the same values, so how long the answer took tells the two apart.
     var rationaleBefore by remember { mutableStateOf(false) }
-    var askedAtMillis by remember { mutableStateOf(0L) }
+    var askedAtMillis by remember { mutableLongStateOf(0L) }
     val rationaleNow: () -> Boolean = {
         val activity = context.findActivity()
         Build.VERSION.SDK_INT < 33 || activity == null ||

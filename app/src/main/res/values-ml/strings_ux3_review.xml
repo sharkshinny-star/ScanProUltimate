@@ -3,7 +3,6 @@
     <!-- W2-A: the overflow-menu entry that opens the Reorder panel (the page strip also reorders by dragging). -->
     <string name="ux3_review_reorder_pages">പേജുകളുടെ ക്രമം മാറ്റുക</string>
     <!-- W2-A: what a screen reader says for the Undo chip that follows a change. -->
-    <string name="ux3_review_undo_chip_cd">അവസാന മാറ്റം പഴയപടിയാക്കുക</string>
     <!-- W2-A: shoot only the front of a composed both-sides ID card again. -->
     <string name="ux3_review_retake_front">മുൻവശം വീണ്ടും എടുക്കുക</string>
     <!-- W2-A: shoot only the back again. -->

@@ -373,7 +373,8 @@ private fun NupResultPreview(uri: Uri, grid: PdfNupTools.NupGrid, confirmLabel: 
             dismissButton = { TextButton(onClick = onBack) { Text(stringResource(R.string.common_cancel)) } }
         )
         else -> {
-            val render: suspend (Int, Int) -> Bitmap? = { index, width -> withContext(Dispatchers.IO) { ready.session.render(index, width) } }
+            // The preview asks on its own low-priority threads; sent on to Dispatchers.IO, every page of a fling queued there.
+            val render: suspend (Int, Int) -> Bitmap? = { index, width -> ready.session.render(index, width) }
             ResultPreviewScreen(
                 title = stringResource(R.string.tools_card_nup),
                 pageCount = ready.pageCount,

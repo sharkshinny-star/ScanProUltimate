@@ -26,7 +26,8 @@
     <string name="pages_numbers_align_left">ഇടത്</string>
     <string name="pages_numbers_align_centre">നടുവിൽ</string>
     <string name="pages_numbers_align_right">വലത്</string>
-    <string name="pages_numbers_latin_note">ആപ്പിന്റെ ഭാഷ ഏതായാലും നമ്പറുകൾ ലാറ്റിൻ അക്ഷരങ്ങളിലും അക്കങ്ങളിലുമാണ് എഴുതുന്നത് (ഉദാ. Page 3 of 12).</string>
+    <string name="pn_room_section">പേജ് നമ്പറിന് സ്ഥലം</string>
+    <string name="pn_room_hint">നമ്പർ വരുന്നിടത്ത് പേജിൽ ഇതിനകം ടെക്സ്റ്റ് ഉണ്ടെങ്കിൽ, ഓട്ടോ പേജ് അല്പം ചെറുതാക്കും (10% വരെ) അല്ലെങ്കിൽ പേജിൽ ഒരു സ്ട്രിപ്പ് ചേർക്കും. മുകളിൽ അച്ചടിക്കുക അതിന് മുകളിൽത്തന്നെ അച്ചടിക്കും.</string>
     <string name="pages_numbers_cover_hint">കവർ ശൂന്യമായി തുടരും, പക്ഷേ എണ്ണത്തിൽ പെടും, അതിനാൽ നമ്പർ 2 മുതൽ തുടങ്ങും.</string>
     <string name="pages_numbers_only_cover">ഈ PDF-ൽ ഒരു പേജ് മാത്രം, നിങ്ങൾ ഒഴിവാക്കാൻ തിരഞ്ഞെടുത്ത കവർ: ഒന്നിനും നമ്പർ വരില്ല.</string>
     <string name="pages_numbers_preview_page_two">പേജ് 2-ൽ കാണിക്കുന്നു, നമ്പർ ലഭിക്കുന്ന ആദ്യ പേജ്.</string>

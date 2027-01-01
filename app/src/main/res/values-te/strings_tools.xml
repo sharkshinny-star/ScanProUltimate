@@ -505,7 +505,6 @@
     <string name="tools_edit_smaller">చిన్నది</string>
     <string name="tools_edit_larger">పెద్దది</string>
     <string name="tools_edit_delete">టెక్స్ట్ తొలగించండి</string>
-    <string name="tools_edit_undo">చివరి మార్పు రద్దు చేయండి</string>
     <string name="tools_edit_progress">మార్చిన PDF సేవ్ అవుతోంది…</string>
     <string name="tools_edit_err_failed">మార్చిన PDFని సేవ్ చేయలేకపోయాము. ఫోన్‌లో ఖాళీ స్థలం తక్కువగా ఉండవచ్చు. కొంత స్థలం ఖాళీ చేసి మళ్లీ ప్రయత్నించండి.</string>
     <plurals name="tools_edit_done">
@@ -563,7 +562,6 @@
     <string name="tools_edit_match_case">పెద్ద-చిన్న అక్షరాలు సరిపోల్చు</string>
     <string name="tools_edit_replace_all">అన్నీ మార్చండి</string>
     <string name="tools_edit_no_matches">\"%1$s\"కి సరిపోయే టెక్స్ట్ లేదు. స్పెల్లింగ్ తనిఖీ చేసి మళ్లీ ప్రయత్నించండి.</string>
-    <string name="tools_edit_redo">మళ్లీ చేయండి</string>
     <string name="tools_edit_changes_title">మార్పులు</string>
     <string name="tools_edit_change_page">పేజీ %1$d</string>
     <string name="tools_edit_change_added">జోడించబడింది</string>

@@ -13,10 +13,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.Closeable
 import java.io.File
-import java.io.FileOutputStream
 import java.util.UUID
 import com.example.scanpro.R
-import com.example.scanpro.core.text.userError
+import com.example.scanpro.core.util.FileLimits
 
 /**
  * Page previews for one PDF: opened once (straight from the provider's seekable descriptor when it gives one, else from
@@ -98,13 +97,16 @@ class PdfPreviewSession private constructor(
         suspend fun open(context: Context, uri: Uri): PdfPreviewSession {
             var built: PdfPreviewSession? = null
             try {
-                withContext(Dispatchers.IO) { built = build(context, uri) }
+                withContext(Dispatchers.IO) { FileLimits.stoppable { built = build(context, uri) } }
                 return requireNotNull(built)
             } catch (error: Throwable) {
                 built?.close()
                 throw error
             }
         }
+
+        /** [open] for a caller already on a background thread; null when the file cannot be shown (locked or damaged). */
+        internal fun openOrNull(context: Context, uri: Uri): PdfPreviewSession? = runCatching { build(context, uri) }.getOrNull()
 
         private fun build(context: Context, uri: Uri): PdfPreviewSession =
             directOrCopy(direct = { openDirect(context, uri) }, copy = { openCopy(context, uri) })
@@ -127,9 +129,7 @@ class PdfPreviewSession private constructor(
         private fun openCopy(context: Context, uri: Uri): PdfPreviewSession {
             val copy = File(context.cacheDir, "thumb_${UUID.randomUUID()}.pdf")
             try {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    FileOutputStream(copy).buffered(64 * 1024).use { input.copyTo(it, 64 * 1024) }
-                } ?: userError(R.string.err_could_not_read_pdf_location)
+                FileLimits.copy(context, uri, copy, PdfToolsEngine.MAX_TOOL_INPUT_BYTES, R.string.err_could_not_read_pdf_location)
                 val descriptor = ParcelFileDescriptor.open(copy, ParcelFileDescriptor.MODE_READ_ONLY)
                 return try {
                     PdfPreviewSession(copy, descriptor, PdfRenderer(descriptor))

@@ -69,7 +69,7 @@ internal suspend fun readViewerText(context: Context, pdfUri: Uri, openedFile: F
             val stream = openedFile ?: if (pdfUri.scheme == "file" && pdfUri.path != null) {
                 File(pdfUri.path.orEmpty())
             } else {
-                FileLimits.copy(context, pdfUri, tempPdf, MAX_IMPORT_BYTES)
+                FileLimits.stoppable { FileLimits.copy(context, pdfUri, tempPdf, MAX_IMPORT_BYTES) }
                 tempPdf
             }
             // Glyph positions as Redact text reads them (hidden OCR text included), so every place found has

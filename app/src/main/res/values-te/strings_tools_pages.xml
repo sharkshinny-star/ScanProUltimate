@@ -26,7 +26,8 @@
     <string name="pages_numbers_align_left">ఎడమ</string>
     <string name="pages_numbers_align_centre">మధ్యలో</string>
     <string name="pages_numbers_align_right">కుడి</string>
-    <string name="pages_numbers_latin_note">యాప్ భాష ఏదైనా, సంఖ్యలు లాటిన్ అక్షరాలు మరియు అంకెల్లో రాయబడతాయి (ఉదా. Page 3 of 12).</string>
+    <string name="pn_room_section">పేజీ సంఖ్య కోసం స్థలం</string>
+    <string name="pn_room_hint">సంఖ్య వెళ్లే చోట పేజీలో ఇప్పటికే వచనం ఉంటే, ఆటో పేజీని కొద్దిగా చిన్నది చేస్తుంది (10% వరకు) లేదా పేజీకి ఒక పట్టీ జోడిస్తుంది. పైన ముద్రించు దానిపైనే ముద్రిస్తుంది.</string>
     <string name="pages_numbers_cover_hint">కవర్ పేజీ ఖాళీగా ఉంటుంది కానీ లెక్కలో చేరుతుంది, కాబట్టి సంఖ్యలు 2 నుండి మొదలవుతాయి.</string>
     <string name="pages_numbers_only_cover">ఈ PDFలో ఒకే పేజీ ఉంది, మీరు వదిలేయాలని ఎంచుకున్న కవర్: దేనికీ సంఖ్య రాదు.</string>
     <string name="pages_numbers_preview_page_two">పేజీ 2లో చూపబడింది, సంఖ్య పొందే మొదటి పేజీ.</string>

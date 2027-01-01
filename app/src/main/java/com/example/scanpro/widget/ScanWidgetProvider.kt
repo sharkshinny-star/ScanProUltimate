@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.util.SizeF
@@ -20,6 +19,11 @@ import com.example.scanpro.model.ScanMode
  * on Android 12 and newer the colours follow the wallpaper (values-v31/widget_colors.xml).
  */
 class ScanWidgetProvider : AppWidgetProvider() {
+    private companion object {
+        /** Where the buttons' request codes start; 0 until the intents got their present flags (F885). */
+        const val FIRST_CODE = 10
+    }
+
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         appWidgetIds.forEach { id -> appWidgetManager.updateAppWidget(id, views(context, appWidgetManager.getAppWidgetOptions(id))) }
     }
@@ -50,9 +54,10 @@ class ScanWidgetProvider : AppWidgetProvider() {
     /** [layout] with each button it has wired to its intent; ids a layout lacks are skipped. */
     private fun bind(context: Context, layout: Int): RemoteViews {
         fun pending(code: Int, action: String, mode: String? = null): PendingIntent {
-            val intent = Intent(context, MainActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            val intent = MainActivity.launchIntent(context, action)
             if (mode != null) intent.putExtra(MainActivity.EXTRA_SCAN_MODE, mode)
-            return PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            // UPDATE_CURRENT renews only the extras: a widget placed by an older version would keep that version's flags.
+            return PendingIntent.getActivity(context, FIRST_CODE + code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         }
         return RemoteViews(context.packageName, layout).apply {
             setOnClickPendingIntent(R.id.widget_scan, pending(1, MainActivity.ACTION_SCAN_NOW))
