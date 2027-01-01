@@ -814,7 +814,7 @@ private fun ScanHeroCard(
                             )
                             .clickable(enabled = enabled, role = Role.Button) { onQuickScan(mode) }
                             .heightIn(min = 48.dp)
-                            .padding(horizontal = if (compact) 11.dp else 14.dp)
+                            .padding(horizontal = if (compact) 8.dp else 12.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
                     )
                 }
