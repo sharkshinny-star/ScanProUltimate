@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import androidx.compose.runtime.mutableStateMapOf
 import com.example.scanpro.core.designsystem.scenes.PageOutlineArea
 import kotlinx.coroutines.launch
 import com.example.scanpro.core.ui.PreviewedBackHandler
@@ -138,6 +139,8 @@ internal fun DocEditScreen(
     val pagesComing by produceState(0, pages) { value = pages.pageCount() }
     var early by remember(uri) { mutableStateOf<EarlyTap?>(null) }
     val shown by remember { derivedStateOf { listState.pageShown() } }
+    // The pages the save will insert after each page for text that no longer fits, by page (F959): shown below it and counted.
+    val inserted = remember(uri) { mutableStateMapOf<Int, Int>() }
     LaunchedEffect(shown) { host.onPage(shown) }
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
     // One step back, for the system Back and the bar's arrow: out of the text being typed, then out of the editor (asking
@@ -203,11 +206,21 @@ internal fun DocEditScreen(
     LaunchedEffect(vm.focus) { if (vm.focus == null) overhang = 0 }
     val keyboard = LocalSoftwareKeyboardController.current
 
-    val pageCount = model?.pages?.size ?: 0
+    val counted = model?.pages.orEmpty().map { p -> 1 + if (p.editBlocks.any { it.dirty }) inserted[p.index] ?: 0 else 0 }
+    val pageCount = counted.sum()
+    // Which of its sheets the page in view is on.
+    val sheetShown by remember { derivedStateOf { listState.sheetShown(shown, 1 + (inserted[shown] ?: 0)) } }
     val lead = EditLead(
         onBack = { stepBack() },
-        page = shown.coerceIn(0, (pageCount - 1).coerceAtLeast(0)), pageCount = pageCount,
-        onPage = { next -> vm.blur(); scope.launch { listState.scrollToItem(next) } }
+        page = (counted.take(shown).sum() + sheetShown.coerceAtMost((counted.getOrElse(shown) { 1 }) - 1)).coerceIn(0, (pageCount - 1).coerceAtLeast(0)), pageCount = pageCount,
+        onPage = { next ->
+            vm.blur()
+            var left = next
+            val item = counted.indexOfFirst { n -> (left < n).also { if (!it) left -= n } }.coerceAtLeast(0)
+            val page = model?.pages?.getOrNull(item)
+            val down = if (left <= 0 || page == null || item >= counted.size) 0 else (left * (page.height + SHEET_GAP) / page.width * listState.layoutInfo.viewportSize.width * zoom).roundToInt()
+            scope.launch { listState.scrollToItem(item, down) }
+        }
     )
     Surface(Modifier.fillMaxSize().testTag(DOC_SCREEN_TAG), color = MaterialTheme.colorScheme.surface) {
         // The keyboard or the navigation bar, whichever is higher, once for everything above it.
@@ -293,6 +306,7 @@ internal fun DocEditScreen(
                                         onScanWithoutText = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNoText) } },
                                         viewportHeight = { listState.layoutInfo.viewportSize.height },
                                         onOverhang = { overhang = it },
+                                        onSheets = { inserted[page.index] = it - 1 },
                                         // The page in hand is on top: text typed past its foot shows over the next page's edge.
                                         modifier = Modifier.fillMaxWidth().zIndex(if (vm.focus?.page == page.index) 1f else 0f)
                                     )
@@ -346,6 +360,15 @@ private fun LazyListState.pageShown(): Int {
     if (pages.isEmpty()) return firstVisibleItemIndex
     if (!canScrollForward && canScrollBackward) return pages.last().index
     return pages.maxBy { minOf(it.offset + it.size, info.viewportEndOffset) - maxOf(it.offset, info.viewportStartOffset) }.index
+}
+
+/** Which of its [sheets] page [item] is on: the one in the middle of the screen, or the last once the end is reached. */
+private fun LazyListState.sheetShown(item: Int, sheets: Int): Int {
+    if (sheets < 2 || !canScrollForward && !canScrollBackward) return 0
+    val at = layoutInfo.visibleItemsInfo.firstOrNull { it.index == item } ?: return 0
+    if (!canScrollForward && canScrollBackward && item == layoutInfo.totalItemsCount - 1) return sheets - 1
+    val middle = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
+    return ((middle - at.offset).toFloat() / (at.size.toFloat() / sheets)).toInt().coerceIn(0, sheets - 1)
 }
 
 /**

@@ -1,5 +1,15 @@
 package com.example.scanpro.scanner.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import com.example.scanpro.core.designsystem.HintTimeout
+import com.example.scanpro.core.designsystem.HandMove
+import com.example.scanpro.core.designsystem.GestureHand
 import android.content.Context
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
@@ -9,8 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -45,6 +53,9 @@ internal const val SCAN_TIP_SWIPE_REMOVE = "scan_tip_review_swipe_remove"
 /** Filters editor, first time: hold Original to compare, double-tap a slider to reset. */
 internal const val SCAN_TIP_EDITOR = "scan_tip_editor"
 
+/** Filters editor, first time: the page can be zoomed (F967). */
+internal const val SCAN_TIP_ZOOM = "scan_tip_editor_zoom"
+
 internal const val SCAN_TIP_TAG = "scan_tip"
 internal const val SCAN_TIP_GOT_IT_TAG = "scan_tip_got_it"
 
@@ -59,23 +70,24 @@ internal fun rememberScanTipDue(context: Context, key: String): Boolean {
     return due
 }
 
-/** One tip: its sentence, whole, and "Got it". At most 360 dp wide and as tall as its text needs (48 dp at least). */
+/** A first-time tip over the camera or the review: a small hand showing [move], a few words, and a button that closes it (48 dp). */
 @Composable
-internal fun ScanTip(text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ScanTip(text: String, move: HandMove, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    HintTimeout(onDismiss)
     Surface(
-        color = MaterialTheme.colorScheme.inverseSurface,
-        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-        shape = RoundedCornerShape(12.dp),
+        color = Color(0xF21B1F2A),
+        contentColor = Color.White,
+        shape = RoundedCornerShape(28.dp),
         shadowElevation = 3.dp,
         modifier = modifier.widthIn(max = 360.dp).testTag(SCAN_TIP_TAG).semantics { liveRegion = LiveRegionMode.Polite }
     ) {
-        Row(Modifier.heightIn(min = 48.dp).padding(start = 12.dp, top = 2.dp, bottom = 2.dp, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text, style = MaterialTheme.typography.bodySmall.cappedFontScale(), modifier = Modifier.weight(1f).padding(vertical = 4.dp))
-            TextButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.inversePrimary),
-                modifier = Modifier.heightIn(min = 48.dp).testTag(SCAN_TIP_GOT_IT_TAG)
-            ) { Text(stringResource(R.string.annotate_tip_got_it), style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1) }
+        Row(Modifier.heightIn(min = 56.dp).padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            GestureHand(move, Modifier.requiredSize(56.dp), handSize = 24.dp)
+            Text(text, style = MaterialTheme.typography.labelLarge.cappedFontScale(), modifier = Modifier.weight(1f, fill = false).padding(horizontal = 4.dp, vertical = 6.dp))
+            val close = stringResource(R.string.annotate_tip_got_it)
+            IconButton(onClick = onDismiss, modifier = Modifier.requiredSize(48.dp).testTag(SCAN_TIP_GOT_IT_TAG).semantics { contentDescription = close }) {
+                Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.requiredSize(18.dp))
+            }
         }
     }
 }

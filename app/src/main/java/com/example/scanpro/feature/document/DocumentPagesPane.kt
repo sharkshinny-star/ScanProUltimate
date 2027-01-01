@@ -224,8 +224,10 @@ internal fun LargePageCard(
     onOptions: () -> Unit,
     modifier: Modifier = Modifier,
     /** Set for the first page: the document's thumbnail in Files or Home grows into this picture ([sharedDocumentThumbnail]). */
-    sharedDocumentId: String? = null
+    sharedDocumentId: String? = null,
+    turns: PageTurns = remember { PageTurns() }
 ) {
+    val turning = rememberTurning(page, turns)
     val shape = RoundedCornerShape(12.dp)
     val description = stringResource(R.string.viewer_page_of, index + 1, count)
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -249,12 +251,13 @@ internal fun LargePageCard(
         ) {
             PageThumbnail(
                 page.imagePath,
-                if (sharedDocumentId != null) Modifier.fillMaxSize().sharedDocumentThumbnail(sharedDocumentId) else Modifier.fillMaxSize(),
+                (if (sharedDocumentId != null) Modifier.fillMaxSize().sharedDocumentThumbnail(sharedDocumentId) else Modifier.fillMaxSize()).then(turning.modifier),
                 THUMBNAIL_LARGE,
                 version = page,
                 shape = RoundedCornerShape(4.dp),
                 background = Color.Transparent,
-                contentDescription = description
+                contentDescription = description,
+                onShown = turning.onShown
             )
         }
     }

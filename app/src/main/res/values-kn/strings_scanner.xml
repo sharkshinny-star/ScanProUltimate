@@ -127,7 +127,7 @@
         <item quantity="other">%1$d ಪುಟಗಳು ಸಿದ್ಧ</item>
     </plurals>
     <string name="scan_status_select_document">ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಡಾಕ್ಯುಮೆಂಟ್ ಆಯ್ಕೆಮಾಡಿ</string>
-    <string name="scan_status_capturing">ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
+    <string name="scan_status_capturing">ಅಲುಗಾಡಿಸಬೇಡಿ…</string>
     <string name="scan_status_sharper_photo">ಇನ್ನಷ್ಟು ಸ್ಪಷ್ಟ ಫೋಟೋ ತೆಗೆಯಲಾಗುತ್ತಿದೆ…</string>
     <string name="scan_status_front_saved">ಮುಂಭಾಗ ಉಳಿಸಲಾಗಿದೆ · ಈಗ ಹಿಂಭಾಗ ತೆಗೆಯಿರಿ</string>
     <string name="scan_status_id_ready">ID ಸಿದ್ಧ · ಮುಗಿದಿದೆ ಟ್ಯಾಪ್ ಮಾಡಿ</string>
@@ -138,7 +138,7 @@
         <item quantity="one">%d ಪುಟವನ್ನು ನೋಡಬೇಕು</item>
         <item quantity="other">%d ಪುಟಗಳನ್ನು ನೋಡಬೇಕು</item>
     </plurals>
-    <string name="scan_status_id_composing">ಎರಡೂ ಬದಿಗಳನ್ನು ಒಂದೇ ಪುಟದಲ್ಲಿ ಇಡಲಾಗುತ್ತಿದೆ…</string>
+    <string name="scan_status_id_composing">ಕಾರ್ಡ್ ಅನ್ನು ಪುಟದಲ್ಲಿ ಇಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="scan_status_id_compose_failed">ಎರಡೂ ಬದಿಗಳನ್ನು ಒಂದೇ ಪುಟದಲ್ಲಿ ಇಡಲಾಗಲಿಲ್ಲ; ಅವು ಎರಡು ಪುಟಗಳಾಗಿ ಉಳಿದಿವೆ</string>
     <string name="scan_status_id_retake">ಎರಡೂ ಬದಿಗಳು ಮತ್ತೆ: ಮೊದಲು ಮುಂಭಾಗವನ್ನು ಸೆರೆಹಿಡಿಯಿರಿ</string>
     <string name="scan_status_page_captured">ಪುಟ %1$d ತೆಗೆಯಲಾಗಿದೆ</string>
@@ -150,7 +150,7 @@
     <string name="scan_qr_play_services_off">QR ಕೋಡ್ ಓದಲು Google Play ಸೇವೆಗಳು ಬೇಕು, ಅವು ಈ ಫೋನ್‌ನಲ್ಲಿ ಆಫ್ ಆಗಿವೆ ಅಥವಾ ಹಳೆಯದಾಗಿವೆ. ಅವನ್ನು ಆನ್ ಮಾಡಿ ಅಥವಾ ಅಪ್‌ಡೇಟ್ ಮಾಡಿ, ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="scan_qr_point">QR ಕೋಡ್ ಅಥವಾ ಬಾರ್‌ಕೋಡ್ ಕಡೆ ಹಿಡಿಯಿರಿ</string>
     <string name="scan_guidance_hold_capturing">ಹಿಡಿದಿರಿ… ತೆಗೆಯಲಾಗುತ್ತಿದೆ</string>
-    <string name="scan_guidance_auto_first">ಹಿಡಿದಿರಿ: ತಾನಾಗಿ ತೆಗೆಯಲಾಗುತ್ತಿದೆ · ಯಾವಾಗ ಬೇಕಾದರೂ ಶಟರ್ ಒತ್ತಬಹುದು</string>
+    <string name="scan_guidance_auto_first">ಅಲುಗಾಡಿಸಬೇಡಿ · ಫೋಟೋ ತಾನಾಗಿಯೇ ತೆಗೆಯುತ್ತದೆ</string>
     <string name="scan_quit_title">ಸ್ಕ್ಯಾನ್ ನಿಲ್ಲಿಸಬೇಕೇ?</string>
     <string name="scan_importing_photos">ಫೋಟೋಗಳನ್ನು ನಕಲಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="scan_quit_discard">ತ್ಯಜಿಸಿ</string>
@@ -182,8 +182,8 @@
     <string name="scan_id_passport_band">ಅಕ್ಷರಗಳ ಎರಡು ಸಾಲುಗಳು ಇಲ್ಲಿ</string>
     <string name="scan_id_passport_add_page">ಪುಟ ಸೇರಿಸಿ · %2$d ರಲ್ಲಿ %1$d</string>
     <string name="scan_status_passport_saved">ಪುಟ ಉಳಿಸಲಾಗಿದೆ · ಇನ್ನೊಂದು ಸೇರಿಸಿ (%1$d ವರೆಗೆ) ಅಥವಾ ಮುಗಿದಿದೆ ಟ್ಯಾಪ್ ಮಾಡಿ</string>
-    <string name="scan_hint_id_one_side">ಕಾರ್ಡ್‌ನ ಒಂದು ಬದಿ; ನಿಜವಾದ ಬಣ್ಣಗಳು ಉಳಿಯುತ್ತವೆ</string>
-    <string name="scan_hint_id_passport">ಫೋಟೋ ಪುಟ, ಜೊತೆಗೆ 4 ಪುಟಗಳವರೆಗೆ; ನಿಜವಾದ ಬಣ್ಣಗಳು ಉಳಿಯುತ್ತವೆ</string>
+    <string name="scan_hint_id_one_side">ಕಾರ್ಡ್‌ನ ಒಂದು ಬದಿ</string>
+    <string name="scan_hint_id_passport">ಫೋಟೋ ಪುಟ, ಜೊತೆಗೆ 4 ಪುಟಗಳವರೆಗೆ</string>
     <string name="scan_id_side_step">%1$s · %3$d ರಲ್ಲಿ %2$d</string>
     <string name="scan_book_one_page">ಒಂದು ಪುಟ</string>
     <string name="scan_book_intro_title">ಪುಸ್ತಕ ಸ್ಕ್ಯಾನ್</string>
@@ -269,7 +269,7 @@
     <string name="scan_hint_document">ಪುಟಗಳು, ಪತ್ರಗಳು ಮತ್ತು ಫಾರ್ಮ್‌ಗಳು</string>
     <string name="scan_hint_receipt">ಬಿಲ್‌ಗಳು ಮತ್ತು ರಸೀದಿಗಳು</string>
     <string name="scan_hint_whiteboard">ವೈಟ್‌ಬೋರ್ಡ್ ಅನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ</string>
-    <string name="scan_hint_id_card">ಮುಂಭಾಗ ಮತ್ತು ಹಿಂಭಾಗ ಒಂದೇ ಪುಟದಲ್ಲಿ; ನಿಜವಾದ ಬಣ್ಣಗಳು ಉಳಿಯುತ್ತವೆ</string>
+    <string name="scan_hint_id_card">ಮುಂಭಾಗ ಮತ್ತು ಹಿಂಭಾಗ ಒಂದೇ ಪುಟದಲ್ಲಿ</string>
     <string name="scan_hint_book">ಪುಸ್ತಕದ ಪುಟಗಳು</string>
     <string name="scan_hint_text">ಸ್ಕ್ಯಾನ್ ಉಳಿಸಿ ಅದರ ಪಠ್ಯವನ್ನು ನಕಲಿಸುತ್ತದೆ</string>
     <string name="scan_hint_qr">QR ಕೋಡ್ ಮತ್ತು ಬಾರ್‌ಕೋಡ್‌ಗಳನ್ನು ಓದುತ್ತದೆ</string>

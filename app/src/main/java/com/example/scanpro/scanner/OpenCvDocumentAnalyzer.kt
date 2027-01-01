@@ -279,7 +279,7 @@ class OpenCvDocumentAnalyzer(
             return false
         }
         // The outline must lie still in steps and over the whole run (a slow drift is movement), see [QuadStability].
-        return steadiness.onFrame(still = quadStability.onFrame(quad), now = now)
+        return steadiness.onFrame(still = quadStability.onFrame(quad, if (mode == com.example.scanpro.model.ScanMode.ID_CARD) QuadStability.CARD_SLACK else 1f), now = now)
     }
 
 }

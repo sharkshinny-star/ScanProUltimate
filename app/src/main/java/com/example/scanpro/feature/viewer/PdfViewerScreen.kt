@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.viewer
 
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.core.designsystem.HandMove
+import com.example.scanpro.core.designsystem.GestureHint
 import com.example.scanpro.core.ui.EditedFile
 import com.example.scanpro.core.ui.LocalEditedFile
 import com.example.scanpro.core.ui.unsavedBody
@@ -1321,6 +1324,13 @@ fun PdfViewerScreen(
                         )
                     }
                 }
+            }
+
+            // Once, for someone new: two fingers make the page larger (F962).
+            var zoomHint by rememberSaveable { mutableStateOf(FirstRunHints.isDue(context, FirstRunHints.VIEWER_ZOOM)) }
+            if (zoomHint && pdfReady && !markup.active && !isSearchActive) {
+                LaunchedEffect(Unit) { FirstRunHints.markSeen(context, FirstRunHints.VIEWER_ZOOM) }
+                GestureHint(HandMove.PINCH, stringResource(R.string.hand_zoom), onEnd = { zoomHint = false })
             }
 
             // The bar slides over the first page and away again; in markup it holds Back (guarded) and Save.

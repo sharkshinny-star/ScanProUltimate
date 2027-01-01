@@ -278,8 +278,13 @@ data class PageAnnotation(
     val hidesContent: Boolean
         get() = type == AnnotationType.REDACT || type == AnnotationType.ERASE || (type == AnnotationType.TEXT && background != null)
 
+    /** ARGB of a HIGHLIGHT as it is drawn: its own light colour, or yellow for one made before colours could be chosen (F974). */
+    val highlightArgb: Int
+        get() = ((opacity.coerceIn(0.05f, 1f) * 120).toInt() shl 24) or ((if (color == DEFAULT_TEXT_COLOR) HIGHLIGHT_YELLOW else color) and 0xFFFFFF)
+
     companion object {
         const val DEFAULT_TEXT_COLOR: Int = 0xFF141414.toInt()
+        const val HIGHLIGHT_YELLOW: Int = 0xFFFFEB3B.toInt()
     }
 }
 

@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,8 +61,9 @@ private enum class TourPage(@StringRes val title: Int, @StringRes val body: Int,
  * [onDone] runs on every way out.
  */
 @Composable
-internal fun HomeTourDialog(onDone: () -> Unit) {
-    val pages = TourPage.entries
+internal fun HomeTourDialog(onDone: () -> Unit, hasScanned: Boolean = false) {
+    // Someone who has scanned already knows the camera button (F968).
+    val pages = remember { TourPage.entries.filter { !hasScanned || it != TourPage.Scan } }
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     val last = pagerState.currentPage == pages.lastIndex

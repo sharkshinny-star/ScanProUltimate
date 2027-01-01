@@ -29,6 +29,22 @@ object DocxExporter {
         }
     }
 
+    /** Scanned pages laid out as they look ([ScanDocx]); [noText] as in [export]. */
+    internal fun exportScan(pages: List<ScanDocx.Page>, destination: File, noText: (Int) -> String = ENGLISH_NO_TEXT) {
+        destination.parentFile?.mkdirs()
+        ZipOutputStream(destination.outputStream()).use { zip ->
+            zip.part("[Content_Types].xml", CONTENT_TYPES)
+            zip.part("_rels/.rels", ROOT_RELS)
+            zip.part("word/_rels/document.xml.rels", DOCUMENT_RELS)
+            zip.part("word/styles.xml", STYLES)
+            zip.part(
+                "word/document.xml",
+                """<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>""" +
+                    ScanDocx.body(pages, noText) + "</w:body></w:document>"
+            )
+        }
+    }
+
     /** [noText] gives the line written for a page (1-based) that has no text, so it is in the app's language, not English. */
     internal fun documentXml(title: String, pages: List<String>, noText: (Int) -> String = ENGLISH_NO_TEXT): String = buildString {
         append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>""")

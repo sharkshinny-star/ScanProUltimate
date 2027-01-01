@@ -145,7 +145,7 @@
         <item quantity="other">%1$d pages ready</item>
     </plurals>
     <string name="scan_status_select_document">Select a document to scan</string>
-    <string name="scan_status_capturing">Capturing…</string>
+    <string name="scan_status_capturing">Hold still…</string>
     <string name="scan_status_sharper_photo">Taking a sharper photo…</string>
     <string name="scan_status_front_saved">Front saved · now capture the back</string>
     <string name="scan_status_id_ready">ID capture ready · tap Done</string>
@@ -156,7 +156,7 @@
         <item quantity="one">%d page needs a look</item>
         <item quantity="other">%d pages need a look</item>
     </plurals>
-    <string name="scan_status_id_composing">Placing both sides on one page…</string>
+    <string name="scan_status_id_composing">Placing the card on the page…</string>
     <string name="scan_status_id_compose_failed">Couldn’t put both sides on one page; they are kept as two pages</string>
     <string name="scan_status_id_retake">Both sides again: capture the front first</string>
     <string name="scan_status_page_captured" tools:ignore="PluralsCandidate">Page %1$d captured</string>
@@ -171,7 +171,7 @@
     <string name="scan_qr_from_image">Scan a code from a picture</string>
     <string name="scan_qr_none_in_image">No QR code or barcode found in that picture</string>
     <string name="scan_guidance_hold_capturing">Hold… capturing</string>
-    <string name="scan_guidance_auto_first">Hold still: capturing automatically · tap the shutter any time</string>
+    <string name="scan_guidance_auto_first">Hold still · capturing by itself</string>
     <string name="scan_quit_title">Quit scanning?</string>
     <string name="scan_importing_photos">Copying photos…</string>
     <string name="scan_quit_discard">Discard</string>
@@ -204,8 +204,8 @@
     <string name="scan_id_passport_band">Two lines of letters here</string>
     <string name="scan_id_passport_add_page">Add page · %1$d of %2$d</string>
     <string name="scan_status_passport_saved">Page saved · add another (up to %1$d) or tap Done</string>
-    <string name="scan_hint_id_one_side">One side of the card; keeps true colours</string>
-    <string name="scan_hint_id_passport">Photo page, plus up to 4 pages; keeps true colours</string>
+    <string name="scan_hint_id_one_side">One side of the card</string>
+    <string name="scan_hint_id_passport">Photo page, plus up to 4 pages</string>
     <string name="scan_id_side_step">%1$s · %2$d of %3$d</string>
     <string name="scan_book_one_page">One page</string>
     <string name="scan_book_intro_title">Scanning a book</string>
@@ -291,7 +291,7 @@
     <string name="scan_hint_document">Pages, letters and forms</string>
     <string name="scan_hint_receipt">Bills and receipts</string>
     <string name="scan_hint_whiteboard">Cleans up a whiteboard</string>
-    <string name="scan_hint_id_card">Front and back on one page; keeps true colours</string>
+    <string name="scan_hint_id_card">Front and back on one page</string>
     <string name="scan_hint_book">Pages from a book</string>
     <string name="scan_hint_text">Saves the scan and copies its text</string>
     <string name="scan_hint_qr">Reads QR codes and barcodes</string>

@@ -179,6 +179,9 @@ internal class CameraScannerState(
     /** The one page both sides were put on ([IdShare]), once Done was tapped after the second side. Saved. */
     var idComposite by mutableStateOf<String?>(null)
 
+    /** Pages of ID cards finished before the one being shot now (F964): kept as they are, never laid out again. Saved. */
+    var idSealed by mutableStateOf<List<String>>(emptyList())
+
     /** How the sides lie on [idComposite], so "Card layout" opens on what the page shows. Saved. */
     var idSheet by mutableStateOf<IdShare.Sheet?>(null)
 
@@ -249,13 +252,14 @@ internal class CameraScannerState(
      * How many pages this session takes: one for a retake of a saved page, two for both sides of an ID card, up to four
      * for a passport (the data page, then "Add page" for the first and last pages that embassies ask for).
      */
-    fun pageLimit(retakeOfPage: Int?): Int = when {
+    fun pageLimit(retakeOfPage: Int?, cardsDone: Int = 0): Int = when {
         retakeOfPage != null -> 1
-        scanMode == ScanMode.ID_CARD -> when (idKind) {
-            IdCardKind.BOTH_SIDES -> if (idComposite == null) 2 else 1
+        // Cards already on their pages ([cardsDone]) leave room for one more (F964).
+        scanMode == ScanMode.ID_CARD -> (cardsDone + when (idKind) {
+            IdCardKind.BOTH_SIDES -> 2
             IdCardKind.PASSPORT -> IdCardKind.PASSPORT_MAX_PAGES
             IdCardKind.ONE_SIDE -> 1
-        }
+        }).coerceAtMost(MAX_SCAN_SESSION_PAGES)
         else -> MAX_SCAN_SESSION_PAGES
     }
 
@@ -433,6 +437,7 @@ internal class CameraScannerState(
         private const val ID_KIND = "idKind"
         private const val ID_COMPOSITE = "idComposite"
         private const val ID_SHEET = "idSheet"
+        private const val ID_SEALED = "idSealed"
         private const val ID_FINISH = "idFinish"
         private const val ID_COPIES = "idCopies"
         private const val BOOK_LAYOUT = "bookLayout"
@@ -444,7 +449,7 @@ internal class CameraScannerState(
         internal val SAVED_KEYS: Set<String> = setOf(
             REVIEWING, REVIEW_INDEX, RETAKE_INDEX, RETURN_TO_REVIEW, CONFIRM_QUIT, DOCUMENT_NAME, SAVE_AS_IMAGES, DOCUMENT_FOLDER,
             FLASH_MODE, DETECT_MODE, OVERFLOW_OPEN, SHOW_ADJUSTMENTS,
-            SCAN_MODE, BARCODE_MODE, ID_KIND, ID_COMPOSITE, ID_SHEET, ID_FINISH, ID_COPIES, BOOK_LAYOUT, BOOK_HALVES, INTRO_SHOWN_FOR, INTRO_MODE,
+            SCAN_MODE, BARCODE_MODE, ID_KIND, ID_COMPOSITE, ID_SEALED, ID_SHEET, ID_FINISH, ID_COPIES, BOOK_LAYOUT, BOOK_HALVES, INTRO_SHOWN_FOR, INTRO_MODE,
         )
 
         /**
@@ -470,6 +475,7 @@ internal class CameraScannerState(
                     BARCODE_MODE to state.barcodeMode,
                     ID_KIND to state.idKind.name,
                     ID_COMPOSITE to state.idComposite,
+                    ID_SEALED to ArrayList(state.idSealed),
                     ID_SHEET to state.idSheet?.let(::encodeIdSheet),
                     ID_FINISH to state.idFinish?.name,
                     ID_COPIES to state.idCopies,
@@ -497,6 +503,7 @@ internal class CameraScannerState(
                     barcodeMode = saved[BARCODE_MODE] as Boolean
                     idKind = IdCardKind.valueOf(saved[ID_KIND] as String)
                     idComposite = saved[ID_COMPOSITE] as String?
+                    idSealed = (saved[ID_SEALED] as? List<*>).orEmpty().map { it as String }
                     idSheet = (saved[ID_SHEET] as? String)?.let(::decodeIdSheet)
                     idFinish = IdFinish.entries.firstOrNull { it.name == saved[ID_FINISH] }
                     idCopies = saved[ID_COPIES] as? Int ?: 0

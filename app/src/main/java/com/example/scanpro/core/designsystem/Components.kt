@@ -134,7 +134,9 @@ fun PageThumbnail(
      * What a screen reader says for the image; pass e.g. "Page 3 of 12" where the position is known,
      * or null when the container describes it.
      */
-    contentDescription: String? = stringResource(R.string.ui_scanned_page)
+    contentDescription: String? = stringResource(R.string.ui_scanned_page),
+    /** Told with the picture's width over height as the picture for these arguments comes up. */
+    onShown: ((Float) -> Unit)? = null
 ) {
     // The file's timestamp is part of the cache key, but reading it is disk I/O, so it happens on the
     // IO thread. Meanwhile, the last bitmap shown for this request is drawn straight away, so coming
@@ -154,7 +156,7 @@ fun PageThumbnail(
             (thumbnailCache.get(cacheKey) ?: ThumbnailStore.load(appContext, path, maxDimension)?.also {
                 thumbnailCache.put(cacheKey, it)
             })?.also { latestCacheKey.put(requestKey, cacheKey) }
-        }
+        }?.also { onShown?.invoke(it.width.toFloat() / it.height) }
         settledKey = requestKey
     }
 

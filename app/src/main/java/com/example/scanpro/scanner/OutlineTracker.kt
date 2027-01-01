@@ -142,7 +142,7 @@ internal fun CropQuad.movedTowards(target: CropQuad, fraction: Float): CropQuad 
  */
 internal object IdCardOutline {
     /** How far outside the guide a corner may lie, as a share of the guide's width and height. */
-    const val MARGIN = 0.06f
+    const val MARGIN = 0.10f
     /** The least share of the guide the card must cover: smaller is the portrait or a patch of print, not the card. */
     const val MIN_SHARE = 0.4f
 
@@ -166,6 +166,13 @@ internal object IdCardOutline {
 
     /** The crop to keep: the card's own outline when it [fits] the guide, else the guide. */
     fun choose(guide: CropQuad, detected: CropQuad?): CropQuad = if (fits(guide, detected)) detected!!.straightened() else guide
+
+    /**
+     * F965: the first outline that [fits], of the photo's own, the one drawn when the shutter was pressed, and [lookAgain]'s
+     * (asked only when neither does); else the guide. A page found round the card used to hide the two others.
+     */
+    suspend fun choose(guide: CropQuad, photo: CropQuad?, drawn: CropQuad?, lookAgain: suspend () -> CropQuad?): CropQuad =
+        listOf(photo, drawn).firstOrNull { fits(guide, it) }?.straightened() ?: choose(guide, lookAgain())
 }
 
 /**
@@ -184,8 +191,8 @@ internal class QuadStability {
     private var anchor: CropQuad? = null
     private var still = false
 
-    /** True while the outline [quad] (null: none found) has been lying still. */
-    fun onFrame(quad: CropQuad?): Boolean {
+    /** True while the outline [quad] (null: none found) has been lying still. [slack] widens the limits ([CARD_SLACK]). */
+    fun onFrame(quad: CropQuad?, slack: Float = 1f): Boolean {
         val before = previous
         previous = quad
         if (quad == null || before == null) {
@@ -195,14 +202,14 @@ internal class QuadStability {
         }
         val aligned = quad.alignTo(before)
         val step = OutlineTracker.cornerDistance(before, aligned)
-        val calm = step < (if (still) STAY_STEP else ENTER_STEP)
+        val calm = step < (if (still) STAY_STEP else ENTER_STEP) * slack
         if (!calm) {
             anchor = aligned
             still = false
             return false
         }
         val start = anchor ?: before
-        if (OutlineTracker.farthestCorner(start, aligned) > MAX_DRIFT) {
+        if (OutlineTracker.farthestCorner(start, aligned) > MAX_DRIFT * slack) {
             anchor = aligned
             still = false
             return false
@@ -219,6 +226,11 @@ internal class QuadStability {
     }
 
     companion object {
+        /**
+         * For an ID card (F969): it is held close or zoomed in, where a hand's tremor moves the outline about twice as far, and a pale
+         * card's edge is found a little differently each frame. Its crop comes from the photo itself, and the photo must still be sharp.
+         */
+        const val CARD_SLACK = 2.2f
         /** Mean corner step that keeps a still run going (the old single limit: handheld tremor). */
         const val STAY_STEP = 0.018f
         /** Mean corner step a moving outline must be under to start a still run. */

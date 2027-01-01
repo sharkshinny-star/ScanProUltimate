@@ -6,11 +6,29 @@
     <string name="scan_review_scope_all">എല്ലാ പേജുകളും</string>
     <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">%1$d പേജുകളിൽ പ്രയോഗിച്ചു</string>
     <string name="scan_review_changes_discarded">മാറ്റങ്ങൾ ഒഴിവാക്കി</string>
-    <string name="scan_tip_camera_pages">പേജ് പരിശോധിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക. നീക്കം ചെയ്യാൻ അമർത്തിപ്പിടിക്കുക.</string>
-    <string name="scan_tip_review_reorder">ക്രമം മാറ്റാൻ പേജ് അമർത്തിപ്പിടിച്ച് വലിക്കുക.</string>
-    <string name="scan_tip_review_swipe_remove">പേജ് നീക്കം ചെയ്യാൻ അത് മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക.</string>
-    <string name="scan_tip_editor">താരതമ്യം ചെയ്യാൻ യഥാർത്ഥം ബട്ടൺ അമർത്തിപ്പിടിക്കുക. പുനഃസജ്ജമാക്കാൻ സ്ലൈഡറിൽ രണ്ടുതവണ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="scan_tip_camera_pages">ടാപ്പ് ചെയ്ത് നോക്കുക · പിടിച്ച് നീക്കുക</string>
+    <string name="scan_tip_review_reorder">പിടിച്ച് വലിച്ച് ക്രമം മാറ്റുക</string>
+    <string name="scan_tip_review_swipe_remove">നീക്കാൻ മുകളിലേക്ക് സ്വൈപ്പ് ചെയ്യുക</string>
+    <string name="scan_tip_editor">താരതമ്യത്തിന് യഥാർത്ഥം അമർത്തിപ്പിടിക്കുക</string>
     <string name="scan_quality_retake_page">പേജ് %1$d വീണ്ടും എടുക്കുക</string>
     <string name="scan_quality_keep_as_is">ഇതുപോലെ സൂക്ഷിക്കുക</string>
     <string name="scan_quality_glare_tip">ഫോൺ അല്പം ചരിക്കുക അല്ലെങ്കിൽ ഫ്ലാഷ് ഓഫ് ചെയ്യുക.</string>
+    <!-- Another camera mode with pages taken (F961); the hands of the first visit (F962). -->
+    <string name="scan_switch_title">%1$s-നായി പുതിയ സ്കാൻ തുടങ്ങണോ?</string>
+    <plurals name="scan_switch_body">
+        <item quantity="one">ഈ സ്കാനിൽ %1$d പേജുണ്ട്. ആദ്യം അത് സംരക്ഷിക്കുക അല്ലെങ്കിൽ ഇല്ലാതാക്കുക.</item>
+        <item quantity="other">ഈ സ്കാനിൽ %1$d പേജുകളുണ്ട്. ആദ്യം അവ സംരക്ഷിക്കുക അല്ലെങ്കിൽ ഇല്ലാതാക്കുക.</item>
+    </plurals>
+    <plurals name="scan_switch_delete">
+        <item quantity="one">%1$d പേജ് ഇല്ലാതാക്കി മാറുക</item>
+        <item quantity="other">%1$d പേജുകൾ ഇല്ലാതാക്കി മാറുക</item>
+    </plurals>
+    <string name="hand_zoom">സൂം ചെയ്യാൻ രണ്ട് വിരലുകൾ അകറ്റുക</string>
+    <string name="hand_crop">മൂലകൾ വലിക്കുക</string>
+    <string name="id_crop_card">കാർഡ് ക്രോപ്പ് ചെയ്യുക</string>
+    <string name="id_crop_front">മുൻവശം ക്രോപ്പ്</string>
+    <string name="id_crop_back">പിൻവശം ക്രോപ്പ്</string>
+    <string name="id_crop_page">പേജ് %1$d ക്രോപ്പ്</string>
+    <string name="scan_id_hold_still">അനക്കാതെ പിടിക്കുക</string>
+    <string name="hand_move_mark">നീക്കാൻ വലിക്കുക</string>
 </resources>

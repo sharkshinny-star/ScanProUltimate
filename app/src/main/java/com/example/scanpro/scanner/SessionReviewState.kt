@@ -51,6 +51,8 @@ internal data class SessionReviewState(
     val idKind: String? = null,
     val idComposite: String? = null,
     val idSheet: String? = null,
+    /** File names of the pages of ID cards finished before the last one (F964). */
+    val idSealed: List<String> = emptyList(),
     val bookLayout: Int? = null,
     val bookHalves: List<String> = emptyList(),
     val saveAsImages: Boolean? = null,
@@ -68,6 +70,7 @@ internal data class SessionReviewState(
         idKind?.let { put("idKind", it) }
         idComposite?.let { put("idComposite", it) }
         idSheet?.let { put("idSheet", it) }
+        if (idSealed.isNotEmpty()) put("idSealed", JSONArray(idSealed))
         bookLayout?.let { put("bookLayout", it) }
         if (bookHalves.isNotEmpty()) put("bookHalves", JSONArray(bookHalves))
         saveAsImages?.let { put("saveAsImages", it) }
@@ -110,6 +113,7 @@ internal data class SessionReviewState(
                 idKind = json.optString("idKind").takeIf { json.has("idKind") && it.isNotBlank() },
                 idComposite = json.optString("idComposite").takeIf { json.has("idComposite") && isPlainPhotoName(it) },
                 idSheet = json.optString("idSheet").takeIf { json.has("idSheet") && it.isNotBlank() },
+                idSealed = photoNames(json, "idSealed"),
                 bookLayout = if (json.has("bookLayout")) json.optInt("bookLayout", -1).takeIf { it in 0..2 } else null,
                 bookHalves = photoNames(json, "bookHalves"),
                 saveAsImages = json.opt("saveAsImages") as? Boolean,

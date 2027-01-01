@@ -82,6 +82,7 @@ internal const val FILES_SWIPE_HINT_DISMISS_TAG = "files-swipe-hint-dismiss"
 /** The once-ever line above the Files list: "Swipe a file left to delete, right to share or move", with "Got it". */
 @Composable
 internal fun SwipeHint(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    com.example.scanpro.core.designsystem.HintTimeout(onDismiss)
     // At a large text size the button goes under the words, which then have the whole width.
     val stacked = LocalDensity.current.fontScale >= 1.5f
     val words: @Composable (Modifier) -> Unit = { m ->

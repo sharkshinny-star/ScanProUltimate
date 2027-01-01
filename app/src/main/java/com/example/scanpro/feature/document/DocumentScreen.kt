@@ -413,7 +413,8 @@ fun DocumentRoute(
         readingText = readingText,
         undoState = undoState,
         folders = viewModel.saveFolders.collectAsStateWithLifecycle().value,
-        duplicatePages = duplicatePages
+        duplicatePages = duplicatePages,
+        turns = viewModel.turns
     )
     }
     }
@@ -444,6 +445,7 @@ internal fun DocumentDetailScreen(
     undoState: UndoState = UndoState(),
     /** Folders the document can be moved into from the "Scan saved" sheet (closed locked folders left out). */
     folders: List<String> = emptyList(),
+    turns: PageTurns = remember { PageTurns() },
     actions: DocumentActions
 ) {
     val onBack = actions.onBack
@@ -881,7 +883,8 @@ Measured("duplicates") {
                                     onOpen = { ui.openPreview(currentPage.id) },
                                     onOptions = { ui.openPageOptions(currentPage.id) },
                                     // The card's thumbnail is the first page: only that one travels from and to Files.
-                                    sharedDocumentId = document.id.takeIf { currentIndex == 0 }
+                                    sharedDocumentId = document.id.takeIf { currentIndex == 0 },
+                                    turns = turns
                                 )
                             }
                         }

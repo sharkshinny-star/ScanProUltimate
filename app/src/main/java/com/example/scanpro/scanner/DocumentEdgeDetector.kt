@@ -1080,6 +1080,30 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // F963: a page on patterned cloth or carpet. The pattern has edges everywhere, so the outline found runs along the cloth or to
+            // the photo's border, and the page alone is among no candidates. Paper is the large even area ([SmoothPaper]): looked for only
+            // when the winner is doubtful, and taken only when what lies round it is busy and the winner is not as well edged.
+            if (mode == com.example.scanpro.model.ScanMode.DOCUMENT && SmoothPaper.doubtful(best?.points?.let { sideSupports(it) }, best?.score ?: 0f, BORDER_SIDE_SUPPORT)) {
+                val rival = best
+                runCatching { SmoothPaper.find(working) }.getOrDefault(emptyList()).mapNotNull { page ->
+                    val sup = sideSupports(order(page.toTypedArray()))
+                    scoreOf(page.toTypedArray(), sup.average())?.takeIf { sup.none { s -> s == BORDER_SIDE_SUPPORT } && lighterThanSurround(it.ordered) }?.let { it to sup.average() }
+                }.maxByOrNull { (spec, _) -> spec.areaRatio }?.let { (spec, support) ->
+                    val before = rival?.let { sideSupports(it.points).average() } ?: 0.0
+                    if (support >= SmoothPaper.MIN_SUPPORT && support > before) {
+                        val base = rival ?: candidates.firstOrNull()
+                        val score = max(spec.score, WHOLE_FRAME_RESCUE_SCORE)
+                        best = base?.copy(points = spec.ordered, score = score, rank = score, heuristicScore = score, precise = false,
+                            areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
+                            edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
+                            ?: Candidate(points = spec.ordered, score = score, rank = score, precise = false, snapRange = SNAP_RANGE, heuristicScore = score,
+                                areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
+                                edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
+                        snapToGradient(best!!.points, processed, SNAP_RANGE, segmentation)?.let { snapped -> best = best!!.copy(points = snapped) }
+                    }
+                }
+            }
+
             // Document mode (2026-12-24): an outline that takes in a strip of an open book's facing page is cut at the fold
             // ([BookFoldCut]). It asks far more than F415's cut below, because here a wrong cut loses part of a normal page: the
             // dark line over the whole height, the facing page's paper brightening away from it in a ramp, a darker strip and no

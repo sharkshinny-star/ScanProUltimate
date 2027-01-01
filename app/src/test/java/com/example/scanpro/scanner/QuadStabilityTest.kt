@@ -35,6 +35,19 @@ class QuadStabilityTest {
     }
 
     @Test
+    fun `a card held close may tremble more than a page, but not move away`() {
+        // F969: the outline of a card held close jumps about 0.016 a frame though the hand holds it still.
+        val trembling = List(40) { i -> page(dx = if (i % 2 == 0) 0.008f else -0.008f) }
+        fun steady(frames: List<CropQuad>, slack: Float): Boolean {
+            val stability = QuadStability(); val hold = Steadiness()
+            return frames.withIndex().any { (i, quad) -> hold.onFrame(stability.onFrame(quad, slack), i * 33L) }
+        }
+        assertFalse("a page", steady(trembling, 1f))
+        assertTrue("a card", steady(trembling, QuadStability.CARD_SLACK))
+        assertFalse("a card being moved", steady(List(60) { i -> page(dx = i * 0.008f) }, QuadStability.CARD_SLACK))
+    }
+
+    @Test
     fun `a slow drift is movement, though every step is small`() {
         // 0.008 a frame is under the old per-frame limit (0.018), so the old test called this page still for ever.
         val drift = List(60) { i -> page(dx = i * 0.008f) }

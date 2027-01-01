@@ -110,6 +110,26 @@ object ImageProcessor {
         }
     }
 
+    /**
+     * Turns a finished page a quarter clockwise as it is (F973): a turn needs no new cut, filter or clean-up, which took seconds.
+     * False when the picture cannot be turned here (unreadable, or too large for the memory left); the page is then drawn afresh.
+     */
+    fun turnPage(page: File): Boolean {
+        var whole: Bitmap? = null
+        var turned: Bitmap? = null
+        return try {
+            whole = BitmapFactory.decodeFile(page.absolutePath) ?: return false
+            turned = Bitmap.createBitmap(whole, 0, 0, whole.width, whole.height, Matrix().apply { postRotate(90f) }, false)
+            saveJpeg(turned, page, 96)
+            true
+        } catch (_: OutOfMemoryError) {
+            false
+        } finally {
+            if (turned !== whole) turned?.recycle()
+            whole?.recycle()
+        }
+    }
+
     private fun renderPageAt(
         source: File,
         destination: File,
@@ -766,7 +786,14 @@ object ImageProcessor {
      * larger. A cut that fails after the source is gone is thrown, and [renderPage] tries again at half the size.
      */
     private fun cropPage(source: Bitmap, crop: CropQuad, fit: PageFit, free: Boolean = false): Bitmap =
-        if (crop.isCurved) curvedCrop(source, crop, fit, free) else perspectiveCrop(source, crop, fit, free)
+        withoutRim(if (crop.isCurved) curvedCrop(source, crop, fit, free) else perspectiveCrop(source, crop, fit, free))
+
+    /** What the page lay on, where a little of it was cut out with the page (F975). The page as it is when that cannot be looked for. */
+    private fun withoutRim(page: Bitmap): Bitmap = try {
+        PageRim.clean(page)
+    } catch (_: OutOfMemoryError) {
+        page
+    }
 
     /** How far a photo is read beyond the size its page is kept at: up to here the cut's own bicubic reading loses nothing. */
     private const val ONE_CUT_REACH = 1.3f
@@ -1146,7 +1173,7 @@ object ImageProcessor {
             when (item.type) {
                 AnnotationType.REDACT -> canvas.drawRect(rect, Paint().apply { color = Color.BLACK })
                 AnnotationType.HIGHLIGHT -> canvas.drawRect(rect, Paint().apply {
-                    color = Color.argb((item.opacity.coerceIn(0.05f, 1f) * 120).toInt(), 255, 235, 59)
+                    color = item.highlightArgb
                 })
                 AnnotationType.ERASE -> Unit
                 // Pen width is a fraction of the page's width when it was drawn; a quarter turn since swapped the sides.

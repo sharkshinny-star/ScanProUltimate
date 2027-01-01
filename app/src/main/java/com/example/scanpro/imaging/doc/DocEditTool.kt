@@ -75,12 +75,19 @@ internal object DocEditTool {
     }
 
     /** A page as the save makes it, and how far down each block of it (by block id) and each picture that went with the text (by picture id) moved. */
-    class Preview(val picture: android.graphics.Bitmap, val moved: Map<Int, Float>, val movedImages: Map<Int, Float> = emptyMap())
+    class Preview(
+        val picture: android.graphics.Bitmap, val moved: Map<Int, Float>, val movedImages: Map<Int, Float> = emptyMap(),
+        /** The pages inserted after it for text that no longer fits, in order, and where each block's column goes on to them. */
+        val more: List<android.graphics.Bitmap> = emptyList(), val jumps: Map<Int, List<DocSaver.PageJump>> = emptyMap()
+    )
+
+    /** The most inserted pages drawn for one page of the editor: each is a picture as wide as the screen. */
+    const val MOST_MORE = 12
 
     /**
      * A page of [file] with the model's changes drawn, for the screen: the page alone is copied out of the PDF, the
-     * changed blocks are cut and laid out again by the same save (continuation pages it makes are left out), and it is
-     * rendered [widthPx] wide. Null when anything fails; the screen then draws the blocks itself.
+     * changed blocks are cut and laid out again by the same save, and it is rendered [widthPx] wide, with the pages the save
+     * inserts after it for text that no longer fits. Null when anything fails; the screen then draws the blocks itself.
      */
     suspend fun previewPage(context: Context, file: File, page: Int, model: DocModel, original: DocModel, widthPx: Int): Preview? = withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching {
         val one = File(context.cacheDir, "pdfedit_doc/page_${page}_${UUID.randomUUID()}.pdf").also { it.parentFile?.mkdirs() }
@@ -91,8 +98,13 @@ internal object DocEditTool {
                 doc.save(one)
             }
             fun only(m: DocModel) = DocModel(m.pages.filter { it.index == page }.map { it.copy(index = 0) })
-            val report = DocSaver.saveTo(one, only(model), out, options(context, true), only(original))
-            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s -> s.render(0, widthPx) }?.let { Preview(it, report.moved[0].orEmpty(), report.movedImages[0].orEmpty()) }
+            val report = DocSaver.saveTo(one, only(model), out, options(context, true), only(original), DocSaver.bottomMargin(model))
+            PdfPreviewSession.open(context, Uri.fromFile(out)).use { s ->
+                s.render(0, widthPx)?.let { first ->
+                    val more = (1..report.newPages.size.coerceAtMost(MOST_MORE)).mapNotNull { s.render(it, widthPx) }
+                    Preview(first, report.moved[0].orEmpty(), report.movedImages[0].orEmpty(), more, report.jumps[0].orEmpty())
+                }
+            }
         } finally {
             one.delete(); out.delete()
         }

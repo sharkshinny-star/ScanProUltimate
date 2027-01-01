@@ -278,6 +278,7 @@ class DocumentRepository @Inject constructor(
     suspend fun applyFilter(documentId: String, pageId: String, filter: PageFilter) = editor.applyFilter(documentId, pageId, filter)
     suspend fun applyFilterToAll(documentId: String, filter: PageFilter) = editor.applyFilterToAll(documentId, filter)
     suspend fun rotatePage(documentId: String, pageId: String) = editor.rotatePage(documentId, pageId)
+    suspend fun rereadPage(documentId: String, pageId: String): Boolean = editor.rereadPage(documentId, pageId)
     suspend fun applyCrop(documentId: String, pageId: String, crop: CropQuad) = editor.applyCrop(documentId, pageId, crop)
     suspend fun applyAdjustments(
         documentId: String,

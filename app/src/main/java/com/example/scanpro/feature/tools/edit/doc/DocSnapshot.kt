@@ -148,7 +148,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                 p.markerStyle?.let { put("ms", encodeRun(DocRun("", it))) }
                 if (p.tabs.isNotEmpty()) put("tabs", JSONArray().also { a -> p.tabs.forEach { a.put(it.toDouble()) } })
             }
-            .put("lines", p.lineCount).putF("baseline", p.baseline).putF("gap", p.gapBefore).putF("last", p.lastBaseline)
+            .put("lines", p.lineCount).putF("baseline", p.baseline).putF("gap", p.gapBefore).putF("last", p.lastBaseline).putF("fs", p.firstSize)
 
         private fun encodeRun(r: DocRun) = JSONObject()
             .put("t", r.text).put("font", r.style.fontRef).put("family", r.style.family.name).putF("size", r.style.size)
@@ -169,6 +169,7 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
         }
 
         private fun decodeParagraph(o: JSONObject) = DocParagraph(
+            firstSize = o.getF("fs"),
             runs = o.getJSONArray("runs").let { a -> (0 until a.length()).map { decodeRun(a.getJSONObject(it)) } },
             region = rect(o.getJSONArray("region")), align = DocAlign.valueOf(o.getString("align")),
             indentLeft = o.getF("il", 0f), indentRight = o.getF("ir", 0f), firstIndent = o.getF("fi", 0f),

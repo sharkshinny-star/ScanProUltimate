@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.test.core.app.ApplicationProvider
@@ -149,6 +150,28 @@ class MarkupEditorGestureTest {
         assertEquals("top left stays", 0.3f, resized.y, 0.01f)
     }
 
+    /** F974: with every mark deleted, a new one can still be added, and its colour chosen. */
+    @Test fun aHighlightCanBeAddedAfterAllAreDeletedAndColoured() {
+        show()
+        rule.onNodeWithText(ctx.getString(R.string.common_delete)).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag(MARKUP_ADD_TAG).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription(ctx.getString(R.string.viewer_mk_c_green)).performClick()
+        rule.waitForIdle()
+        val first = apply()
+        assertTrue("in the middle of the page: $first", abs(first.x + first.width / 2f - 0.5f) < 0.02f && first.y in 0.3f..0.6f)
+        assertEquals("light green", 0x7CF29A, first.highlightArgb and 0xFFFFFF)
+        rule.onNodeWithTag(MARKUP_ADD_TAG).performScrollTo().performClick()
+        rule.onNodeWithText(ctx.getString(R.string.common_apply)).performClick()
+        rule.waitForIdle()
+        assertEquals(2, applied!!.size)
+        assertEquals("the next one keeps the colour", 0x7CF29A, applied!![1].highlightArgb and 0xFFFFFF)
+        assertTrue("not on top of the first", applied!![1].y > applied!![0].y)
+    }
+
+    @Test fun anOldHighlightStaysYellow() = assertEquals(0xFFEB3B, box.highlightArgb and 0xFFFFFF)
+
     private fun assertUi3() {
         show()
         val apply = rule.onNodeWithText(ctx.getString(R.string.common_apply)).fetchSemanticsNode().boundsInRoot
@@ -162,6 +185,12 @@ class MarkupEditorGestureTest {
         assertTrue("Back 48 dp: $back", back.width / d >= 47.5f)
         val pageNode = rule.onNodeWithTag(MARKUP_PAGE_TAG).fetchSemanticsNode().boundsInRoot
         assertTrue("the page keeps room: ${pageNode.height / d} dp", pageNode.height / d >= 200f)
+        val add = rule.onNodeWithTag(MARKUP_ADD_TAG).fetchSemanticsNode().touchBoundsInRoot
+        for (name in listOf(R.string.viewer_mk_c_yellow, R.string.viewer_mk_c_purple)) {
+            val dot = rule.onNodeWithContentDescription(ctx.getString(name)).fetchSemanticsNode().boundsInRoot
+            assertTrue("every colour is in sight: $dot", dot.left >= 0f && dot.right / d <= 360.5f && dot.width / d >= 47.5f)
+        }
+        assertTrue("+ Highlight is in sight: $add", add.left >= 0f && add.right / d <= 360.5f && add.height / d >= 47.5f)
     }
 
     @Test fun ui3English() = assertUi3()

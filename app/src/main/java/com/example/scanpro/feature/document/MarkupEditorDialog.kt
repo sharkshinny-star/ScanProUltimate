@@ -1,5 +1,18 @@
 package com.example.scanpro.feature.document
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import com.example.scanpro.core.designsystem.GestureHint
+import com.example.scanpro.core.designsystem.HandMove
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.data.newMarkup
 import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.rememberLeaveGuard
 import com.example.scanpro.core.ui.LeaveQuestion
@@ -89,6 +102,17 @@ private const val MIN_SIZE = 0.03f
 private const val MAX_ZOOM = 5f
 
 internal const val MARKUP_PAGE_TAG = "markup_page"
+internal const val MARKUP_ADD_TAG = "markup_add_highlight"
+
+/** Light colours, which leave the words under them easy to read (F974). */
+private val HIGHLIGHT_COLOURS = listOf(
+    PageAnnotation.HIGHLIGHT_YELLOW to R.string.viewer_mk_c_yellow,
+    0xFF7CF29A.toInt() to R.string.viewer_mk_c_green,
+    0xFF7FD8FF.toInt() to R.string.viewer_mk_c_blue,
+    0xFFFF9EC7.toInt() to R.string.viewer_mk_c_pink,
+    0xFFFFC37A.toInt() to R.string.viewer_mk_c_orange,
+    0xFFCDB0FF.toInt() to R.string.viewer_mk_c_purple
+)
 
 /** What a finger on the page is doing. */
 private enum class MarkupDrag { NONE, PAGE, ITEM, RESIZE }
@@ -120,6 +144,9 @@ fun MarkupEditorDialog(
     }
     val selectedIndex = items.indexOfFirst { it.id == selectedId }
     val pagePreview = stringResource(R.string.a11y_page_preview)
+    // The page's spot in the middle of the view, where a new mark goes.
+    var seen by remember { mutableStateOf(Offset(0.5f, 0.5f)) }
+    var colour by rememberSaveable { mutableIntStateOf(PageAnnotation.HIGHLIGHT_YELLOW) }
 
     fun changed(list: List<PageAnnotation>, index: Int, change: (PageAnnotation) -> PageAnnotation): List<PageAnnotation> =
         if (index !in list.indices) list else list.toMutableList().also { it[index] = change(list[index]).keptWithin(list[index]) }
@@ -127,6 +154,16 @@ fun MarkupEditorDialog(
     /** One button press: one Undo step. */
     fun update(index: Int, change: (PageAnnotation) -> PageAnnotation) {
         stack = stack.push(changed(stack.current, index, change))
+    }
+
+    /** One more mark in the middle of what is seen, a little lower than one already there. */
+    fun add(type: AnnotationType) {
+        val new = newMarkup(type) ?: return
+        var y = seen.y - new.height / 2f
+        while (stack.current.any { abs(it.y - y) < 0.02f } && y + new.height < 0.95f) y += new.height * 1.2f
+        val mark = new.copy(x = seen.x - new.width / 2f, y = y, color = if (type == AnnotationType.HIGHLIGHT) colour else new.color)
+        stack = stack.push(stack.current + mark.keptWithin(new))
+        selectedId = mark.id
     }
 
     // Edge to edge like the rest of the app: the editor draws behind the bars and pads its own content.
@@ -143,7 +180,7 @@ fun MarkupEditorDialog(
                             stringResource(R.string.r5a_markup_hint),
                             color = DarkChrome.mutedText,
                             style = MaterialTheme.typography.bodySmall,
-                            maxLines = 3,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
@@ -182,6 +219,8 @@ fun MarkupEditorDialog(
                         panX = panX.coerceIn(-spareX, 0f)
                         panY = panY.coerceIn(-spareY, 0f)
                     }
+
+                    seen = toPage(Offset(viewW / 2f, viewH / 2f)).let { Offset(it.x / pageW, it.y / pageH) }
 
                     var drag by remember { mutableStateOf(MarkupDrag.NONE) }
                     var corner by remember { mutableStateOf(Offset.Zero) }
@@ -275,7 +314,7 @@ fun MarkupEditorDialog(
                                 val centre = Offset((item.x + item.width / 2f) * pageW, (item.y + item.height / 2f) * pageH)
                                 val fill = when (item.type) {
                                     AnnotationType.REDACT -> Color.Black
-                                    AnnotationType.HIGHLIGHT -> Color(0x88FFEB3B)
+                                    AnnotationType.HIGHLIGHT -> Color(item.highlightArgb)
                                     AnnotationType.TEXT -> Color(0x332F7BFF)
                                     AnnotationType.ERASE -> Color(0x33FF5252)
                                     AnnotationType.INK -> Color(0x221A49C9)
@@ -301,6 +340,20 @@ fun MarkupEditorDialog(
                             }
                         }
                     }
+                    // Once, for someone new (F974): the mark can be moved, then the page can be zoomed.
+                    val hintContext = androidx.compose.ui.platform.LocalContext.current
+                    var hint by rememberSaveable { mutableIntStateOf(if (items.isNotEmpty() && FirstRunHints.isUnseen(hintContext, FirstRunHints.MARKUP_MOVE)) 1 else 0) }
+                    if (hint > 0) {
+                        LaunchedEffect(Unit) { FirstRunHints.markSeen(hintContext, FirstRunHints.MARKUP_MOVE) }
+                        val mark = items.firstOrNull { it.id == selectedId }
+                        androidx.compose.runtime.key(hint) {
+                            GestureHint(
+                                if (hint == 1) HandMove.DRAG else HandMove.PINCH, stringResource(if (hint == 1) R.string.hand_move_mark else R.string.hand_zoom),
+                                onEnd = { hint = if (hint == 1) 2 else 0 },
+                                at = if (hint == 1 && mark != null) ({ Offset(originX + panX + (mark.x + mark.width / 2f) * pageW * zoom, originY + panY + (mark.y + mark.height / 2f) * pageH * zoom) }) else null
+                            )
+                        }
+                    }
                 }
 
                 val enabled = selectedIndex >= 0
@@ -311,17 +364,38 @@ fun MarkupEditorDialog(
                 val moveRight = stringResource(R.string.doc_move_right)
                 val moveUp = stringResource(R.string.a11y_move_up)
                 val moveDown = stringResource(R.string.a11y_move_down)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // Their own row, always there, so the page does not jump; with no highlight chosen the colour is for the next one.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    val marked = items.getOrNull(selectedIndex)?.takeIf { it.type == AnnotationType.HIGHLIGHT }
+                    HIGHLIGHT_COLOURS.forEach { (argb, name) ->
+                        val chosen = ((marked?.highlightArgb ?: colour) xor argb) and 0xFFFFFF == 0
+                        val label = stringResource(name)
+                        Box(
+                            Modifier.requiredSize(48.dp).clip(CircleShape)
+                                .selectable(chosen, role = Role.RadioButton) { colour = argb; if (marked != null && !chosen) update(selectedIndex) { it.copy(color = argb) } }
+                                .semantics { contentDescription = label },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(Modifier.requiredSize(30.dp).background(Color(argb), CircleShape).border(if (chosen) 3.dp else 1.dp, if (chosen) Blue else Color.White.copy(alpha = 0.5f), CircleShape))
+                        }
+                    }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // First in the row, and always there: with every mark deleted there was no way to add one (F974).
+                    DarkOutlinedButton("+ " + stringResource(R.string.doc_highlight), onClick = { add(AnnotationType.HIGHLIGHT) }, modifier = Modifier.testTag(MARKUP_ADD_TAG))
+                    if (initial.any { it.type == AnnotationType.REDACT }) {
+                        DarkOutlinedButton("+ " + stringResource(R.string.doc_redact), onClick = { add(AnnotationType.REDACT) })
+                    }
+                    DarkOutlinedButton(stringResource(R.string.common_delete), enabled = enabled, onClick = {
+                        stack = stack.push(stack.current.filterIndexed { i, _ -> i != selectedIndex })
+                        selectedId = stack.current.lastOrNull()?.id
+                    })
                     DarkOutlinedButton("←", enabled = enabled, onClick = { update(selectedIndex) { it.copy(x = it.x - step) } }, modifier = Modifier.semantics { contentDescription = moveLeft })
                     DarkOutlinedButton("→", enabled = enabled, onClick = { update(selectedIndex) { it.copy(x = it.x + step) } }, modifier = Modifier.semantics { contentDescription = moveRight })
                     DarkOutlinedButton("↑", enabled = enabled, onClick = { update(selectedIndex) { it.copy(y = it.y - step) } }, modifier = Modifier.semantics { contentDescription = moveUp })
                     DarkOutlinedButton("↓", enabled = enabled, onClick = { update(selectedIndex) { it.copy(y = it.y + step) } }, modifier = Modifier.semantics { contentDescription = moveDown })
                     DarkOutlinedButton(stringResource(R.string.doc_smaller), enabled = enabled, onClick = { update(selectedIndex) { it.scaledAboutCentre(0.92f) } })
                     DarkOutlinedButton(stringResource(R.string.doc_larger), enabled = enabled, onClick = { update(selectedIndex) { it.scaledAboutCentre(1.08f) } })
-                    DarkOutlinedButton(stringResource(R.string.common_delete), enabled = enabled, onClick = {
-                        stack = stack.push(stack.current.filterIndexed { i, _ -> i != selectedIndex })
-                        selectedId = stack.current.lastOrNull()?.id
-                    })
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     DarkTextButton(stringResource(R.string.common_cancel), onClick = close)

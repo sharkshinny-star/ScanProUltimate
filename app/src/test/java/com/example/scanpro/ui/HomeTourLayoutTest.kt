@@ -29,4 +29,11 @@ class HomeTourLayoutTest {
         rule.onNodeWithText("Skip").performClick()
         assertEquals(1, done)
     }
+
+    /** F968: someone who has scanned already is not shown how to scan. */
+    @Test fun afterAScanTheTourLeavesOutTheScanStep() {
+        rule.setContent { MaterialTheme { HomeTourDialog(onDone = {}, hasScanned = true) } }
+        val app = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        rule.onNodeWithText(app.getString(com.example.scanpro.R.string.hint_tour_scan_title)).assertDoesNotExist()
+    }
 }

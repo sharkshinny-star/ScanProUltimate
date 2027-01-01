@@ -29,6 +29,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Crop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -213,6 +214,8 @@ fun IdPreviewDialog(
     onConfirm: (IdShare.Request) -> Unit,
     onClose: () -> Unit,
     findWords: (suspend (Int) -> List<com.example.scanpro.model.OcrWord>)? = null,
+    /** Opens the crop of one side's photo (F965); null where the photos are not there. */
+    onCropSide: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val words by rememberUpdatedState(findWords)
@@ -226,7 +229,7 @@ fun IdPreviewDialog(
         IdPreviewContent(images, state, findWords != null, confirmLabel, {
             if (findWords != null && state.watermark) IdSharePrefs.savePurpose(context, state.purpose)
             onConfirm(state.request(text))
-        }, onClose)
+        }, onClose, onCropSide)
     }
 }
 
@@ -241,6 +244,7 @@ fun IdPreviewContent(
     confirmLabel: String,
     onConfirm: () -> Unit,
     onClose: () -> Unit,
+    onCropSide: ((Int) -> Unit)? = null,
 ) {
     val watermarkText = idWatermarkText(state.purpose)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -260,6 +264,26 @@ fun IdPreviewContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 IdPages(sides, state, if (shareOptions && state.watermark) watermarkText else null)
+                if (onCropSide != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    sides.indices.forEach { side ->
+                        OutlinedButton(
+                            onClick = { onCropSide(side) },
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("idPreviewCrop$side"),
+                        ) {
+                            val words = when {
+                                sides.size == 1 -> stringResource(R.string.id_crop_card)
+                                state.offersSideBySide -> stringResource(if (side == 0) R.string.id_crop_front else R.string.id_crop_back)
+                                else -> stringResource(R.string.id_crop_page, side + 1)
+                            }
+                            if (sides.size < 3) {
+                                Icon(Icons.Default.Crop, contentDescription = null, modifier = Modifier.requiredSize(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            Text(words, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                        }
+                    }
+                }
                 Text(stringResource(R.string.id_preview_drag_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 // One side has nothing to lay out: one page either way.
                 if (sides.size > 1) {

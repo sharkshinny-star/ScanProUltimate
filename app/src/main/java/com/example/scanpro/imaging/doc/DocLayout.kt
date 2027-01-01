@@ -1,6 +1,7 @@
 package com.example.scanpro.imaging.doc
 
 import com.example.scanpro.imaging.PdfTextEditor
+import kotlin.math.abs
 
 /**
  * Document mode's one layout (plan §4.1, R2): the screen and the saved PDF break and place a block's lines with the
@@ -257,7 +258,13 @@ internal object DocLayout {
                     else -> 0f
                 }
                 if (move == 0f) one else one.copy(lines = one.lines.map { l -> l.copy(left = l.left + move, right = l.right + move, pieces = l.pieces.map { it.copy(x = it.x + move) }) })
-            } else paragraph(p, band.left, if (p.align == DocAlign.LEFT && block.roomRight > band.right) block.roomRight else band.right, first, measure)
+            } else {
+                fun at(y: Float) = paragraph(p, band.left, if (p.align == DocAlign.LEFT && block.roomRight > band.right) block.roomRight else band.right, y, measure)
+                val there = at(first)
+                // Letters made larger need more room above them, or they run into the line before (F958); smaller ones close up, but not at the block's top.
+                val grown = if (kept || !p.firstSize.isFinite()) 0f else (there.lines.first().size - p.firstSize).let { if (abs(it) < 0.3f || k == 0 && it < 0f) 0f else it * p.lineSpacing.coerceIn(0.9f, 1.3f) }
+                if (grown == 0f) there else at(first + grown)
+            }
             val one = if (!kept) laid else (if (running) laid else within(laid, p)).copy(kept = true, shift = first - p.baseline)
             paras += one
             previousLast = one.lastBaseline

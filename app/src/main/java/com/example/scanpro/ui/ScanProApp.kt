@@ -560,10 +560,12 @@ fun ScanProApp(
                     // just been through the welcome, and never together with another sheet. Looked up again whenever the
                     // screen changes, so Settings > Show introductions again brings it back on the next visit to Home.
                     // H14: not before the first scan; it comes on a later visit to Home once a scan has been saved.
+                    // F968: and not straight after that scan, where it covered Home: from the next time the app is opened.
+                    val scannedBefore = remember { FeedbackPrompts.load(context).completedScans >= 1 }
                     var tourDue by remember(welcomeSeen, currentRoute) {
                         mutableStateOf(
                             welcomeSeen == true && FirstRunHints.isDue(context, FirstRunHints.HOME_TOUR) &&
-                                FeedbackPrompts.load(context).completedScans >= 1
+                                scannedBefore
                         )
                     }
                     val tourAllowed = tourDue && !welcomeShowing && !whatsNewDue && !feedbackOpen && launchSettled &&
@@ -578,7 +580,7 @@ fun ScanProApp(
                         }
                     }
                     if (tourAllowed && tourReady) {
-                        HomeTourDialog(onDone = {
+                        HomeTourDialog(hasScanned = true, onDone = {
                             FirstRunHints.markSeen(context, FirstRunHints.HOME_TOUR)
                             tourDue = false
                             // Camera-first first run: once, after the tour or Skip. The camera screen asks for its own

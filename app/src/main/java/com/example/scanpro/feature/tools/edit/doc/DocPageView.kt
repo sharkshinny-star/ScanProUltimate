@@ -1,5 +1,9 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import kotlin.math.roundToInt
+import com.example.scanpro.imaging.doc.DocSaver
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.mutableFloatStateOf
 import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.designsystem.onPaperSelectionColours
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
@@ -105,6 +109,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.collectLatest
 
+internal const val DOC_MORE_SHEETS_TAG = "doc_more_sheets"
 internal const val DOC_PAGE_TAG = "doc_page_"
 internal const val DOC_BLOCK_TAG = "doc_block_"
 internal const val DOC_FIELD_TAG = "doc_field"
@@ -325,12 +330,16 @@ internal fun DocPageView(
     viewportHeight: () -> Int = { 0 },
     /** How many pixels the block in hand reaches below the page's foot. */
     onOverhang: (Int) -> Unit = {},
+    /** How many sheets the page is shown on: 1, and one for each page the save will insert after it (F959). */
+    onSheets: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
+    // The page and the sheets below it for text that no longer fits are one tall page here.
+    var tall by remember(page.index) { mutableFloatStateOf(page.height) }
     BoxWithConstraints(
         // Not clipped while a block of the page is in hand: a line typed past the page's foot must still be seen.
-        modifier.aspectRatio(page.width / page.height).background(Color.White)
+        modifier.aspectRatio(page.width / tall).background(Color.White)
             .then(if (focus?.page == page.index) Modifier else Modifier.clipToBounds()).testTag(DOC_PAGE_TAG + page.index)
     ) {
         val widthPx = constraints.maxWidth
@@ -354,7 +363,7 @@ internal fun DocPageView(
             if (dirty.isEmpty() && pictures.isEmpty()) { recut = null; return@LaunchedEffect }
             if (recut?.changed == dirty.associateBy { it.id } && recut?.images == pictures) return@LaunchedEffect
             delay(if (focused == null) RECUT_AFTER_MS else RECUT_TYPING_MS)
-            source.editedPage(page.index, model, original, renderWidth)?.let { recut = DocPicture(it.picture, dirty.associateBy { b -> b.id }, it.moved, pictures, it.movedImages) }
+            source.editedPage(page.index, model, original, renderWidth)?.let { recut = DocPicture(it.picture, dirty.associateBy { b -> b.id }, it.moved, pictures, it.movedImages, it.more, it.jumps) }
         }
         // The PDF's letter widths and typefaces (R5), read off the main thread, so the text is laid out as it is typed.
         var letters by remember(page.index) { mutableStateOf(DocScreenText.plain()) }
@@ -365,9 +374,17 @@ internal fun DocPageView(
             withContext(Dispatchers.Default) { runCatching { fonts.ready(current) }.getOrNull() }?.let { letters = it }
         }
         val shown = remember(original0, recut, dirty.isEmpty(), pictures.isEmpty()) { recut?.takeIf { dirty.isNotEmpty() || pictures.isNotEmpty() } ?: DocPicture(original0) }
-        val live = remember(current, before, shown, letters) { DocPageLayout(current, before, shown, letters) }
-        val picture: ImageBitmap? = remember(shown) { shown.bitmap?.asImageBitmap() }
-        if (picture != null) Image(picture, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+        val margin = remember(original) { DocSaver.bottomMargin(original) }
+        val live = remember(current, before, shown, letters, margin) { DocPageLayout(current, before, shown, letters, margin) }
+        val onSheetsNow by rememberUpdatedState(onSheets)
+        LaunchedEffect(live) { tall = live.height; onSheetsNow(live.sheets) }
+        val drawn: List<ImageBitmap> = remember(shown) { shown.sheets.map { it.asImageBitmap() } }
+        drawn.forEachIndexed { n, sheet ->
+            if (n < live.sheets) Image(
+                sheet, contentDescription = null, contentScale = ContentScale.FillBounds,
+                modifier = Modifier.offset { IntOffset(0, (n * live.sheetStep * scale).roundToInt()) }.fillMaxWidth().aspectRatio(page.width / page.height)
+            )
+        }
         // The picture in hand and where its frame is (it follows the finger; the model follows when the finger lifts).
         val inHand = imageInHand?.let { id -> current.images.firstOrNull { it.id == id && it.lock == null && !it.deleted } }
         val handBox = inHand?.let { live.region(it) }
@@ -395,7 +412,7 @@ internal fun DocPageView(
         val seen by rememberUpdatedState(live)
         // Where a touch at [x],[y] points is in [block]'s text: the letters are where the page has them ([docFieldLines]).
         fun offsetIn(block: TextBlock, x: Float, y: Float): Int = runCatching {
-            docOffsetAt(seen.laid(block.id)?.let(::docFieldLines).orEmpty(), x, y, seen.screen.measure)
+            docOffsetAt(seen.laid(block.id)?.let { docFieldLines(it, seen.sheetStep) }.orEmpty(), x, y, seen.screen.measure)
         }.getOrDefault(0).coerceIn(0, block.text.length)
         Box(
             Modifier.fillMaxSize().pointerInput(page.index, scale, zoom > 1f) {
@@ -411,7 +428,7 @@ internal fun DocPageView(
                             // A picture: taken in hand, or (inside a drawing, cropped, turned) said to be out of reach.
                             if (image.lock == null) onImage(image.id) else onLocked()
                         } else {
-                            val column = if (seen.page.kind == PageKind.SCANNED) null else columnAt(seen.page, x)
+                            val column = if (seen.page.kind == PageKind.SCANNED || y > seen.page.height) null else columnAt(seen.page, x)
                             if (column != null) onBlank(x, y, column.first, column.second) else onBlurNow()
                             if (DocScanPatch.scanWithoutText(seen.page)) onNoText()
                         }
@@ -433,6 +450,11 @@ internal fun DocPageView(
                 live.draw(c)
                 c.restore()
             }
+        }
+        // The desk between the page and the pages inserted after it.
+        val desk = MaterialTheme.colorScheme.surfaceContainerHigh
+        if (live.sheets > 1) Canvas(Modifier.fillMaxSize().testTag(DOC_MORE_SHEETS_TAG)) {
+            for (n in 1 until live.sheets) drawRect(desk, Offset(0f, (n * live.sheetStep - SHEET_GAP) * scale), Size(size.width, SHEET_GAP * scale))
         }
         // One TalkBack node per block, with Edit and Delete.
         val edit = stringResource(R.string.doc_edit_action_edit)
@@ -482,9 +504,9 @@ internal fun DocPageView(
         val box = focused?.let { f -> current.editBlocks.firstOrNull { it.id == f.blockId }?.let { f to it } }
         if (box != null) {
             val (f, block) = box
-            val shape = remember(live, block.id, scale, density) { runCatching { live.laid(block.id)?.let { DocFieldShape.of(block, it, live.region(block), scale, density, letters) } }.getOrNull() }
+            val shape = remember(live, block.id, scale, density) { runCatching { live.laid(block.id)?.let { DocFieldShape.of(block, it, live.region(block), scale, density, letters, live.sheetStep) } }.getOrNull() }
             val top = shape?.top ?: (block.region.top * scale).toInt()
-            val foot = (widthPx * page.height / page.width).toInt()
+            val foot = (widthPx * tall / page.width).toInt()
             // The page's letters are as large as the page is shown: the phone's text size setting has no say in them.
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1f), LocalTextSelectionColors provides onPaperSelectionColours()) { DocField(
                 f, block, shape, scale, onType = onType, onBackspaceAtStart = onBackspaceAtStart, viewportHeight = viewportHeight,

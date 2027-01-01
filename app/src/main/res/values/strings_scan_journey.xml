@@ -6,11 +6,29 @@
     <string name="scan_review_scope_all">All pages</string>
     <string name="scan_review_applied_all" tools:ignore="PluralsCandidate">Applied to %1$d pages</string>
     <string name="scan_review_changes_discarded">Changes discarded</string>
-    <string name="scan_tip_camera_pages">Tap a page to check it. Hold it to remove it.</string>
-    <string name="scan_tip_review_reorder">Hold a page and drag it to change the order.</string>
-    <string name="scan_tip_review_swipe_remove">Swipe a page up to remove it.</string>
-    <string name="scan_tip_editor">Hold Original to compare. Double-tap a slider to reset it.</string>
+    <string name="scan_tip_camera_pages">Tap to check · Hold to remove</string>
+    <string name="scan_tip_review_reorder">Hold and drag to reorder</string>
+    <string name="scan_tip_review_swipe_remove">Swipe up to remove</string>
+    <string name="scan_tip_editor">Hold Original to compare</string>
     <string name="scan_quality_retake_page">Retake page %1$d</string>
     <string name="scan_quality_keep_as_is">Keep as it is</string>
     <string name="scan_quality_glare_tip">Tilt the phone or turn off the flash.</string>
+    <!-- Another camera mode with pages taken (F961); the hands of the first visit (F962). -->
+    <string name="scan_switch_title">Start a new scan for %1$s?</string>
+    <plurals name="scan_switch_body">
+        <item quantity="one">This scan has %1$d page. Save it or delete it first.</item>
+        <item quantity="other">This scan has %1$d pages. Save them or delete them first.</item>
+    </plurals>
+    <plurals name="scan_switch_delete">
+        <item quantity="one">Delete %1$d page and switch</item>
+        <item quantity="other">Delete %1$d pages and switch</item>
+    </plurals>
+    <string name="hand_zoom">Pinch to zoom</string>
+    <string name="hand_crop">Drag the corners</string>
+    <string name="id_crop_card">Crop card</string>
+    <string name="id_crop_front">Crop front</string>
+    <string name="id_crop_back">Crop back</string>
+    <string name="id_crop_page">Crop page %1$d</string>
+    <string name="scan_id_hold_still">Hold still</string>
+    <string name="hand_move_mark">Drag to move it</string>
 </resources>

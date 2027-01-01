@@ -55,6 +55,18 @@ class OperationRunnerTest : RepositoryTestBase() {
         assertEquals(SnackbarDuration.Short, snackbarDurationFor(message))
     }
 
+    /** F973: a turned page shows no "Working on your document" and blocks nothing, but a failure is still said. */
+    @Test fun aQuickEditIsNeverBusyAndStillSaysThatItFailed() {
+        val runner = runner()
+        val seen = java.util.Collections.synchronizedList(mutableListOf<Boolean>())
+        var undone = false
+        runner.runQuick({ undone = true }) { seen += runner.busy.value; throw IOException("disk full") }
+        assertFalse(runner.busy.value)
+        assertTrue(awaitMessage(runner).isError)
+        assertEquals(listOf(false), seen.toList())
+        assertTrue(undone)
+    }
+
     @Test fun durationFollowsActionAndError() {
         assertEquals(SnackbarDuration.Short, snackbarDurationFor(UiMessage("File restored")))
         assertEquals(SnackbarDuration.Long, snackbarDurationFor(UiMessage("Page removed", actionLabel = "Undo")))

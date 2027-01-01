@@ -167,6 +167,18 @@ internal fun SplitDialog(
     // the run, but is made to produce several, so it asks too.
     val asksHowToSave = problem == null && (parts.size > 1 || mode == SplitMode.BY_SIZE)
 
+    // Not inside ToolPage(…): see CompressPdfDialog (F960).
+    val support = when {
+        problem != null -> problem
+        mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {
+            val about = ((loaded.sizeBytes + sizeLimit - 1) / sizeLimit).toInt().coerceAtLeast(2)
+            pluralStringResource(R.plurals.tools_split_size_estimate, about, about, Formatter.formatShortFileSize(context, sizeLimit))
+        }
+        parts.size > 1 && output == SplitOutput.SEPARATE -> pluralStringResource(R.plurals.pages_split_separate_hint, parts.size, parts.size)
+        parts.size > 1 -> pluralStringResource(R.plurals.pages_split_zip_hint, parts.size, parts.size)
+        else -> null
+    }
+
     ToolPage(
         title = stringResource(R.string.tools_card_split),
         onClose = onDismiss,
@@ -186,15 +198,7 @@ internal fun SplitDialog(
             SplitMode.PAGE_RANGES -> rangesText.isBlank()
             else -> false
         },
-        actionSupport = problem ?: when {
-            mode == SplitMode.BY_SIZE && sizeLimit != null && loaded != null && loaded.sizeBytes > 0L -> {
-                val about = ((loaded.sizeBytes + sizeLimit - 1) / sizeLimit).toInt().coerceAtLeast(2)
-                pluralStringResource(R.plurals.tools_split_size_estimate, about, about, Formatter.formatShortFileSize(context, sizeLimit))
-            }
-            parts.size > 1 && output == SplitOutput.SEPARATE -> pluralStringResource(R.plurals.pages_split_separate_hint, parts.size, parts.size)
-            parts.size > 1 -> pluralStringResource(R.plurals.pages_split_zip_hint, parts.size, parts.size)
-            else -> null
-        },
+        actionSupport = support,
         demoToolId = "split"
     ) {
         PickedFileRow(uri, onPreview = onPreview)

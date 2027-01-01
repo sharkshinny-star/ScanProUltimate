@@ -669,8 +669,16 @@ internal object DocExtractor {
             lineCount = lines.size,
             places = places,
             markerStyle = markStyle?.takeIf { it != runs.firstOrNull()?.style },
-            tabs = tabs
+            tabs = tabs,
+            firstSize = firstLineSize(runs, places.getOrNull(1)?.start ?: Int.MAX_VALUE)
         )
+    }
+
+    /** The size of the largest letters among the first [length] of [runs], raised and lowered ones aside, as [DocLayout] measures a line. */
+    private fun firstLineSize(runs: List<DocRun>, length: Int): Float {
+        var at = 0
+        val first = runs.filter { r -> (at < length && r.text.isNotEmpty()).also { at += r.text.length } }.map { it.style }
+        return first.filter { it.script == PdfTextEditor.Script.NONE }.maxOfOrNull { it.size } ?: first.firstOrNull()?.size ?: Float.NaN
     }
 
     /** Where the words of [line] start once its first [drop] letters, the list marker, are taken off. */

@@ -1,5 +1,6 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.core.designsystem.HandMove
 import com.example.scanpro.core.designsystem.scenes.PagePictureWait
 import com.example.scanpro.core.ui.AddMoreThumb
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -210,9 +211,6 @@ import androidx.compose.ui.unit.IntOffset
 /** Curve handles keep their warm colour so they stand apart from the corner handles. */
 internal val Amber = Color(0xFFFFB95C)
 
-/** The "desk" the page lies on, in the light and dark themes. */
-private val DeskLight = Color(0xFF8A7D6B)
-private val DeskDark = Color(0xFF4A4338)
 
 /** Rotation is a physical direction, so these icons must not flip in right-to-left layouts (the AutoMirrored ones would); the 90° icon never flips and isn't deprecated. */
 private val RotateRightIcon: ImageVector = Icons.Filled.Rotate90DegreesCw
@@ -394,6 +392,8 @@ fun ScanReviewScreen(
     // Both are saved, so a turned screen or a restored process comes back to the same step.
     var step by rememberSaveable { mutableIntStateOf(STEP_MAIN) }
     var panel by rememberSaveable { mutableIntStateOf(PANEL_MAIN) }
+    // Original was used in the filters editor: its tip has nothing left to say (F967).
+    var originalSeen by rememberSaveable { mutableStateOf(false) }
     // The Reorder panel opens from the overflow menu; with one page left there is nothing to reorder.
     LaunchedEffect(pages.size) { if (pages.size <= 1 && panel == PANEL_REORDER) panel = PANEL_MAIN }
     val inEditor = step == STEP_EDITOR
@@ -408,7 +408,8 @@ fun ScanReviewScreen(
     // Turned sideways there is not room for the page and every control in one column: the controls move beside it.
     val landscape = sidePanelFits()
     val primary = MaterialTheme.colorScheme.primary
-    val desk = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) DeskDark else DeskLight
+    // Quiet, so that only the page is looked at: a brown desk read as a border of the scan itself (F975).
+    val desk = MaterialTheme.colorScheme.surfaceContainerHigh
 
     // While a rotation or the save is running, Back is swallowed: leaving then would strand a half-written file.
     BackHandler(enabled = blocked) { }
@@ -1101,7 +1102,7 @@ fun ScanReviewScreen(
                         }
                     } else Modifier
                 )
-                .padding(8.dp),
+                .padding(if (panel == PANEL_CROP) 0.dp else 8.dp),
             contentAlignment = Alignment.Center
         ) {
             val image = bitmap
@@ -1184,6 +1185,7 @@ fun ScanReviewScreen(
                                             val down = awaitFirstDown(requireUnconsumed = false)
                                             val startedAt = down.uptimeMillis
                                             holdingOriginal = true
+                                            originalSeen = true
                                             val up = waitForUpOrCancellation()
                                             holdingOriginal = false
                                             if (up != null) {
@@ -1196,6 +1198,7 @@ fun ScanReviewScreen(
                                         if (comparing) stateDescription = onText
                                         onClick(label = originalLabel) {
                                             lockedOriginal = !lockedOriginal
+                                            originalSeen = true
                                             true
                                         }
                                     }
@@ -1248,7 +1251,11 @@ fun ScanReviewScreen(
         var tipsClosed by rememberSaveable { mutableStateOf(emptyList<String>()) }
         val stripTips = step == STEP_MAIN && panel == PANEL_MAIN && pages.size > 1 && bitmap != null
         val reorderTipDue = stripTips && rememberScanTipDue(tipContext, SCAN_TIP_REORDER)
+        LaunchedEffect(zoom.zoomed) { if (zoom.zoomed && SCAN_TIP_ZOOM !in tipsClosed) tipsClosed = tipsClosed + SCAN_TIP_ZOOM }
         val tipKey = when {
+            // F967: first that the page can be zoomed, then that Original compares; each goes once it is done, or after a few seconds.
+            inEditor && SCAN_TIP_ZOOM !in tipsClosed && rememberScanTipDue(tipContext, SCAN_TIP_ZOOM) -> SCAN_TIP_ZOOM
+            inEditor && originalSeen -> null
             inEditor -> SCAN_TIP_EDITOR
             // The strip's two gestures, one tip at a time: drag to reorder first, then (after its "Got it", or on a later
             // scan) swipe up to remove.
@@ -1256,17 +1263,26 @@ fun ScanReviewScreen(
             stripTips -> SCAN_TIP_SWIPE_REMOVE
             else -> null
         }
-        if (tipKey != null && bitmap != null && tipKey !in tipsClosed && (tipKey == SCAN_TIP_REORDER || rememberScanTipDue(tipContext, tipKey))) {
+        if (tipKey != null && bitmap != null && tipKey !in tipsClosed && (tipKey == SCAN_TIP_REORDER || tipKey == SCAN_TIP_ZOOM || rememberScanTipDue(tipContext, tipKey))) {
             ScanTip(
                 text = stringResource(
                     when (tipKey) {
+                        SCAN_TIP_ZOOM -> R.string.hand_zoom
                         SCAN_TIP_EDITOR -> R.string.scan_tip_editor
                         SCAN_TIP_SWIPE_REMOVE -> R.string.scan_tip_review_swipe_remove
                         else -> R.string.scan_tip_review_reorder
                     }
                 ),
+                move = when (tipKey) {
+                    SCAN_TIP_ZOOM -> HandMove.PINCH
+                    SCAN_TIP_EDITOR -> HandMove.HOLD
+                    SCAN_TIP_SWIPE_REMOVE -> HandMove.SWIPE_UP
+                    else -> HandMove.HOLD_AND_DRAG
+                },
                 onDismiss = { tipsClosed = tipsClosed + tipKey },
-                modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = if (sideSliders) 52.dp else 10.dp, vertical = 8.dp)
+                // In the editor just above the Original button it talks about, and off the top of the page.
+                modifier = if (inEditor) Modifier.align(Alignment.BottomCenter).padding(start = 52.dp, end = 52.dp, bottom = 64.dp)
+                    else Modifier.align(Alignment.TopCenter).padding(horizontal = if (sideSliders) 52.dp else 10.dp, vertical = 8.dp)
             )
         }
         } }
@@ -1391,7 +1407,8 @@ fun ScanReviewScreen(
                 }
                 ReviewActionButton(
                     Icons.Default.Crop, stringResource(R.string.doc_crop), !blocked, primary,
-                    onClick = { panel = PANEL_CROP }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_CROP_TAG), sharedScale = actionScale
+                    // A page an ID card was put on: its sides are cropped, not the white sheet round them (F965).
+                    onClick = { if (onCardLayout != null) onCardLayout() else panel = PANEL_CROP }, modifier = Modifier.weight(1f).testTag(REVIEW_ACTION_CROP_TAG), sharedScale = actionScale
                 )
                 ReviewActionButton(
                     Icons.Default.ColorLens, stringResource(R.string.doc_filters), !blocked, primary,

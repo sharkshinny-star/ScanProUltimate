@@ -34,8 +34,11 @@ internal data class FieldLine(
     val pieces: List<DocLayout.Piece>, val wordSpacing: Float, val align: DocAlign, val lastOfParagraph: Boolean
 )
 
-/** The lines of [laid] as boxes one under the other: a line's own height, reaching down to the next one inside a paragraph. */
-internal fun docFieldLines(laid: DocLayout.Laid): List<FieldLine> {
+/**
+ * The lines of [laid] as boxes one under the other: a line's own height, reaching down to the next one inside a paragraph.
+ * [sheetStep]: from one page's top to that of the one inserted after it ([DocPageLayout.sheetStep]); a paragraph that goes on there leaves room.
+ */
+internal fun docFieldLines(laid: DocLayout.Laid, sheetStep: Float = Float.POSITIVE_INFINITY): List<FieldLine> {
     val out = ArrayList<FieldLine>()
     var base = 0
     for (para in laid.paragraphs) {
@@ -48,7 +51,8 @@ internal fun docFieldLines(laid: DocLayout.Laid): List<FieldLine> {
                     // Set closer than a line is high: the boxes meet half way.
                     top = maxOf(previous.top + 1f, previous.bottom + gap / 2f)
                     out[out.lastIndex] = previous.copy(bottom = top)
-                } else if (n > 0 || gap < 0.4f * l.size) top = previous.bottom
+                } else if (n > 0 && base + l.start > previous.end && (l.baseline / sheetStep).toInt() != (para.lines[n - 1].baseline / sheetStep).toInt()) Unit
+                else if (n > 0 || gap < 0.4f * l.size) top = previous.bottom
             }
             out += FieldLine(
                 base + l.start, base + l.end, base, top, maxOf(top + 1f, l.baseline + 0.28f * l.size), l.left, l.right,
@@ -131,7 +135,7 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
                 }
                 return@flatMap listOf(Letters(from, from + 1, style))
             }
-            val (family, wide) = screen.fieldFace(piece.text, piece.style, size)
+            val (family, wide) = screen.fieldFace(piece.text, piece.style, size, (piece.width - piece.text.count { it == ' ' } * line.wordSpacing) * scale)
             val spaces = piece.text.indices.filter { piece.text[it] == ' ' && line.wordSpacing != 0f }
             val room = piece.width - spaces.size * line.wordSpacing
             // A hair narrower than the page, so rounding never pushes a line's last word onto another line.
@@ -149,7 +153,7 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
     }
 
     /** The new lines of the text that are shown as a break ([DOC_BREAK]), with whether room follows: all but the text's last letter. */
-    private val breaks: List<Pair<Int, Boolean>> = lines.mapIndexedNotNull { i, l -> if (l.lastOfParagraph && i < lines.lastIndex && l.end < text.length - 1) l.end to (roomAfter(i) > 0) else null }
+    private val breaks: List<Pair<Int, Boolean>> = lines.mapIndexedNotNull { i, l -> if ((l.lastOfParagraph || roomAfter(i) > 0) && i < lines.lastIndex && l.end < text.length - 1) l.end to (roomAfter(i) > 0) else null }
 
     /** Where offset [o] of the block's text is in the text as shown. */
     fun shown(o: Int): Int = o + breaks.count { (at, room) -> room && at < o }
@@ -189,7 +193,7 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
         val grown = now.length - text.length
         val same = if (now == text) text.length else now.commonPrefixWith(text).length
         fun moved(o: Int) = if (o <= same) o.coerceAtMost(now.length) else (o + grown).coerceIn(minOf(same, now.length), now.length)
-        val cuts = breaks.map { (at, room) -> moved(at) to room }.filter { (at, _) -> at < now.length - 1 && now[at] == '\n' }.distinctBy { it.first }
+        val cuts = breaks.map { (at, room) -> moved(at) to room }.filter { (at, room) -> at < now.length - 1 && (now[at] == '\n' || room && now[at] == ' ') }.distinctBy { it.first }
         for (at in now.indices) if (now[at] == '\t') replace(at, at + 1, " ")
         for ((at, room) in cuts.asReversed()) replace(at, at + 1, if (room) "$DOC_BREAK$DOC_BREAK" else DOC_BREAK.toString())
         fun place(o: Int) = moved(o).let { m -> m + cuts.count { (at, room) -> room && at < m } }
@@ -198,7 +202,7 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
             val from = place(line.start)
             val high = edges[i].second - edges[i].first
             val next = if (i == lines.lastIndex) end else place(lines[i + 1].start)
-            val room = if (line.lastOfParagraph && cuts.any { it.second && it.first == moved(line.end) }) roomAfter(i) else 0
+            val room = if (cuts.any { it.second && it.first == moved(line.end) }) roomAfter(i) else 0
             val to = if (room > 0) next - 1 else next
             if (to > from) {
                 addStyle(paragraphStyle(line, high), from, to)
@@ -225,7 +229,7 @@ internal class DocFieldShape(val text: String, val lines: List<FieldLine>, regio
         private val PLATFORM = PlatformParagraphStyle(includeFontPadding = false)
 
         /** [block] laid out as [laid], for a field over it; null when there is nothing to lay out. */
-        fun of(block: TextBlock, laid: DocLayout.Laid, region: DocRect, scale: Float, density: Density, screen: DocScreenText): DocFieldShape? =
-            docFieldLines(laid).takeIf { it.isNotEmpty() }?.let { DocFieldShape(block.text, it, region, scale, density, screen) }
+        fun of(block: TextBlock, laid: DocLayout.Laid, region: DocRect, scale: Float, density: Density, screen: DocScreenText, sheetStep: Float = Float.POSITIVE_INFINITY): DocFieldShape? =
+            docFieldLines(laid, sheetStep).takeIf { it.isNotEmpty() }?.let { DocFieldShape(block.text, it, region, scale, density, screen) }
     }
 }

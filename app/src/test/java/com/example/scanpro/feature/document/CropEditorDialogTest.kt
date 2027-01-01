@@ -22,6 +22,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import com.example.scanpro.core.ui.at
+import com.example.scanpro.core.ui.CropView
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -165,18 +167,22 @@ class CropEditorDialogTest {
         }
         val preview = app.getString(R.string.a11y_page_preview)
         compose.onNodeWithContentDescription(preview, useUnmergedTree = true).performTouchInput {
-            val inset = 18.dp.toPx()
-            val side = width - 2 * inset
+            val photo = android.graphics.BitmapFactory.decodeFile(testImageFile.absolutePath)
+            val place = CropView.place(
+                initialCrop, androidx.compose.ui.geometry.Size(photo.width.toFloat(), photo.height.toFloat()),
+                androidx.compose.ui.geometry.Size(width.toFloat(), height.toFloat()), 18.dp.toPx(), 30.dp.toPx()
+            )
+            fun down(share: Float) = place.at(NormalizedPoint(0.5f, share))
             // The top edge's middle handle, dragged down through and below the bottom edge.
-            down(Offset(inset + 0.5f * side, inset + 0.1f * side))
+            down(down(0.1f))
             // A small first move: the drag starts where the touch slop is crossed, which must still be on the handle.
             moveBy(Offset(0f, 100f))
             advanceEventTime(30)
-            moveTo(Offset(inset + 0.5f * side, inset + 0.5f * side))
+            moveTo(down(0.5f))
             advanceEventTime(30)
-            moveTo(Offset(inset + 0.5f * side, inset + 0.8f * side))
+            moveTo(down(0.8f))
             advanceEventTime(30)
-            moveTo(Offset(inset + 0.5f * side, inset + 0.97f * side))
+            moveTo(down(0.97f))
             up()
         }
         compose.onNode(hasText(app.getString(R.string.common_done), substring = true) and hasClickAction()).performClick()

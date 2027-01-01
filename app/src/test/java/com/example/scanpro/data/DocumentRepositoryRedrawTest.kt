@@ -54,7 +54,21 @@ class DocumentRepositoryRedrawTest : RepositoryTestBase() {
             load(doc.id)!!.pages.single().rotationDegrees
         }
         assertEquals(listOf(90, 180, 270, 0), seen)
-        assertEquals(listOf(90, 180, 270, 0), renders.map { it.rotation })
+        // F973: a turn only turns the finished picture; it is not drawn from the photo again, and its text is not read in the way.
+        assertTrue(renders.isEmpty())
+        assertEquals(0, ocr.calls)
+        assertEquals(TEXT_0, load(doc.id)!!.pages.single().ocrText)
+    }
+
+    @Test fun aTurnedPageIsReadAgainLaterButNeverOverACorrection() = runBlocking {
+        val doc = newDocument(2)
+        repository.rotatePage(doc.id, doc.page(0).id)
+        assertTrue(repository.rereadPage(doc.id, doc.page(0).id))
+        assertEquals(FRESH_TEXT, load(doc.id)!!.page(0).ocrText)
+
+        repository.updatePageOcrText(doc.id, doc.page(1).id, "my own words")
+        assertFalse(repository.rereadPage(doc.id, doc.page(1).id))
+        assertEquals("my own words", load(doc.id)!!.page(1).ocrText)
     }
 
     @Test fun applyCropStoresTheOutlineAndDrawsWithIt() = runBlocking {

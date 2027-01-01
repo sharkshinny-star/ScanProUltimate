@@ -239,11 +239,15 @@ internal suspend fun awaitShot(
 internal suspend fun androidx.camera.core.ImageCapture.shootInto(
     file: java.io.File,
     executor: Executor,
+    /** The camera is taking the photo now, which can be a second after the shutter was pressed (F970). */
+    onTaking: () -> Unit = {},
 ): ImageCaptureException? = awaitShot(file) { answer ->
     takePicture(
         androidx.camera.core.ImageCapture.OutputFileOptions.Builder(file).build(),
         executor,
         object : androidx.camera.core.ImageCapture.OnImageSavedCallback {
+            override fun onCaptureStarted() = onTaking()
+
             override fun onImageSaved(outputFileResults: androidx.camera.core.ImageCapture.OutputFileResults) = answer(null)
 
             override fun onError(exception: ImageCaptureException) = answer(exception)

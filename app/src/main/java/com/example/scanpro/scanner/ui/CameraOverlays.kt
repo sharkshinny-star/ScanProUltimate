@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.core.designsystem.cappedFontScale
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.NormalizedPoint
 import androidx.compose.animation.AnimatedContent
@@ -364,7 +366,7 @@ internal fun IdCardFrame(label: String, kind: IdCardKind) {
                 }
             }
         }
-        // The hint and the side label sit inside the guide (hint near its top edge, label in its middle), placed from the
+        // The side label is placed from the
         // same geometry as the brackets. They used fixed offsets from the screen and overlapped once the viewfinder got
         // smaller (F150) or on short screens.
         val local = LocalDensity.current
@@ -372,33 +374,44 @@ internal fun IdCardFrame(label: String, kind: IdCardKind) {
         Box(Modifier.fillMaxSize().onSizeChanged { areaSize = it })
         if (areaSize.width > 0) {
             val frame = idCardFrame(areaSize.width.toFloat(), areaSize.height.toFloat(), local.density, shownRatio, shownAbove)
+            // F966: which side is next, clear of the card: just above the window, under it where there is no room above, and for a
+            // passport on the facing page, which is not kept. It used to lie across the middle of the card.
+            val gap = with(local) { 6.dp.toPx() }
+            val above = shownAbove > 0.5f || frame.top >= with(local) { 78.dp.toPx() }
+            val facingMiddle = frame.top - frame.height() * shownAbove / 2f
+            Surface(
+                modifier = Modifier.layout { measurable, constraints ->
+                    val label = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0, maxWidth = frame.width().toInt().coerceAtLeast(0)))
+                    val y = when {
+                        shownAbove > 0.5f -> facingMiddle - label.height / 2f
+                        above -> frame.top - gap - label.height
+                        else -> frame.bottom + gap
+                    }
+                    layout(label.width, label.height) { label.place((frame.left + (frame.width() - label.width) / 2f).toInt(), y.toInt()) }
+                }.testTag("idGuideLabel"),
+                shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.55f)
+            ) {
+                // "Front · 1 of 2" turns into "Back · 2 of 2" with a small rise, so the change of side is seen.
+                AnimatedContent(
+                    targetState = label,
+                    transitionSpec = {
+                        (fadeIn(tween(MotionTokens.MEDIUM_MS)) + slideInVertically(tween(MotionTokens.MEDIUM_MS)) { it / 2 })
+                            .togetherWith(fadeOut(tween(MotionTokens.SMALL_MS)))
+                    },
+                    label = "idSide"
+                ) { text ->
+                    Text(
+                        text, color = Color.White, style = MaterialTheme.typography.labelLarge.cappedFontScale(), maxLines = 1,
+                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+                    )
+                }
+            }
             Box(
                 Modifier
                     .offset { IntOffset(frame.left.toInt(), frame.top.toInt()) }
                     .size(with(local) { frame.width().toDp() }, with(local) { frame.height().toDp() })
                     .testTag("idGuideWindow")
             ) {
-                Text(
-                    stringResource(R.string.scan_id_fit_inside),
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp, start = 16.dp, end = 16.dp)
-                )
-                Surface(modifier = Modifier.align(Alignment.Center), shape = RoundedCornerShape(12.dp), color = Color.Black.copy(alpha = 0.45f)) {
-                    // "Front · 1 of 2" turns into "Back · 2 of 2" with a small rise, so the change of side is seen.
-                    AnimatedContent(
-                        targetState = label,
-                        transitionSpec = {
-                            (fadeIn(tween(MotionTokens.MEDIUM_MS)) + slideInVertically(tween(MotionTokens.MEDIUM_MS)) { it / 2 })
-                                .togetherWith(fadeOut(tween(MotionTokens.SMALL_MS)))
-                        },
-                        label = "idSide"
-                    ) { text ->
-                        Text(text, color = Color.White, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp))
-                    }
-                }
                 if (facing > 0.01f) {
                     // "Two lines of letters here", in the dashed band: the same share of the window as the band drawn above.
                     val bandHeight = with(local) { (frame.height() * (PASSPORT_BAND_BOTTOM - PASSPORT_BAND_TOP)).toDp() }

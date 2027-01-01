@@ -127,7 +127,7 @@
         <item quantity="other">%1$d പേജുകൾ തയ്യാർ</item>
     </plurals>
     <string name="scan_status_select_document">സ്കാൻ ചെയ്യാൻ ഒരു ഡോക്യുമെന്റ് തിരഞ്ഞെടുക്കുക</string>
-    <string name="scan_status_capturing">എടുക്കുന്നു…</string>
+    <string name="scan_status_capturing">അനക്കാതെ പിടിക്കുക…</string>
     <string name="scan_status_sharper_photo">കൂടുതൽ വ്യക്തമായ ഫോട്ടോ എടുക്കുന്നു…</string>
     <string name="scan_status_front_saved">മുൻവശം സേവ് ചെയ്തു · ഇനി പിൻവശം എടുക്കുക</string>
     <string name="scan_status_id_ready">ഐഡി തയ്യാർ · പൂർത്തിയായി ടാപ്പ് ചെയ്യുക</string>
@@ -138,7 +138,7 @@
         <item quantity="one">%d പേജ് നോക്കണം</item>
         <item quantity="other">%d പേജുകൾ നോക്കണം</item>
     </plurals>
-    <string name="scan_status_id_composing">രണ്ട് വശങ്ങളും ഒരേ പേജിൽ വയ്ക്കുന്നു…</string>
+    <string name="scan_status_id_composing">കാർഡ് പേജിൽ വയ്ക്കുന്നു…</string>
     <string name="scan_status_id_compose_failed">രണ്ട് വശങ്ങളും ഒരേ പേജിൽ വയ്ക്കാനായില്ല; അവ രണ്ട് പേജുകളായി സൂക്ഷിച്ചിരിക്കുന്നു</string>
     <string name="scan_status_id_retake">രണ്ട് വശങ്ങളും വീണ്ടും: ആദ്യം മുൻവശം എടുക്കുക</string>
     <string name="scan_status_page_captured">പേജ് %1$d എടുത്തു</string>
@@ -150,7 +150,7 @@
     <string name="scan_qr_play_services_off">QR കോഡുകൾ വായിക്കാൻ Google Play സേവനങ്ങൾ വേണം, അവ ഈ ഫോണിൽ ഓഫാണ് അല്ലെങ്കിൽ പഴയതാണ്. അവ ഓണാക്കുകയോ അപ്ഡേറ്റ് ചെയ്യുകയോ ചെയ്ത് വീണ്ടും ശ്രമിക്കുക.</string>
     <string name="scan_qr_point">QR കോഡിനോ ബാർകോഡിനോ നേരെ പിടിക്കുക</string>
     <string name="scan_guidance_hold_capturing">അനങ്ങരുത്… എടുക്കുന്നു</string>
-    <string name="scan_guidance_auto_first">അനങ്ങരുത്: സ്വയം എടുക്കുന്നു · എപ്പോൾ വേണമെങ്കിലും ഷട്ടർ അമർത്താം</string>
+    <string name="scan_guidance_auto_first">അനക്കാതെ പിടിക്കുക · ഫോട്ടോ തനിയെ എടുക്കും</string>
     <string name="scan_quit_title">സ്കാനിംഗ് നിർത്തണോ?</string>
     <string name="scan_importing_photos">ഫോട്ടോകൾ പകർത്തുന്നു…</string>
     <string name="scan_quit_discard">ഉപേക്ഷിക്കുക</string>
@@ -182,8 +182,8 @@
     <string name="scan_id_passport_band">അക്ഷരങ്ങളുടെ രണ്ട് വരികൾ ഇവിടെ</string>
     <string name="scan_id_passport_add_page">പേജ് ചേർക്കുക · %2$d ൽ %1$d</string>
     <string name="scan_status_passport_saved">പേജ് സേവ് ചെയ്തു · മറ്റൊന്ന് ചേർക്കുക (%1$d വരെ) അല്ലെങ്കിൽ പൂർത്തിയായി ടാപ്പ് ചെയ്യുക</string>
-    <string name="scan_hint_id_one_side">കാർഡിന്റെ ഒരു വശം; യഥാർത്ഥ നിറങ്ങൾ നിലനിർത്തുന്നു</string>
-    <string name="scan_hint_id_passport">ഫോട്ടോ പേജ്, കൂടാതെ 4 പേജുകൾ വരെ; യഥാർത്ഥ നിറങ്ങൾ നിലനിർത്തുന്നു</string>
+    <string name="scan_hint_id_one_side">കാർഡിന്റെ ഒരു വശം</string>
+    <string name="scan_hint_id_passport">ഫോട്ടോ പേജ്, കൂടാതെ 4 പേജുകൾ വരെ</string>
     <string name="scan_id_side_step">%1$s · %3$d-ൽ %2$d</string>
     <string name="scan_book_one_page">ഒരു പേജ്</string>
     <string name="scan_book_intro_title">പുസ്തകം സ്കാൻ ചെയ്യൽ</string>
@@ -269,7 +269,7 @@
     <string name="scan_hint_document">പേജുകൾ, കത്തുകൾ, ഫോമുകൾ</string>
     <string name="scan_hint_receipt">ബില്ലുകളും രസീതുകളും</string>
     <string name="scan_hint_whiteboard">വൈറ്റ്ബോർഡ് വൃത്തിയാക്കുന്നു</string>
-    <string name="scan_hint_id_card">മുൻവശവും പിൻവശവും ഒരേ പേജിൽ; യഥാർത്ഥ നിറങ്ങൾ നിലനിർത്തുന്നു</string>
+    <string name="scan_hint_id_card">മുൻവശവും പിൻവശവും ഒരേ പേജിൽ</string>
     <string name="scan_hint_book">പുസ്തകത്തിലെ പേജുകൾ</string>
     <string name="scan_hint_text">സ്കാൻ സേവ് ചെയ്ത് അതിലെ വാചകം പകർത്തുന്നു</string>
     <string name="scan_hint_qr">QR കോഡുകളും ബാർകോഡുകളും വായിക്കുന്നു</string>

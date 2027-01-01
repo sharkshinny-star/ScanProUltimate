@@ -12,7 +12,9 @@ import com.example.scanpro.imaging.doc.DocBlock
 import com.example.scanpro.imaging.doc.DocImage
 import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocPage
+import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocRect
+import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.doc.DocTable
 import com.example.scanpro.imaging.doc.TextBlock
 import com.example.scanpro.imaging.doc.placedByHand
@@ -24,12 +26,25 @@ internal class DocPicture(
     /** The pictures of the page that are changed in it (moved, replaced, deleted), as they are in it. */
     val images: List<DocImage> = emptyList(),
     /** How far down each picture that went with the text is in it, by picture id. */
-    val movedImages: Map<Int, Float> = emptyMap()
-)
+    val movedImages: Map<Int, Float> = emptyMap(),
+    /** The pages the save inserts after it for text that no longer fits, in order, and where each block's column goes on to them. */
+    val more: List<Bitmap> = emptyList(), val jumps: Map<Int, List<DocSaver.PageJump>> = emptyMap()
+) {
+    /** The page and the ones inserted after it, top first. */
+    val sheets: List<Bitmap> = listOfNotNull(bitmap) + more
+}
 
-/** The page's text as it is now over the last [DocPicture] of it: where every block's lines are. */
+/** The room between a page and the one inserted after it, in points: both are one tall page to the editor (F959). */
+internal const val SHEET_GAP = 14f
+
+/**
+ * The page's text as it is now over the last [DocPicture] of it: where every block's lines are. Text that no longer fits is
+ * on further sheets below the page, where the save inserts pages for it: a point there is as far down as it is seen.
+ */
 internal class DocPageLayout(
-    val page: DocPage, private val original: DocPage?, val picture: DocPicture, val screen: DocScreenText
+    val page: DocPage, private val original: DocPage?, val picture: DocPicture, val screen: DocScreenText,
+    /** The room the save keeps at a page's foot ([DocSaver.bottomMargin]). */
+    margin: Float = DocSaver.bottomMargin(DocModel(listOf(page)))
 ) {
     private val blocks = page.editBlocks.associateBy { it.id }
     private val extracted = original?.editBlocks.orEmpty().associateBy { it.id }
@@ -44,6 +59,16 @@ internal class DocPageLayout(
     /** How far each block has moved down: as in the picture, and by what the changed blocks above it in its column grew since. */
     private val moved: Map<Int, Float>
 
+    /** From one sheet's top to the next one's. */
+    val sheetStep: Float = page.height + SHEET_GAP
+    private val limits = DocSaver.flowLimits(page, margin)
+    /** Where each block's column goes on to the next sheet now. */
+    private val jumps: Map<Int, List<DocSaver.PageJump>>
+    /** How many sheets there are: the page, and the pages inserted after it. */
+    val sheets: Int get() = 1 + (jumps.values.maxOfOrNull { it.size } ?: 0)
+    /** How far down the last sheet ends. */
+    val height: Float get() = sheetStep * sheets - SHEET_GAP
+
     init {
         val out = HashMap(picture.moved)
         val columns = page.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }.groupBy { bandOf(it) }
@@ -55,7 +80,47 @@ internal class DocPageLayout(
             }
         }
         moved = out
+        jumps = if (changed.isEmpty() && picture.jumps.isEmpty()) emptyMap() else HashMap<Int, List<DocSaver.PageJump>>().apply {
+            for ((band, column) in columns) {
+                val found = jumpsOf(band, column).ifEmpty { continue }
+                for (b in column) for (id in idsOf(b)) put(id, found)
+            }
+        }
     }
+
+    /** Where [column]'s text goes on to new pages, as the save will find it. */
+    private fun jumpsOf(band: DocRect, column: List<DocBlock>): List<DocSaver.PageJump> {
+        val edited = column.filter { b -> idsOf(b).any { blocks[it]?.dirty == true } }.ifEmpty { return emptyList() }
+        val apart = column.all { it is TextBlock && original != null && it.id !in extracted }
+        val below = if (apart) null else page.blocks.filter { it !in column && it.region.top >= band.bottom - 1f && it.region.left < band.right && it.region.right > band.left }.minOfOrNull { it.region.top }
+        val floor = if (apart) page.height else minOf(limits.first, (below ?: Float.MAX_VALUE) - 2f)
+        val from = edited.minOf { it.region.top }
+        val parts = column.filter { it.region.top >= from - 0.5f }.flatMap { b ->
+            val dy = moved[b.id] ?: 0f
+            when {
+                b is TextBlock && b.dirty -> layOut(b, dy).lines.map { DocSaver.FlowPart(it.top, it.bottom, true) }
+                b is TextBlock && b.paragraphs.all { it.places.isNotEmpty() } ->
+                    b.paragraphs.flatMap { p -> val size = DocLayout.firstSize(p); p.places.map { DocSaver.FlowPart(it.baseline + dy - 0.9f * size, it.baseline + dy + 0.25f * size, dy > 0f) } }
+                else -> listOf(DocSaver.FlowPart(b.region.top + dy, b.region.bottom + dy, dy > 0f))
+            }
+        }.sortedBy { it.top }
+        val own = DocSaver.pageJumps(parts, floor, limits.second)
+        // The save moves rules and pictures as well, so its own places are right while nothing much moved since.
+        val saved = column.firstNotNullOfOrNull { picture.jumps[it.id] } ?: return own
+        return if (saved.size == own.size && saved.zip(own).all { (a, b) -> abs(a.from - b.from) < SAME_JUMP }) saved else own
+    }
+
+    /** How much further down than the column alone would have it what is at [y] is, for a column that goes on at [jumps]. */
+    private fun past(jumps: List<DocSaver.PageJump>?, y: Float): Float =
+        jumps?.lastOrNull { y >= it.from - 1.5f }?.let { it.offset + (it.sheet + 1) * sheetStep } ?: 0f
+
+    /** [laid] with each line on the sheet it is on. */
+    private fun onSheets(laid: DocLayout.Laid, jumps: List<DocSaver.PageJump>?): DocLayout.Laid = if (jumps.isNullOrEmpty()) laid else laid.copy(
+        paragraphs = laid.paragraphs.map { p ->
+            val lines = p.lines.map { l -> past(jumps, l.top).let { if (it == 0f) l else l.copy(baseline = l.baseline + it) } }
+            if (lines == p.lines) p else p.copy(lines = lines, kept = false)
+        }
+    )
 
     private fun idsOf(b: DocBlock) = if (b is DocTable) listOf(b.id) + b.cellBlocks.map { it.id } else listOf(b.id)
     private fun bandOf(b: DocBlock): DocRect = when (b) { is TextBlock -> b.band ?: b.region; is DocTable -> b.band ?: b.region }
@@ -79,14 +144,19 @@ internal class DocPageLayout(
     }
 
     /** Block [id] as it is now, where it is on the screen; null for none. */
-    fun laid(id: Int): DocLayout.Laid? = blocks[id]?.let { b -> laid.getOrPut(id) { layOut(b, moved[id] ?: 0f) } }
+    fun laid(id: Int): DocLayout.Laid? = blocks[id]?.let { b -> laid.getOrPut(id) { onSheets(layOut(b, moved[id] ?: 0f), jumps[id]) } }
 
     /** The box block [b] fills on the screen now. */
     fun region(b: TextBlock): DocRect {
         val dy = moved[b.id] ?: 0f
-        if (!b.dirty) return if (dy == 0f) b.region else b.region.copy(top = b.region.top + dy, bottom = b.region.bottom + dy)
+        if (!b.dirty) {
+            val top = b.region.top + dy
+            val foot = b.region.bottom + dy
+            return if (dy == 0f && jumps[b.id] == null) b.region
+            else b.region.copy(top = top + past(jumps[b.id], top), bottom = foot + past(jumps[b.id], foot - b.paragraphs.lastOrNull().let { if (it == null) 11f else DocLayout.firstSize(it) }))
+        }
         val l = laid(b.id)?.takeIf { it.paragraphs.isNotEmpty() } ?: return b.region
-        return DocRect(minOf(b.region.left, l.lines.minOf { it.left }), minOf(b.region.top + dy, l.top), maxOf(b.region.right, l.lines.maxOf { it.right }), maxOf(b.region.top + dy + 1f, l.bottom))
+        return DocRect(minOf(b.region.left, l.lines.minOf { it.left }), minOf((b.region.top + dy).let { it + past(jumps[b.id], it) }, l.top), maxOf(b.region.right, l.lines.maxOf { it.right }), maxOf(b.region.top + dy + 1f, l.bottom))
     }
 
     private val firstImages = original?.images.orEmpty().associateBy { it.id }
@@ -106,7 +176,7 @@ internal class DocPageLayout(
         val left = beside.filter { it.region.right <= b.region.left + 1f }.maxOfOrNull { (it.region.right + minOf(column.left, b.region.left)) / 2f } ?: 0f
         val right = beside.filter { it.region.left >= b.region.right - 1f }.minOfOrNull { (it.region.left + b.region.right) / 2f } ?: page.width
         val under = others.filter { it.region.top >= b.region.bottom - 1f && it.region.left < right && it.region.right > left }.minOfOrNull { it.region.top - 2f }
-        return DocRect(left, top, maxOf(right, b.region.right), under ?: page.height)
+        return DocRect(left, top, maxOf(right, b.region.right), if (sheets > 1 || picture.more.isNotEmpty()) maxOf(height, picture.sheets.size * sheetStep - SHEET_GAP) else under ?: page.height)
     }
 
     /**
@@ -120,7 +190,7 @@ internal class DocPageLayout(
         val nowBlock = blocks[id]?.takeIf { it.dirty } ?: extracted[id]
         val thenBlock = shown(id)
         val now = if (blocks[id] != null) laid(id)?.paragraphs.orEmpty() else emptyList()
-        val then = thenBlock?.let { b -> before.getOrPut(id) { layOut(b, picture.moved[id] ?: 0f) } }?.paragraphs.orEmpty()
+        val then = thenBlock?.let { b -> before.getOrPut(id) { onSheets(layOut(b, picture.moved[id] ?: 0f), picture.jumps[id]) } }?.paragraphs.orEmpty()
         val any = nowBlock ?: thenBlock ?: return
         val area = strip(any, any.band ?: any.region)
         // Which paragraph of the picture each paragraph now is.
@@ -131,7 +201,11 @@ internal class DocPageLayout(
                 ?: (next until then.size).firstOrNull { p.paragraph.baseline.isFinite() && p.paragraph.baseline == then[it].paragraph.baseline }
             if (at != null) { from[k] = at; next = at + 1 }
         }
-        fun same(k: Int) = from[k] >= 0 && then[from[k]].paragraph == now[k].paragraph
+        // The same words on the same lines: one that a page's end now cuts, or no longer does, is drawn again.
+        fun same(k: Int) = from[k] >= 0 && then[from[k]].let { q ->
+            q.paragraph == now[k].paragraph && (q.lines.size != now[k].lines.size || q.lines.indices.all { abs(q.lines[it].baseline - q.firstBaseline - now[k].lines[it].baseline + now[k].firstBaseline) < 1f })
+        }
+        val paged = jumps[id] != null || picture.jumps[id] != null
         fun shift(k: Int) = now[k].firstBaseline - then[from[k]].firstBaseline
         // How far the changed blocks above moved this one: their own drawing brought the page below them that far already.
         val along = if (now.isEmpty() || thenBlock == null) 0f else (moved[id] ?: 0f) - (picture.moved[id] ?: 0f)
@@ -142,6 +216,13 @@ internal class DocPageLayout(
         fun top(j: Int): Float = if (j >= then.size) area.bottom else {
             val own = wordsTop(then[j])
             if (j == 0) own else maxOf(own, minOf(wordsFoot(then[j - 1]), then[j].firstBaseline - 0.7f * then[j].lines.first().size))
+        }
+        /** Where the part of the picture that goes with paragraph [j] ends: at the next one, or at the foot of its own sheet. */
+        fun foot(j: Int): Float {
+            val end = top(j + 1)
+            if (!paged) return end
+            val sheet = (wordsFoot(then[j]) / sheetStep).toInt()
+            return if ((end / sheetStep).toInt() == sheet && j < then.lastIndex) end else minOf(end, sheet * sheetStep + limits.first + 2f).coerceAtLeast(wordsFoot(then[j]))
         }
         val still = now.size == then.size && now.indices.all { rests(it) && (same(it) || abs(now[it].lastBaseline - then[it].lastBaseline - along) < 0.01f) }
         if (still) {
@@ -164,18 +245,24 @@ internal class DocPageLayout(
             if (from[k] < 0) { words(c, p); continue }
             val j = from[k]
             val q = then[j]
-            if (same(k)) { copy(c, area.left, top(j), area.right, top(j + 1), shift(k)); continue }
+            if (same(k)) { copy(c, area.left, top(j), area.right, foot(j), shift(k)); continue }
             // Its bullet or number, drawn apart from its words, and what is under it stay the picture's.
             val left = q.lines.first().left - 0.3f
             if (!marks(p, q)) copy(c, area.left, top(j), left, wordsFoot(q).coerceAtMost(q.firstBaseline + 0.28f * q.lines.first().size), shift(k))
             words(c, p, marker = marks(p, q))
-            copy(c, area.left, wordsFoot(q), area.right, maxOf(wordsFoot(q), top(j + 1)), p.lastBaseline - q.lastBaseline)
+            copy(c, area.left, wordsFoot(q), area.right, maxOf(wordsFoot(q), foot(j)), p.lastBaseline - q.lastBaseline)
         }
         if (now.isEmpty() || from.last() < then.lastIndex) {
             // The last paragraphs went: what follows the block closes up.
             val foot = wordsFoot(then.last())
             val up = (now.lastOrNull()?.lastBaseline ?: (then.first().firstBaseline - then.first().lines.first().size)) - then.last().lastBaseline
-            copy(c, area.left, foot, area.right, area.bottom, up)
+            copy(c, area.left, foot, area.right, if (paged) foot(then.lastIndex) else area.bottom, up)
+        }
+        // The running heads and feet, and what stays under the column, are not the text's: as the picture has them.
+        if (paged) for (sheet in picture.sheets.indices) {
+            val at = sheet * sheetStep
+            if (sheet > 0) copy(c, area.left, at, area.right, at + limits.second - 4f, 0f)
+            copy(c, area.left, at + limits.first + 2f, area.right, at + page.height, 0f)
         }
         c.restore()
     }
@@ -209,13 +296,18 @@ internal class DocPageLayout(
 
     /** The picture's part from [left], [top] to [right], [bottom] (points) drawn [dy] lower. */
     private fun copy(c: Canvas, left: Float, top: Float, right: Float, bottom: Float, dy: Float) {
-        val b = picture.bitmap ?: return
-        if (right - left < 0.1f || bottom - top < 0.1f) return
-        val s = b.width / page.width
-        source.set((left * s).toInt(), Math.round(top * s), Math.round(right * s), Math.round(bottom * s))
-        if (source.isEmpty) return
-        target.set(source.left / s, source.top / s + dy, source.right / s, source.bottom / s + dy)
-        c.drawBitmap(b, source, target, pixels)
+        if (right - left < 0.1f) return
+        for ((n, b) in picture.sheets.withIndex()) {
+            val at = n * sheetStep
+            val from = maxOf(top, at) - at
+            val to = minOf(bottom - at, page.height)
+            if (to - from < 0.1f) continue
+            val s = b.width / page.width
+            source.set((left * s).toInt(), Math.round(from * s), Math.round(right * s), Math.round(to * s))
+            if (source.isEmpty) continue
+            target.set(source.left / s, source.top / s + at + dy, source.right / s, source.bottom / s + at + dy)
+            c.drawBitmap(b, source, target, pixels)
+        }
     }
 
     /** The colour of the paper beside the words of [paragraphs]: the most common of a few points left and right of their lines. */
@@ -234,6 +326,8 @@ internal class DocPageLayout(
     }
 
     private companion object {
+        /** How far, in points, a page's end may have moved in the text since the picture for the picture's to be still used. */
+        const val SAME_JUMP = 24f
         val fill = Paint()
         val pixels = Paint(Paint.FILTER_BITMAP_FLAG)
     }
