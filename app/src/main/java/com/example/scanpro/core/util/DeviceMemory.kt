@@ -57,7 +57,7 @@ object DeviceMemory {
     internal const val TWO_HD_PAGES_BYTES = 2_800_000_000L
 
     /**
-     * Whether two pages of a scan can be drawn at the same time now (F1031). Never on a low-memory phone, on Android 7 (pictures
+     * Whether two pages of a scan can be drawn at the same time now (F1040). Never on a low-memory phone, on Android 7 (pictures
      * count against the app's small heap there), or with fewer than four cores; otherwise it depends on the memory free at this moment.
      */
     fun roomForTwoPages(context: Context, hd: Boolean): Boolean {

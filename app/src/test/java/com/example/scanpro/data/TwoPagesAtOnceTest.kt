@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** F1031: a scan's pages are drawn two at a time when the phone has room, and nothing else about the saved scan changes. */
+/** F1040: a scan's pages are drawn two at a time when the phone has room, and nothing else about the saved scan changes. */
 class TwoPagesAtOnceTest : RepositoryTestBase() {
     private fun photos(vararg names: String): List<Uri> = names.map { Uri.fromFile(File(context.cacheDir, it).apply { writeText("raw $it") }) }
     private val root get() = File(context.filesDir, "documents")

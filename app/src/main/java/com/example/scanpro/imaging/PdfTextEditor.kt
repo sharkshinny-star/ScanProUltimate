@@ -349,7 +349,7 @@ internal object PdfTextEditor {
             val size = runs.maxOfOrNull { it.span.fontSize } ?: 0f
             if (runs.all { it.span.fontSize > SCRIPT_SIZE * size }) runs else runs.filter { abs(it.baseline - baseline) <= 0.1f * size }.ifEmpty { runs }
         }
-        // Worked out once (F1031): the passes that look for columns and tables ask for these thousands of times on a crowded page.
+        // Worked out once (F1040): the passes that look for columns and tables ask for these thousands of times on a crowded page.
         val left: Float = runs.minOf { it.left }
         val top: Float = words.minOf { it.top }
         val right: Float = runs.maxOf { it.right }

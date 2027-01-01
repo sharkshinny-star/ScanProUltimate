@@ -50,7 +50,7 @@ internal data class DocPage(
     /** What the editor can put a cursor in: the text blocks and the cells of tables ([BlockKind.CELL] blocks, R7). */
     val editBlocks: List<TextBlock> by lazy(LazyThreadSafetyMode.PUBLICATION) { blocks.flatMap { b -> if (b is DocTable) b.cellBlocks else listOfNotNull(b as? TextBlock) } }
     private val editBlockOf by lazy(LazyThreadSafetyMode.PUBLICATION) { HashMap<Int, TextBlock>().apply { for (b in editBlocks) putIfAbsent(b.id, b) } }
-    /** The block of [editBlocks] with this [id]: the save asks for it several times for every cell of a table (F1031). */
+    /** The block of [editBlocks] with this [id]: the save asks for it several times for every cell of a table (F1040). */
     fun editBlock(id: Int): TextBlock? = editBlockOf[id]
     val hasText: Boolean get() = blocks.isNotEmpty()
 
@@ -188,7 +188,7 @@ internal fun DocModel.withBlock(page: Int, block: DocBlock): DocModel =
 /** [this] with cell block [block] in place (its cell's text follows, for the exports). */
 internal fun DocTable.withCellBlock(block: TextBlock): DocTable = withCellBlocks(listOf(block))
 
-/** [withCellBlock] for many of its cells at once: one by one, a table of 3,000 cells was copied 3,000 times (F1031). */
+/** [withCellBlock] for many of its cells at once: one by one, a table of 3,000 cells was copied 3,000 times (F1040). */
 internal fun DocTable.withCellBlocks(blocks: List<TextBlock>): DocTable {
     val next = blocks.associateBy { it.id }
     if (cellBlocks.none { it.id in next }) return this
