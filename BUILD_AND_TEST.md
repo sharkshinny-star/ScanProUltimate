@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2027-01-01 (F1035, F1036, F1037, F1039: whole suite on `78515557`: 7,357 tests, 0 failed, 213 skipped, 1,040 classes, in one pass; `lintDebug` 0 errors, 239 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
+
 Last updated: 2027-01-01 (F1041-F1045: whole suite in one clean pass on `8a32149e`: 7,326 tests, 0 failed, 213 skipped; `lintDebug` 0 errors, 236 warnings; source audit PASS. Scan floors not run again: the page finder and the image code have not changed since `ea7a2923`. Measured with the new `livevideo` bench on a computer. Not run: a release build, a phone, CI.)
 
 Earlier: 2027-01-01 (F1040: whole suite on `3cb8d063` (both sessions merged): 7,314 tests, 1 failed, 213 skipped; the one, `ToolChoicesMemoryTest`, tapped while the page was still loading, is mended in `d3c74856` (test only), and the whole `feature.tools` part then ran again on it: 1,810 tests, 0 failed; the other four parts were not run again, so not one clean pass. `lintDebug` 0 errors, 236 warnings; source audit PASS; scan floors kept on `ea7a2923` (no image code changed since). Not run: a release build, a phone, CI. Earlier runs of the tools part this day had 1 or 2 failures each, every time other tests that tapped or measured while a page was loading; mended, except R446, which did not come back.)
@@ -99,6 +101,10 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2027-01-01, F1035, F1036, F1037, F1039)
+
+- Whole suite on `78515557`: 7,357 tests, 0 failed, 213 skipped, 1,040 classes, in one pass; `lintDebug` 0 errors, 239 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.
 
 ## Latest results (2027-01-01, Edit PDF: F1031-F1034)
 
