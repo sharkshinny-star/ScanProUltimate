@@ -195,12 +195,8 @@ internal fun CompressImageDialog(
         if (!isCroppedCopy(uri)) PickedFileRow(uri)
         ImagePreviewCard(img, estimate, onCrop, loading = img != null && estimate == null && !targetMissing, failed = unreadable)
         if (img != null) BeforeAfterRow(context, img, estimate, format)
-        val noGain = img != null && originalBytes > 0 && estimate?.let { it.bytes >= originalBytes } == true
-        if (noGain) ImageToolNotice(
-            // The original is kept only when the format stays the same; in another format the larger file is written.
-            if (img?.format == format) stringResource(R.string.img_compress_no_gain)
-            else stringResource(R.string.img_compress_larger_as, formatLabel(format))
-        )
+        // The choices come once the picture is read, and stay where they are then (F1035): what the size worked out has to say is under them.
+        if (img == null && !unreadable) return@ToolPage
 
         ToolSection(stringResource(R.string.img_section_make_smaller)) {
             SegmentedChoice(
@@ -252,6 +248,13 @@ internal fun CompressImageDialog(
                 QualitySlider(quality, onChange = { quality = it }, range = 10..95)
             }
         }
+
+        val noGain = img != null && originalBytes > 0 && estimate?.let { it.bytes >= originalBytes } == true
+        if (noGain) ImageToolNotice(
+            // The original is kept only when the format stays the same; in another format the larger file is written.
+            if (img?.format == format) stringResource(R.string.img_compress_no_gain)
+            else stringResource(R.string.img_compress_larger_as, formatLabel(format))
+        )
 
         if (img != null) {
             ToolSection(stringResource(R.string.img_section_resolution)) {
@@ -598,7 +601,7 @@ internal fun ResizeImageDialog(
         if (!isCroppedCopy(uri)) PickedFileRow(uri)
         ImagePreviewCard(img, estimate, onCrop, loading = img != null && estimate == null && valid, failed = unreadable)
         if (img != null) BeforeAfterRow(context, img, estimate, format)
-        if (enlarging) ImageToolNotice(stringResource(R.string.img_resize_enlarge_warning))
+        if (img == null && !unreadable) return@ToolPage
 
         ToolSection(stringResource(R.string.img_section_new_size)) {
             SegmentedChoice(
@@ -686,6 +689,8 @@ internal fun ResizeImageDialog(
                 }
             }
         }
+
+        if (enlarging) ImageToolNotice(stringResource(R.string.img_resize_enlarge_warning))
 
         if (shapeDiffers) {
             ToolSection(stringResource(R.string.tools_resize_fit_label)) {

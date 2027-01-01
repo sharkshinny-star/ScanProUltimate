@@ -54,12 +54,9 @@ class ToolPageHintTest {
     @Test fun aSmallPictureOpensOnQualityReadyToGo() {
         show { CompressImageDialog(fixture.app, fixture.picture, onDismiss = {}, onCrop = {}, onConfirm = {}) }
         rule.waitUntil(20_000) { runCatching { rule.onNodeWithTag("tool-page-action").assertIsEnabled() }.isSuccess }
-        // The size worked out on another thread adds lines above the choice, which can move it from under the tap (R442).
-        rule.waitUntil(20_000) {
-            rule.onNodeWithText(fixture.app.getString(R.string.tools_compress_img_mode_target)).performScrollTo().performClick()
-            rule.waitForIdle()
-            runCatching { rule.onNodeWithTag("tool-page-action").assertIsNotEnabled() }.isSuccess
-        }
+        rule.onNodeWithText(fixture.app.getString(R.string.tools_compress_img_mode_target)).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("tool-page-action").assertIsNotEnabled()
         assertEquals("an empty box is only waiting", false, noteIsRed())
         val box = rule.onNodeWithText(fixture.app.getString(R.string.tools_compress_img_target_kb))
         box.performScrollTo().performTextInput("0")
@@ -68,5 +65,17 @@ class ToolPageHintTest {
         box.performTextReplacement("2")
         rule.waitForIdle()
         rule.onNodeWithTag("tool-page-action").assertIsEnabled()
+    }
+
+    /** F1035: the choices came down a little while after the page opened, from under the finger. */
+    @Test fun theChoicesStayWhereTheyAreOnceThePictureIsThere() {
+        show { CompressImageDialog(fixture.app, fixture.picture, onDismiss = {}, onCrop = {}, onConfirm = {}) }
+        val choice = rule.onNodeWithText(fixture.app.getString(R.string.tools_compress_img_mode_target))
+        val seen = mutableSetOf<Float>()
+        fun look() = runCatching { choice.fetchSemanticsNode().positionInRoot.y }.getOrNull()?.let(seen::add)
+        rule.waitUntil(20_000) { look(); runCatching { rule.onNodeWithText(fixture.app.getString(R.string.img_tool_estimating), substring = true).assertExists() }.isFailure && seen.isNotEmpty() }
+        rule.waitForIdle()
+        look()
+        assertEquals("where the choice was: $seen", 1, seen.size)
     }
 }

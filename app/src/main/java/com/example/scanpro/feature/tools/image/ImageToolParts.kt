@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.heightIn
 import com.example.scanpro.core.concurrent.BackgroundWork
 import com.example.scanpro.core.ui.rememberLivePicture
@@ -352,7 +354,8 @@ internal fun ImagePreviewCard(
                 }
             }
         }
-        if (result?.preview != null) {
+        // There from the start, before there is a result to switch to: it came a moment later and moved the choices below it (F1035).
+        if (image != null) {
             SegmentedChoice(
                 options = listOf(false to stringResource(R.string.img_tool_result), true to stringResource(R.string.img_tool_original)),
                 selected = showOriginal,
@@ -411,14 +414,13 @@ internal fun BeforeAfterRow(context: Context, image: LoadedImage, after: ImageEs
                     size = if (after.approximate) stringResource(R.string.img_tool_about, size) else size,
                     detail = stringResource(R.string.img_tool_dims, after.width, after.height) + " · " + formatLabel(afterFormat)
                 )
-                val original = image.meta.sizeBytes
-                if (original > 0) {
-                    val change = ((after.bytes - original) * 100f / original).roundToInt()
-                    if (change != 0) {
-                        Spacer(Modifier.height(6.dp))
-                        ChangeBadge(change)
-                    }
-                }
+            }
+            // Its room is kept while the size is worked out and when there is no change, so nothing below moves (F1035).
+            val original = image.meta.sizeBytes
+            if (original > 0) {
+                val change = after?.let { ((it.bytes - original) * 100f / original).roundToInt() } ?: 0
+                Spacer(Modifier.height(6.dp))
+                if (change != 0) ChangeBadge(change) else Box(Modifier.alpha(0f).clearAndSetSemantics {}) { ChangeBadge(-50) }
             }
         })
     }
