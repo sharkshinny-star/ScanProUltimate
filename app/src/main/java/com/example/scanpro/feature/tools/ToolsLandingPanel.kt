@@ -1,5 +1,15 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import com.example.scanpro.core.designsystem.softLift
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -18,7 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.Role
@@ -51,74 +54,44 @@ import androidx.compose.ui.graphics.RectangleShape
 internal enum class PanelPart { TOP, MIDDLE, BOTTOM }
 
 private val PanelRadius = 24.dp
-private val PanelEdgeWidth = 1.dp
 
 /**
  * Layout revamp (2026-11-18): each group of tools sits on one rounded panel, drawn by its list items in turn (heading,
  * rows, last row), so the page reads as a few tidy blocks instead of a wall of separate grey cards.
  *
- * D2 (2026-12-12): in a dark theme the panel is only about 1.08:1 against the page, so it gets the same 1 dp hairline as
- * the document cards and Settings groups. Each part draws only its share of the outline (the top its top and sides, a
- * middle row its sides, the foot its bottom and sides), so the three read as one outlined card with no line between
- * them. A light theme draws exactly what it did before.
+ * F1049: no outline (the D2 hairline went with the new dark greys). In a light theme the panel has the cards' soft shadow:
+ * each part draws the shadow of the whole panel, cut off where the next part begins, so no seam shows between them.
  */
 @Composable
 internal fun Modifier.panel(part: PanelPart): Modifier {
-    val shape = when (part) {
-        PanelPart.TOP -> RoundedCornerShape(topStart = PanelRadius, topEnd = PanelRadius)
-        PanelPart.MIDDLE -> RectangleShape
-        PanelPart.BOTTOM -> RoundedCornerShape(bottomStart = PanelRadius, bottomEnd = PanelRadius)
-    }
-    val filled = this.background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-    val edge = panelEdgeColor(MaterialTheme.colorScheme) ?: return filled
-    return filled.drawWithCache {
-        val stroke = PanelEdgeWidth.toPx()
-        val path = panelEdgePath(part, size.width, size.height, PanelRadius.toPx(), stroke)
-        val style = Stroke(width = stroke)
-        onDrawBehind { drawPath(path, edge, style = style) }
-    }
+    val fill = MaterialTheme.colorScheme.surfaceContainerLow
+    return drawWithContent {
+        val room = PanelShadowRoom.toPx()
+        clipRect(
+            -room, if (part == PanelPart.TOP) -room else 0f, size.width + room, if (part == PanelPart.BOTTOM) size.height + room else size.height
+        ) { this@drawWithContent.drawContent() }
+    }.softLift(PanelOutline(part)).background(fill, panelShape(part))
 }
 
-/** The panels' hairline: the document cards' and Settings groups' dark edge, or null in a light theme (none drawn). */
-internal fun panelEdgeColor(scheme: ColorScheme): Color? =
-    if (scheme.surface.luminance() < 0.5f) scheme.outlineVariant.copy(alpha = 0.6f) else null
+private val PanelShadowRoom = 32.dp
 
-/**
- * The share of the panel's outline that [part] draws in a [width] by [height] box: an open path, stroked [stroke] wide
- * along a line [stroke] / 2 inside the box so none of it is clipped. The sides run to the very edge where the part
- * meets the next one, so the parts' lines join without a gap or a cross line.
- */
-internal fun panelEdgePath(part: PanelPart, width: Float, height: Float, radius: Float, stroke: Float): Path {
-    val inset = stroke / 2f
-    val left = inset
-    val right = width - inset
-    val r = radius.coerceAtMost(minOf(width / 2f, height)).coerceAtLeast(inset)
-    return Path().apply {
-        when (part) {
-            PanelPart.TOP -> {
-                moveTo(left, height)
-                lineTo(left, r)
-                arcTo(Rect(left, inset, 2 * r - inset, 2 * r - inset), 180f, 90f, false)
-                lineTo(width - r, inset)
-                arcTo(Rect(width - 2 * r + inset, inset, right, 2 * r - inset), 270f, 90f, false)
-                lineTo(right, height)
-            }
-            PanelPart.MIDDLE -> {
-                moveTo(left, 0f)
-                lineTo(left, height)
-                moveTo(right, 0f)
-                lineTo(right, height)
-            }
-            PanelPart.BOTTOM -> {
-                val bottom = height - inset
-                moveTo(left, 0f)
-                lineTo(left, height - r)
-                arcTo(Rect(left, height - 2 * r + inset, 2 * r - inset, bottom), 180f, -90f, false)
-                lineTo(width - r, bottom)
-                arcTo(Rect(width - 2 * r + inset, height - 2 * r + inset, right, bottom), 90f, -90f, false)
-                lineTo(right, 0f)
-            }
-        }
+/** The corners [part] has of its own. */
+internal fun panelShape(part: PanelPart): Shape = when (part) {
+    PanelPart.TOP -> RoundedCornerShape(topStart = PanelRadius, topEnd = PanelRadius)
+    PanelPart.MIDDLE -> RectangleShape
+    PanelPart.BOTTOM -> RoundedCornerShape(bottomStart = PanelRadius, bottomEnd = PanelRadius)
+}
+
+/** The whole panel as seen from [part]: it runs on past the sides where other parts join, so the shadow does too. */
+private data class PanelOutline(val part: PanelPart) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val on = PanelShadowRoom.toPx() * 2
+        Outline.Rounded(
+            RoundRect(
+                0f, if (part == PanelPart.TOP) 0f else -on, size.width, size.height + if (part == PanelPart.BOTTOM) 0f else on,
+                CornerRadius(PanelRadius.toPx())
+            )
+        )
     }
 }
 
@@ -165,14 +138,17 @@ internal fun PanelHeading(text: String, subtitle: String?, trailing: (@Composabl
  */
 @Composable
 internal fun FoldingPanelHeading(text: String, subtitle: String, open: Boolean, onToggle: () -> Unit) {
-    val shape = if (open) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else RoundedCornerShape(24.dp)
+    val shape = if (open) panelShape(PanelPart.TOP) else RoundedCornerShape(PanelRadius)
     val action = stringResource(if (open) R.string.tools_advanced_hide else R.string.tools_advanced_show)
     Row(
         Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
+            .then(
+                if (open) Modifier.panel(PanelPart.TOP)
+                else Modifier.softLift(shape).background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
+            )
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
             .testTag("tools-advanced-toggle")
             .heightIn(min = 56.dp)

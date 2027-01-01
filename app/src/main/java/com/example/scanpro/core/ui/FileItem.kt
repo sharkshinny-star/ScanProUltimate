@@ -1,5 +1,9 @@
 package com.example.scanpro.core.ui
 
+import androidx.compose.material3.ripple
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import com.example.scanpro.core.designsystem.softLift
+import com.example.scanpro.core.designsystem.pressSink
 import android.text.format.Formatter
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -151,9 +155,12 @@ fun FileItemRow(
     val meta = rememberFileMeta(model.where, model.sizeBytes, model.modifiedAt)
     val thumbPx = with(LocalDensity.current) { FILE_ROW_THUMB_HEIGHT.roundToPx() }
     val shape = RoundedCornerShape(16.dp)
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
+            .pressSink(interaction)
+            .then(if (selected) Modifier else Modifier.softLift(shape))
             .clip(shape)
             .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow)
             .heightIn(min = 72.dp)
@@ -165,7 +172,7 @@ fun FileItemRow(
         Row(
             Modifier
                 .weight(1f)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = onLongClickLabel)
+                .combinedClickable(interaction, ripple(), onClick = onClick, onLongClick = onLongClick, onLongClickLabel = onLongClickLabel)
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     this.selected = selected

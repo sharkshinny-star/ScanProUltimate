@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.edit
 
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material.icons.filled.OpenWith
 import com.example.scanpro.core.designsystem.onPaperAccent
 import com.example.scanpro.core.ui.rememberLeaveGuard
@@ -802,7 +803,8 @@ private fun CompactBar(state: EditorState, calls: EditorCalls) {
             val addLabel = stringResource(R.string.tools_edit_add_text)
             FilledTonalIconToggleButton(
                 checked = state.adding, onCheckedChange = { calls.onAddText() },
-                modifier = Modifier.requiredSize(48.dp).semantics { contentDescription = addLabel }.testTag("edit_add_text_icon")
+                // A 40 dp circle in its 48 dp place, so it does not touch Save.
+                modifier = Modifier.requiredSize(48.dp).semantics { contentDescription = addLabel }.testTag("edit_add_text_icon").wrapContentSize()
             ) { Icon(Icons.Default.TextFields, contentDescription = null, modifier = Modifier.size(20.dp)) }
             // A word, not a bare tick (P2): the same Save as the Edit PDF screen's bar.
             FilledTonalButton(

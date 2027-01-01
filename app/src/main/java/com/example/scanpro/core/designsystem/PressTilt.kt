@@ -60,3 +60,12 @@ fun Modifier.pressTilt(interaction: MutableInteractionSource, maxDegrees: Float 
             cameraDistance = 10f * density
         }
 }
+
+/** A full-width row's answer to a press: it sinks a little and springs back. Read while drawing, so nothing is laid out again. */
+@Composable
+fun Modifier.pressSink(interaction: MutableInteractionSource, pressedScale: Float = 0.98f): Modifier {
+    if (!rememberMotionEnabled()) return this
+    val pressed by interaction.collectIsPressedAsState()
+    val scale = animateFloatAsState(if (pressed) pressedScale else 1f, spring(dampingRatio = 0.75f, stiffness = 700f), label = "pressSink")
+    return graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+}

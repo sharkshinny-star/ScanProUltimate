@@ -29,7 +29,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
+import com.example.scanpro.core.designsystem.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -169,6 +169,7 @@ internal fun BatchDialog(
                 }
                 saved.forEach { chain ->
                     InputChip(
+                            shape = androidx.compose.foundation.shape.CircleShape,
                         selected = false,
                         onClick = { update(chain.steps); chainName = chain.name; saveNote = null },
                         label = { Text(chain.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },

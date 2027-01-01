@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -57,7 +57,6 @@ import com.example.scanpro.model.WatermarkPosition
 import com.example.scanpro.model.WatermarkSize
 import com.example.scanpro.model.WatermarkStyle
 import kotlin.math.roundToInt
-import androidx.compose.material3.FilterChipDefaults
 
 /** Colour name resource and ARGB value. */
 private val WatermarkColors = listOf(
@@ -102,22 +101,14 @@ fun WatermarkDialog(onDismiss: () -> Unit, onConfirm: (WatermarkStyle) -> Unit) 
                 Eyebrow(stringResource(R.string.doc_size), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WatermarkSize.entries.forEach { option ->
-                        FilterChip(selected = size == option, onClick = { size = option }, label = { Text(stringResource(option.labelRes)) }, colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = CircleShape
+                        FilterChip(selected = size == option, onClick = { size = option }, label = { Text(stringResource(option.labelRes)) }
                         )
                     }
                 }
                 Eyebrow(stringResource(R.string.doc_position), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WatermarkPosition.entries.forEach { option ->
-                        FilterChip(selected = position == option, onClick = { position = option }, label = { Text(stringResource(option.labelRes)) }, colors = FilterChipDefaults.filterChipColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        ), shape = CircleShape
+                        FilterChip(selected = position == option, onClick = { position = option }, label = { Text(stringResource(option.labelRes)) }
                         )
                     }
                 }

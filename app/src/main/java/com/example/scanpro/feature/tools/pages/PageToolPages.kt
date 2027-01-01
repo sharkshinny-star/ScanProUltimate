@@ -80,7 +80,7 @@ import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PostAdd
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton

@@ -12,7 +12,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -152,9 +152,9 @@ internal fun ToolCategoryChips(selected: String, onSelect: (String) -> Unit) {
         Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilterChip(selected = selected == ALL_CATEGORIES, onClick = { onSelect(ALL_CATEGORIES) }, label = { Text(stringResource(R.string.tools_category_all)) })
+        FilterChip(border = null, selected = selected == ALL_CATEGORIES, onClick = { onSelect(ALL_CATEGORIES) }, label = { Text(stringResource(R.string.tools_category_all)) })
         TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID && it.tiles.isNotEmpty() }.forEach { section ->
-            FilterChip(selected = selected == section.id, onClick = { onSelect(section.id) }, label = { Text(stringResource(section.title)) })
+            FilterChip(border = null, selected = selected == section.id, onClick = { onSelect(section.id) }, label = { Text(stringResource(section.title)) })
         }
     }
 }

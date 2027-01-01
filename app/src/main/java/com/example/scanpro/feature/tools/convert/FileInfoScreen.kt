@@ -43,8 +43,8 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import com.example.scanpro.imaging.PdfSignatureCheck
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.AssistChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextDecoration

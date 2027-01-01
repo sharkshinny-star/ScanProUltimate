@@ -1,5 +1,10 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.unit.width
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import android.app.Application
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertHeightIsAtLeast
@@ -156,4 +161,30 @@ class ToolsLandingLayoutTest {
             assertTrue("\"$typed\" should find $id: ${searchTools(typed, res).map { it.tool.id }}", searchTools(typed, res).take(3).any { it.tool.id == id })
         }
     }
+
+    /** F1049: PDF | Images is one track of a fixed size with two equal halves, whatever is chosen or typed below it. */
+    private fun tabsKeepTheirSize(tallest: Dp) {
+        val track = { rule.onNodeWithTag(TOOLS_TABS_TAG).getUnclippedBoundsInRoot() }
+        fun half(tab: ToolsTab) = rule.onNodeWithTag("tools-tab-${tab.key}", useUnmergedTree = true)
+        val before = track()
+        assertTrue("${before.height}", before.height >= 56.dp && before.height <= tallest)
+        val (pdf, images) = half(ToolsTab.PDF).getUnclippedBoundsInRoot() to half(ToolsTab.IMAGES).getUnclippedBoundsInRoot()
+        assertEquals(pdf.width.value, images.width.value, 1f)
+        assertTrue(pdf.left >= before.left && images.right <= before.right && pdf.right <= images.left + 1.dp)
+        half(ToolsTab.PDF).assertIsSelected()
+        half(ToolsTab.IMAGES).performClick()
+        rule.waitForIdle()
+        half(ToolsTab.IMAGES).assertIsSelected()
+        half(ToolsTab.PDF).assertIsNotSelected()
+        assertEquals(before, track())
+        rule.onNode(hasSetTextAction()).performClick()
+        rule.onNode(hasSetTextAction()).performTextInput("merge")
+        rule.waitForIdle()
+        assertEquals(before, track())
+    }
+
+    @Test fun theTabsKeepTheirSize() { show(); tabsKeepTheirSize(tallest = 60.dp) }
+
+    @Test @Config(qualifiers = "ta-w320dp-h640dp-xhdpi", fontScale = 2f)
+    fun theTabsKeepTheirSizeInTamilWithLargeText() { show(); tabsKeepTheirSize(tallest = 76.dp) }
 }

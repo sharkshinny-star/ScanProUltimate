@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material3.AssistChip
+import com.example.scanpro.core.designsystem.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.example.scanpro.core.ui.PageThumbStrip
 import com.example.scanpro.core.ui.rememberPdfPreviewSession

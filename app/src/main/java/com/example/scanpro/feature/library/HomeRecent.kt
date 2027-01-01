@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import androidx.compose.ui.layout.layout
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
@@ -113,6 +114,8 @@ internal fun fileKeyOf(uri: Uri, filesDir: File? = null, authority: String? = nu
     else -> null
 }
 
+private val ROW_SHADOW_ROOM = 12.dp
+
 /** The rows of the list as items of Home's column; each is a [FileItemRow] with a thumbnail, a type badge and one meta line. */
 internal fun LazyListScope.homeRecentItems(
     entries: List<HomeRecentEntry>,
@@ -134,7 +137,15 @@ internal fun LazyListScope.homeRecentItems(
         // The five rows share one lazy item, so a row that goes (deleted, moved, renamed down the list) cannot use
         // animateItem: the column closes the gap instead, unless the phone's animations are off.
         Column(
-            (if (rememberMotionEnabled()) Modifier.animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)) else Modifier),
+            // The size animation cuts off what is outside the column: it is given room for the last row's shadow, which
+            // the list does not count.
+            Modifier
+                .layout { measurable, constraints ->
+                    val column = measurable.measure(constraints)
+                    layout(column.width, column.height - ROW_SHADOW_ROOM.roundToPx()) { column.place(0, 0) }
+                }
+                .then(if (rememberMotionEnabled()) Modifier.animateContentSize(spring(dampingRatio = 0.9f, stiffness = 500f)) else Modifier)
+                .padding(bottom = ROW_SHADOW_ROOM),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             entries.forEach { entry ->

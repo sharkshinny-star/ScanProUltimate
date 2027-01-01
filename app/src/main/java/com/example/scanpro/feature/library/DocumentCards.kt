@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.designsystem.pressSink
+import com.example.scanpro.core.designsystem.softLift
 import com.example.scanpro.core.designsystem.FileNameText
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -177,17 +179,8 @@ private fun cardColors(selected: Boolean): Pair<Color, Color> {
         if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         label = "container"
     )
-    // In dark the card colour is about 1.08:1 against the page, so an unselected card gets a hairline edge there, like
-    // Home's tiles (audit 2026-12-11, D2). Light themes keep the borderless card.
-    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val border by animateColorAsState(
-        when {
-            selected -> MaterialTheme.colorScheme.primary
-            dark -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
-            else -> Color.Transparent
-        },
-        label = "border"
-    )
+    // A card is told from the page by its fill, and in light by its soft shadow as well; only a selected one has an edge.
+    val border by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else Color.Transparent, label = "border")
     return container to border
 }
 
@@ -267,15 +260,21 @@ internal fun DocumentListCard(
     val (container, border) = cardColors(selected)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
+    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
+            .pressSink(interaction)
             .graphicsLayer { scaleX = cardScale; scaleY = cardScale }
+            // (Before the size animation, which cuts off what is outside the card.)
+            .then(if (selected) Modifier else Modifier.softLift(shape))
             .animateContentSize(animationSpec = spring(dampingRatio = 0.82f, stiffness = 500f))
             .clip(shape)
             .background(container)
             .border(if (selected) 2.dp else 1.5.dp, border, shape)
             .combinedClickable(
+                interactionSource = interaction,
+                indication = ripple(),
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.lib_card_open),
                 onLongClickLabel = stringResource(if (menu != null) R.string.lib_card_preview else if (selected) R.string.lib_card_deselect else R.string.lib_card_select),
@@ -442,6 +441,7 @@ internal fun DocumentGridCard(
             .pressTilt(interaction)
             // And settles in a little while selected (the first version of this declared the scale but never applied it).
             .graphicsLayer { scaleX = cardScale; scaleY = cardScale }
+            .then(if (selected) Modifier else Modifier.softLift(shape))
             .clip(shape)
             .background(container)
             .border(if (selected) 2.dp else 1.5.dp, border, shape)

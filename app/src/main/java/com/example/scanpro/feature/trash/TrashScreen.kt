@@ -42,7 +42,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -91,7 +91,6 @@ import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.core.designsystem.cappedFontScale
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.TopAppBarDefaults
 
 private enum class TrashSortOption(@StringRes val label: Int) {
@@ -284,18 +283,7 @@ internal fun TrashScreen(
                             selected = sortOption == option,
                             onClick = { sortOption = option },
                             label = { Text(stringResource(option.label)) },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = sortOption == option,
-                                borderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-                                selectedBorderColor = androidx.compose.ui.graphics.Color.Transparent
-                            )
+                            border = null
                         )
                     }
                 }

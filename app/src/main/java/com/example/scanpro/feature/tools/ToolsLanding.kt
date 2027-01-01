@@ -1,5 +1,18 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.MotionTokens
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalLayoutDirection
+import com.example.scanpro.core.designsystem.rememberMotionEnabled
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import com.example.scanpro.core.designsystem.softLift
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
@@ -44,7 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
@@ -85,7 +98,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.SegmentedButton
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.IconTile
@@ -96,8 +108,6 @@ import kotlinx.coroutines.withContext
 import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -320,24 +330,44 @@ internal val TOOL_KEYWORDS = mapOf(
 )
 
 /** PDF | Images at the top of the Tools page: two equal segments, each at least 48dp tall. */
-@OptIn(ExperimentalMaterial3Api::class)
+internal const val TOOLS_TABS_TAG = "tools-tabs"
+
+/** PDF or Images: one rounded track with a raised thumb that slides under the chosen side. */
 @Composable
 internal fun ToolsTabs(selected: ToolsTab, onSelect: (ToolsTab) -> Unit, modifier: Modifier = Modifier) {
-    SingleChoiceSegmentedButtonRow(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp)) {
-        ToolsTab.entries.forEachIndexed { index, tab ->
-            SegmentedButton(
-                selected = tab == selected,
-                onClick = { onSelect(tab) },
-                shape = SegmentedButtonDefaults.itemShape(index, ToolsTab.entries.size),
-                // The chosen side is the filled one; no tick beside its name (P3).
-                icon = {},
-                modifier = Modifier.heightIn(min = 48.dp).testTag("tools-tab-${tab.key}")
-            ) {
-                Text(
-                    stringResource(if (tab == ToolsTab.PDF) R.string.tools_tab_pdf else R.string.tools_tab_images),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.surface.luminance() < 0.5f
+    val count = ToolsTab.entries.size
+    val side = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+    val at = animateFloatAsState(
+        selected.ordinal.toFloat(), if (rememberMotionEnabled()) spring(dampingRatio = 0.82f, stiffness = 520f) else snap(), label = "toolsTab"
+    )
+    Box(
+        modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp).testTag(TOOLS_TABS_TAG).clip(CircleShape).background(scheme.surfaceContainerHigh).padding(4.dp)
+    ) {
+        Box(
+            Modifier.matchParentSize().graphicsLayer { translationX = at.value * size.width / count * side }
+        ) {
+            Box(
+                Modifier.fillMaxHeight().fillMaxWidth(1f / count).softLift(CircleShape, 4.dp)
+                    .background(if (dark) scheme.secondaryContainer else scheme.surfaceContainerLow, CircleShape)
+            )
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup()) {
+            ToolsTab.entries.forEach { tab ->
+                val on = tab == selected
+                val ink by animateColorAsState(if (on) scheme.onSecondaryContainer else scheme.onSurfaceVariant, label = "toolsTabInk")
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.weight(1f).clip(CircleShape).selectable(on, role = Role.Tab) { onSelect(tab) }
+                        .heightIn(min = 48.dp).padding(horizontal = 12.dp).testTag("tools-tab-${tab.key}")
+                ) {
+                    Text(
+                        stringResource(if (tab == ToolsTab.PDF) R.string.tools_tab_pdf else R.string.tools_tab_images),
+                        style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                        color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -456,10 +486,10 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         // The Images tab: the picture tools as one short group of tiles, the pinned ones first. No Most used here: with
         // six tools it listed every one of them a second time (the owner's report).
         val section = TOOL_SECTIONS.first { it.id == IMAGE_SECTION_ID }
-        item(key = "section-${section.id}", contentType = "tools-header") { PanelHeading(stringResource(section.title), null) }
+        fadingItem(key = "section-${section.id}", contentType = "tools-header") { PanelHeading(stringResource(section.title), null) }
         val rows = section.tiles.sortedBy { tile -> memory.pinned.indexOf(tile.id).let { if (it < 0) Int.MAX_VALUE else it } }.chunked(perRow)
         rows.forEachIndexed { index, row ->
-            item(key = "section-${section.id}-$index", contentType = "tools-row") {
+            fadingItem(key = "section-${section.id}-$index", contentType = "tools-row") {
                 ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "image")
             }
         }
@@ -471,7 +501,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
     // F140: a heading and then one list item per row of cards, so only the rows on screen are composed when the tab opens
     // (the whole section used to be one item).
     TOOL_SECTIONS.filter { it.id != IMAGE_SECTION_ID && it.tiles.isNotEmpty() && (category == ALL_CATEGORIES || it.id == category) }.forEach { section ->
-        item(key = "section-${section.id}", contentType = "tools-header") {
+        fadingItem(key = "section-${section.id}", contentType = "tools-header") {
             PanelHeading(stringResource(section.title), section.subtitle.takeIf { it != 0 }?.let { stringResource(it) })
         }
         // Declutter (2026-11-19): with every group shown, each shows its first two rows and "Show all (n)" for the rest,
@@ -482,12 +512,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         val open = !foldable || section.id in memory.openSections
         val rows = (if (open) section.tiles else section.tiles.take(limit)).chunked(perRow)
         rows.forEachIndexed { index, row ->
-            item(key = "section-${section.id}-$index", contentType = "tools-row") {
+            fadingItem(key = "section-${section.id}-$index", contentType = "tools-row") {
                 ToolCardRow(row, perRow, memory, onLaunch, last = !foldable && index == rows.lastIndex)
             }
         }
         if (foldable) {
-            item(key = "section-${section.id}-more", contentType = "tools-more") {
+            fadingItem(key = "section-${section.id}-more", contentType = "tools-more") {
                 PanelShowAll(open = open, total = section.tiles.size, onToggle = { memory.toggleSection(section.id) })
             }
         }
@@ -495,7 +525,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
 
     if (category == ALL_CATEGORIES) {
         // "Advanced": the jobs few people need, folded until asked for; whether it was left open is remembered.
-        item(key = "advanced", contentType = "tools-advanced") {
+        fadingItem(key = "advanced", contentType = "tools-advanced") {
             FoldingPanelHeading(
                 stringResource(R.string.tools_section_advanced),
                 stringResource(R.string.tools_subtitle_advanced),
@@ -506,12 +536,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         if (memory.advancedOpen) {
             val rows = toolsById(ADVANCED_TOOL_IDS).chunked(perRow)
             rows.forEachIndexed { index, row ->
-                item(key = "advanced-$index", contentType = "tools-row") {
+                fadingItem(key = "advanced-$index", contentType = "tools-row") {
                     ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "advanced")
                 }
             }
         }
-        item(key = "viewer", contentType = "tools-viewer") {
+        fadingItem(key = "viewer", contentType = "tools-viewer") {
             Column {
                 // One tool does not make a group: a panel with a heading and a single tile looked half empty, so the
                 // viewer is one wide row saying what it does.
@@ -533,6 +563,12 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.toolsLanding(
         }
     }
 }
+
+/** A list item that fades in when another tab, group or "Show all" brings it, instead of popping up (F1049). */
+internal fun androidx.compose.foundation.lazy.LazyListScope.fadingItem(key: String, contentType: String, content: @Composable () -> Unit) =
+    item(key, contentType) {
+        Box(if (rememberMotionEnabled()) Modifier.animateItem(tween(MotionTokens.MEDIUM_MS), placementSpec = null, fadeOutSpec = null) else Modifier) { content() }
+    }
 
 /** Small "Beta" label on a tool whose results depend a lot on the PDF it is given. */
 @Composable
@@ -567,7 +603,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mostUsedSection(
     val ids = memory.mostUsed(tab)
     val tools = ids.take(maxOf(perRow, ids.count(memory::isPinned))).mapNotNull { id -> everyTool.firstOrNull { it.id == id } }
     if (tools.isEmpty()) return
-    item(key = "most-used-heading", contentType = "tools-header") {
+    fadingItem(key = "most-used-heading", contentType = "tools-header") {
         var menuOpen by remember { mutableStateOf(false) }
         PanelHeading(
             stringResource(R.string.tools_most_used),
@@ -592,7 +628,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.mostUsedSection(
     }
     val rows = tools.chunked(perRow)
     rows.forEachIndexed { index, row ->
-        item(key = "most-used-$index", contentType = "tools-row") {
+        fadingItem(key = "most-used-$index", contentType = "tools-row") {
             ToolCardRow(row, perRow, memory, onLaunch, last = index == rows.lastIndex, group = "most-used")
         }
     }

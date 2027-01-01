@@ -18,7 +18,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
@@ -80,6 +80,7 @@ fun TagsSheet(current: List<String>, suggestions: List<String>, onDismiss: () ->
                 FlowRow(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     tags.forEach { t ->
                         InputChip(
+                            shape = androidx.compose.foundation.shape.CircleShape,
                             selected = true,
                             onClick = { tags = tags - t },
                             label = { Text(t, maxLines = 1, overflow = TextOverflow.Ellipsis) },

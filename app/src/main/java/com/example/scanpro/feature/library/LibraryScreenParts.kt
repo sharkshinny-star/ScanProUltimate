@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.library
 
+import com.example.scanpro.core.designsystem.softLift
 import com.example.scanpro.core.designsystem.centredWidth
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -54,7 +55,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -172,21 +173,7 @@ internal fun LibraryChip(selected: Boolean, label: String, icon: ImageVector? = 
         modifier = modifier,
         label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = icon?.let { { Icon(it, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) } },
-        shape = CircleShape,
-        colors = FilterChipDefaults.filterChipColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-            selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
-        ),
-        border = FilterChipDefaults.filterChipBorder(
-            enabled = true,
-            selected = selected,
-            // In dark the soft outline was about 1.6:1 against the page, nearly invisible (audit 2026-12-11, D4).
-            borderColor = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) MaterialTheme.colorScheme.outline
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-            selectedBorderColor = Color.Transparent
-        )
+        border = null
     )
 }
 
@@ -626,6 +613,11 @@ private fun PrivacyLine(modifier: Modifier = Modifier) {
 }
 
 
+/**
+ * Each of the two rings behind the hero's scan glyph. Darker than the gradient in light, lighter in dark: large text can
+ * lie on both, and white rings took white text there to 4.1:1 (ContrastTest).
+ */
+internal fun heroRing(dark: Boolean): Color = if (dark) Color.White.copy(alpha = 0.04f) else Color.Black.copy(alpha = 0.07f)
 /** How dark the scan-mode pills on the light hero card are, so their white text passes WCAG AA ([ContrastTest]). */
 internal const val HERO_PILL_SCRIM_ALPHA = 0.14f
 
@@ -651,8 +643,6 @@ private fun ScanHeroCard(
     val surface = MaterialTheme.colorScheme.surface
     val isDark = surface.luminance() < 0.5f
     val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHigh
-    val outlineVariant = MaterialTheme.colorScheme.outlineVariant
-    val outline = MaterialTheme.colorScheme.outline
     // A scan beam sweeps down the page glyph and back, like the scanner finding a page. Read while drawing,
     // so it never recomposes the card; still when animations are off.
     val motion = rememberMotionEnabled()
@@ -669,11 +659,8 @@ private fun ScanHeroCard(
         modifier
             .fillMaxWidth()
             .testTag(HOME_HERO_TAG)
+            .softLift(MaterialTheme.shapes.large, 12.dp, brand.gradientStart)
             .clip(MaterialTheme.shapes.large)
-            .then(
-                if (isDark) Modifier.border(1.dp, outlineVariant.copy(alpha = 0.35f), MaterialTheme.shapes.large)
-                else Modifier
-            )
             .drawWithCache {
                 val gradient = if (isDark) {
                     Brush.linearGradient(
@@ -712,6 +699,10 @@ private fun ScanHeroCard(
                             center = Offset(size.width * 0.1f, 0f)
                         )
                     }
+                    // Two large soft rings behind the glyph give the flat gradient some depth.
+                    val ring = Offset(size.width * 0.96f, size.height * 0.72f)
+                    drawCircle(heroRing(isDark), size.width * 0.34f, ring)
+                    drawCircle(heroRing(isDark), size.width * 0.21f, ring)
                     // The brand glyph, faint and whole, in the right third of the full card. The compact card with pills has
                     // no glyph drawn here: it is the last item of the pill row (a real layout element, so the pills wrap
                     // around it and nothing can cover it; owner, 2026-12-18).
@@ -739,7 +730,7 @@ private fun ScanHeroCard(
                 onClick = onStartScan,
                 enabled = enabled,
                 interactionSource = btnInteraction,
-                shape = RoundedCornerShape(12.dp),
+                shape = CircleShape,
                 modifier = Modifier.graphicsLayer {
                     scaleX = btnScale
                     scaleY = btnScale
@@ -821,15 +812,9 @@ private fun ScanHeroCard(
                                 // was 3.1 to 4.0:1 in the light themes; on this tint it is at least 6:1 (WCAG AA is 4.5:1).
                                 else Color.Black.copy(alpha = if (enabled) HERO_PILL_SCRIM_ALPHA else 0.06f)
                             )
-                            .border(
-                                1.dp,
-                                if (isDark) outline.copy(alpha = 0.30f)
-                                else Color.White.copy(alpha = 0.50f),
-                                CircleShape
-                            )
                             .clickable(enabled = enabled, role = Role.Button) { onQuickScan(mode) }
                             .heightIn(min = 48.dp)
-                            .padding(horizontal = if (compact) 8.dp else 12.dp)
+                            .padding(horizontal = if (compact) 11.dp else 14.dp)
                             .wrapContentHeight(Alignment.CenterVertically)
                     )
                 }
@@ -890,9 +875,9 @@ private fun QuickActions(enabled: Boolean, actions: List<QuickAction>, modifier:
                                 scaleY = scale
                                 alpha = if (enabled) 1f else 0.55f
                             }
+                            .softLift(shape)
                             .clip(shape)
                             .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), shape)
                             .clickable(
                                 interactionSource = interaction,
                                 indication = ripple(bounded = true),

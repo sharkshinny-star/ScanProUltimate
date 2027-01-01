@@ -37,6 +37,7 @@ import com.example.scanpro.feature.document.ScanSavedSheet
 import com.example.scanpro.feature.library.LibraryScreen
 import com.example.scanpro.feature.settings.SettingsScreen
 import com.example.scanpro.feature.tools.PdfToolsScreen
+import com.example.scanpro.model.AccentPalette
 import com.example.scanpro.model.CropQuad
 import com.example.scanpro.model.PageFilter
 import com.example.scanpro.model.PdfQuality
@@ -96,14 +97,14 @@ internal class SweepSamples(dir: File) {
 
 /** Renders [screen] inside the active theme. Called from the composition of the rule under test. */
 @Composable
-internal fun SweepContent(screen: SweepScreen, samples: SweepSamples) {
-    ScanProTheme(themeMode = ThemeMode.LIGHT) {
+internal fun SweepContent(screen: SweepScreen, samples: SweepSamples, theme: ThemeMode = ThemeMode.LIGHT, palette: AccentPalette = AccentPalette.INDIGO) {
+    ScanProTheme(themeMode = theme, palette = palette) {
         when (screen) {
             SweepScreen.HOME -> Library(ScanProDestinations.HOME, samples)
             SweepScreen.FILES -> Library(ScanProDestinations.FILES, samples)
             SweepScreen.TOOLS -> PdfToolsScreen(bottomBar = { ScanProBottomBar(ScanProDestinations.TOOLS, onTab = {}) })
             SweepScreen.SETTINGS -> SettingsScreen(
-                pdfQuality = PdfQuality.BALANCED, autoTitle = true, appLock = false, themeMode = ThemeMode.LIGHT, dynamicColor = false,
+                pdfQuality = PdfQuality.BALANCED, autoTitle = true, appLock = false, themeMode = theme, dynamicColor = false,
                 documentCount = samples.summaries.size, trashCount = 2, storageBytes = 48_300_000L,
                 snackbarHostState = remember { SnackbarHostState() }, onPdfQualityChange = {}, onAutoTitleChange = {},
                 onAppLockChange = {}, onThemeModeChange = {}

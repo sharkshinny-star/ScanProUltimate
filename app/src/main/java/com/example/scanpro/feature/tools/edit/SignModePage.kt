@@ -25,7 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import com.example.scanpro.core.designsystem.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -362,6 +362,7 @@ internal fun SignModePage(
                                         val label = spot.label?.let { stringResource(R.string.r6_sign_suggest_near, it.take(24)) }
                                             ?: stringResource(R.string.r6_sign_suggest_line)
                                         SuggestionChip(
+                            shape = androidx.compose.foundation.shape.CircleShape,
                                             onClick = { draft.placeAt(spot, page, pageAspect) },
                                             label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                             modifier = Modifier.heightIn(min = 48.dp)

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools
 
+import com.example.scanpro.core.designsystem.softLift
 import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -170,9 +170,9 @@ internal fun WideToolRow(tool: PdfToolCard, pinned: Boolean, onClick: () -> Unit
             .padding(top = 16.dp)
             // Match the compact tool tiles: the wide row responds to touch with the same gentle physical tilt.
             .pressTilt(interaction)
+            .softLift(shape)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), shape)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = ripple(),
@@ -246,6 +246,7 @@ internal fun SearchResultRow(hit: SearchHit, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
+            .softLift(RoundedCornerShape(16.dp))
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .combinedClickable(role = Role.Button, onClickLabel = name, onClick = onClick)

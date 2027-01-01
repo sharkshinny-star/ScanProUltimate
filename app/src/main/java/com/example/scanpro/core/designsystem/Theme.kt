@@ -1,5 +1,8 @@
 package com.example.scanpro.core.designsystem
 
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.lerp
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -126,8 +129,8 @@ private val ScanProLight = lightColorScheme(
     inversePrimary = Color(0xFFB9C0FF),
     secondary = Color(0xFF0B7A68),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFC6F4E7),
-    onSecondaryContainer = Color(0xFF00382F),
+    secondaryContainer = Color(0xFFE3E6FF),
+    onSecondaryContainer = Color(0xFF26359F),
     tertiary = Color(0xFF8F5300),
     onTertiary = Color(0xFFFFFFFF),
     tertiaryContainer = Color(0xFFFFDDB8),
@@ -136,9 +139,9 @@ private val ScanProLight = lightColorScheme(
     onError = Color(0xFFFFFFFF),
     errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFF7F8FC),
+    background = Color(0xFFF4F5FA),
     onBackground = Color(0xFF171A26),
-    surface = Color(0xFFF7F8FC),
+    surface = Color(0xFFF4F5FA),
     onSurface = Color(0xFF171A26),
     surfaceVariant = Color(0xFFE3E6F0),
     onSurfaceVariant = Color(0xFF4B5162),
@@ -146,15 +149,15 @@ private val ScanProLight = lightColorScheme(
     inverseSurface = Color(0xFF2C2F3B),
     inverseOnSurface = Color(0xFFEEF0F7),
     outline = Color(0xFF767C8E),
-    outlineVariant = Color(0xFFD3D7E2),
+    outlineVariant = Color(0xFFDEE1EB),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFFF7F8FC),
+    surfaceBright = Color(0xFFFFFFFF),
     surfaceDim = Color(0xFFD7D9E2),
     surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFF1F3F9),
-    surfaceContainer = Color(0xFFEBEDF5),
-    surfaceContainerHigh = Color(0xFFE5E8F0),
-    surfaceContainerHighest = Color(0xFFDFE2EB)
+    surfaceContainerLow = Color(0xFFFFFFFF),
+    surfaceContainer = Color(0xFFFCFCFE),
+    surfaceContainerHigh = Color(0xFFE9EBF7),
+    surfaceContainerHighest = Color(0xFFE1E4F1)
 )
 
 private val ScanProDark = darkColorScheme(
@@ -165,8 +168,8 @@ private val ScanProDark = darkColorScheme(
     inversePrimary = Color(0xFF3346D3),
     secondary = Color(0xFF5CDDBF),
     onSecondary = Color(0xFF003730),
-    secondaryContainer = Color(0xFF005047),
-    onSecondaryContainer = Color(0xFF7EF4D6),
+    secondaryContainer = Color(0xFF2F3A80),
+    onSecondaryContainer = Color(0xFFDDE1FF),
     tertiary = Color(0xFFFFB95C),
     onTertiary = Color(0xFF462A00),
     tertiaryContainer = Color(0xFF653E00),
@@ -175,25 +178,25 @@ private val ScanProDark = darkColorScheme(
     onError = Color(0xFF690005),
     errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0F1118),
-    onBackground = Color(0xFFE3E5EF),
-    surface = Color(0xFF0F1118),
-    onSurface = Color(0xFFE3E5EF),
-    surfaceVariant = Color(0xFF2A2E3A),
-    onSurfaceVariant = Color(0xFFC0C5D3),
+    background = Color(0xFF111214),
+    onBackground = Color(0xFFE8E9ED),
+    surface = Color(0xFF111214),
+    onSurface = Color(0xFFE8E9ED),
+    surfaceVariant = Color(0xFF2C2D31),
+    onSurfaceVariant = Color(0xFFBEC1C9),
     surfaceTint = Color(0xFFB9C0FF),
     inverseSurface = Color(0xFFE3E5EF),
     inverseOnSurface = Color(0xFF2C2F3B),
     outline = Color(0xFF8A8F9E),
-    outlineVariant = Color(0xFF3E4354),
+    outlineVariant = Color(0xFF3A3C42),
     scrim = Color(0xFF000000),
-    surfaceBright = Color(0xFF363945),
-    surfaceDim = Color(0xFF0F1118),
-    surfaceContainerLowest = Color(0xFF0A0C12),
-    surfaceContainerLow = Color(0xFF171A22),
-    surfaceContainer = Color(0xFF1C1F28),
-    surfaceContainerHigh = Color(0xFF262933),
-    surfaceContainerHighest = Color(0xFF31343E)
+    surfaceBright = Color(0xFF37393E),
+    surfaceDim = Color(0xFF111214),
+    surfaceContainerLowest = Color(0xFF0B0C0D),
+    surfaceContainerLow = Color(0xFF1C1D20),
+    surfaceContainer = Color(0xFF1E1F23),
+    surfaceContainerHigh = Color(0xFF282A2E),
+    surfaceContainerHighest = Color(0xFF333539)
 )
 
 // ---------------------------------------------------------------------------------------------
@@ -268,8 +271,44 @@ private fun dynamicBrand(scheme: ColorScheme, dark: Boolean): ScanProColors {
     )
 }
 
+/**
+ * The finish the indigo theme is drawn with (F1049), in another theme's own colour: in light, white cards on a page with a
+ * breath of the colour and soft fills for fields and chosen chips; in dark, the same calm greys whatever the colour.
+ */
+private fun ColorScheme.finished(dark: Boolean): ColorScheme {
+    if (dark) return copy(
+        background = ScanProDark.background, onBackground = ScanProDark.onBackground,
+        surface = ScanProDark.surface, onSurface = ScanProDark.onSurface,
+        surfaceVariant = ScanProDark.surfaceVariant, onSurfaceVariant = ScanProDark.onSurfaceVariant,
+        outline = ScanProDark.outline, outlineVariant = ScanProDark.outlineVariant,
+        surfaceBright = ScanProDark.surfaceBright, surfaceDim = ScanProDark.surfaceDim,
+        surfaceContainerLowest = ScanProDark.surfaceContainerLowest, surfaceContainerLow = ScanProDark.surfaceContainerLow,
+        surfaceContainer = ScanProDark.surfaceContainer, surfaceContainerHigh = ScanProDark.surfaceContainerHigh,
+        surfaceContainerHighest = ScanProDark.surfaceContainerHighest,
+        onSecondaryContainer = lerp(onSecondaryContainer, Color.White, 0.45f)
+    )
+    fun tint(share: Float) = lerp(Color.White, surfaceTint, share)
+    return lightFinish().copy(secondaryContainer = tint(0.14f), onSecondaryContainer = lerp(primary, Color.Black, 0.15f))
+}
+
+/** The light page, cards, bars and fields of [finished]; also used for wallpaper colours, which keep their own accents. */
+private fun ColorScheme.lightFinish(): ColorScheme {
+    fun tint(share: Float) = lerp(Color.White, surfaceTint, share)
+    return copy(
+        background = tint(0.052f), surface = tint(0.052f), surfaceBright = Color.White, surfaceContainerLowest = Color.White,
+        surfaceContainerLow = Color.White, surfaceContainer = tint(0.012f), surfaceContainerHigh = tint(0.095f),
+        surfaceContainerHighest = tint(0.13f), outlineVariant = lerp(Color(0xFFDFE0E6), surfaceTint, 0.05f)
+    )
+}
+
+// Worked out once: a new scheme object on each call would redraw every screen that reads a colour.
+private val FinishedLight = AccentPalette.entries.associateWith { accentScheme(it, dark = false).let { s -> if (it == AccentPalette.INDIGO) s else s.finished(dark = false) } }
+private val FinishedDark = AccentPalette.entries.associateWith { accentScheme(it, dark = true).let { s -> if (it == AccentPalette.INDIGO) s else s.finished(dark = true) } }
+
 /** The Material scheme of a colour theme, before any wallpaper colours. */
-internal fun paletteScheme(palette: AccentPalette, dark: Boolean): ColorScheme = when (palette) {
+internal fun paletteScheme(palette: AccentPalette, dark: Boolean): ColorScheme = (if (dark) FinishedDark else FinishedLight).getValue(palette)
+
+private fun accentScheme(palette: AccentPalette, dark: Boolean): ColorScheme = when (palette) {
     AccentPalette.INDIGO -> if (dark) ScanProDark else ScanProLight
     AccentPalette.OCEAN -> if (dark) OceanDark else OceanLight
     AccentPalette.EMERALD -> if (dark) EmeraldDark else EmeraldLight
@@ -303,7 +342,7 @@ fun ScanProTheme(
     val dynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val colors = when {
         dynamic && dark -> dynamicDarkColorScheme(context)
-        dynamic -> dynamicLightColorScheme(context)
+        dynamic -> remember(context, LocalConfiguration.current) { dynamicLightColorScheme(context).lightFinish() }
         else -> paletteScheme(palette, dark)
     }
     val brand = (if (dynamic) dynamicBrand(colors, dark) else paletteBrand(palette, dark))

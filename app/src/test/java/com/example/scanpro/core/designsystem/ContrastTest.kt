@@ -7,6 +7,7 @@ import com.example.scanpro.feature.library.HERO_DARK_END_ALPHA
 import com.example.scanpro.feature.library.HERO_DARK_START_ALPHA
 import com.example.scanpro.feature.library.HERO_NOTICE_DARK_ALPHA
 import com.example.scanpro.feature.library.HERO_PILL_SCRIM_ALPHA
+import com.example.scanpro.feature.library.heroRing
 import com.example.scanpro.model.AccentPalette
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -48,6 +49,9 @@ class ContrastTest {
             // Light hero: the gradient itself, the white Start scanning button, and the frosted mode pills.
             listOf("start" to b.gradientStart, "end" to b.gradientEnd).forEach { (end, g) ->
                 out += Pair("hero text/gradient $end", b.onGradient, g, 4.5)
+                // Large text can lie over both rings behind the glyph (F1049).
+                val ring = heroRing(dark)
+                out += Pair("hero text/rings on gradient $end", b.onGradient, ring.compositeOver(ring.compositeOver(g)), 4.5)
                 out += Pair("hero pill text/pill on $end", b.onGradient, Color.Black.copy(alpha = HERO_PILL_SCRIM_ALPHA).compositeOver(g), 4.5)
                 out += Pair("Start scanning label/white", b.gradientStart, Color.White, 4.5)
             }
@@ -56,6 +60,8 @@ class ContrastTest {
             listOf("start" to b.gradientStart.copy(alpha = HERO_DARK_START_ALPHA), "end" to b.gradientEnd.copy(alpha = HERO_DARK_END_ALPHA)).forEach { (end, g) ->
                 val card = g.compositeOver(s.surfaceContainerHigh)
                 out += Pair("hero text/card $end", s.onSurface, card, 4.5)
+                val ring = heroRing(dark)
+                out += Pair("hero text/rings on card $end", s.onSurface, ring.compositeOver(ring.compositeOver(card)), 4.5)
                 out += Pair("hero pill text/pill on $end", s.onSurface, s.surfaceContainerHighest.copy(alpha = 0.65f).compositeOver(card), 4.5)
             }
             out += Pair("Start scanning label/primary", s.onPrimary, s.primary, 4.5)
@@ -64,6 +70,9 @@ class ContrastTest {
             // Unselected filter chips in dark use the full outline colour (audit D4).
             out += Pair("chip outline/surfaceContainerLow", s.outline, s.surfaceContainerLow, 3.0)
         }
+        // The chosen tab, chip and bar item, and the chosen side of PDF | Images on its white thumb (F1049).
+        out += Pair("chosen tab/thumb", s.onSecondaryContainer, if (dark) s.secondaryContainer else s.surfaceContainerLow, 4.5)
+        out += Pair("other tab/track", s.onSurfaceVariant, s.surfaceContainerHigh, 4.5)
         // Marks on the white of a page, which stays white in the dark theme (F805): onPaperAccent and its second colour.
         out += Pair("mark on paper", if (dark) s.inversePrimary else s.primary, Color.White, 4.5)
         out += Pair("second mark on paper", if (dark) s.tertiaryContainer else s.tertiary, Color.White, 3.0)

@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.kept
 
+import com.example.scanpro.core.designsystem.softLift
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -103,7 +104,7 @@ internal fun KeptHomeRow(work: KeptWork, onClick: () -> Unit, modifier: Modifier
     val name = work.shownName()
     Surface(
         onClick = onClick, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(KEPT_HOME_TAG)
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).softLift(RoundedCornerShape(24.dp)).testTag(KEPT_HOME_TAG)
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))

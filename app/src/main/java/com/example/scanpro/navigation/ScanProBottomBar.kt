@@ -1,5 +1,6 @@
 package com.example.scanpro.navigation
 
+import com.example.scanpro.core.designsystem.softLift
 import com.example.scanpro.core.ui.rememberAppHaptics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -145,18 +146,15 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
     // Focus order (R277): the bar is read after the screen's content; inside it the Scan button, drawn in the middle and
     // raised above the tabs, comes first, then the tabs.
     Box(Modifier.fillMaxWidth().semantics { isTraversalGroup = true; traversalIndex = 1f }) {
+        val top = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
         Surface(
             color = MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
+            shape = top,
+            modifier = Modifier.fillMaxWidth().softLift(top, 14.dp)
         ) {
             Column {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                )
+                Spacer(Modifier.height(1.dp))
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -192,7 +190,7 @@ fun ScanProBottomBar(selectedRoute: String, onTab: (String) -> Unit, onScan: () 
 }
 
 /**
- * Where the caption starts, from the top of the bar's box. The tabs' labels start at 43 dp (1 dp divider + 6 dp padding +
+ * Where the caption starts, from the top of the bar's box. The tabs' labels start at 43 dp (1 dp gap + 6 dp padding +
  * 32 dp pill + 4 dp gap); the caption is 2 dp lower so its letters, not its line box, sit level with theirs and clear
  * the round button, whose lowest point is at 46 dp.
  */
