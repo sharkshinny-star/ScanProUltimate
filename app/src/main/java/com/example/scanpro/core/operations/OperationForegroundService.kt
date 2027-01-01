@@ -115,11 +115,15 @@ class OperationForegroundService : Service() {
 
     companion object {
         /** The ongoing notice, shared by this service and long WorkManager jobs ([workerForeground]). */
-        internal fun notification(context: Context, label: String?, cancellable: Boolean = true): Notification =
+        internal fun notification(context: Context, label: String?, cancellable: Boolean = true, percent: Int? = null): Notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
-                .setContentTitle(context.getString(R.string.app_name))
-                .setContentText(label ?: context.getString(R.string.operation_notification_working))
+                .apply {
+                    val doing = label ?: context.getString(R.string.operation_notification_working)
+                    if (percent == null) setContentTitle(context.getString(R.string.app_name)).setContentText(doing)
+                    // How far it is, with a bar (F1046). Never the file's name: a notification can be read on the lock screen.
+                    else setContentTitle(doing).setContentText(context.getString(R.string.operation_notification_percent, percent)).setProgress(100, percent, false)
+                }
                 .setOngoing(true)
                 .setSilent(true)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -152,10 +156,10 @@ class OperationForegroundService : Service() {
          * Makes a WorkManager job a foreground job with the same notice (R95): a long scan import waiting behind a
          * backup could pass the job time limit and be stopped and started again from the beginning.
          */
-        internal fun workerForeground(context: Context, label: String?): ForegroundInfo {
+        internal fun workerForeground(context: Context, label: String?, percent: Int? = null): ForegroundInfo {
             ensureChannel(context)
             // No Cancel: saving a scan can't be stopped, and the button only started a second "Working…" notice.
-            val notice = notification(context, label, cancellable = false)
+            val notice = notification(context, label, cancellable = false, percent = percent)
             return if (Build.VERSION.SDK_INT >= 29) {
                 ForegroundInfo(WORKER_NOTIFICATION_ID, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
             } else ForegroundInfo(WORKER_NOTIFICATION_ID, notice)
@@ -214,14 +218,14 @@ class OperationForegroundService : Service() {
          *   without the notification, as it did when the start was refused;
          * - otherwise started; onStartCommand then calls startForeground first.
          */
-        fun show(context: Context, label: String?) {
+        fun show(context: Context, label: String?, percent: Int? = null) {
             if (inForeground) {
                 // Without the notification permission (Android 13+) the notice isn't shown anyway: nothing to update.
                 val allowed = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(
                     context, android.Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_GRANTED
                 if (allowed) runCatching {
-                    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, label))
+                    NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification(context, label, percent = percent))
                 }
                 return
             }

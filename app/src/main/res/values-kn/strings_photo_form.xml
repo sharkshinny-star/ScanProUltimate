@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_form_sheet">ಮುದ್ರಣ ಹಾಳೆ</string>
+    <string name="photo_form_online">ಆನ್‌ಲೈನ್ ಫಾರ್ಮ್</string>
+    <string name="photo_form_action">ಫೋಟೋ ಮಾಡಿ</string>
+    <string name="photo_form_progress">ಫೋಟೋ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
+    <string name="photo_form_error">ಫೋಟೋ ಮಾಡಲಾಗಲಿಲ್ಲ</string>
+    <string name="photo_form_done">ಫೋಟೋ ಸಿದ್ಧ: %1$d × %2$d ಪಿಕ್ಸೆಲ್, %3$d KB</string>
+    <string name="photo_form_too_small">ಈ ಗಾತ್ರದ ಸ್ಪಷ್ಟ ಫೋಟೋ %1$d KB ಯಲ್ಲಿ ಹಿಡಿಯುವುದಿಲ್ಲ. ದೊಡ್ಡ ಫೈಲ್ ಗಾತ್ರ ಅಥವಾ ಕಡಿಮೆ ಪಿಕ್ಸೆಲ್ ಆರಿಸಿ.</string>
+    <string name="photo_form_mm">%1$d × %2$d ಮಿಮೀ</string>
+    <string name="photo_form_own">ನಿಮ್ಮ ಗಾತ್ರ</string>
+    <string name="photo_form_width">ಅಗಲ (ಪಿಕ್ಸೆಲ್)</string>
+    <string name="photo_form_height">ಎತ್ತರ (ಪಿಕ್ಸೆಲ್)</string>
+    <string name="photo_form_pixels">%1$d × %2$d ಪಿಕ್ಸೆಲ್, JPG ಚಿತ್ರ</string>
+    <string name="photo_form_range">ಪ್ರತಿ ಬದಿ %1$d ರಿಂದ %2$d ಪಿಕ್ಸೆಲ್, ಫಾರ್ಮ್ ಕೇಳುವಂತೆ.</string>
+    <string name="photo_form_largest">ಗರಿಷ್ಠ ಫೈಲ್ ಗಾತ್ರ</string>
+    <string name="photo_form_note">ಈ ಗಾತ್ರದಲ್ಲಿ ಸಾಧ್ಯವಾದಷ್ಟು ಸ್ಪಷ್ಟವಾಗಿ ಫೋಟೋ ಮಾಡಲಾಗುತ್ತದೆ.</string>
+    <string name="photo_form_soft">ಫೋಟೋದ ಈ ಭಾಗ ಚಿಕ್ಕದಾಗಿದೆ ಮತ್ತು ಮಸುಕಾಗಿ ಕಾಣಬಹುದು. ಜೂಮ್ ಕಡಿಮೆ ಮಾಡಿ ಅಥವಾ ದೊಡ್ಡ ಫೋಟೋ ಬಳಸಿ.</string>
+</resources>

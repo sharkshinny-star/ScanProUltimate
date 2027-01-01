@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_notification_percent">%1$d%% done</string>
+    <string name="settings_restore_open_backup">Open backup</string>
+    <string name="tools_unlock_and_add">Unlock and add</string>
+</resources>

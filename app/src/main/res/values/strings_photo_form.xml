@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_form_sheet">Print sheet</string>
+    <string name="photo_form_online">Online form</string>
+    <string name="photo_form_action">Make photo</string>
+    <string name="photo_form_progress">Making the photo…</string>
+    <string name="photo_form_error">Couldn\'t make the photo</string>
+    <string name="photo_form_done">Photo ready: %1$d × %2$d pixels, %3$d KB</string>
+    <string name="photo_form_too_small">A clear photo of this size doesn\'t fit in %1$d KB. Choose a larger file size or fewer pixels.</string>
+    <string name="photo_form_mm">%1$d × %2$d mm</string>
+    <string name="photo_form_own">Own size</string>
+    <string name="photo_form_width">Width (pixels)</string>
+    <string name="photo_form_height">Height (pixels)</string>
+    <string name="photo_form_pixels">%1$d × %2$d pixels, a JPG picture</string>
+    <string name="photo_form_range">Between %1$d and %2$d pixels a side, as the form asks.</string>
+    <string name="photo_form_largest">Largest file size</string>
+    <string name="photo_form_note">The photo is made as clear as fits in this size.</string>
+    <string name="photo_form_soft">This part of the photo is small and may look blurred. Zoom out or use a larger photo.</string>
+</resources>

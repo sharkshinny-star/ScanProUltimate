@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_notification_percent">%1$d%% पूरा</string>
+    <string name="settings_restore_open_backup">बैकअप खोलें</string>
+    <string name="tools_unlock_and_add">अनलॉक करें और जोड़ें</string>
+</resources>

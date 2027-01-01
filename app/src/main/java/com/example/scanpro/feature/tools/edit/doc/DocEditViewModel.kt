@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.scanpro.core.ui.UndoStack
 import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocAlign
+import com.example.scanpro.imaging.doc.DocFlow
 import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocParagraph
@@ -151,6 +152,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         restoring = false
         stack = if (kept != null) UndoStack.restore(kept.models, kept.index, STEPS) else UndoStack(model, STEPS)
         if (undoAfterLoad) { undoAfterLoad = false; stack = stack?.undo() }
+        overflowing.clear(); settled = stack?.current
         failed = false
     }
 
@@ -233,6 +235,21 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     var flowsOn: Int by mutableIntStateOf(0)
         private set
 
+    /** Which pages have more text now than they have room for, as the screen laid them out. */
+    private val overflowing = HashSet<Int>()
+    fun overflows(page: Int, more: Boolean) { if (more) overflowing += page else overflowing -= page }
+    /** The text as it was opened, or as Undo left it: nothing was typed since, so nothing is moved to the next page. */
+    private var settled: DocModel? = null
+
+    /** Typing ended: text past a page's foot goes on to the next page now, where that is a plain page of text too. */
+    private fun flowOn() {
+        val m = model ?: return
+        val o = original ?: return
+        if (m === settled || overflowing.isEmpty()) return
+        settled = m
+        if (overflowing.any { p -> m.pages.firstOrNull { it.index == p }?.textBlocks?.any { it.dirty } == true && DocFlow.goesOn(m, o, p) }) flowsOn++
+    }
+
     /** The page to show after something was put in, and a counter so that the same page works twice. */
     var showPage: Pair<Int, Int>? by mutableStateOf(null)
         private set
@@ -259,6 +276,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         restore = null; restoreFile = null; restoring = false; undoAfterLoad = false
         original = model
         stack = UndoStack(model, STEPS)
+        overflowing.clear(); settled = model
         focus = null; selected = null; picture = null; failed = false
         typingBlock = -1 to -1
         remember(uri, model)
@@ -315,7 +333,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     /** A new, empty table of [grid] under the paragraph at [at], or on its own where there is no text. One Undo step. */
     fun insertTable(at: InsertPlace, grid: NewGrid, style: RunStyle): Boolean {
-        blur()
+        letGo()
         val s = stack ?: return false
         val p = s.current.pages.firstOrNull { it.index == at.page } ?: return false
         fun takes(b: TextBlock) = b.kind == BlockKind.BODY && !b.text.isBlank()
@@ -346,7 +364,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     /** An empty page after page [page], as large as it. One Undo step. */
     fun insertPage(page: Int) {
-        blur()
+        letGo()
         val s = stack ?: return
         stack = s.push(s.current.copy(pages = s.current.pages.map { if (it.index == page) it.copy(blanksAfter = it.blanksAfter + 1) else it }))
         typingBlock = -1 to -1
@@ -355,7 +373,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     /** The picture in [file], [aspect] as wide as high and [wide] wide where there is room, by [at] and in hand. One Undo step. */
     fun insertPicture(at: InsertPlace, file: String, aspect: Float, wide: Float): Boolean {
-        blur()
+        letGo()
         val s = stack ?: return false
         val p = s.current.pages.firstOrNull { it.index == at.page } ?: return false
         if (aspect <= 0f) return false
@@ -376,7 +394,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     fun changeTable(page: Int, blockId: Int, op: TableOp): Boolean {
         val (t, c) = cellOf(page, blockId) ?: return false
         if (!t.allows(op)) return false
-        blur()
+        letGo()
         val s = stack ?: return false
         val at = when (op) { TableOp.ADD_ROW -> c.row + c.rowSpan - 1; TableOp.ADD_COLUMN -> c.col + c.colSpan - 1; TableOp.DELETE_ROW -> c.row; TableOp.DELETE_COLUMN -> c.col; TableOp.DELETE_TABLE -> 0 }
         stack = s.push(s.current.withBlock(page, (s.current.pages.first { it.index == page }.tables.first { it.id == t.id }).copy(change = TableChange(op, at))))
@@ -406,13 +424,20 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
             else if (offset != null) f.field.edit { this.selection = TextRange(offset.coerceIn(0, length)) }
             return
         }
-        blur()
+        letGo()
         val text = block.text
         focus = RichBlockState(page, blockId, text, selection ?: TextRange((offset ?: text.length).coerceIn(0, text.length)))
     }
 
-    /** Lets go of the block: an empty new block that nothing was typed in goes away; the steps are kept. */
+    /** The cursor is put away: [letGo], and text that no longer fits on its page moves on. */
     fun blur() {
+        if (focus == null) return
+        letGo()
+        flowOn()
+    }
+
+    /** Lets go of the block: an empty new block that nothing was typed in goes away; the steps are kept. */
+    private fun letGo() {
         val f = focus ?: return
         focus = null
         val m = model ?: return
@@ -485,7 +510,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         picture = null
         selected = null
         // Lets go of the block before first: an empty one goes away and must not come back with this step (F920).
-        blur()
+        letGo()
         val s = stack ?: return null
         val doc = s.current.pages.firstOrNull { it.index == page } ?: return null
         val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
@@ -591,7 +616,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val a = s.current.textBlock(page, blockId) ?: return false
         if (a.kind == com.example.scanpro.imaging.doc.BlockKind.CELL) return false
         val (head, tail) = RichFormat.split(a.paragraphs, offset) ?: return false
-        blur()
+        letGo()
         val total = a.text.length.coerceAtLeast(1)
         val cutAt = a.region.top + a.region.height * (offset.toFloat() / total).coerceIn(0.1f, 0.9f)
         val id = (s.current.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
@@ -688,7 +713,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     /** Selects [selection]; what was being typed in or held is let go first. */
     fun select(selection: DocSelection?, letGo: Boolean = true) {
-        if (focus != null && letGo) blur()
+        if (focus != null && letGo) letGo()
         picture = null
         selected = selection?.let { s -> model?.let { it to s } }
     }
@@ -782,7 +807,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
      */
     fun replace(matches: List<DocMatch>, with: String): Int {
         val s = stack ?: return 0
-        if (focus != null) blur()
+        if (focus != null) letGo()
         var done = 0
         val changed = HashMap<Int, HashMap<Int, TextBlock?>>()
         for ((place, found) in matches.groupBy { it.page to it.block }) {
@@ -833,7 +858,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** Takes picture [id] of [page] in hand (the block being typed in is let go first); one that is locked or deleted cannot be. */
     fun selectImage(page: Int, id: Int): Boolean {
         val image = model?.image(page, id)?.takeIf { it.lock == null && !it.deleted } ?: return false
-        blur()
+        letGo()
         selected = null
         picture = page to image.id
         return true
@@ -871,6 +896,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     private fun afterStep() {
         typingBlock = -1 to -1
+        settled = model
         val f = focus
         if (f != null && model?.textBlock(f.page, f.blockId) == null) focus = null
         // A picture a step took off the page (or put back as it was before it was there) is no longer in hand.

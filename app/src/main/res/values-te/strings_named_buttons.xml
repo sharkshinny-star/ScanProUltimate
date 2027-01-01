@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_notification_percent">%1$d%% పూర్తయింది</string>
+    <string name="settings_restore_open_backup">బ్యాకప్ తెరవండి</string>
+    <string name="tools_unlock_and_add">అన్‌లాక్ చేసి జోడించండి</string>
+</resources>

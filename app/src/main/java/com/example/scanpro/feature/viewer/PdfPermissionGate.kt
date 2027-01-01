@@ -167,7 +167,7 @@ internal fun PdfPermissionDialog(gate: PdfPermissionGate, onCancel: () -> Unit =
         },
         confirmButton = {
             TextButton(enabled = typed.isNotEmpty() && !checking, onClick = submit, modifier = Modifier.testTag(PDF_PERMISSION_CONFIRM_TAG)) {
-                Text(stringResource(R.string.common_continue))
+                Text(stringResource(R.string.lock_unlock))
             }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) } }

@@ -99,4 +99,25 @@ class OperationForegroundServiceStopTest {
         OperationForegroundService.show(context, "Compressing")
         assertEquals(0, context.starts)
     }
+
+    /** F1046: the bar and the percent; the app's name gives way to what is being done, and no update repeats or floods. */
+    @Test
+    fun theNoticeShowsHowFarTheWorkIs() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val plain = OperationForegroundService.notification(context, "Compressing PDF")
+        assertEquals(0, plain.extras.getInt(android.app.Notification.EXTRA_PROGRESS_MAX))
+        val half = OperationForegroundService.notification(context, "Compressing PDF", percent = 60)
+        assertEquals(100, half.extras.getInt(android.app.Notification.EXTRA_PROGRESS_MAX))
+        assertEquals(60, half.extras.getInt(android.app.Notification.EXTRA_PROGRESS))
+        assertEquals("Compressing PDF", half.extras.getString(android.app.Notification.EXTRA_TITLE))
+        assertEquals("60% done", half.extras.getString(android.app.Notification.EXTRA_TEXT))
+
+        val steps = NoticeSteps()
+        assertEquals(1, steps.next(0.01f, 5_000))
+        assertEquals("under a second later", null, steps.next(0.5f, 5_400))
+        assertEquals(50, steps.next(0.5f, 6_100))
+        assertEquals("the same percent", null, steps.next(0.505f, 9_000))
+        steps.reset()
+        assertEquals(0, steps.next(0f, 9_100))
+    }
 }

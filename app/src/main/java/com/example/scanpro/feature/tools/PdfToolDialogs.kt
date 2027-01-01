@@ -161,7 +161,7 @@ internal fun PasswordDialog(
         onClose = onDismiss,
         actionLabel = stringResource(
             when {
-                mergeFileName != null -> R.string.common_continue
+                mergeFileName != null -> R.string.tools_unlock_and_add
                 blocked && onUnlockInstead != null -> R.string.tools_protect_remove_password_first
                 blocked -> R.string.common_close
                 isProtect -> R.string.tools_protect_pdf

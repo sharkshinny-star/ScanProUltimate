@@ -3,7 +3,7 @@
     <!-- Passport photos (F993); machine-drafted, see R19 -->
     <string name="tools_card_passport">பாஸ்போர்ட் புகைப்படங்கள்</string>
     <string name="hint_tool_passport">ஒரு புகைப்படத்தை ஒரே தாளில் 6, 9, 12 அல்லது 24 முறை வை, அச்சிட்டு வெட்டத் தயார். மூலப் படம் அப்படியே இருக்கும்.</string>
-    <string name="tools_desc_passport">ஒரு தாளில் ஒரே புகைப்படத்தின் 6, 9, 12 அல்லது 24 நகல்கள்</string>
+    <string name="tools_desc_passport">அச்சிட நகல்கள், அல்லது ஆன்லைன் படிவத்துக்கு ஒரு புகைப்படம்</string>
     <string name="tools_passport_action">புகைப்படத் தாள் உருவாக்கு</string>
     <string name="tools_passport_progress">புகைப்படத் தாள் உருவாகிறது…</string>
     <string name="tools_passport_error">புகைப்படத் தாளை உருவாக்க முடியவில்லை</string>

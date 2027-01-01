@@ -276,7 +276,7 @@ internal fun SourcePasswordDialog(
         },
         confirmButton = {
             Button(onClick = { if (password.isEmpty()) errorText = enterPasswordError else onConfirm(password) }) {
-                Text(stringResource(R.string.common_continue))
+                Text(stringResource(R.string.lock_unlock))
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) } }

@@ -123,6 +123,8 @@ internal const val PREF_RESIZE_IMG_LINKED = "resize_img_linked"
 internal const val PREF_RESIZE_IMG_FIT = "resize_img_fit"
 /** Edit PDF: small print is shown larger while it is typed in. */
 internal const val PREF_EDIT_LARGER = "edit_pdf_type_larger"
+internal const val PREF_PASSPORT_FORM = "passport_for_form"
+internal const val PREF_PASSPORT_FORM_KB = "passport_form_kb"
 internal const val PREF_PASSPORT_SIZE = "passport_size"
 internal const val PREF_PASSPORT_PAPER = "passport_paper"
 internal const val PREF_PASSPORT_COUNT = "passport_count"

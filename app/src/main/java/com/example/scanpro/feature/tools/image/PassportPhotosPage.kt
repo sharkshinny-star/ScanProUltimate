@@ -4,6 +4,9 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -69,6 +72,8 @@ import com.example.scanpro.core.designsystem.scenes.FileLoadingAnimation
 import com.example.scanpro.core.ui.rememberChangedFromStart
 import com.example.scanpro.core.ui.rememberLivePicture
 import com.example.scanpro.feature.tools.PREF_PASSPORT_COUNT
+import com.example.scanpro.feature.tools.PREF_PASSPORT_FORM
+import com.example.scanpro.feature.tools.PREF_PASSPORT_FORM_KB
 import com.example.scanpro.feature.tools.PREF_PASSPORT_PAPER
 import com.example.scanpro.feature.tools.PREF_PASSPORT_PDF
 import com.example.scanpro.feature.tools.PREF_PASSPORT_SIZE
@@ -89,6 +94,7 @@ import com.example.scanpro.imaging.ImageLook
 import com.example.scanpro.imaging.ImageProcessor
 import com.example.scanpro.imaging.ImageToolsEngine
 import com.example.scanpro.imaging.PassportBorder
+import com.example.scanpro.imaging.PassportForm
 import com.example.scanpro.imaging.PassportLayout
 import com.example.scanpro.imaging.PassportPaper
 import com.example.scanpro.imaging.PassportPhotoSize
@@ -135,6 +141,20 @@ internal fun PassportPhotosPage(
     var centreX by rememberSaveable { mutableFloatStateOf(0.5f) }
     var centreY by rememberSaveable { mutableFloatStateOf(0.5f) }
 
+    // One photo for an online form instead of a sheet (F1047).
+    var forForm by rememberSaveable { mutableStateOf(readToolInt(context, PREF_PASSPORT_FORM, listOf(0, 1), 0) == 1) }
+    var ownSize by rememberSaveable { mutableStateOf(false) }
+    var ownWidth by rememberSaveable { mutableStateOf("") }
+    var ownHeight by rememberSaveable { mutableStateOf("") }
+    var formKb by rememberSaveable { mutableIntStateOf(readToolInt(context, PREF_PASSPORT_FORM_KB, PassportForm.SIZES_KB, 50)) }
+    var ownKb by rememberSaveable { mutableStateOf<String?>(null) }
+    val form = if (!forForm) null else {
+        val (w, h) = PassportForm.pixelsOf(size)
+        val kb = ownKb?.let { it.toIntOrNull() ?: 0 } ?: formKb
+        if (ownSize) PassportForm.of(ownWidth.toIntOrNull(), ownHeight.toIntOrNull(), kb) else PassportForm.of(w, h, kb)
+    }
+    val ratio = form?.ratio ?: size.ratio
+
     val colours = ImageEnhanceConfig(look, rotation = rotation, flipHorizontal = flip, brightness = brightness, contrast = contrast)
     val made by rememberLivePicture(image, colours) { asked ->
         image?.preview?.let { source ->
@@ -147,24 +167,26 @@ internal fun PassportPhotosPage(
     val count = PassportSheet.fittingCount(size, wanted, paper)
     val layout = remember(size, count, paper) { PassportSheet.layout(size, count, paper) }
 
-    fun cropOf(width: Int, height: Int) = PassportSheet.cropFor(width, height, size.ratio, zoom, centreX, centreY)
+    fun cropOf(width: Int, height: Int) = PassportSheet.cropFor(width, height, ratio, zoom, centreX, centreY)
     fun moveTo(x: Float, y: Float, width: Int, height: Int) {
         // Kept where the picture's edge lets it, so dragging back answers at once.
-        val c = PassportSheet.cropFor(width, height, size.ratio, zoom, x, y)
+        val c = PassportSheet.cropFor(width, height, ratio, zoom, x, y)
         centreX = (c.left + c.right) / 2f
         centreY = (c.top + c.bottom) / 2f
     }
     // The saved picture's own measures, turned as it is shown: the preview is a smaller copy.
     val fullWidth = image?.let { if (rotation % 180 == 0) it.width else it.height } ?: 1
     val fullHeight = image?.let { if (rotation % 180 == 0) it.height else it.width } ?: 1
-    val soft = image != null && PassportSheet.looksSoft(fullWidth, fullHeight, cropOf(fullWidth, fullHeight), size)
+    val soft = image != null && cropOf(fullWidth, fullHeight).let { cut ->
+        if (form != null) (cut.right - cut.left) * fullWidth < form.widthPx * 0.7f else PassportSheet.looksSoft(fullWidth, fullHeight, cut, size)
+    }
 
     // The photo stays in view while its colours are set below; a low screen or very large text has no room for that.
     val window = LocalConfiguration.current
     val pinned = window.screenHeightDp >= 560 && window.fontScale <= 1.3f
     val frame = @Composable {
         PhotoFrame(
-            picture, unreadable, size.ratio, { w, h -> cropOf(w, h) }, border.widthMm / size.widthMm, Color(borderColour),
+            picture, unreadable, ratio, { w, h -> cropOf(w, h) }, border.widthMm / size.widthMm, Color(borderColour),
             onMove = { pan, by, frame, w, h ->
                 val next = (zoom * by).coerceIn(1f, MAX_ZOOM)
                 val c = cropOf(w, h)
@@ -178,21 +200,30 @@ internal fun PassportPhotosPage(
         title = stringResource(R.string.tools_card_passport),
         demoToolId = "passport_photo",
         onClose = onDismiss,
-        unsaved = rememberChangedFromStart(look, rotation, flip, brightness, contrast, zoom, centreX, centreY, border, borderColour),
-        actionLabel = stringResource(R.string.tools_passport_action),
+        unsaved = rememberChangedFromStart(look, rotation, flip, brightness, contrast, zoom, centreX, centreY, border, borderColour, ownWidth, ownHeight),
+        actionLabel = stringResource(if (forForm) R.string.photo_form_action else R.string.tools_passport_action),
         onAction = {
             saveToolChoice(context, PREF_PASSPORT_SIZE, size)
             saveToolChoice(context, PREF_PASSPORT_PAPER, paper)
             saveToolInt(context, PREF_PASSPORT_COUNT, count)
+            saveToolInt(context, PREF_PASSPORT_FORM, if (forForm) 1 else 0)
+            saveToolInt(context, PREF_PASSPORT_FORM_KB, formKb)
             saveToolInt(context, PREF_PASSPORT_PDF, if (asPdf) 1 else 0)
-            onConfirm(PassportSheetConfig(size, count, paper, colours, cropOf(fullWidth, fullHeight), cutLines, border, borderColour, asPdf))
+            onConfirm(PassportSheetConfig(size, count, paper, colours, cropOf(fullWidth, fullHeight), cutLines, border, borderColour, asPdf, form))
         },
-        actionEnabled = image != null && layout != null,
+        actionEnabled = image != null && if (forForm) form != null else layout != null,
         actionSupport = if (unreadable) stringResource(R.string.img_tool_unreadable_short) else null,
         header = if (pinned) ({ Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) { frame() } }) else null,
     ) {
         PickedFileRow(uri)
-        ToolSection(stringResource(R.string.tools_passport_size)) {
+        SegmentedChoice(
+            listOf(false to stringResource(R.string.photo_form_sheet), true to stringResource(R.string.photo_form_online)), forForm, { forForm = it },
+            modifier = Modifier.testTag("passport-for"),
+        )
+        if (forForm) FormSizes(
+            size, { size = it; ownSize = false }, ownSize, { ownSize = true }, ownWidth, { ownWidth = it }, ownHeight, { ownHeight = it },
+            formKb, { formKb = it; ownKb = null }, ownKb, { ownKb = it }
+        ) else ToolSection(stringResource(R.string.tools_passport_size)) {
             PageSizeCards(
                 listOf(
                     PageSizeOption(PassportPhotoSize.MM_35_45, stringResource(R.string.tools_passport_size_passport), 35, 45),
@@ -234,7 +265,7 @@ internal fun PassportPhotosPage(
                     modifier = Modifier.heightIn(min = 48.dp).testTag("passport-reset"),
                 ) { Text(stringResource(R.string.common_reset)) }
             }
-            if (soft) ImageToolNotice(stringResource(R.string.tools_passport_soft), Modifier.testTag("passport-soft"))
+            if (soft) ImageToolNotice(stringResource(if (forForm) R.string.photo_form_soft else R.string.tools_passport_soft), Modifier.testTag("passport-soft"))
         }
         ToolSection(stringResource(R.string.tools_passport_colours)) {
             LookStrip(look, thumbs, image?.transparent == true) { look = it }
@@ -251,6 +282,7 @@ internal fun PassportPhotosPage(
             )
             if (border != PassportBorder.NONE) ColourDots(BORDER_COLOURS, borderColour) { borderColour = it }
         }
+        if (forForm) return@ToolPage
         ToolSection(stringResource(R.string.tools_passport_count)) {
             FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PassportSheet.COUNTS.forEach { n ->
@@ -290,6 +322,53 @@ internal fun PassportPhotosPage(
         }
     }
 }
+
+/** The size in pixels and the largest file an online form takes: the usual ones, or the form's own. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FormSizes(
+    size: PassportPhotoSize, onSize: (PassportPhotoSize) -> Unit, own: Boolean, onOwn: () -> Unit,
+    width: String, onWidth: (String) -> Unit, height: String, onHeight: (String) -> Unit,
+    kb: Int, onKb: (Int) -> Unit, ownKb: String?, onOwnKb: (String) -> Unit,
+) {
+    ToolSection(stringResource(R.string.tools_passport_size)) {
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                PassportPhotoSize.MM_35_45 to stringResource(R.string.photo_form_mm, 35, 45), PassportPhotoSize.INCH_2_2 to stringResource(R.string.tools_passport_size_inch),
+                PassportPhotoSize.MM_25_35 to stringResource(R.string.photo_form_mm, 25, 35)
+            ).forEach { (one, label) -> FormChip(label, !own && size == one, "passport-form-${one.name}") { onSize(one) } }
+            FormChip(stringResource(R.string.photo_form_own), own, "passport-form-own", onOwn)
+        }
+        if (own) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            NumberField(width, onWidth, stringResource(R.string.photo_form_width), "passport-form-width", Modifier.weight(1f))
+            NumberField(height, onHeight, stringResource(R.string.photo_form_height), "passport-form-height", Modifier.weight(1f))
+        }
+        val pixels = PassportForm.pixelsOf(size)
+        ToolHint(
+            if (!own) stringResource(R.string.photo_form_pixels, pixels.first, pixels.second)
+            else stringResource(R.string.photo_form_range, PassportForm.SIDE_PX.first, PassportForm.SIDE_PX.last)
+        )
+    }
+    ToolSection(stringResource(R.string.photo_form_largest)) {
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PassportForm.SIZES_KB.forEach { n -> FormChip("$n " + stringResource(R.string.tools_compress_unit_kb), ownKb == null && kb == n, "passport-form-kb-$n") { onKb(n) } }
+            FormChip(stringResource(R.string.photo_form_own), ownKb != null, "passport-form-kb-own") { if (ownKb == null) onOwnKb("$kb") }
+        }
+        if (ownKb != null) NumberField(ownKb, onOwnKb, stringResource(R.string.tools_compress_img_target_kb), "passport-form-kb", Modifier.fillMaxWidth())
+        ToolHint(stringResource(R.string.photo_form_note))
+    }
+}
+
+@Composable
+private fun FormChip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) = FilterChip(
+    selected = selected, onClick = onClick, label = { Text(label) }, modifier = Modifier.heightIn(min = 48.dp).testTag(tag)
+)
+
+@Composable
+private fun NumberField(value: String, onValue: (String) -> Unit, label: String, tag: String, modifier: Modifier) = OutlinedTextField(
+    value = value, onValueChange = { typed -> if (typed.length <= 4 && typed.all { it in '0'..'9' }) onValue(typed) }, label = { Text(label) }, singleLine = true,
+    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = modifier.testTag(tag)
+)
 
 /** [crop] of [picture], filling [at] .. [at] + [area]. */
 private fun DrawScope.drawCut(picture: ImageBitmap, crop: ImageCropSpec, at: Offset, area: Size) {

@@ -48,6 +48,27 @@ enum class PassportPaper(val widthMm: Float, val heightMm: Float, val marginMm: 
 /** A frame printed round each photo, inside its size, so the photo stays the size asked for. */
 enum class PassportBorder(val widthMm: Float) { NONE(0f), THIN(0.4f), MEDIUM(0.8f), THICK(1.6f) }
 
+/** One photo for an online form (F1047): exactly [widthPx] x [heightPx], as a JPG of at most [maxKb] kilobytes of 1,000 bytes. */
+data class PassportForm(val widthPx: Int, val heightPx: Int, val maxKb: Int) {
+    val ratio: Float get() = widthPx.toFloat() / heightPx
+
+    companion object {
+        /** Kilobytes forms usually allow. */
+        val SIZES_KB = listOf(20, 50, 100, 200)
+        val SIDE_PX = 80..2000
+        val MAX_KB = 5..5000
+
+        /** The pixels [size] has at 300 dots per inch, as forms give them (35 x 45 mm is 413 x 531). */
+        fun pixelsOf(size: PassportPhotoSize): Pair<Int, Int> =
+            if (size == PassportPhotoSize.INCH_2_2) 600 to 600 else (size.widthMm / 25.4f * 300).roundToInt() to (size.heightMm / 25.4f * 300).roundToInt()
+
+        /** A form's own size, when it is one a photo can have; null while it is half typed or out of range. */
+        fun of(width: Int?, height: Int?, kb: Int?): PassportForm? =
+            if (width != null && height != null && kb != null && width in SIDE_PX && height in SIDE_PX && kb in MAX_KB && width <= 3 * height && height <= 3 * width)
+                PassportForm(width, height, kb) else null
+    }
+}
+
 /** What the Passport photos tool makes: one photo, cut and coloured, [count] times on a sheet at its true size. */
 data class PassportSheetConfig(
     val size: PassportPhotoSize = PassportPhotoSize.MM_35_45,
@@ -62,6 +83,8 @@ data class PassportSheetConfig(
     val borderColour: Int = Color.BLACK,
     /** A PDF prints at the true size anywhere; a JPG is what a photo shop takes. */
     val asPdf: Boolean = true,
+    /** Set: no sheet, but this one photo; [count], [paper], [cutLines] and [asPdf] are not used then. */
+    val form: PassportForm? = null,
 )
 
 /** Where the photos stand on the sheet, in millimetres from its top left corner. */
@@ -71,6 +94,8 @@ object PassportSheet {
     /** How many photos one sheet can have (owner's request, 2027-01-01). */
     val COUNTS = listOf(6, 9, 12, 24)
 
+    /** Below this a face is no longer fit for a form. */
+    private const val FORM_MIN_QUALITY = 20
     private const val GAP_MM = 2f
     /** On a large sheet the photos start at the top, so what is left of the paper can be used again. */
     private const val TOP_MM = 10f
@@ -147,8 +172,8 @@ object PassportSheet {
         from.bottom = from.bottom.coerceIn(from.top + 1, looked.height)
         val limit = px(config.size.widthMm, PHOTO_DPI)
         // Its exact shape, whatever a rounded pixel made of the cut.
-        val w = min(from.width(), limit).coerceAtLeast(1)
-        val h = (w / config.size.ratio).roundToInt().coerceAtLeast(1)
+        val w = config.form?.widthPx ?: min(from.width(), limit).coerceAtLeast(1)
+        val h = config.form?.heightPx ?: (w / config.size.ratio).roundToInt().coerceAtLeast(1)
         val cut = if (from.width() == looked.width && from.height() == looked.height) looked else Bitmap.createBitmap(looked, from.left, from.top, from.width(), from.height())
         if (cut !== looked && looked !== source) looked.recycle()
         val small = ImageToolsEngine.smoothScale(cut, w, h)
@@ -174,8 +199,9 @@ object PassportSheet {
         outputDir: File,
         onProgress: (current: Int, total: Int, label: String) -> Unit = { _, _, _ -> },
     ): PdfToolResult = withContext(BackgroundWork.tools) {
-        val layout = layout(config.size, config.count, config.paper) ?: userError(R.string.tools_passport_error)
-        val label = AppStrings.get(R.string.tools_passport_progress)
+        val form = config.form
+        val layout = if (form != null) null else layout(config.size, config.count, config.paper) ?: userError(R.string.tools_passport_error)
+        val label = AppStrings.get(if (form != null) R.string.photo_form_progress else R.string.tools_passport_progress)
         val tempFile = PdfToolsEngine.copyUriToTemp(context, inputUri, "passport_in_${UUID.randomUUID()}.tmp")
         try {
             userRequire(tempFile.length() > 0, R.string.tools_err_image_unreadable, 1)
@@ -188,12 +214,13 @@ object PassportSheet {
                 ?: userError(R.string.tools_err_image_undecodable, 1)
             val photo = try { photo(bitmap, config, lookMaxSide = lookSide) } finally { bitmap.recycle() }
             val base = PdfToolsEngine.sourceBaseName(context, inputUri, "image")
-            val output = PdfToolsEngine.uniqueFile(outputDir.also { it.mkdirs() }, "${base}_${config.count}_photos.${if (config.asPdf) "pdf" else "jpg"}")
+            val output = PdfToolsEngine.uniqueFile(outputDir.also { it.mkdirs() },
+                if (form != null) "${base}_${form.widthPx}x${form.heightPx}.jpg" else "${base}_${config.count}_photos.${if (config.asPdf) "pdf" else "jpg"}")
             try {
                 ensureActive()
                 onProgress(1, 2, label)
                 // A failed or cut-short write leaves no half file behind.
-                output.deleteIfFails { if (config.asPdf) writePdf(photo, layout, config.cutLines, output) else writeJpg(photo, layout, config.cutLines, output) }
+                output.deleteIfFails { if (layout == null) writeForm(photo, form!!, output) else if (config.asPdf) writePdf(photo, layout, config.cutLines, output) else writeJpg(photo, layout, config.cutLines, output) }
             } finally {
                 photo.recycle()
             }
@@ -204,11 +231,19 @@ object PassportSheet {
                 // Zero: a sheet is not a smaller copy of the picture, so no size comparison.
                 originalSizeBytes = 0,
                 outputSizeBytes = output.length(),
-                message = AppStrings.get(R.string.tools_passport_done, config.count),
+                message = if (form != null) AppStrings.get(R.string.photo_form_done, form.widthPx, form.heightPx, ((output.length() + 999) / 1000).toInt())
+                else AppStrings.get(R.string.tools_passport_done, config.count),
             )
         } finally {
             tempFile.delete()
         }
+    }
+
+    /** As good as the form's limit allows; a size too small for the pixels is said, never passed over. */
+    private fun writeForm(photo: Bitmap, form: PassportForm, output: File) {
+        val (_, bytes) = ImageToolsEngine.bestQualityWithin(photo, ImageExportFormat.JPEG, form.maxKb * 1000L, FORM_MIN_QUALITY)
+            ?: userError(R.string.photo_form_too_small, form.maxKb)
+        output.writeBytes(bytes)
     }
 
     private fun writePdf(photo: Bitmap, layout: PassportLayout, cutLines: Boolean, output: File) {

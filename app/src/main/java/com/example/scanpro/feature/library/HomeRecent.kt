@@ -33,10 +33,13 @@ import com.example.scanpro.core.ui.pagesLabel
 import com.example.scanpro.data.DocumentSummary
 import com.example.scanpro.data.RecentPdf
 import com.example.scanpro.data.ToolResultFile
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.feature.tools.FileThumbnail
 import com.example.scanpro.feature.tools.HomeFileActions
 import com.example.scanpro.feature.tools.RecentPdfSheet
 import com.example.scanpro.feature.tools.ToolResultSheet
+import com.example.scanpro.feature.tools.kept.KeptContinueRequest
+import com.example.scanpro.feature.tools.kept.KeptHomeRow
 import com.example.scanpro.feature.tools.mimeFor
 import java.io.File
 
@@ -223,5 +226,16 @@ private fun HomeRecentRow(
                 )
             }
         }
+    }
+}
+
+/** Home's line for the newest work left unfinished in a tool, or null; a tap goes on with it on the Tools tab. */
+@Composable
+internal fun rememberHomeUnfinished(
+    onOpenTools: () -> Unit, viewModel: com.example.scanpro.feature.tools.kept.KeptWorkViewModel = androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel()
+): (@Composable () -> Unit)? {
+    val work = viewModel.shown.collectAsStateWithLifecycle().value.firstOrNull() ?: return null
+    return {
+        KeptHomeRow(work, onClick = { KeptContinueRequest.pending.value = work.id; onOpenTools() }, modifier = Modifier.padding(horizontal = 16.dp))
     }
 }

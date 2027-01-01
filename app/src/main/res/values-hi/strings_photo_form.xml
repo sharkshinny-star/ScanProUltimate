@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_form_sheet">प्रिंट शीट</string>
+    <string name="photo_form_online">ऑनलाइन फ़ॉर्म</string>
+    <string name="photo_form_action">फ़ोटो बनाएँ</string>
+    <string name="photo_form_progress">फ़ोटो बन रही है…</string>
+    <string name="photo_form_error">फ़ोटो नहीं बन सकी</string>
+    <string name="photo_form_done">फ़ोटो तैयार: %1$d × %2$d पिक्सेल, %3$d KB</string>
+    <string name="photo_form_too_small">इस आकार की साफ़ फ़ोटो %1$d KB में नहीं आती। बड़ा फ़ाइल आकार या कम पिक्सेल चुनें।</string>
+    <string name="photo_form_mm">%1$d × %2$d मिमी</string>
+    <string name="photo_form_own">अपना आकार</string>
+    <string name="photo_form_width">चौड़ाई (पिक्सेल)</string>
+    <string name="photo_form_height">ऊँचाई (पिक्सेल)</string>
+    <string name="photo_form_pixels">%1$d × %2$d पिक्सेल, JPG तस्वीर</string>
+    <string name="photo_form_range">हर तरफ़ %1$d से %2$d पिक्सेल, जैसा फ़ॉर्म में माँगा गया हो।</string>
+    <string name="photo_form_largest">अधिकतम फ़ाइल आकार</string>
+    <string name="photo_form_note">इस आकार में जितनी साफ़ आ सके, फ़ोटो उतनी साफ़ बनती है।</string>
+    <string name="photo_form_soft">फ़ोटो का यह हिस्सा छोटा है और धुंधला दिख सकता है। ज़ूम कम करें या बड़ी फ़ोटो चुनें।</string>
+</resources>

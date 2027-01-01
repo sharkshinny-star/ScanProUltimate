@@ -112,11 +112,11 @@ internal class PdfPagesForImagesLimitsTest : PdfPagesForImagesTestBase() {
         until { node(R.string.viewer_limit_copy_body) != null || pagesShown() }
         assertFalse("no page is shown before the password", pagesShown())
 
-        answer("not-the-password", R.string.common_continue)
+        answer("not-the-password", R.string.lock_unlock)
         until { node(R.string.viewer_wrong_password) != null }
         assertFalse(pagesShown())
 
-        answer(OWNER, R.string.common_continue)
+        answer(OWNER, R.string.lock_unlock)
         until { pagesShown() }
     }
 
@@ -144,9 +144,9 @@ internal class PdfPagesForImagesBothPasswordsTest : PdfPagesForImagesTestBase() 
         open(pdf(ProtectRequest(openPassword = OPEN, permissionsPassword = OWNER)))
         until { nodes().any { it.config.contains(SemanticsActions.SetText) } }
         assertTrue("first the password that opens it", node(R.string.viewer_limit_copy_body) == null)
-        answer(OPEN, R.string.common_continue)
+        answer(OPEN, R.string.lock_unlock)
         until { node(R.string.viewer_limit_copy_body) != null }
-        answer(OWNER, R.string.common_continue)
+        answer(OWNER, R.string.lock_unlock)
         // Past the question: no page can be drawn here, which the page only finds out once it may open the PDF.
         until { node(R.string.edit_err_cannot_read) != null }
         assertEquals(0, dismissed)
@@ -156,7 +156,7 @@ internal class PdfPagesForImagesBothPasswordsTest : PdfPagesForImagesTestBase() 
     @Test fun thePermissionsPasswordIsAskedOnlyOnce() {
         open(pdf(ProtectRequest(openPassword = OPEN, permissionsPassword = OWNER)))
         until { nodes().any { it.config.contains(SemanticsActions.SetText) } }
-        answer(OWNER, R.string.common_continue)
+        answer(OWNER, R.string.lock_unlock)
         until { node(R.string.edit_err_cannot_read) != null || node(R.string.viewer_limit_copy_body) != null }
         assertTrue(node(R.string.viewer_limit_copy_body) == null)
     }

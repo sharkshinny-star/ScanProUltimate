@@ -204,4 +204,36 @@ class DocEditViewModelTest {
         second.loaded(DocEditTestKit.model())
         assertEquals("One", second.text())
     }
+
+    /** F1038: words past a page's foot move on once, when the cursor is put away after typing; not while typing and not after Undo. */
+    @Test fun textGoesOnToTheNextPageWhenTypingEnds() {
+        val file = java.io.File.createTempFile("flow", ".pdf")
+        com.tom_roush.pdfbox.android.PDFBoxResourceLoader.init(androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>())
+        com.tom_roush.pdfbox.pdmodel.PDDocument().use { doc ->
+            repeat(2) { n ->
+                val page = com.tom_roush.pdfbox.pdmodel.PDPage(com.tom_roush.pdfbox.pdmodel.common.PDRectangle(595f, 842f)).also(doc::addPage)
+                com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, page).use { cs ->
+                    for (k in 0 until 48) { cs.beginText(); cs.setFont(com.tom_roush.pdfbox.pdmodel.font.PDType1Font.HELVETICA, 11f); cs.newLineAtOffset(72f, 762f - k * 14f); cs.showText("Page $n line $k of a letter that fills the whole width of its page and goes on"); cs.endText() }
+                }
+            }
+            doc.save(file)
+        }
+        val model = com.tom_roush.pdfbox.pdmodel.PDDocument.load(file).use { com.example.scanpro.imaging.doc.DocExtractor.extract(it) }
+        val vm = DocEditViewModel().also { it.clock = { now }; it.begin("file:///b.pdf"); it.loaded(model) }
+        val id = model.pages[0].textBlocks.first().id
+        vm.focusBlock(0, id)
+        vm.typed(0, id, model.textBlock(0, id)!!.text + " and more")
+        vm.overflows(0, true)
+        assertEquals("not while typing", 0, vm.flowsOn)
+        vm.blur()
+        assertEquals(1, vm.flowsOn)
+        vm.focusBlock(0, id); vm.blur()
+        assertEquals("nothing typed since", 1, vm.flowsOn)
+        vm.undo(); vm.redo()
+        vm.focusBlock(0, id); vm.blur()
+        assertEquals("not after Undo and Redo", 1, vm.flowsOn)
+        vm.overflows(0, false)
+        vm.focusBlock(0, id); vm.typed(0, id, "Short"); vm.blur()
+        assertEquals("it fits", 1, vm.flowsOn)
+    }
 }

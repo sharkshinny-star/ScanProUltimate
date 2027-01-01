@@ -27,13 +27,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
 import com.example.scanpro.core.ui.DecisionAction
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.example.scanpro.core.ui.DecisionSheet
 import com.example.scanpro.core.ui.DecisionStyle
 
 internal const val KEPT_CARD_TAG = "kept_card"
 internal const val KEPT_CONTINUE_TAG = "kept_continue"
 internal const val KEPT_REMOVE_TAG = "kept_remove"
+internal const val KEPT_HOME_TAG = "kept_home"
 internal const val KEPT_ALL_TAG = "kept_show_all"
 
 /** The one small card on the Tools tab for work left unfinished when the app was closed: the newest, the others on request. */
@@ -71,11 +80,39 @@ private fun KeptRow(work: KeptWork, onContinue: (KeptWork) -> Unit, onRemove: (K
         // The buttons wrap to a second line where a language or a large text needs it.
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             Button(onClick = { onContinue(work) }, modifier = Modifier.heightIn(min = 48.dp).testTag(KEPT_CONTINUE_TAG)) {
-                Text(stringResource(R.string.common_continue))
+                Text(stringResource(R.string.annotate_keep_editing))
             }
             TextButton(onClick = { onRemove(work) }, modifier = Modifier.heightIn(min = 48.dp).testTag(KEPT_REMOVE_TAG)) {
                 Text(stringResource(R.string.kept_remove))
             }
+        }
+    }
+}
+
+/** Home's tap on [KeptHomeRow]: the Tools tab goes on with this kept work once it is on screen. */
+internal object KeptContinueRequest {
+    val pending = MutableStateFlow<String?>(null)
+}
+
+/**
+ * Home's one slim line for the newest unfinished work (owner, 2027-01-01: no larger than that); nothing when all is finished.
+ * Removing it, and the others, stay on the Tools tab.
+ */
+@Composable
+internal fun KeptHomeRow(work: KeptWork, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val name = work.shownName()
+    Surface(
+        onClick = onClick, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp).testTag(KEPT_HOME_TAG)
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.EditNote, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Text(
+                if (name == null) stringResource(R.string.kept_continue_pictures) else stringResource(R.string.kept_continue_editing, name),
+                style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
+            )
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
         }
     }
 }

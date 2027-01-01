@@ -526,6 +526,7 @@ class PdfToolsViewModel @Inject constructor(
         lastReportAt = now
         _progress.update { it?.copy(subtitle = subtitle, current = current, total = total, secondsLeft = left) }
         publishBackgroundTool()
+        if (total > 0) operations.noticeProgress(current.toFloat() / total)
     }
 
     /**
@@ -1926,7 +1927,7 @@ class PdfToolsViewModel @Inject constructor(
 
     /** Enhance photo (P3-1): a new picture with the scanner's look, shadows removed, turned or mirrored. */
     fun passportPhotos(uri: Uri, config: PassportSheetConfig) =
-        launchTool(R.string.tools_passport_progress, R.string.tools_passport_error) {
+        launchTool(if (config.form != null) R.string.photo_form_progress else R.string.tools_passport_progress, if (config.form != null) R.string.photo_form_error else R.string.tools_passport_error) {
             PassportSheet.make(context, uri, config, File(context.cacheDir, "exports"), ::report)
         }
 

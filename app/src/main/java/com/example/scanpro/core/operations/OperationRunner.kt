@@ -335,6 +335,7 @@ class OperationRunner @Inject constructor(
         synchronized(stateLock) {
             keptAlive++
             keptLabels += label
+            noticeSteps.reset()
             OperationForegroundService.show(context, label ?: _busyLabel.value)
         }
         val job = kotlin.coroutines.coroutineContext[Job]
@@ -350,6 +351,20 @@ class OperationRunner @Inject constructor(
                 // Something else goes on (a translation that waits for its language pack): the notification is about that again.
                 else OperationForegroundService.show(context, keptLabels.lastOrNull() ?: _busyLabel.value)
             }
+        }
+    }
+
+    private val noticeSteps = NoticeSteps()
+
+    /**
+     * How far the work in [keepAlive] is, [fraction] of 1, for the bar in its notification (F1046). Only while the service is
+     * already up, and about once a second: Android drops more than a few updates a second.
+     */
+    fun noticeProgress(fraction: Float, nowMs: Long = android.os.SystemClock.uptimeMillis()) {
+        synchronized(stateLock) {
+            if (keptAlive == 0 || !OperationForegroundService.inForeground) return
+            val percent = noticeSteps.next(fraction, nowMs) ?: return
+            OperationForegroundService.show(context, keptLabels.lastOrNull() ?: _busyLabel.value, percent)
         }
     }
 
@@ -427,3 +442,18 @@ class OperationStopped(val shown: UiMessage) : CancellationException(shown.text)
 
 /** Thrown by an action that found nothing to do: the runner shows [message] (if any) instead of the success message. */
 class OperationSkipped(message: String?) : Exception(message)
+
+/** Which steps of a job are worth a new notification: a percent not shown yet, at most one a second. */
+internal class NoticeSteps {
+    private var shown = -1
+    private var at = 0L
+
+    fun reset() { shown = -1; at = 0L }
+
+    fun next(fraction: Float, nowMs: Long): Int? {
+        val percent = (fraction.coerceIn(0f, 1f) * 100).toInt()
+        if (percent == shown || (shown >= 0 && nowMs - at < 1_000L)) return null
+        shown = percent; at = nowMs
+        return percent
+    }
+}

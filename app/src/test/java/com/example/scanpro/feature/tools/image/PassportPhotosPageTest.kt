@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
@@ -137,5 +138,38 @@ class PassportPhotosPageTest {
         val config = save()
         assertEquals(PassportPaper.INCH_4_6, config.paper)
         assertEquals(6, config.count)
+    }
+
+    private fun formMode() {
+        rule.onNodeWithText("Online form").performScrollTo().performClick()
+        rule.waitForIdle()
+    }
+
+    /** F1047: the sheet's choices are away, the chips are big enough, and what is chosen reaches Save. */
+    @Test fun onePhotoForAFormHasItsOwnChoices() {
+        show(); formMode()
+        rule.onAllNodesWithTag("passport-count-6").fetchSemanticsNodes().let { assertTrue(it.isEmpty()) }
+        listOf("passport-form-MM_35_45", "passport-form-own", "passport-form-kb-20", "passport-form-kb-own").forEach {
+            rule.onNodeWithTag(it).performScrollTo().assertHeightIsAtLeast(48.dp).assertWidthIsAtLeast(48.dp)
+        }
+        rule.onNodeWithTag("passport-form-INCH_2_2").performScrollTo().performClick()
+        rule.onNodeWithTag("passport-form-kb-20").performScrollTo().performClick()
+        rule.onNodeWithText("Make photo").performClick(); rule.waitForIdle()
+        assertEquals(com.example.scanpro.imaging.PassportForm(600, 600, 20), saved!!.form)
+    }
+
+    @Test fun aFormsOwnSizeShapesTheFrameAndHalfTypedOnesAreNotMade() {
+        show(); formMode()
+        rule.onNodeWithTag("passport-form-own").performScrollTo().performClick()
+        rule.onNodeWithText("Make photo").assertIsNotEnabled()
+        rule.onNodeWithTag("passport-form-width").performScrollTo().performTextInput("300")
+        rule.onNodeWithTag("passport-form-height").performScrollTo().performTextInput("200")
+        rule.waitForIdle()
+        val fields = listOf("passport-form-width", "passport-form-height").map { rule.onNodeWithTag(it).getUnclippedBoundsInRoot() }
+        assertTrue("$fields", fields.all { it.height in 48.dp..90.dp && it.width >= 120.dp })
+        val frame = frame().getUnclippedBoundsInRoot()
+        assertEquals(1.5f, frame.width / frame.height, 0.01f)
+        rule.onNodeWithText("Make photo").performClick(); rule.waitForIdle()
+        assertEquals(com.example.scanpro.imaging.PassportForm(300, 200, 50), saved!!.form)
     }
 }

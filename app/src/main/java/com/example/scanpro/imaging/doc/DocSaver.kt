@@ -220,16 +220,23 @@ internal object DocSaver {
     }
 
     /**
-     * Saves [model]'s changed blocks into [doc] (in place; the caller writes it whole). [original] is the model as
+     * Saves [edited]'s changed blocks into [doc] (in place; the caller writes it whole). [original] is the model as
      * extracted from [doc] before any change (extracted again when null): paragraphs equal to one of it are kept as
      * they are on the page.
      */
-    fun save(doc: PDDocument, model: DocModel, options: Options = Options(), original: DocModel? = null, givenMargin: Float? = null): Report {
+    fun save(doc: PDDocument, edited: DocModel, options: Options = Options(), original: DocModel? = null, givenMargin: Float? = null): Report {
         val before = original ?: DocExtractor.extract(doc)
+        // What a page has no room for any more goes on to the next, where that can take it (F1038).
+        val margin = givenMargin ?: bottomMargin(edited)
+        val flowed = runCatching {
+            val fonts by lazy { richFonts(doc, options) }
+            DocFlow.flow(edited, before, margin) { page, from -> fonts.again().borrow(from); shaperFor(fonts, page) }
+        }.getOrElse { DocFlow.Result(edited, emptyMap()) }
+        val model = flowed.model
         // Page objects: pages put in on the way change the numbers.
         val pages = (0 until doc.numberOfPages).map { doc.getPage(it) }
         var landed: Triple<PDPage, Float, Float>? = null
-        var report = saveText(doc, model, options, before, givenMargin) { page, x, y -> landed = Triple(page, x, y) }
+        var report = saveText(doc, model, options, before, margin, flowed.fontsFrom) { page, x, y -> landed = Triple(page, x, y) }
         // Pictures the person put on a page lie over what it has: drawn last of all.
         for (page in model.pages) {
             val made = page.images.filter { it.isNew && !it.deleted }.ifEmpty { continue }
@@ -257,11 +264,10 @@ internal object DocSaver {
     }
 
     /** [save] but for the pictures and pages put in; [landed] is told where a new table, row or column is. */
-    private fun saveText(doc: PDDocument, model: DocModel, options: Options, before: DocModel, givenMargin: Float?, landed: (PDPage, Float, Float) -> kotlin.Unit): Report {
-        val rich = richFonts(doc, options)
+    private fun saveText(doc: PDDocument, model: DocModel, options: Options, before: DocModel, margin: Float, fontsFrom: Map<Int, Int>, landed: (PDPage, Float, Float) -> kotlin.Unit): Report {
+        val rich = richFonts(doc, options).borrow(fontsFrom)
         val stops = ArrayList<FlowStop>()
         val skipped = ArrayList<Int>()
-        val margin = givenMargin ?: bottomMargin(model)
         val plans = ArrayList<PagePlan>()
         val cutTexts = ArrayList<String>()
         // 0. Pictures the person moved, resized, replaced or deleted: first, so the text is planned on the page as it

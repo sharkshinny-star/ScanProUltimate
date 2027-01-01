@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_form_sheet">പ്രിന്റ് ഷീറ്റ്</string>
+    <string name="photo_form_online">ഓൺലൈൻ ഫോം</string>
+    <string name="photo_form_action">ഫോട്ടോ ഉണ്ടാക്കുക</string>
+    <string name="photo_form_progress">ഫോട്ടോ ഉണ്ടാക്കുന്നു…</string>
+    <string name="photo_form_error">ഫോട്ടോ ഉണ്ടാക്കാനായില്ല</string>
+    <string name="photo_form_done">ഫോട്ടോ തയ്യാർ: %1$d × %2$d പിക്സൽ, %3$d KB</string>
+    <string name="photo_form_too_small">ഈ വലുപ്പത്തിലുള്ള വ്യക്തമായ ഫോട്ടോ %1$d KB-യിൽ ഒതുങ്ങില്ല. വലിയ ഫയൽ വലുപ്പമോ കുറഞ്ഞ പിക്സലോ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="photo_form_mm">%1$d × %2$d മിമീ</string>
+    <string name="photo_form_own">സ്വന്തം വലുപ്പം</string>
+    <string name="photo_form_width">വീതി (പിക്സൽ)</string>
+    <string name="photo_form_height">ഉയരം (പിക്സൽ)</string>
+    <string name="photo_form_pixels">%1$d × %2$d പിക്സൽ, JPG ചിത്രം</string>
+    <string name="photo_form_range">ഓരോ വശവും %1$d മുതൽ %2$d വരെ പിക്സൽ, ഫോം ആവശ്യപ്പെടുന്നതുപോലെ.</string>
+    <string name="photo_form_largest">പരമാവധി ഫയൽ വലുപ്പം</string>
+    <string name="photo_form_note">ഈ വലുപ്പത്തിൽ കഴിയുന്നത്ര വ്യക്തമായി ഫോട്ടോ ഉണ്ടാക്കുന്നു.</string>
+    <string name="photo_form_soft">ഫോട്ടോയുടെ ഈ ഭാഗം ചെറുതാണ്, മങ്ങിയതായി തോന്നാം. സൂം കുറയ്ക്കുക അല്ലെങ്കിൽ വലിയ ഫോട്ടോ ഉപയോഗിക്കുക.</string>
+</resources>

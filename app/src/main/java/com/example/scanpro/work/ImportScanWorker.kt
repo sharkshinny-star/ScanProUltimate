@@ -165,7 +165,7 @@ class ImportScanWorker @AssistedInject constructor(
                         runCatching { setProgress(workDataOf(KEY_PROGRESS_PAGE to page, KEY_PROGRESS_OF to of, KEY_PROGRESS_TEXT to (mode == ScanMode.TEXT))) }
                         savingPageLabel(page, of) { id, a, b -> applicationContext.getString(id, a, b) }?.let { label ->
                             operations.updateBusyLabel(label)
-                            runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, label)) }
+                            runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, label, (page - 1).coerceAtLeast(0) * 100 / of.coerceAtLeast(1))) }
                         }
                     }
                 )

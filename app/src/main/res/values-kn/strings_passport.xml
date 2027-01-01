@@ -3,7 +3,7 @@
     <!-- Passport photos (F993); machine-drafted, see R19 -->
     <string name="tools_card_passport">ಪಾಸ್‌ಪೋರ್ಟ್ ಫೋಟೋಗಳು</string>
     <string name="hint_tool_passport">ಒಂದು ಫೋಟೋವನ್ನು ಒಂದು ಹಾಳೆಯಲ್ಲಿ 6, 9, 12 ಅಥವಾ 24 ಬಾರಿ ಇರಿಸಿ, ಮುದ್ರಿಸಿ ಕತ್ತರಿಸಲು ಸಿದ್ಧ. ಮೂಲ ಫೋಟೋ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
-    <string name="tools_desc_passport">ಒಂದು ಹಾಳೆಯಲ್ಲಿ ಒಂದು ಫೋಟೋದ 6, 9, 12 ಅಥವಾ 24 ಪ್ರತಿಗಳು</string>
+    <string name="tools_desc_passport">ಮುದ್ರಿಸಲು ಪ್ರತಿಗಳು, ಅಥವಾ ಆನ್‌ಲೈನ್ ಫಾರ್ಮ್‌ಗೆ ಒಂದು ಫೋಟೋ</string>
     <string name="tools_passport_action">ಫೋಟೋ ಹಾಳೆ ಮಾಡಿ</string>
     <string name="tools_passport_progress">ಫೋಟೋ ಹಾಳೆ ತಯಾರಾಗುತ್ತಿದೆ…</string>
     <string name="tools_passport_error">ಫೋಟೋ ಹಾಳೆ ಮಾಡಲಾಗಲಿಲ್ಲ</string>

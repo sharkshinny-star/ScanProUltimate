@@ -126,4 +126,34 @@ class PassportSheetTest {
         assertEquals("1.6 mm thick", 1.6f / 50.8f * framed.width, line.toFloat(), 1.5f)
         assertTrue(near(Color.BLUE, framed.getPixel(last / 2, last / 2)))
     }
+
+    /** F1047: exactly the pixels a form asks for, never over its limit, also from a picture with fewer pixels. */
+    @Test fun aPhotoForAFormHasItsPixelsAndFitsItsLimit() = runBlocking {
+        val noisy = File(app.cacheDir, "noisy.png").apply {
+            val random = java.util.Random(1)
+            val b = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888)
+            for (y in 0 until 400) for (x in 0 until 300) b.setPixel(x, y, Color.rgb(90 + random.nextInt(80), 90 + random.nextInt(80), 120))
+            outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        for (form in listOf(PassportForm(413, 531, 50), PassportForm(600, 600, 100), PassportForm(200, 230, 20))) {
+            val config = PassportSheetConfig(crop = PassportSheet.cropFor(300, 400, form.ratio, 1f, 0.5f, 0.5f), form = form)
+            val file = PassportSheet.make(app, Uri.fromFile(noisy), config, out).outputFile
+            val made = BitmapFactory.decodeFile(file.path)
+            assertEquals("jpg", file.extension)
+            assertEquals(form.widthPx to form.heightPx, made.width to made.height)
+            assertTrue("${file.length()} bytes for ${form.maxKb} KB", file.length() <= form.maxKb * 1000L)
+        }
+        val before = out.listFiles().orEmpty().size
+        val tooSmall = runCatching { PassportSheet.make(app, Uri.fromFile(noisy), PassportSheetConfig(form = PassportForm(2000, 2000, 5)), out) }
+        assertTrue("says that it does not fit", tooSmall.isFailure)
+        assertEquals("no half file", before, out.listFiles().orEmpty().size)
+    }
+
+    @Test fun aFormsSizesAreTheUsualPixelsAndNonsenseIsRefused() {
+        assertEquals(413 to 531, PassportForm.pixelsOf(PassportPhotoSize.MM_35_45))
+        assertEquals(600 to 600, PassportForm.pixelsOf(PassportPhotoSize.INCH_2_2))
+        assertEquals(295 to 413, PassportForm.pixelsOf(PassportPhotoSize.MM_25_35))
+        assertNull(PassportForm.of(null, 230, 20)); assertNull(PassportForm.of(20, 230, 20)); assertNull(PassportForm.of(2000, 100, 20)); assertNull(PassportForm.of(200, 230, 0))
+        assertEquals(PassportForm(200, 230, 20), PassportForm.of(200, 230, 20))
+    }
 }

@@ -24,6 +24,7 @@ import com.example.scanpro.feature.tools.kept.OriginalState
 import com.example.scanpro.feature.tools.kept.OriginalMissingSheet
 import com.example.scanpro.feature.tools.kept.LocalWorkKeeping
 import com.example.scanpro.feature.tools.kept.KeptWorkViewModel
+import com.example.scanpro.feature.tools.kept.KeptContinueRequest
 import com.example.scanpro.feature.tools.kept.KeptWorkStore
 import com.example.scanpro.feature.tools.kept.KeptWorkCard
 import com.example.scanpro.feature.tools.kept.KeptWork
@@ -1211,6 +1212,13 @@ fun PdfToolsScreen(
                 OriginalState.GONE -> keptAsked = work.id to KeptQuestion.GONE
             }
         }
+    }
+    // Home's line for unfinished work was tapped: this tab goes on with it, when nothing else is open here.
+    val keptRequest by KeptContinueRequest.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(keptRequest, keptShown.isEmpty()) {
+        val work = keptShown.firstOrNull { it.id == keptRequest } ?: return@LaunchedEffect
+        KeptContinueRequest.pending.value = null
+        if (openIds.isEmpty() && ui.toolPageId == null && !toolRunning) { onReturnDropped(); askContinue(work) }
     }
     keptAsked?.let { (id, question) ->
         val work = keptShown.firstOrNull { it.id == id }

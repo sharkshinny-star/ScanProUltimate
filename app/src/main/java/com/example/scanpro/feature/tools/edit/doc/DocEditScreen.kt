@@ -521,7 +521,7 @@ internal fun DocEditScreen(
                                         onScanWithoutText = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNoText) } },
                                         viewportHeight = { listState.layoutInfo.viewportSize.height * 1000 + (zoom * 100).roundToInt() },
                                         onOverhang = { overhang = it },
-                                        onSheets = { inserted[page.index] = it - 1 },
+                                        onSheets = { inserted[page.index] = it - 1; vm.overflows(page.index, it > 1) },
                                         // The page in hand is on top: text typed past its foot shows over the next page's edge.
                                         modifier = Modifier.fillMaxWidth().zIndex(if (vm.focus?.page == page.index) 1f else 0f)
                                     )

@@ -2788,6 +2788,10 @@ internal object PdfTextEditor {
          */
         fun again(): RichFonts { wanted.clear(); chosen.clear(); return this }
 
+        /** For each page that words of another went on to ([DocFlow]), that other page: a font it does not have is taken from there. */
+        private var lender: Map<Int, Int> = emptyMap()
+        fun borrow(from: Map<Int, Int>): RichFonts { lender = HashMap(from); return this }
+
         /** Notes that [text] will be drawn in [style] with fonts from [page] (before the first [measure]). */
         fun prepare(page: Int, style: RunStyle, text: String) {
             if (text.isEmpty()) return
@@ -2857,6 +2861,12 @@ internal object PdfTextEditor {
             val alike = candidates.filter { it.span.bold == style.bold && it.span.italic == style.italic }.distinctBy { System.identityHashCode(it.positions.first().font?.cosObject) }
             val able = if (alike.size < 2) alike else alike.filter { d -> d.positions.first().font?.let { canShow(PdfOwnLetters.writable(it), plain) } == true }
             val data = able.firstOrNull { able.size < 2 || PdfOwnLetters.reads(PdfOwnLetters.writable(it.positions.first().font), plain) } ?: able.firstOrNull() ?: alike.firstOrNull() ?: candidates.firstOrNull()
+            val other = lender[page]
+            if (other != null && style.fontRef.isNotEmpty() && !style.family.carried && data?.positions?.first()?.font.let { it == null || !canShow(PdfOwnLetters.writable(it), plain) }) {
+                val theirs = compute(other, style, text)
+                if (theirs?.same == true && theirs.single) return theirs
+                if (data == null) return theirs
+            }
             return if (data != null) chooseFont({ doc.getPage(page) }, data, edit.copy(family = Family.ORIGINAL), from) else chooseStandard(null, edit, from)
         }
     }

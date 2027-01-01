@@ -3,7 +3,7 @@
     <!-- Passport photos (F993) -->
     <string name="tools_card_passport">Passport photos</string>
     <string name="hint_tool_passport">Put one photo on a sheet 6, 9, 12 or 24 times, ready to print and cut. The original stays as it is.</string>
-    <string name="tools_desc_passport">6, 9, 12 or 24 copies of one photo on a sheet</string>
+    <string name="tools_desc_passport">Copies to print, or one photo for an online form</string>
     <string name="tools_passport_action">Make photo sheet</string>
     <string name="tools_passport_progress">Making the photo sheet…</string>
     <string name="tools_passport_error">Couldn\'t make the photo sheet</string>

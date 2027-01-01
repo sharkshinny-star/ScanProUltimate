@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_notification_percent">%1$d%% ಮುಗಿದಿದೆ</string>
+    <string name="settings_restore_open_backup">ಬ್ಯಾಕಪ್ ತೆರೆಯಿರಿ</string>
+    <string name="tools_unlock_and_add">ಅನ್‌ಲಾಕ್ ಮಾಡಿ ಸೇರಿಸಿ</string>
+</resources>

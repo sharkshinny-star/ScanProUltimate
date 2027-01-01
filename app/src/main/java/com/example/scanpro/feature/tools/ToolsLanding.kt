@@ -313,7 +313,7 @@ internal val TOOL_KEYWORDS = mapOf(
     "compress_img" to "shrink reduce photo kb mb size",
     "convert_img" to "jpg jpeg png webp format change",
     "resize_img" to "dimensions width height pixels scale passport",
-    PASSPORT_ID to "passport id visa photo size print sheet studio stamp 35x45 2x2 copies 6 9 12 24",
+    PASSPORT_ID to "passport id visa photo size print sheet studio stamp 35x45 2x2 copies 6 9 12 24 online form upload kb pixels",
     "enhance_img" to "enhance clean auto colour color black white shadow rotate turn flip mirror photo picture",
     "img2text" to "ocr text read words copy extract photo picture recognise recognize",
     "viewer" to "read open view"

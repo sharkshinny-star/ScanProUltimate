@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_notification_percent">%1$d%% முடிந்தது</string>
+    <string name="settings_restore_open_backup">காப்புப்பிரதியைத் திற</string>
+    <string name="tools_unlock_and_add">பூட்டைத் திறந்து சேர்</string>
+</resources>

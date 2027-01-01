@@ -3,7 +3,7 @@
     <!-- Passport photos (F993); machine-drafted, see R19 -->
     <string name="tools_card_passport">పాస్‌పోర్ట్ ఫోటోలు</string>
     <string name="hint_tool_passport">ఒక ఫోటోను ఒకే షీట్‌పై 6, 9, 12 లేదా 24 సార్లు ఉంచండి, ప్రింట్ చేసి కత్తిరించడానికి సిద్ధం. అసలు ఫోటో అలాగే ఉంటుంది.</string>
-    <string name="tools_desc_passport">ఒక షీట్‌పై ఒకే ఫోటో 6, 9, 12 లేదా 24 కాపీలు</string>
+    <string name="tools_desc_passport">ప్రింట్ కోసం కాపీలు, లేదా ఆన్‌లైన్ ఫారం కోసం ఒక ఫోటో</string>
     <string name="tools_passport_action">ఫోటో షీట్ తయారు చేయండి</string>
     <string name="tools_passport_progress">ఫోటో షీట్ తయారవుతోంది…</string>
     <string name="tools_passport_error">ఫోటో షీట్ తయారు చేయలేకపోయాం</string>

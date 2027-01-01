@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photo_form_sheet">ప్రింట్ షీట్</string>
+    <string name="photo_form_online">ఆన్‌లైన్ ఫారం</string>
+    <string name="photo_form_action">ఫోటో తయారు చేయండి</string>
+    <string name="photo_form_progress">ఫోటో తయారవుతోంది…</string>
+    <string name="photo_form_error">ఫోటో తయారు చేయలేకపోయాం</string>
+    <string name="photo_form_done">ఫోటో సిద్ధం: %1$d × %2$d పిక్సెల్‌లు, %3$d KB</string>
+    <string name="photo_form_too_small">ఈ పరిమాణంలో స్పష్టమైన ఫోటో %1$d KBలో పట్టదు. పెద్ద ఫైల్ పరిమాణం లేదా తక్కువ పిక్సెల్‌లు ఎంచుకోండి.</string>
+    <string name="photo_form_mm">%1$d × %2$d మిమీ</string>
+    <string name="photo_form_own">సొంత పరిమాణం</string>
+    <string name="photo_form_width">వెడల్పు (పిక్సెల్)</string>
+    <string name="photo_form_height">ఎత్తు (పిక్సెల్)</string>
+    <string name="photo_form_pixels">%1$d × %2$d పిక్సెల్‌లు, JPG చిత్రం</string>
+    <string name="photo_form_range">ప్రతి వైపు %1$d నుండి %2$d పిక్సెల్‌లు, ఫారం అడిగినట్లు.</string>
+    <string name="photo_form_largest">గరిష్ఠ ఫైల్ పరిమాణం</string>
+    <string name="photo_form_note">ఈ పరిమాణంలో వీలైనంత స్పష్టంగా ఫోటో తయారవుతుంది.</string>
+    <string name="photo_form_soft">ఫోటోలోని ఈ భాగం చిన్నది, మసకగా కనిపించవచ్చు. జూమ్ తగ్గించండి లేదా పెద్ద ఫోటో వాడండి.</string>
+</resources>

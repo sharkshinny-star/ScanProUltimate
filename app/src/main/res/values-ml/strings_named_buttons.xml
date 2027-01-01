@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="operation_notification_percent">%1$d%% കഴിഞ്ഞു</string>
+    <string name="settings_restore_open_backup">ബാക്കപ്പ് തുറക്കുക</string>
+    <string name="tools_unlock_and_add">അൺലോക്ക് ചെയ്ത് ചേർക്കുക</string>
+</resources>

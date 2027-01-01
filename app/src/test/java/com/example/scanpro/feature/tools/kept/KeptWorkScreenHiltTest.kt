@@ -95,6 +95,17 @@ class KeptWorkScreenHiltTest {
         rule.waitUntil(20_000) { !has(KEPT_CARD_TAG) }
     }
 
+    /** Home's line goes to Tools, which then does what its own Keep editing button does (F1048). */
+    @Test fun homesLineOpensTheWorkInTools() {
+        keep()
+        // No waiting for the card: it goes as soon as the work is opened.
+        KeptContinueRequest.pending.value = "k"
+        rule.setContent { ScanProTheme(themeMode = ThemeMode.LIGHT) { PdfToolsScreen(onOpenPdfViewer = { _, _ -> }) } }
+        rule.waitUntil(20_000) { fill().state.value.uri != null }
+        assertEquals(entries, fill().state.value.entries)
+        org.junit.Assert.assertNull("asked for once", KeptContinueRequest.pending.value)
+    }
+
     @Test fun aClosedLockedFolderKeepsItsScansNameOffTheCard() {
         val scan = ScanDocument(id = "locked", title = "Report", createdAt = 1, updatedAt = 1, pdfPath = "", pages = emptyList(), sizeBytes = 0, folderName = "Private")
         runBlocking(Dispatchers.IO) { db.saveDocument(scan); settings.setFolderLocked(FolderLock.key("Private"), true) }

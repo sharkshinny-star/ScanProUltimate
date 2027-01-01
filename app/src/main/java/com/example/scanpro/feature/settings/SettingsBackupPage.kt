@@ -138,7 +138,7 @@ internal fun BackupPage(
             title = stringResource(R.string.settings_restore_backup),
             message = stringResource(R.string.r7_restore_folder_password_message),
             minimumLength = EncryptedDocumentPackage.MIN_RESTORE_PASSWORD_LENGTH,
-            confirmLabel = stringResource(R.string.common_continue),
+            confirmLabel = stringResource(R.string.settings_restore_open_backup),
             onDismiss = { folderToRestore = null }
         ) { password ->
             folderToRestore = null

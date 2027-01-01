@@ -254,6 +254,7 @@ fun LibraryRoute(
     val homeBackupCard = if (mode == ScanProDestinations.HOME) {
         rememberHomeBackupCard(overview.documentCount, lastBackupAt, onSetUp = { SettingsDeepLink.open(SettingsPage.BACKUP); onTab(ScanProDestinations.SETTINGS) })
     } else null
+    val homeUnfinished = if (mode == ScanProDestinations.HOME) rememberHomeUnfinished(onOpenTools) else null
     val oneSearch = if (mode == ScanProDestinations.SEARCH) {
         rememberOneSearch(viewModel, phoneFileActions, toolResultActions, onTab)
     } else null
@@ -355,6 +356,7 @@ fun LibraryRoute(
             }
         },
         homeBackupCard = homeBackupCard,
+        homeUnfinished = homeUnfinished,
         phoneFilesPane = if (mode != ScanProDestinations.FILES) null else {
             { PhoneFilesPane(actions = phoneFileActions, onNotNow = null, inFiles = true) }
         },
@@ -459,6 +461,7 @@ internal fun LibraryScreen(
     homeFileActions: HomeFileActions? = null,
     /** Home: the one-time backup card (U23), null while it is not due. */
     homeBackupCard: (@Composable () -> Unit)? = null,
+    homeUnfinished: (@Composable () -> Unit)? = null,
     /** Files, On this phone tab: its search field, shown in the top bar beside the title. */
     phoneFilesSearch: (@Composable (Modifier) -> Unit)? = null,
     /** Files > My documents: the access card, until granted or closed. */
@@ -944,7 +947,8 @@ internal fun LibraryScreen(
                     scanMenu = ::cardMenu,
                     renamingId = renamingId,
                     onRenameDone = ::finishRename,
-                    backupCard = homeBackupCard
+                    backupCard = homeBackupCard,
+                    unfinishedRow = homeUnfinished
                 )
             } else {
                 Column(Modifier.fillMaxSize().centredWidth(1100.dp)) {

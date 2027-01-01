@@ -365,7 +365,9 @@ internal fun HomeDashboard(
     renamingId: String? = null,
     onRenameDone: (String?) -> Unit = {},
     /** The one-time backup card (U23); null while it is not due. */
-    backupCard: (@Composable () -> Unit)? = null
+    backupCard: (@Composable () -> Unit)? = null,
+    /** The slim line for unfinished work; null when there is none. Scans that could not be saved come first. */
+    unfinishedRow: (@Composable () -> Unit)? = null
 ) {
     val recent = overview.recent
     val documentCount = overview.documentCount
@@ -416,6 +418,7 @@ internal fun HomeDashboard(
                 KeptScansBanner(count = keptScanCount, preview = keptScanPreview, onClick = onKeptScans, modifier = Modifier.padding(horizontal = 16.dp))
             }
         }
+        else if (unfinishedRow != null) item(key = "unfinished", contentType = "unfinished") { unfinishedRow() }
         // Home redesign (2026-11-16): scanning is what the app is for, so the brand card that starts a scan is always
         // the first thing on Home, with every scan mode one tap away inside it. It used to appear only while the library
         // was empty, which left returning users a page of pale tiles. Once there are documents it is the compact form.

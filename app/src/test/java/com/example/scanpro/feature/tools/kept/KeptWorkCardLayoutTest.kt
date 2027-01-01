@@ -132,4 +132,15 @@ class KeptWorkCardLayoutTest(private val language: String, private val scale: Fl
         }
         shot("leave", "decision_title"); inside("decision_save", "decision_keep", "decision_discard", scrolls = true)
     }
+
+    /** Home's line (F1048): never more than one slim line, whatever the name, the language or the text size. */
+    @Test fun homesLineIsOneSlimLine() {
+        var went = 0
+        show { Box(Modifier.fillMaxWidth().padding(16.dp)) { KeptHomeRow(work(0), onClick = { went++ }) } }
+        inside(KEPT_HOME_TAG)
+        val row = rule.onNodeWithTag(KEPT_HOME_TAG).getUnclippedBoundsInRoot()
+        assertTrue("slim: $row", row.bottom - row.top <= if (scale == 1f) 49.dp else 76.dp)
+        shot("home", KEPT_HOME_TAG)
+        rule.onNodeWithTag(KEPT_HOME_TAG).performClick(); assertEquals(1, went)
+    }
 }
