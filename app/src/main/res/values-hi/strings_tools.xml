@@ -28,7 +28,7 @@
     <string name="tools_unlock_no_open_password_title">खोलने के लिए पासवर्ड नहीं है</string>
     <string name="tools_unlock_no_password_title">इस PDF पर पासवर्ड नहीं है</string>
     <string name="tools_unlock_restricted_body">यह PDF बिना पासवर्ड के खुलती है, पर इसमें एडिट या कॉपी करने पर पाबंदियां हैं। आप उन्हें इसके अनुमति पासवर्ड से हटा सकते हैं, या सिर्फ़ इसे देख सकते हैं।</string>
-    <string name="tools_unlock_limits_prompt">इस PDF में प्रिंट, कॉपी या एडिट करने पर पाबंदियां हैं। उन्हें हटाने के लिए इसका अनुमति पासवर्ड डालें। सिर्फ़ PDF खोलने वाला पासवर्ड उन्हें नहीं हटा सकता।</string>
+    <string name="tools_unlock_limits_prompt">इस PDF में प्रिंट, कॉपी या एडिट करने पर पाबंदियां हैं। उन्हें हटाने के लिए इसका अनुमति पासवर्ड डालें।</string>
     <string name="tools_unlock_nothing_body">अनलॉक करने को कुछ नहीं है। आप इसे देख सकते हैं, या इसकी जगह पासवर्ड से सुरक्षित कर सकते हैं।</string>
     <string name="tools_unlock_remove_restrictions">पाबंदियां हटाएं</string>
     <string name="tools_unlock_set_password">पासवर्ड सेट करें</string>
@@ -47,7 +47,7 @@
     <string name="tools_organize_single_page_desc">इस PDF में केवल 1 पेज है और इसे व्यवस्थित नहीं किया जा सकता। व्यवस्थित करने के लिए 2 या अधिक पेज होने चाहिए।</string>
     <string name="tools_extract_single_page_title">पेज नहीं निकाले जा सकते</string>
     <string name="tools_extract_single_page_hint">इस डॉक्यूमेंट में केवल 1 पेज है</string>
-    <string name="tools_extract_single_page_desc">इस PDF में केवल 1 पेज है और इसे निकाला नहीं जा सकता। पेज निकालने के लिए डॉक्यूमेंट में 2 या अधिक पेज होने चाहिए।</string>
+    <string name="tools_extract_single_page_desc">इस PDF में केवल 1 पेज है और इसे निकाला नहीं जा सकता।</string>
     <string name="tools_organizer_protected">यह PDF पासवर्ड से सुरक्षित है। पहले इसे PDF अनलॉक करें टूल से अनलॉक करें।</string>
     <string name="tools_organizer_open_failed">यह PDF खुल नहीं सकी। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_organizer_extract_title">निकालने के लिए पेज चुनें</string>
@@ -72,7 +72,7 @@
     <string name="tools_form_clear_choice">चुनाव हटाएं</string>
     <string name="tools_form_none">कोई नहीं</string>
     <string name="tools_ocr_title">खोजने लायक बनाएं</string>
-    <string name="tools_ocr_body">बिना टेक्स्ट वाले पेज इसी फ़ोन पर पढ़े जाते हैं और उन पर एक छिपी टेक्स्ट लेयर जोड़ी जाती है, ताकि आप खोज, चुन और कॉपी कर सकें। जिन पेजों पर पहले से टेक्स्ट है, वे जैसे हैं वैसे ही रहते हैं।</string>
+    <string name="tools_ocr_body">बिना टेक्स्ट वाले पेज इसी फ़ोन पर पढ़े जाते हैं और उन पर एक छिपी टेक्स्ट लेयर जोड़ी जाती है, ताकि आप खोज, चुन और कॉपी कर सकें।</string>
     <string name="tools_ocr_language">टेक्स्ट की भाषा</string>
     <string name="tools_ocr_latin_label">लैटिन (अंग्रेज़ी, स्पेनिश, फ़्रेंच…)</string>
     <string name="viewer_search_placeholder">PDF में शब्द खोजें…</string>
@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">मूल से अलग आकार चुनें।</string>
     <string name="tools_fill_no_fields_title">भरने योग्य फ़ील्ड नहीं</string>
     <string name="tools_fill_no_fields_action">PDF पर लिखें</string>
-    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanAnyTime इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें। आप इसके पन्नों पर कहीं भी लिख या हस्ताक्षर भी कर सकते हैं। आगे बढ़ने के लिए नीचे से कोई विकल्प चुनें।</string>
+    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanAnyTime इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें।</string>
     <string name="tools_fill_no_fields_scan_action">स्कैन किए फ़ॉर्म की तरह भरें</string>
     <string name="tools_resize_img_success">%1$d × %2$d px पर रीसाइज़ किया गया (%3$s)</string>
 
@@ -469,7 +469,7 @@
     <string name="tools_card_invert_pdf">PDF के रंग उलटें</string>
     <string name="tools_tile_invert_pdf">रंग उलटें</string>
     <string name="tools_desc_invert_pdf">रात में पढ़ने के लिए डार्क मोड PDF</string>
-    <string name="tools_invert_confirm_body">स्कैन किए गए पेज अपना रिज़ॉल्यूशन व खोजने योग्य टेक्स्ट बनाए रखते हैं, बस उनके रंग उलट जाते हैं। बाकी पेज %1$d dpi पर उलटे रंगों में फिर से बनाए जाते हैं: सफ़ेद काग़ज़ काला और गहरा टेक्स्ट हल्का हो जाता है, और उनका टेक्स्ट फिर चुना नहीं जा सकता, इसलिए उसे खोजने या कॉपी करने के लिए बाद में \"खोजने योग्य बनाएँ\" का उपयोग करें। मूल फ़ाइल नहीं बदलती।</string>
+    <string name="tools_invert_confirm_body">उलटे रंगों वाली एक कॉपी बनती है। जो पेज स्कैन नहीं हैं, उनका टेक्स्ट तस्वीर (%1$d dpi) बन जाता है और चुना नहीं जा सकता।</string>
     <string name="tools_invert_confirm_action">रंग उलटें</string>
     <string name="tools_invert_progress">रंग उलटे जा रहे हैं…</string>
     <string name="tools_invert_err_failed">इस PDF के रंग नहीं उलटे जा सके। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
@@ -488,7 +488,7 @@
     <string name="hint_tool_edit_pdf">टेक्स्ट की किसी भी पंक्ति पर टैप करके उसके शब्द, फ़ॉन्ट, बोल्ड, इटैलिक या आकार बदलें।</string>
     <string name="tools_edit_save">PDF सेव करें</string>
     <string name="tools_edit_no_text">इस पेज पर कोई टेक्स्ट नहीं है। स्कैन किया पेज एक तस्वीर होता है: पहले \"खोजने योग्य बनाएँ\" इस्तेमाल करें।</string>
-    <string name="tools_edit_hidden_text">यह टेक्स्ट स्कैन किए पेज की छिपी OCR परत है। दिखने वाले शब्द तस्वीर का हिस्सा हैं, इसलिए उन्हें यहाँ संपादित नहीं किया जा सकता। उन्हें “क्षेत्र रिडैक्ट करें” से ढकें, फिर “टेक्स्ट जोड़ें” इस्तेमाल करें।</string>
+    <string name="tools_edit_hidden_text">दिखने वाले शब्द तस्वीर का हिस्सा हैं, इसलिए उन्हें यहाँ संपादित नहीं किया जा सकता। उन्हें “क्षेत्र रिडैक्ट करें” से ढकें, फिर “टेक्स्ट जोड़ें” इस्तेमाल करें।</string>
     <string name="tools_edit_past_edge">कुछ टेक्स्ट पेज के किनारे से बाहर जा रहा है और कट जाएगा। उसे पेज पर रखने के लिए रैपिंग चालू करें।</string>
     <string name="tools_edit_err_open">इस PDF को बदलने के लिए खोला नहीं जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
     <string name="tools_edit_dialog_title">टेक्स्ट बदलें</string>

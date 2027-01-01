@@ -7,7 +7,7 @@
     <string name="qr_history_title">స్కాన్ చరిత్ర</string>
     <string name="qr_history_save_switch">స్కాన్ చరిత్రను సేవ్ చేయండి</string>
     <string name="qr_history_search">చరిత్రలో వెతకండి</string>
-    <string name="qr_history_privacy">చరిత్ర ఈ పరికరంలో ఎన్‌క్రిప్ట్ చేసి ఉంచబడుతుంది, ఎప్పుడూ అప్‌లోడ్ చేయబడదు. ఇందులో వ్యక్తిగత వివరాలు ఉండవచ్చు, వేరే ఫోన్‌కు బదిలీ చేయలేరు.</string>
+    <string name="qr_history_privacy">చరిత్ర ఈ పరికరంలో ఎన్‌క్రిప్ట్ చేసి ఉంచబడుతుంది, ఎప్పుడూ అప్‌లోడ్ చేయబడదు.</string>
     <string name="qr_history_clear_all">అన్నీ తొలగించండి</string>
     <string name="qr_history_clear_title">స్కాన్ చరిత్ర మొత్తం తొలగించాలా?</string>
     <string name="qr_history_clear_message">ఇష్టమైనవి సహా సేవ్ చేసిన అన్ని స్కాన్‌లు ఈ పరికరం నుండి తొలగించబడతాయి. దీన్ని తిరిగి తీసుకురాలేరు.</string>

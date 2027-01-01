@@ -13,7 +13,7 @@
     <string name="tools_translate_as_pdf">PDF, అవే పేజీలు</string>
     <string name="tools_translate_as_word">Word ఫైల్</string>
     <string name="tools_translate_as_text">సాధారణ టెక్స్ట్</string>
-    <string name="tools_translate_machine">ఇది మీ ఫోన్‌లోనే చేసిన యంత్ర అనువాదం. తప్పులు ఉండవచ్చు, ముఖ్యమైన విషయాలు సరిచూడండి.</string>
+    <string name="tools_translate_machine">తప్పులు ఉండవచ్చు, ముఖ్యమైన విషయాలు సరిచూడండి.</string>
     <string name="tools_time_left_short">ఒక నిమిషం కంటే తక్కువ మిగిలింది</string>
     <plurals name="tools_translate_left_as_is">
         <item quantity="one">వేరే భాషలోని %1$d భాగం అలాగే ఉంచబడింది.</item>

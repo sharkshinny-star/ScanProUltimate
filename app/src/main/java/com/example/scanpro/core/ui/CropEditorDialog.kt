@@ -639,7 +639,7 @@ internal val CropCornerExclusionSize = 96.dp
  */
 @Composable
 internal fun CropCornerGestureExclusions(corners: () -> List<NormalizedPoint>, place: () -> Rect, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier) {
+    Box(modifier) {
         val sizePx = with(LocalDensity.current) { CropCornerExclusionSize.roundToPx() }
         for (index in 0 until 4) {
             Box(

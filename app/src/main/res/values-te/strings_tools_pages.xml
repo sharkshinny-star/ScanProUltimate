@@ -84,9 +84,9 @@
     <string name="pages_compress_estimating">ప్రతి స్థాయి ఏమి ఇస్తుందో లెక్కిస్తోంది…</string>
     <string name="pages_compress_level">ఎంత చిన్నగా</string>
     <string name="pages_compress_no_change">మార్పు లేదు</string>
-    <string name="pages_compress_text_note">ఈ PDF ఎక్కువగా టెక్స్ట్, అది ఇప్పటికే చిన్నది. కంప్రెస్ చేస్తే దాని చిత్రాలు మాత్రమే చిన్నవవుతాయి, కాబట్టి పెద్ద మార్పు ఆశించవద్దు; టెక్స్ట్ స్పష్టంగా, వెతకదగినదిగా ఉంటుంది.</string>
+    <string name="pages_compress_text_note">కంప్రెస్ చేస్తే దాని చిత్రాలు మాత్రమే చిన్నవవుతాయి, కాబట్టి పెద్ద మార్పు ఆశించవద్దు; టెక్స్ట్ స్పష్టంగా, వెతకదగినదిగా ఉంటుంది.</string>
     <string name="pages_compress_no_gain">ఈ స్థాయిలో ఈ PDF చిన్నదయ్యే అవకాశం తక్కువ, కాబట్టి అదే పరిమాణంలో కాపీ వస్తుంది.</string>
-    <string name="pages_compress_picture_note">ఈ PDFలో టెక్స్ట్ లేయర్ లేదు, కాబట్టి ఈ స్థాయిలో ప్రతి పేజీ మళ్లీ చిత్రంగా సేవ్ అవుతుంది. మొదటి పేజీ ఎలా కనిపిస్తుందో ఫలితం ప్రివ్యూ చూపుతుంది.</string>
+    <string name="pages_compress_picture_note">ఈ PDFలో టెక్స్ట్ లేయర్ లేదు, కాబట్టి ఈ స్థాయిలో ప్రతి పేజీ మళ్లీ చిత్రంగా సేవ్ అవుతుంది.</string>
     <string name="pages_compress_target_unreachable">ఈ PDF సుమారు %1$s వరకే చిన్నదయ్యే అవకాశం ఉంది, కాబట్టి అంతకంటే చిన్న లక్ష్యం చేరకపోవచ్చు.</string>
     <string name="pages_compress_target_text_warning">ఇంత చిన్న పరిమాణం చేరడానికి పేజీలు చిత్రాలుగా సేవ్ కావచ్చు: అప్పుడు వాటి టెక్స్ట్‌ను వెతకడం లేదా కాపీ చేయడం కుదరదు.</string>
     <string name="pages_compress_estimate_failed">ఈ PDFకు అంచనా లెక్కించలేకపోయాం. పని పూర్తయ్యాక అసలు పరిమాణం చూపబడుతుంది.</string>

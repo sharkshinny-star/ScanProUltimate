@@ -17,7 +17,7 @@
     <string name="main_unlock_subtitle">अपनी प्राइवेट डॉक्यूमेंट लाइब्रेरी खोलने के लिए पुष्टि करें</string>
     <string name="ui_pdf_password_title">पासवर्ड चाहिए</string>
     <string name="ui_pdf_password_body">यह PDF सुरक्षित है। इंपोर्ट करने के लिए इसका पासवर्ड डालें।</string>
-    <string name="ui_pdf_password_permissions_body">यह PDF प्रिंट, कॉपी या बदलाव से सुरक्षित है। लाइब्रेरी की कॉपी में यह सुरक्षा नहीं रहेगी, इसलिए इंपोर्ट करने के लिए इसका अनुमति पासवर्ड डालें। उसके बिना भी आप PDF खोलकर पढ़ सकते हैं।</string>
+    <string name="ui_pdf_password_permissions_body">यह PDF प्रिंट, कॉपी या बदलाव से सुरक्षित है। लाइब्रेरी की कॉपी में यह सुरक्षा नहीं रहेगी, इसलिए इंपोर्ट करने के लिए इसका अनुमति पासवर्ड डालें।</string>
     <string name="ui_pdf_password_wrong">यह पासवर्ड सही नहीं है</string>
     <string name="ui_pdf_password_import">इंपोर्ट करें</string>
     <string name="welcome_scan_first">अपना पहला पेज स्कैन करें</string>
@@ -169,7 +169,7 @@
     <string name="settings_scanner_engine_title">स्कैनर इंजन</string>
     <string name="settings_scanner_engine_subtitle">AI-संचालित स्कैनर या नेटिव कैमरा</string>
     <string name="settings_scanner_engine_mlkit">Google AI स्कैनर</string>
-    <string name="settings_scanner_engine_mlkit_desc">Google का ऑन-डिवाइस स्कैनर: पेज ढूँढकर काटता है, और अपने फ़िल्टर से छाया, दाग और सिलवटें साफ़ करता है। पेज ScanAnyTime स्कैनर की तुलना में कम रिज़ॉल्यूशन पर सेव होते हैं।</string>
+    <string name="settings_scanner_engine_mlkit_desc">Google के अपने फ़िल्टर से पेज ढूँढता, काटता और साफ़ करता है। कम रिज़ॉल्यूशन में सेव होता है।</string>
     <string name="settings_scanner_engine_native">ScanAnyTime स्कैनर</string>
     <string name="settings_scanner_engine_native_desc">लाइव एज HUD, स्पिरिट लेवल और आईडी कार्ड / बुक मोड के साथ CameraX और OpenCV</string>
     <string name="scan_ev">EV</string>

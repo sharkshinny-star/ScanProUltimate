@@ -11,7 +11,7 @@
     <string name="edit_flatten_marked">Marked: the fields and comments on page 1 that become part of the page.</string>
     <string name="edit_flatten_fields">Form fields</string>
     <string name="edit_flatten_comments">Comments and stamps</string>
-    <string name="edit_flatten_what_happens">Form answers, comments, highlights and stamps that have their own look are drawn into the pages, so they can no longer be edited as fields or comments. The answers stay readable, selectable text, and anyone with a PDF editor can still change page content. Links, and comments without a look of their own, are kept as they are. Nothing is hidden: use Redact to remove words.</string>
+    <string name="edit_flatten_what_happens">Form answers, comments, highlights and stamps that have their own look are drawn into the pages, so they can no longer be edited as fields or comments. Nothing is hidden: use Redact to remove words.</string>
     <string name="edit_flatten_links">Links (kept)</string>
 
     <string name="edit_crop_mode_manual">By hand</string>
@@ -56,7 +56,7 @@
     </plurals>
     <string name="edit_redact_term_count" translatable="false">%1$s · %2$d</string>
     <string name="edit_redact_none_on_first">No matches on page 1; they are on later pages.</string>
-    <string name="edit_redact_search_rules">Capitals and accents are ignored unless Match case is on. Words split over two lines, and words in comments and form fields, are found too.</string>
+    <string name="edit_redact_search_rules">Capitals and accents are ignored unless Match case is on.</string>
 
     <string name="edit_redact_box_summary">%1$s on %2$s</string>
     <plurals name="edit_redact_box_areas">
@@ -81,7 +81,7 @@
         <item quantity="other">Watermark on %1$d of %2$d pages</item>
     </plurals>
 
-    <string name="edit_protect_what_happens">The file is encrypted with AES-256. Whoever has the password can open, print, copy and edit it; without it, nobody can open it. Keep the password safe: it can\'t be recovered.</string>
+    <string name="edit_protect_what_happens">The file is encrypted with AES-256. Keep the password safe: it can\'t be recovered.</string>
     <string name="edit_protect_strength">Strength: %1$s (about %2$d bits)</string>
     <string name="edit_protect_strength_weak">weak</string>
     <string name="edit_protect_strength_fair">fair</string>
@@ -100,6 +100,6 @@
     <string name="edit_hf_room_shrink">Shrink page</string>
     <string name="edit_hf_room_margin">Add margin</string>
     <string name="edit_hf_room_overlay">Overlay</string>
-    <string name="edit_hf_room_hint">If the page already has text where the header or footer goes, Auto shrinks the page a little (up to 10%), or adds a strip to the page. Overlay prints over it.</string>
+    <string name="edit_hf_room_hint">If the page already has text where the header or footer goes, Auto shrinks the page a little (up to 10%), or adds a strip to the page.</string>
     <string name="edit_hf_placeholders_more">{date} becomes today\'s date, {name} the file name.</string>
 </resources>

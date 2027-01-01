@@ -30,4 +30,5 @@
         <item quantity="one">%1$d PDF ఫైల్</item>
         <item quantity="other">%1$d PDF ఫైళ్లు</item>
     </plurals>
+    <string name="tools_picked_tap_to_preview">చూడటానికి నొక్కండి</string>
 </resources>

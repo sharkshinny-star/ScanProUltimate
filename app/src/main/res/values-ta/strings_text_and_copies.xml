@@ -7,7 +7,7 @@
     <string name="doc_favourite_add">பிடித்தவையில் சேர்</string>
     <string name="doc_favourite_remove">பிடித்தவையிலிருந்து நீக்கு</string>
     <string name="phone_copy_title">உங்கள் கோப்புகளை எங்கே வைக்க வேண்டும்?</string>
-    <string name="phone_copy_body">ஸ்கேன்களும் கருவிக் கோப்புகளும் இந்த ஆப்பில் இருக்கும். இனி ஒரு நகல் உங்கள் ஃபோனின் Download/ScanAnyTime-க்கும் செல்லலாம். பிற ஆப்கள் அந்த நகல்களைப் பார்க்கக்கூடும். இதை அமைப்புகளில் மாற்றலாம்.</string>
+    <string name="phone_copy_body">இனி ஒரு நகல் உங்கள் ஃபோனின் Download/ScanAnyTime-க்கும் செல்லலாம். பிற ஆப்கள் அந்த நகல்களைப் பார்க்கக்கூடும்.</string>
     <string name="phone_copy_both">ஆப்பிலும் என் ஃபோனிலும்</string>
     <string name="phone_copy_app">ஆப்பில் மட்டும்</string>
     <string name="phone_copy_setting">ஃபோனில் ஒரு நகல் வை</string>

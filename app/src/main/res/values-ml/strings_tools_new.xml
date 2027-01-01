@@ -36,7 +36,7 @@
         <item quantity="other">%1$d ശൂന്യ പേജുകൾ നീക്കി</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">സ്കാൻ ചെയ്ത പേജുകൾ ചാരനിറത്തിലേക്ക് മാത്രം മാറ്റപ്പെടും; അവയുടെ റെസല്യൂഷനും തിരയാവുന്ന ടെക്സ്റ്റും അതേപടി നിലനിൽക്കും. മറ്റ് പേജുകൾ %1$d dpi-ൽ ചാരനിറങ്ങളിൽ വീണ്ടും വരയ്ക്കുന്നു, അവയുടെ ടെക്സ്റ്റ് പിന്നീട് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല, അതിനാൽ അത് തിരയാനോ പകർത്താനോ പിന്നീട് \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക. ഒറിജിനൽ മാറില്ല.</string>
+    <string name="tools_grey_confirm_body">ചാരനിറത്തിലുള്ള പകർപ്പ് ഉണ്ടാക്കുന്നു. സ്കാൻ അല്ലാത്ത പേജുകളിലെ വാചകം ചിത്രമാകും (%1$d dpi), അത് തിരഞ്ഞെടുക്കാനാവില്ല.</string>
     <string name="tools_grey_confirm_action">ഗ്രേസ്കെയിലാക്കുക</string>
     <string name="tools_grey_progress">ഗ്രേസ്കെയിലിലേക്ക് മാറ്റുന്നു…</string>
     <string name="tools_grey_err_failed">ഈ PDF ഗ്രേസ്കെയിലിലേക്ക് മാറ്റാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
@@ -91,7 +91,7 @@
     <string name="edit_crop_shape">പേജിന്റെ ആകൃതി</string>
     <string name="tools_desc_crop_pdf">മാർജിനുകളോ വെള്ള സ്ഥലമോ നീക്കുക</string>
     <string name="hint_tool_crop_pdf">ഓരോ പേജിന്റെയും മാർജിനുകൾ മുറിക്കുക: ഉള്ളടക്കത്തിന് ചുറ്റും സ്വയമേവ, അല്ലെങ്കിൽ മില്ലിമീറ്ററിൽ. ടെക്സ്റ്റ് ലെയർ നിലനിൽക്കും.</string>
-    <string name="tools_crop_pdf_body">ഓട്ടോ ഓരോ പേജും ഉള്ളടക്കത്തിന് ചുറ്റും അൽപ്പം ഇടം വിട്ട് മുറിക്കുന്നു; മാർജിനുകൾ നിങ്ങൾ നിശ്ചയിച്ച അളവ് ഓരോ പേജിൽ നിന്നും കാണിക്കുന്നതുപോലെ മുറിക്കുന്നു. ഒന്നും മായ്ക്കുന്നില്ല, അതിനാൽ പിന്നീട് റിപ്പയർ ഉപയോഗിച്ച് പേജുകൾ തിരികെ നൽകാം.</string>
+    <string name="tools_crop_pdf_body">ഒന്നും മായ്ക്കുന്നില്ല, അതിനാൽ പിന്നീട് റിപ്പയർ ഉപയോഗിച്ച് പേജുകൾ തിരികെ നൽകാം.</string>
     <string name="tools_crop_pdf_mode_auto">ഓട്ടോ ട്രിം</string>
     <string name="tools_crop_pdf_padding">ഉള്ളടക്കത്തിന് ചുറ്റുമുള്ള ഇടം</string>
     <string name="tools_crop_pdf_mm">%1$d മിമീ</string>
@@ -107,7 +107,7 @@
     <string name="tools_tile_redact">മറയ്ക്കുക</string>
     <string name="tools_desc_redact">വാക്കുകൾ എന്നേക്കുമായി കറുപ്പിക്കുക</string>
     <string name="hint_tool_redact">പേരുകൾ, നമ്പറുകൾ അല്ലെങ്കിൽ ഏതു വാക്കുകളും എവിടെയായാലും കറുപ്പിക്കുക. പൊരുത്തമുള്ള പേജുകൾ ചിത്രങ്ങളാകുന്നു, അതിനാൽ വാക്കുകൾ ശരിക്കും പോകുന്നു, വെറുതെ മൂടുകയല്ല.</string>
-    <string name="tools_redact_body">ഓരോ പൊരുത്തവും കറുപ്പായി വരയ്ക്കുകയും പൊരുത്തമുള്ള ഓരോ പേജും ചിത്രമായി വീണ്ടും വരയ്ക്കുകയും ചെയ്യുന്നു, അതിനാൽ ടെക്സ്റ്റ് വീണ്ടെടുക്കാനാവില്ല. പൊരുത്തമില്ലാത്ത പേജുകൾ അവയുടെ ടെക്സ്റ്റ് നിലനിർത്തുന്നു. ടെക്സ്റ്റ് തിരികെ വേണമെങ്കിൽ പിന്നീട് “തിരയാവുന്നതാക്കുക” ഉപയോഗിക്കുക.</string>
+    <string name="tools_redact_body">ഓരോ പൊരുത്തവും കറുപ്പായി വരയ്ക്കുകയും പൊരുത്തമുള്ള ഓരോ പേജും ചിത്രമായി വീണ്ടും വരയ്ക്കുകയും ചെയ്യുന്നു, അതിനാൽ ടെക്സ്റ്റ് വീണ്ടെടുക്കാനാവില്ല.</string>
     <string name="tools_redact_terms_label">കറുപ്പിക്കേണ്ട വാക്കുകൾ</string>
     <string name="tools_redact_terms_hint">വരിക്ക് ഒന്ന്, അല്ലെങ്കിൽ കോമയിട്ട് വേർതിരിച്ച്</string>
     <string name="tools_redact_match_case">വലിയ, ചെറിയ അക്ഷരങ്ങൾ പൊരുത്തപ്പെടുത്തുക</string>
@@ -141,7 +141,7 @@
     <string name="tools_tile_nup">N-up</string>
     <string name="tools_desc_nup">ഒരു ഷീറ്റിൽ 2 അല്ലെങ്കിൽ 4 പേജുകൾ</string>
     <string name="hint_tool_nup">ഓരോ ഷീറ്റിലും രണ്ടോ നാലോ പേജുകൾ, വായനാക്രമത്തിൽ: ഡ്രാഫ്റ്റുകളോ സ്ലൈഡുകളോ ഹാൻഡ്ഔട്ടുകളോ അച്ചടിക്കാൻ.</string>
-    <string name="tools_nup_body">പേജുകൾ ചെറുതാക്കി വായനാക്രമത്തിൽ അടുത്തടുത്ത് വയ്ക്കുന്നു. ടെക്സ്റ്റും ചിത്രങ്ങളും വ്യക്തമായി നിലനിൽക്കും: ഒന്നും വീണ്ടും വരയ്ക്കുന്നില്ല, നീക്കി ചെറുതാക്കുക മാത്രം.</string>
+    <string name="tools_nup_body">പേജുകൾ ചെറുതാക്കി വായനാക്രമത്തിൽ അടുത്തടുത്ത് വയ്ക്കുന്നു.</string>
     <string name="tools_nup_action">ഷീറ്റുകൾ ഉണ്ടാക്കുക</string>
     <string name="tools_nup_progress">ഷീറ്റുകൾ ക്രമീകരിക്കുന്നു…</string>
     <string name="tools_nup_err_failed">ഈ PDF ക്രമീകരിക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
@@ -159,7 +159,7 @@
     <string name="tools_tile_header_footer">ഹെഡർ/ഫൂട്ടർ</string>
     <string name="tools_desc_header_footer">മുകളിലോ താഴെയോ ടെക്സ്റ്റ്</string>
     <string name="hint_tool_header_footer">ഓരോ പേജിന്റെയും മുകളിലോ താഴെയോ ഒരു വരി: തലക്കെട്ട്, തീയതി അല്ലെങ്കിൽ ഫയൽ റഫറൻസ്.</string>
-    <string name="tools_hf_body">ടെക്സ്റ്റ് ഓരോ പേജിലും അതു കാണുന്നതുപോലെ ചേർക്കുന്നു; ബാക്കിയെല്ലാം അതേപടി നിൽക്കും. പേജ് നമ്പറിന് {page}, ആകെ പേജുകൾക്ക് {total} എഴുതുക.</string>
+    <string name="tools_hf_body">പേജ് നമ്പറിന് {page}, ആകെ പേജുകൾക്ക് {total} എഴുതുക.</string>
     <string name="tools_hf_header_label">ഹെഡർ (പേജിന്റെ മുകളിൽ)</string>
     <string name="tools_hf_footer_label">ഫൂട്ടർ (പേജിന്റെ താഴെ)</string>
     <string name="tools_hf_placeholders_hint">{page} പേജ് നമ്പറാകും, {total} ആകെ പേജുകളുടെ എണ്ണം.</string>
@@ -185,7 +185,7 @@
     <string name="tools_tile_redact_box">ഭാഗം മറയ്ക്കൽ</string>
     <string name="tools_desc_redact_box">കറുപ്പിക്കാൻ ബോക്സുകൾ വരയ്ക്കുക</string>
     <string name="hint_tool_redact_box">പേജിലെ എന്തിനുമേലും ബോക്സുകൾ വരയ്ക്കുക: ഫോട്ടോ, ഒപ്പ്, കൈയെഴുത്ത്. ബോക്സുകൾ എന്നേക്കുമായി കറുപ്പാകും.</string>
-    <string name="tools_redact_box_hint">ബോക്സ് വരയ്ക്കാൻ പേജിൽ വലിക്കുക. ബോക്സ് തിരഞ്ഞെടുക്കാൻ തൊടുക, പിന്നെ നീക്കാൻ വലിക്കുക അല്ലെങ്കിൽ വലുപ്പം മാറ്റാൻ പിടികൾ വലിക്കുക.</string>
+    <string name="tools_redact_box_hint">ബോക്സ് വരയ്ക്കാൻ പേജിൽ വലിക്കുക.</string>
     <string name="tools_redact_box_peek">ബോക്സുകൾക്ക് താഴെ നോക്കുക</string>
     <string name="tools_redact_box_every_page">എല്ലാ പേജിലും ഇതേ ഭാഗം</string>
     <string name="tools_redact_preview_title">സേവ് ചെയ്യുംമുമ്പ് പരിശോധിക്കുക</string>
@@ -234,7 +234,7 @@
     </plurals>
     <string name="wm_remove_none">വാട്ടർമാർക്ക് കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജിന്റെ ചിത്രത്തിന്റെ ഭാഗമായ വാട്ടർമാർക്ക് നീക്കാനാവില്ല; ഭാഗങ്ങൾ മറയ്ക്കുക ഉപയോഗിച്ച് അത് മൂടാം.</string>
     <string name="wm_remove_action">വാട്ടർമാർക്ക് നീക്കുക</string>
-    <string name="wm_remove_note">ScanAnyTime, Acrobat അല്ലെങ്കിൽ Word ചേർത്ത വാട്ടർമാർക്കുകളും, മിക്ക പേജുകളിലും ചരിഞ്ഞോ സുതാര്യമായോ ആവർത്തിക്കുന്ന ടെക്സ്റ്റും ചിത്രങ്ങളും നീക്കുന്നു. ഓരോ പേജിന്റെയും ബാക്കി ഭാഗം അതുപോലെ നിലനിൽക്കും.</string>
+    <string name="wm_remove_note">ScanAnyTime, Acrobat അല്ലെങ്കിൽ Word ചേർത്ത വാട്ടർമാർക്കുകളും, മിക്ക പേജുകളിലും ചരിഞ്ഞോ സുതാര്യമായോ ആവർത്തിക്കുന്ന ടെക്സ്റ്റും ചിത്രങ്ങളും നീക്കുന്നു.</string>
     <string name="wm_replace_existing">ഈ PDF-ൽ ഇതിനകം ഉള്ള വാട്ടർമാർക്ക് മാറ്റുക</string>
     <string name="pn_existing_title">ഈ PDF-ൽ ഇതിനകം പേജ് നമ്പറുകളുണ്ട്</string>
     <plurals name="pn_existing_body">
@@ -253,8 +253,8 @@
     <string name="tools_card_compare">PDF താരതമ്യം ചെയ്യുക</string>
     <string name="tools_tile_compare">താരതമ്യം</string>
     <string name="tools_desc_compare">രണ്ട് പതിപ്പുകൾക്കിടയിൽ എന്ത് മാറി എന്ന് കാണിക്കുക</string>
-    <string name="hint_tool_compare">ഒരു PDF-ന്റെ പഴയതും പുതിയതുമായ പതിപ്പുകൾ തിരഞ്ഞെടുക്കുക. ചേർത്ത വാക്കുകൾ ഹൈലൈറ്റ് ചെയ്തും നീക്കിയ വാക്കുകൾ കുറിപ്പുകളിലാക്കിയും പുതിയത് തിരികെ ലഭിക്കും.</string>
-    <string name="tools_compare_body">ടെക്സ്റ്റ് മാത്രമാണ് താരതമ്യം ചെയ്യുന്നത്, ചിത്രങ്ങളോ ലേഔട്ടോ അല്ല; സ്പേസിലെ വ്യത്യാസങ്ങൾ കണക്കാക്കില്ല. ഫലം മുന്നിൽ ഒരു സംഗ്രഹമുള്ള മാറിയ PDF ആണ്: ചേർത്ത വാക്കുകൾ പച്ചയിൽ ഹൈലൈറ്റ്, നീക്കിയ വാക്കുകൾ ചുവന്ന കുറിപ്പുകളിൽ; ഏത് PDF റീഡറും ഇവ കാണിക്കും.</string>
+    <string name="hint_tool_compare">ഒരു PDF-ന്റെ പഴയതും പുതിയതുമായ പതിപ്പുകൾ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tools_compare_body">വാചകം മാത്രം താരതമ്യം ചെയ്യുന്നു. ചേർത്ത വാക്കുകൾ പച്ചയാകും; നീക്കിയവ ചുവന്ന കുറിപ്പുകളിലാണ്.</string>
     <string name="tools_compare_original">യഥാർത്ഥം (പഴയത്)</string>
     <string name="tools_compare_changed">മാറിയത് (പുതിയത്)</string>
     <string name="tools_compare_choose">PDF തിരഞ്ഞെടുക്കുക</string>
@@ -298,8 +298,8 @@
     <string name="tools_card_batch">ബാച്ച് പ്രോസസ്സിംഗ്</string>
     <string name="tools_tile_batch">ബാച്ച്</string>
     <string name="tools_desc_batch">പല PDF-കളിലും ഒരേ ഘട്ടങ്ങൾ ഒറ്റയടിക്ക് പ്രവർത്തിപ്പിക്കുക</string>
-    <string name="hint_tool_batch">50 വരെ PDF-കൾ തിരഞ്ഞെടുത്ത് ഓരോന്നിലും കംപ്രസ്, വാട്ടർമാർക്ക്, പേജ് നമ്പറുകൾ പോലുള്ള ഘട്ടങ്ങളുടെ ഒരു ശൃംഖല പ്രവർത്തിപ്പിക്കുക. വീണ്ടും ഉപയോഗിക്കാൻ ശൃംഖല സേവ് ചെയ്യുക.</string>
-    <string name="tools_batch_body">ഓരോ ഫയലും ക്രമത്തിൽ ഘട്ടങ്ങളിലൂടെ കടന്നുപോകുന്നു; ഓരോ ഘട്ടവും മുൻ ഘട്ടത്തിന്റെ ഫലത്തിൽ പ്രവർത്തിക്കുന്നു. പ്രോസസ്സ് ചെയ്യാനാകാത്ത ഫയൽ ഒഴിവാക്കി അവസാനം പട്ടികപ്പെടുത്തുന്നു; ബാക്കിയുള്ളവ പൂർത്തിയാകും. പല ഫലങ്ങളും ഒരു zip ആയി ലഭിക്കും.</string>
+    <string name="hint_tool_batch">50 വരെ PDF-കൾ തിരഞ്ഞെടുത്ത് ഓരോന്നിലും കംപ്രസ്, വാട്ടർമാർക്ക്, പേജ് നമ്പറുകൾ പോലുള്ള ഘട്ടങ്ങളുടെ ഒരു ശൃംഖല പ്രവർത്തിപ്പിക്കുക.</string>
+    <string name="tools_batch_body">പ്രോസസ്സ് ചെയ്യാനാകാത്ത ഫയൽ ഒഴിവാക്കി അവസാനം പട്ടികപ്പെടുത്തുന്നു; ബാക്കിയുള്ളവ പൂർത്തിയാകും. പല ഫലങ്ങളും ഒരു zip ആയി ലഭിക്കും.</string>
     <string name="tools_batch_too_many">ബാച്ച് പ്രോസസ്സിംഗ് പരമാവധി %1$d ഫയലുകൾ എടുക്കും, അതിനാൽ ആദ്യത്തെ %1$d എണ്ണം മാത്രം നിലനിർത്തി.</string>
     <string name="tools_batch_files_title">ഫയലുകൾ</string>
     <string name="tools_batch_chains_title">തയ്യാറായതും സേവ് ചെയ്തതുമായ ശൃംഖലകൾ</string>
@@ -467,7 +467,7 @@
     <string name="tools_tile_sanitise">മറഞ്ഞ ഡാറ്റ</string>
     <string name="tools_desc_sanitise">മെറ്റാഡാറ്റ, സ്ക്രിപ്റ്റുകൾ, അറ്റാച്ച്‌മെന്റുകൾ എന്നിവയും മറ്റും നീക്കുക</string>
     <string name="hint_tool_sanitise">PDF-ൽ പേജുകൾക്ക് പുറമെ ഉള്ളവ കണ്ടെത്തി നീക്കുക: പ്രമാണ വിവരങ്ങൾ, അറ്റാച്ച് ചെയ്ത ഫയലുകൾ, സ്ക്രിപ്റ്റുകൾ, മറഞ്ഞ ലെയറുകൾ, കമന്റുകൾ, ഫോം ഉത്തരങ്ങൾ, പഴയ പതിപ്പുകൾ.</string>
-    <string name="sanitise_body">ഫലം ഒരു പുതിയ പകർപ്പാണ്; നിങ്ങളുടെ യഥാർത്ഥ ഫയൽ മാറുന്നില്ല. പാസ്‌വേഡ് സംരക്ഷിത PDF ആദ്യം അൺലോക്ക് ചെയ്യുകയും ഫലം അതേ പാസ്‌വേഡ് കൊണ്ട് വീണ്ടും ലോക്ക് ചെയ്യുകയും ചെയ്യും.</string>
+    <string name="sanitise_body">ഫലം ഒരു പുതിയ പകർപ്പാണ്; നിങ്ങളുടെ യഥാർത്ഥ ഫയൽ മാറുന്നില്ല.</string>
     <string name="sanitise_progress">മറഞ്ഞ ഡാറ്റ നീക്കുന്നു…</string>
     <string name="sanitise_err_failed">ഈ PDF വൃത്തിയാക്കാനായില്ല</string>
     <string name="sanitise_err_layers">ഒരു മറഞ്ഞ ലെയർ വായിക്കാനായില്ല, അതിനാൽ ഒന്നും നീക്കിയിട്ടില്ല. ബാക്കിയുള്ളവ നീക്കാൻ “മറഞ്ഞ ലെയറുകൾ” എന്നതിലെ ടിക്ക് മാറ്റുക.</string>
@@ -540,14 +540,14 @@
     <string name="bookmarks_edit_title">ബുക്ക്മാർക്ക് എഡിറ്റ് ചെയ്യുക</string>
     <string name="bookmarks_title_label">തലക്കെട്ട്</string>
     <string name="bookmarks_headings_title">കണ്ടെത്തിയ തലക്കെട്ടുകൾ</string>
-    <string name="bookmarks_headings_none">തലക്കെട്ടുകളൊന്നും കണ്ടെത്തിയില്ല. പ്രധാന ടെക്സ്റ്റിനേക്കാൾ വലുതോ കട്ടിയുള്ളതോ ആയ വരികൾ, അല്ലെങ്കിൽ “1.2 തലക്കെട്ട്” പോലെ നമ്പറിട്ടവയാണ് തലക്കെട്ടുകൾ. സ്കാൻ ചെയ്ത പേജുകൾക്ക് ആദ്യം OCR വേണം.</string>
+    <string name="bookmarks_headings_none">തലക്കെട്ടുകളൊന്നും കണ്ടെത്തിയില്ല. സ്കാൻ ചെയ്ത പേജുകൾക്ക് ആദ്യം OCR വേണം.</string>
     <string name="bookmarks_headings_body">തലക്കെട്ടല്ലാത്ത വരിയുടെ ടിക്ക് മാറ്റുക. ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുക ടാപ്പ് ചെയ്യുന്നതുവരെ ഒന്നും സേവ് ചെയ്യില്ല.</string>
     <string name="bookmarks_headings_replace">നിലവിലെ ബുക്ക്മാർക്കുകൾ മാറ്റിസ്ഥാപിക്കുക</string>
     <plurals name="bookmarks_headings_use">
         <item quantity="one">%d തലക്കെട്ട് ഉപയോഗിക്കുക</item>
         <item quantity="other">%d തലക്കെട്ടുകൾ ഉപയോഗിക്കുക</item>
     </plurals>
-    <string name="bookmarks_body">എഡിറ്റ് ചെയ്യാനോ നീക്കാനോ ഉള്ളിലാക്കാനോ ഇല്ലാതാക്കാനോ ഒരു ബുക്ക്മാർക്ക് ടാപ്പ് ചെയ്യുക. മാറ്റങ്ങൾ ഒരു പകർപ്പിൽ സേവ് ചെയ്യുന്നു; യഥാർത്ഥ ഫയൽ നിലനിർത്തുന്നു.</string>
+    <string name="bookmarks_body">എഡിറ്റ് ചെയ്യാനോ നീക്കാനോ ഉള്ളിലാക്കാനോ ഇല്ലാതാക്കാനോ ഒരു ബുക്ക്മാർക്ക് ടാപ്പ് ചെയ്യുക.</string>
     <string name="bookmarks_progress">ബുക്ക്മാർക്കുകൾ സേവ് ചെയ്യുന്നു…</string>
     <plurals name="bookmarks_done">
         <item quantity="one">%d ബുക്ക്മാർക്ക് സേവ് ചെയ്തു</item>
@@ -566,7 +566,7 @@
     <string name="pdfa_change_pictures">എംബെഡ് ചെയ്യാത്ത മറ്റൊരു ഫോണ്ടോ പ്രിന്റ് (CMYK) നിറങ്ങളോ ഉപയോഗിക്കുന്ന പേജ് 200 dpi-ൽ ചിത്രമാക്കുന്നു. അപ്പോൾ അതിലെ ടെക്സ്റ്റ് തിരഞ്ഞെടുക്കാനോ തിരയാനോ കഴിയില്ല.</string>
     <string name="pdfa_change_removed">JavaScript, അറ്റാച്ച് ചെയ്ത ഫയലുകൾ, മറ്റ് പ്രോഗ്രാമുകൾ തുറക്കുന്ന പ്രവർത്തനങ്ങൾ, മറച്ചതോ പിന്തുണയില്ലാത്തതോ ആയ കമന്റുകൾ എന്നിവ നീക്കം ചെയ്യുന്നു.</string>
     <string name="pdfa_change_colour">ഒരു sRGB കളർ പ്രൊഫൈൽ, ആർക്കൈവ് മെറ്റാഡാറ്റ, ഡോക്യുമെന്റ് ID എന്നിവ ചേർക്കുന്നു.</string>
-    <string name="pdfa_not_validated">PDF/A-2b-നായി നിർമ്മിച്ചത്, പരിശോധിച്ചിട്ടില്ല. veraPDF പോലുള്ള വാലിഡേറ്റർ ഉപയോഗിച്ച് ഫലം പരിശോധിക്കാൻ ഈ ആപ്പിനാവില്ല; ആർക്കൈവിന് തെളിവ് വേണമെങ്കിൽ അവിടെ പരിശോധിക്കുക.</string>
+    <string name="pdfa_not_validated">PDF/A-2b-നായി നിർമ്മിച്ചത്, പരിശോധിച്ചിട്ടില്ല.</string>
     <string name="pdfa_body">സംരക്ഷിത PDF ആദ്യം അതിന്റെ പാസ്‌വേഡ് ചോദിക്കും. തുടർന്ന് PDF/A പകർപ്പ് പാസ്‌വേഡില്ലാതെ തുറക്കും, PDF/A അങ്ങനെ ആവശ്യപ്പെടുന്നു. യഥാർത്ഥ ഫയൽ നിലനിൽക്കും.</string>
     <string name="pdfa_progress">PDF/A പകർപ്പ് ഉണ്ടാക്കുന്നു…</string>
     <string name="pdfa_done">PDF/A-2b-നായി നിർമ്മിച്ചു (പരിശോധിച്ചിട്ടില്ല).</string>

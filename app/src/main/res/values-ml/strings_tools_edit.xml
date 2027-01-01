@@ -11,7 +11,7 @@
     <string name="edit_flatten_marked">അടയാളപ്പെടുത്തിയവ: പേജിന്റെ ഭാഗമാകുന്ന പേജ് 1-ലെ ഫീൽഡുകളും കമന്റുകളും.</string>
     <string name="edit_flatten_fields">ഫോം ഫീൽഡുകൾ</string>
     <string name="edit_flatten_comments">കമന്റുകളും സ്റ്റാമ്പുകളും</string>
-    <string name="edit_flatten_what_happens">സ്വന്തം രൂപമുള്ള ഫോം ഉത്തരങ്ങൾ, കമന്റുകൾ, ഹൈലൈറ്റുകൾ, സ്റ്റാമ്പുകൾ എന്നിവ പേജുകളിലേക്ക് വരച്ചുചേർക്കുന്നു, അതിനാൽ അവ ഫീൽഡോ കമന്റോ ആയി മാറ്റാനാവില്ല. ഉത്തരങ്ങൾ വായിക്കാനും തിരഞ്ഞെടുക്കാനും കഴിയുന്ന ടെക്സ്റ്റായി തുടരും, PDF എഡിറ്റർ ഉപയോഗിച്ച് പേജിന്റെ ഉള്ളടക്കം ഇപ്പോഴും മാറ്റാം. ലിങ്കുകളും സ്വന്തം രൂപമില്ലാത്ത കമന്റുകളും അതുപോലെ നിലനിൽക്കും. ഒന്നും മറയ്ക്കുന്നില്ല: വാക്കുകൾ നീക്കാൻ “മറയ്ക്കുക” ഉപയോഗിക്കുക.</string>
+    <string name="edit_flatten_what_happens">സ്വന്തം രൂപമുള്ള ഫോം ഉത്തരങ്ങൾ, കമന്റുകൾ, ഹൈലൈറ്റുകൾ, സ്റ്റാമ്പുകൾ എന്നിവ പേജുകളിലേക്ക് വരച്ചുചേർക്കുന്നു, അതിനാൽ അവ ഫീൽഡോ കമന്റോ ആയി മാറ്റാനാവില്ല. ഒന്നും മറയ്ക്കുന്നില്ല: വാക്കുകൾ നീക്കാൻ “മറയ്ക്കുക” ഉപയോഗിക്കുക.</string>
     <string name="edit_flatten_links">ലിങ്കുകൾ (നിലനിൽക്കും)</string>
 
     <string name="edit_crop_size_change">പേജ് 1: %1$s → %2$s</string>
@@ -28,7 +28,7 @@
         <item quantity="other">%1$d പൊരുത്തങ്ങൾ</item>
     </plurals>
     <string name="edit_redact_none_on_first">പേജ് 1-ൽ പൊരുത്തങ്ങളില്ല; അവ പിന്നീടുള്ള പേജുകളിലാണ്.</string>
-    <string name="edit_redact_search_rules">Match case ഓണല്ലെങ്കിൽ വലിയക്ഷരവും ചെറിയക്ഷരവും ഉച്ചാരണചിഹ്നങ്ങളും പരിഗണിക്കില്ല. രണ്ട് വരികളിലായി മുറിഞ്ഞ വാക്കുകളും കമന്റുകളിലും ഫോം ഫീൽഡുകളിലുമുള്ള വാക്കുകളും കണ്ടെത്തും.</string>
+    <string name="edit_redact_search_rules">Match case ഓണല്ലെങ്കിൽ വലിയക്ഷരവും ചെറിയക്ഷരവും ഉച്ചാരണചിഹ്നങ്ങളും പരിഗണിക്കില്ല.</string>
 
     <string name="edit_redact_box_summary">%2$s-ൽ %1$s</string>
     <plurals name="edit_redact_box_areas">
@@ -53,7 +53,7 @@
         <item quantity="other">%2$d പേജുകളിൽ %1$d-ൽ വാട്ടർമാർക്ക്</item>
     </plurals>
 
-    <string name="edit_protect_what_happens">ഫയൽ AES-256 ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്യും. പാസ്‌വേഡ് ഉള്ളവർക്ക് അത് തുറക്കാനും പ്രിന്റ് ചെയ്യാനും പകർത്താനും മാറ്റാനും കഴിയും; അതില്ലാതെ ആർക്കും തുറക്കാനാവില്ല. പാസ്‌വേഡ് സുരക്ഷിതമായി സൂക്ഷിക്കുക: അത് വീണ്ടെടുക്കാനാവില്ല.</string>
+    <string name="edit_protect_what_happens">ഫയൽ AES-256 ഉപയോഗിച്ച് എൻക്രിപ്റ്റ് ചെയ്യും. പാസ്‌വേഡ് സുരക്ഷിതമായി സൂക്ഷിക്കുക: അത് വീണ്ടെടുക്കാനാവില്ല.</string>
     <string name="edit_protect_strength">ശക്തി: %1$s (ഏകദേശം %2$d ബിറ്റുകൾ)</string>
     <string name="edit_protect_strength_weak">ദുർബലം</string>
     <string name="edit_protect_strength_fair">കൊള്ളാം</string>
@@ -100,6 +100,6 @@
     <string name="edit_hf_room_shrink">പേജ് ചെറുതാക്കുക</string>
     <string name="edit_hf_room_margin">മാർജിൻ ചേർക്കുക</string>
     <string name="edit_hf_room_overlay">മുകളിൽ അച്ചടിക്കുക</string>
-    <string name="edit_hf_room_hint">ഹെഡറോ ഫൂട്ടറോ വരുന്നിടത്ത് പേജിൽ ഇതിനകം ടെക്സ്റ്റ് ഉണ്ടെങ്കിൽ, ഓട്ടോ പേജ് അല്പം ചെറുതാക്കും (10% വരെ) അല്ലെങ്കിൽ പേജിൽ ഒരു സ്ട്രിപ്പ് ചേർക്കും. മുകളിൽ അച്ചടിക്കുക അതിന് മുകളിൽത്തന്നെ അച്ചടിക്കും.</string>
+    <string name="edit_hf_room_hint">ഹെഡറോ ഫൂട്ടറോ വരുന്നിടത്ത് പേജിൽ ഇതിനകം ടെക്സ്റ്റ് ഉണ്ടെങ്കിൽ, ഓട്ടോ പേജ് അല്പം ചെറുതാക്കും (10% വരെ) അല്ലെങ്കിൽ പേജിൽ ഒരു സ്ട്രിപ്പ് ചേർക്കും.</string>
     <string name="edit_hf_placeholders_more">{date} ഇന്നത്തെ തീയതിയാകും, {name} ഫയലിന്റെ പേര്.</string>
 </resources>

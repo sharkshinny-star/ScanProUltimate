@@ -84,9 +84,9 @@
     <string name="pages_compress_estimating">ഓരോ നിലയിലും എന്ത് ലഭിക്കുമെന്ന് കണക്കാക്കുന്നു…</string>
     <string name="pages_compress_level">എത്ര ചെറുതാക്കണം</string>
     <string name="pages_compress_no_change">മാറ്റമില്ല</string>
-    <string name="pages_compress_text_note">ഈ PDF കൂടുതലും ടെക്സ്റ്റ് ആണ്, അത് ഇതിനകം ചെറുതാണ്. കംപ്രസ് ചെയ്യുമ്പോൾ ചിത്രങ്ങൾ മാത്രം ചെറുതാകും, അതിനാൽ വലിയ മാറ്റം പ്രതീക്ഷിക്കേണ്ട; ടെക്സ്റ്റ് വ്യക്തവും തിരയാവുന്നതുമായി തുടരും.</string>
+    <string name="pages_compress_text_note">കംപ്രസ് ചെയ്യുമ്പോൾ ചിത്രങ്ങൾ മാത്രം ചെറുതാകും, അതിനാൽ വലിയ മാറ്റം പ്രതീക്ഷിക്കേണ്ട; ടെക്സ്റ്റ് വ്യക്തവും തിരയാവുന്നതുമായി തുടരും.</string>
     <string name="pages_compress_no_gain">ഈ നിലയിൽ ഈ PDF ചെറുതാകാൻ സാധ്യതയില്ല, അതിനാൽ അതേ വലിപ്പത്തിലുള്ള പകർപ്പ് ലഭിക്കും.</string>
-    <string name="pages_compress_picture_note">ഈ PDF-ൽ ടെക്സ്റ്റ് ലെയർ ഇല്ല, അതിനാൽ ഈ നിലയിൽ ഓരോ പേജും വീണ്ടും ചിത്രമായി സേവ് ചെയ്യും. ആദ്യ പേജ് എങ്ങനെയിരിക്കുമെന്ന് ഫലം പ്രിവ്യൂ കാണിക്കുന്നു.</string>
+    <string name="pages_compress_picture_note">ഈ PDF-ൽ ടെക്സ്റ്റ് ലെയർ ഇല്ല, അതിനാൽ ഈ നിലയിൽ ഓരോ പേജും വീണ്ടും ചിത്രമായി സേവ് ചെയ്യും.</string>
     <string name="pages_compress_target_unreachable">ഈ PDF ഏകദേശം %1$s വരെ മാത്രമേ ചെറുതാകാൻ സാധ്യതയുള്ളൂ, അതിനാൽ അതിലും ചെറിയ ലക്ഷ്യം എത്തിയേക്കില്ല.</string>
     <string name="pages_compress_target_text_warning">ഇത്ര ചെറിയ വലിപ്പത്തിലെത്താൻ പേജുകൾ ചിത്രങ്ങളായി സേവ് ചെയ്തേക്കാം: അപ്പോൾ അവയിലെ ടെക്സ്റ്റ് തിരയാനോ പകർത്താനോ കഴിയില്ല.</string>
     <string name="pages_compress_estimate_failed">ഈ PDF-ന് ഒരു കണക്ക് കണ്ടെത്താൻ കഴിഞ്ഞില്ല. പൂർത്തിയാകുമ്പോൾ യഥാർത്ഥ വലിപ്പം കാണിക്കും.</string>

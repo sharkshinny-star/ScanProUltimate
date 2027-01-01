@@ -3,7 +3,7 @@
 <resources>
     <string name="phone_pdfs_title">ഈ ഫോണിലെ ഫയലുകൾ</string>
     <string name="phone_files_card_title">നിങ്ങളുടെ എല്ലാ ഫയലുകളും ഇവിടെ കാണുക</string>
-    <string name="phone_pdfs_card_body">ഡൗൺലോഡുകൾ, ചാറ്റ് ആപ്പുകൾ, മറ്റ് ഫോൾഡറുകൾ എന്നിവയിൽ നിന്ന് PDF, ഫോട്ടോ, Office ഫയലുകൾ കണ്ടെത്തുക. നിങ്ങളുടെ ഡോക്യുമെന്റുകൾ നിങ്ങളുടെ ഫോണിൽ തന്നെ തുടരും, ഇത് ഓപ്ഷണലുമാണ്.</string>
+    <string name="phone_pdfs_card_body">ഡൗൺലോഡുകൾ, ചാറ്റ് ആപ്പുകൾ, മറ്റ് ഫോൾഡറുകൾ എന്നിവയിൽ നിന്ന് PDF, ഫോട്ടോ, Office ഫയലുകൾ കണ്ടെത്തുക.</string>
     <string name="phone_pdfs_card_hide">ഈ കാർഡ് മറയ്ക്കുക</string>
     <string name="phone_files_tab_mine">സ്കാനുകൾ</string>
     <string name="phone_files_tab_phone">ഈ ഫോണിൽ</string>

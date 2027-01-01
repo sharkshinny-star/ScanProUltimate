@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_lock_after_title">Lock after</string>
-    <string name="settings_ux3_lock_after_body">How long ScanAnyTime can be in the background before it asks you to unlock it again. Restarting the phone always locks it.</string>
+    <string name="settings_ux3_lock_after_body">How long ScanAnyTime can be in the background before it asks you to unlock it again.</string>
     <string name="settings_ux3_lock_immediately">Immediately</string>
     <string name="settings_ux3_lock_30s">30 seconds</string>
     <string name="settings_ux3_lock_5min">5 minutes</string>

@@ -28,7 +28,7 @@
     <string name="tools_unlock_no_open_password_title">ತೆರೆಯಲು ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲ</string>
     <string name="tools_unlock_no_password_title">ಈ PDF ಗೆ ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲ</string>
     <string name="tools_unlock_restricted_body">ಈ PDF ಪಾಸ್‌ವರ್ಡ್ ಇಲ್ಲದೆ ತೆರೆಯುತ್ತದೆ, ಆದರೆ ಇದರಲ್ಲಿ ಎಡಿಟ್ ಅಥವಾ ಕಾಪಿ ನಿರ್ಬಂಧಗಳಿವೆ. ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಅವುಗಳನ್ನು ತೆಗೆಯಬಹುದು, ಅಥವಾ ಸುಮ್ಮನೆ ನೋಡಬಹುದು.</string>
-    <string name="tools_unlock_limits_prompt">ಈ PDF ಮುದ್ರಣ, ನಕಲು ಅಥವಾ ಎಡಿಟ್ ಅನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ. ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. PDF ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್ ಮಾತ್ರ ಅವುಗಳನ್ನು ತೆಗೆಯಲಾರದು.</string>
+    <string name="tools_unlock_limits_prompt">ಈ PDF ಮುದ್ರಣ, ನಕಲು ಅಥವಾ ಎಡಿಟ್ ಅನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ. ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
     <string name="tools_unlock_nothing_body">ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಏನೂ ಇಲ್ಲ. ನೀವು ಇದನ್ನು ನೋಡಬಹುದು, ಅಥವಾ ಬದಲಿಗೆ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿಸಬಹುದು.</string>
     <string name="tools_unlock_remove_restrictions">ನಿರ್ಬಂಧಗಳನ್ನು ತೆಗೆಯಿರಿ</string>
     <string name="tools_unlock_set_password">ಪಾಸ್‌ವರ್ಡ್ ಹೊಂದಿಸಿ</string>
@@ -47,7 +47,7 @@
     <string name="tools_organize_single_page_desc">ಈ PDF ನಲ್ಲಿ ಕೇವಲ 1 ಪುಟವಿದೆ ಮತ್ತು ಇದನ್ನು ಜೋಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಜೋಡಿಸಲು 2 ಅಥವಾ ಹೆಚ್ಚಿನ ಪುಟಗಳು ಇರಬೇಕು.</string>
     <string name="tools_extract_single_page_title">ಪುಟಗಳನ್ನು ತೆಗೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ</string>
     <string name="tools_extract_single_page_hint">ಈ ಡಾಕ್ಯುಮೆಂಟ್‌ನಲ್ಲಿ ಕೇವಲ 1 ಪುಟವಿದೆ</string>
-    <string name="tools_extract_single_page_desc">ಈ PDF ನಲ್ಲಿ ಕೇವಲ 1 ಪುಟವಿದೆ ಮತ್ತು ಇದನ್ನು ಪ್ರತ್ಯೇಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ. ಪುಟಗಳನ್ನು ಹೊರತೆಗೆಯಲು ಡಾಕ್ಯುಮೆಂಟ್ 2 ಅಥವಾ ಹೆಚ್ಚಿನ ಪುಟಗಳನ್ನು ಹೊಂದಿರಬೇಕು.</string>
+    <string name="tools_extract_single_page_desc">ಈ PDF ನಲ್ಲಿ ಕೇವಲ 1 ಪುಟವಿದೆ ಮತ್ತು ಇದನ್ನು ಪ್ರತ್ಯೇಕಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.</string>
     <string name="tools_organizer_protected">ಈ PDF ಪಾಸ್‌ವರ್ಡ್ ರಕ್ಷಿತವಾಗಿದೆ. ಮೊದಲು PDF ಅನ್‌ಲಾಕ್ ಟೂಲ್‌ನಿಂದ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.</string>
     <string name="tools_organizer_open_failed">ಈ PDF ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_organizer_extract_title">ತೆಗೆಯಬೇಕಾದ ಪುಟಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ</string>
@@ -72,7 +72,7 @@
     <string name="tools_form_clear_choice">ಆಯ್ಕೆ ತೆರವುಗೊಳಿಸಿ</string>
     <string name="tools_form_none">ಯಾವುದೂ ಇಲ್ಲ</string>
     <string name="tools_ocr_title">ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ</string>
-    <string name="tools_ocr_body">ಪಠ್ಯವಿಲ್ಲದ ಪುಟಗಳನ್ನು ಈ ಫೋನ್‌ನಲ್ಲೇ ಓದಿ, ಕಾಣದ ಪಠ್ಯ ಲೇಯರ್ ಸೇರಿಸಲಾಗುತ್ತದೆ, ಇದರಿಂದ ನೀವು ಹುಡುಕಬಹುದು, ಆಯ್ಕೆಮಾಡಬಹುದು ಮತ್ತು ಕಾಪಿ ಮಾಡಬಹುದು. ಈಗಾಗಲೇ ಪಠ್ಯವಿರುವ ಪುಟಗಳನ್ನು ಹಾಗೆಯೇ ಬಿಡಲಾಗುತ್ತದೆ.</string>
+    <string name="tools_ocr_body">ಪಠ್ಯವಿಲ್ಲದ ಪುಟಗಳನ್ನು ಈ ಫೋನ್‌ನಲ್ಲೇ ಓದಿ, ಕಾಣದ ಪಠ್ಯ ಲೇಯರ್ ಸೇರಿಸಲಾಗುತ್ತದೆ, ಇದರಿಂದ ನೀವು ಹುಡುಕಬಹುದು, ಆಯ್ಕೆಮಾಡಬಹುದು ಮತ್ತು ಕಾಪಿ ಮಾಡಬಹುದು.</string>
     <string name="tools_ocr_language">ಪಠ್ಯದ ಭಾಷೆ</string>
     <string name="tools_ocr_latin_label">ಲ್ಯಾಟಿನ್ (ಇಂಗ್ಲಿಷ್, ಸ್ಪ್ಯಾನಿಷ್, ಫ್ರೆಂಚ್…)</string>
     <string name="viewer_search_placeholder">PDF ನಲ್ಲಿ ಪದ ಹುಡುಕಿ…</string>
@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">ಮೂಲಕ್ಕಿಂತ ಬೇರೆ ಗಾತ್ರವನ್ನು ಆರಿಸಿ.</string>
     <string name="tools_fill_no_fields_title">ತುಂಬಬಹುದಾದ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ</string>
     <string name="tools_fill_no_fields_action">PDF ಮೇಲೆ ಟೈಪ್ ಮಾಡಿ</string>
-    <string name="tools_fill_no_fields_body_scan">ಈ PDF ನಲ್ಲಿ ತುಂಬಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ. ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಅಥವಾ ಮುದ್ರಿತ ಫಾರ್ಮ್ ಆಗಿದ್ದರೆ, ScanAnyTime ಅದರ ಗೆರೆಗಳು ಮತ್ತು ಚೌಕಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಅಲ್ಲಿ ನೀವು ಬರೆಯಬಹುದು ಮತ್ತು ಟಿಕ್ ಮಾಡಬಹುದು. ಅದರ ಪುಟಗಳಲ್ಲಿ ಎಲ್ಲಿಯಾದರೂ ಬರೆಯಬಹುದು ಅಥವಾ ಸಹಿ ಮಾಡಬಹುದು. ಮುಂದುವರಿಯಲು ಕೆಳಗಿನ ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ.</string>
+    <string name="tools_fill_no_fields_body_scan">ಈ PDF ನಲ್ಲಿ ತುಂಬಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ. ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಅಥವಾ ಮುದ್ರಿತ ಫಾರ್ಮ್ ಆಗಿದ್ದರೆ, ScanAnyTime ಅದರ ಗೆರೆಗಳು ಮತ್ತು ಚೌಕಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಅಲ್ಲಿ ನೀವು ಬರೆಯಬಹುದು ಮತ್ತು ಟಿಕ್ ಮಾಡಬಹುದು.</string>
     <string name="tools_fill_no_fields_scan_action">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಫಾರ್ಮ್ ಆಗಿ ತುಂಬಿ</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ಗೆ ಮರುಗಾತ್ರಗೊಳಿಸಲಾಗಿದೆ (%3$s)</string>
 
@@ -469,7 +469,7 @@
     <string name="tools_card_invert_pdf">PDF ಬಣ್ಣಗಳನ್ನು ಹಿಮ್ಮುಖಗೊಳಿಸಿ</string>
     <string name="tools_tile_invert_pdf">ಬಣ್ಣ ಹಿಮ್ಮುಖಗೊಳಿಸಿ</string>
     <string name="tools_desc_invert_pdf">ರಾತ್ರಿ ಓದಲು ಡಾರ್ಕ್ ಮೋಡ್ PDF</string>
-    <string name="tools_invert_confirm_body">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟಗಳ ಬಣ್ಣಗಳು ಮಾತ್ರ ಹಿಮ್ಮುಖವಾಗುತ್ತವೆ; ಅವುಗಳ ರೆಸಲ್ಯೂಶನ್ ಮತ್ತು ಹುಡುಕಬಹುದಾದ ಪಠ್ಯ ಹಾಗೆಯೇ ಉಳಿಯುತ್ತದೆ. ಇತರ ಪುಟಗಳನ್ನು %1$d dpi ನಲ್ಲಿ ಹಿಮ್ಮುಖ ಬಣ್ಣಗಳಲ್ಲಿ ಮತ್ತೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ: ಬಿಳಿ ಕಾಗದ ಕಪ್ಪಾಗುತ್ತದೆ, ಗಾಢ ಪಠ್ಯ ತಿಳಿಯಾಗುತ್ತದೆ, ಮತ್ತು ಅವುಗಳ ಪಠ್ಯವನ್ನು ಇನ್ನು ಆಯ್ಕೆ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಅದನ್ನು ಹುಡುಕಲು ಅಥವಾ ನಕಲಿಸಲು ನಂತರ \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ. ಮೂಲ ಫೈಲ್ ಬದಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="tools_invert_confirm_body">ಬಣ್ಣಗಳನ್ನು ತಿರುಗಿಸಿದ ಪ್ರತಿಯನ್ನು ಮಾಡುತ್ತದೆ. ಸ್ಕ್ಯಾನ್ ಅಲ್ಲದ ಪುಟಗಳ ಪಠ್ಯ ಚಿತ್ರವಾಗುತ್ತದೆ (%1$d dpi), ಅದನ್ನು ಆಯ್ಕೆ ಮಾಡಲಾಗದು.</string>
     <string name="tools_invert_confirm_action">ಬಣ್ಣ ಹಿಮ್ಮುಖಗೊಳಿಸಿ</string>
     <string name="tools_invert_progress">ಬಣ್ಣಗಳನ್ನು ಹಿಮ್ಮುಖಗೊಳಿಸಲಾಗುತ್ತಿದೆ…</string>
     <string name="tools_invert_err_failed">ಈ PDF ನ ಬಣ್ಣಗಳನ್ನು ಹಿಮ್ಮುಖಗೊಳಿಸಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
@@ -488,7 +488,7 @@
     <string name="hint_tool_edit_pdf">ಪಠ್ಯದ ಯಾವುದೇ ಸಾಲಿನ ಮೇಲೆ ಟ್ಯಾಪ್ ಮಾಡಿ ಅದರ ಪದಗಳು, ಫಾಂಟ್, ಬೋಲ್ಡ್, ಇಟಾಲಿಕ್ ಅಥವಾ ಗಾತ್ರ ಬದಲಿಸಿ.</string>
     <string name="tools_edit_save">PDF ಉಳಿಸಿ</string>
     <string name="tools_edit_no_text">ಈ ಪುಟದಲ್ಲಿ ಪಠ್ಯವಿಲ್ಲ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟ ಒಂದು ಚಿತ್ರ: ಮೊದಲು \"ಹುಡುಕಬಹುದಾದಂತೆ ಮಾಡಿ\" ಬಳಸಿ.</string>
-    <string name="tools_edit_hidden_text">ಈ ಪಠ್ಯ ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಪುಟದ ಮರೆಯಾದ OCR ಪದರ. ಕಾಣುವ ಪದಗಳು ಚಿತ್ರದ ಭಾಗ, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ಅವುಗಳನ್ನು ಸಂಪಾದಿಸಲು ಆಗುವುದಿಲ್ಲ. “ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡಿ” ಮೂಲಕ ಅವನ್ನು ಮುಚ್ಚಿ, ನಂತರ “ಪಠ್ಯ ಸೇರಿಸಿ” ಬಳಸಿ.</string>
+    <string name="tools_edit_hidden_text">ಕಾಣುವ ಪದಗಳು ಚಿತ್ರದ ಭಾಗ, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ಅವುಗಳನ್ನು ಸಂಪಾದಿಸಲು ಆಗುವುದಿಲ್ಲ. “ಪ್ರದೇಶಗಳನ್ನು ಮರೆಮಾಡಿ” ಮೂಲಕ ಅವನ್ನು ಮುಚ್ಚಿ, ನಂತರ “ಪಠ್ಯ ಸೇರಿಸಿ” ಬಳಸಿ.</string>
     <string name="tools_edit_past_edge">ಕೆಲವು ಪಠ್ಯ ಪುಟದ ಅಂಚನ್ನು ಮೀರುತ್ತಿದೆ ಮತ್ತು ಕತ್ತರಿಸಲ್ಪಡುತ್ತದೆ. ಅದನ್ನು ಪುಟದಲ್ಲಿ ಇರಿಸಲು ವ್ರ್ಯಾಪಿಂಗ್ ಆನ್ ಮಾಡಿ.</string>
     <string name="tools_edit_err_open">ಈ PDF ಅನ್ನು ಬದಲಿಸಲು ತೆರೆಯಲು ಆಗಲಿಲ್ಲ. ಅದು ಹಾಳಾಗಿರಬಹುದು ಅಥವಾ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ರಕ್ಷಿತವಾಗಿರಬಹುದು. ಬೇರೆ ಫೈಲ್ ಪ್ರಯತ್ನಿಸಿ.</string>
     <string name="tools_edit_dialog_title">ಪಠ್ಯ ಬದಲಿಸಿ</string>

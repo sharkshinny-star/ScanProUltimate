@@ -11,7 +11,7 @@
     <string name="r7_protect_choose_one">குறைந்தது ஒன்றைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="r7_protect_restrict_note">பெரும்பாலான PDF செயலிகள் இந்த வரம்புகளை மதிக்கின்றன, சில புறக்கணிக்கின்றன. மற்றவர்கள் யாரும் திறக்காமல் இருக்க, திறக்கும் கடவுச்சொல்லைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
-    <string name="r7_meta_privacy_hint">நீக்க வேண்டியதைக் குறிக்கத் தட்டவும்; வைத்துக்கொள்ள மீண்டும் தட்டவும். நகலைச் சேமிக்கும் வரை எதுவும் மாறாது, அசல் அப்படியே இருக்கும்.</string>
+    <string name="r7_meta_privacy_hint">நீக்க வேண்டியதைக் குறிக்கத் தட்டவும்; வைத்துக்கொள்ள மீண்டும் தட்டவும்.</string>
     <string name="r7_meta_before_after">முன்: %1$d விவரங்கள். பின்: %2$d.</string>
     <string name="r7_meta_original_kept">ஒரு நகல் சேமிக்கப்படும்; அசல் அப்படியே இருக்கும்.</string>
     <string name="r7_meta_remove_confirm">நீக்கி நகலைச் சேமி</string>

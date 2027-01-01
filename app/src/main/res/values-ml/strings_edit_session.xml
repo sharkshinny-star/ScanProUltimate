@@ -11,7 +11,7 @@
     <!-- PLAN-edit-3: Save to the original. -->
     <string name="edit_session_before_edit_name">%1$s മാറ്റങ്ങൾക്ക് മുമ്പ്</string>
     <string name="edit_session_signed_title">ഒപ്പ് സാധുവല്ലാതാകും</string>
-    <string name="edit_session_signed_body">ഈ PDF-ൽ ഡിജിറ്റൽ ഒപ്പുണ്ട്. ഇതിന് മുകളിൽ മാറ്റങ്ങൾ സേവ് ചെയ്താൽ ഒപ്പ് അസാധുവാകും. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ സൂക്ഷിക്കും.</string>
+    <string name="edit_session_signed_body">ഈ PDF-ൽ ഡിജിറ്റൽ ഒപ്പുണ്ട്. ഇതിന് മുകളിൽ മാറ്റങ്ങൾ സേവ് ചെയ്താൽ ഒപ്പ് അസാധുവാകും.</string>
     <string name="edit_session_signed_confirm">എന്നാലും സേവ് ചെയ്യുക</string>
     <string name="msg_edit_saved_original">യഥാർത്ഥ ഫയലിൽ സേവ് ചെയ്തു. മാറ്റങ്ങൾക്ക് മുമ്പുള്ള പതിപ്പ് ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ %1$s എന്ന പേരിലുണ്ട്.</string>
     <string name="msg_edit_original_unchanged">യഥാർത്ഥ ഫയൽ മാറ്റാനായില്ല, അതിനാൽ അത് പഴയതുപോലെയുണ്ട്. നിങ്ങളുടെ മാറ്റങ്ങൾ ഫയലുകൾ › ടൂളുകൾ കൊണ്ട് ഉണ്ടാക്കിയവ വിഭാഗത്തിൽ ഒരു പകർപ്പായി സേവ് ചെയ്തിട്ടുണ്ട്.</string>
@@ -25,6 +25,6 @@
     <string name="viewer_limit_copy_title">പകർത്താൻ അനുമതിയില്ല</string>
     <string name="viewer_limit_copy_body">ഈ PDF-ലെ ടെക്സ്റ്റോ പേജുകളോ പകർത്തുന്നതിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. തുടരാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
     <string name="viewer_limit_change_title">മാറ്റങ്ങൾക്ക് അനുമതിയില്ല</string>
-    <string name="viewer_limit_change_body">ഈ PDF മാറ്റങ്ങളിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. തുടരാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക. അതില്ലാതെയും PDF വായിക്കാനും തിരയാനും കേൾക്കാനും പങ്കിടാനും കഴിയും.</string>
+    <string name="viewer_limit_change_body">ഈ PDF മാറ്റങ്ങളിൽ നിന്ന് സംരക്ഷിച്ചതാണ്. തുടരാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
     <string name="tools_edit_mode_not_allowed">ഈ PDF ഇത്തരം മാറ്റം അനുവദിക്കുന്നില്ല. മാറ്റം വരുത്താൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് ഉപയോഗിച്ച് “PDF ടെക്സ്റ്റ് മാറ്റുക” ടൂളിൽ തുറക്കുക.</string>
 </resources>

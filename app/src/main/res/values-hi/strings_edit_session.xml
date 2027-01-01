@@ -11,7 +11,7 @@
     <!-- PLAN-edit-3: Save to the original. -->
     <string name="edit_session_before_edit_name">%1$s बदलाव से पहले</string>
     <string name="edit_session_signed_title">हस्ताक्षर मान्य नहीं रहेगा</string>
-    <string name="edit_session_signed_body">इस PDF पर डिजिटल हस्ताक्षर है। इस पर बदलाव सेव करने से हस्ताक्षर अमान्य हो जाता है। बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में रखा जाता है।</string>
+    <string name="edit_session_signed_body">इस PDF पर डिजिटल हस्ताक्षर है। इस पर बदलाव सेव करने से हस्ताक्षर अमान्य हो जाता है।</string>
     <string name="edit_session_signed_confirm">फिर भी सेव करें</string>
     <string name="msg_edit_saved_original">मूल फ़ाइल में सेव हो गया। बदलाव से पहले का संस्करण फ़ाइलें › टूल से बनी फ़ाइलें में %1$s नाम से है।</string>
     <string name="msg_edit_original_unchanged">मूल फ़ाइल बदली नहीं जा सकी, इसलिए वह जैसी थी वैसी ही है। आपके बदलाव फ़ाइलें › टूल से बनी फ़ाइलें में कॉपी के रूप में सेव हैं।</string>
@@ -25,6 +25,6 @@
     <string name="viewer_limit_copy_title">कॉपी करने की अनुमति नहीं है</string>
     <string name="viewer_limit_copy_body">इस PDF का टेक्स्ट या पेज कॉपी करने पर रोक है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें।</string>
     <string name="viewer_limit_change_title">बदलाव की अनुमति नहीं है</string>
-    <string name="viewer_limit_change_body">यह PDF बदलावों से सुरक्षित है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें। उसके बिना भी आप PDF पढ़, खोज, सुन और शेयर कर सकते हैं।</string>
+    <string name="viewer_limit_change_body">यह PDF बदलावों से सुरक्षित है। आगे बढ़ने के लिए इसका अनुमति पासवर्ड डालें।</string>
     <string name="tools_edit_mode_not_allowed">यह PDF इस तरह के बदलाव की अनुमति नहीं देती। बदलाव करने के लिए इसे “PDF टेक्स्ट बदलें” में इसके अनुमति पासवर्ड से खोलें।</string>
 </resources>

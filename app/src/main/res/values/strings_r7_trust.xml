@@ -11,7 +11,7 @@
     <string name="r7_protect_choose_one">Choose at least one.</string>
     <string name="r7_protect_restrict_note">Most PDF apps respect these limits, but some ignore them. To keep everybody else out, choose a password to open.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
-    <string name="r7_meta_privacy_hint">Tap to mark what goes; tap again to keep it. Nothing changes until you save a copy, and the original stays as it is.</string>
+    <string name="r7_meta_privacy_hint">Tap to mark what goes; tap again to keep it.</string>
     <string name="r7_meta_before_after">Before: %1$d details. After: %2$d.</string>
     <string name="r7_meta_original_kept">A copy is saved; the original stays as it is.</string>
     <string name="r7_meta_remove_confirm">Remove and save a copy</string>

@@ -7,7 +7,7 @@
     <string name="doc_favourite_add">पसंदीदा में जोड़ें</string>
     <string name="doc_favourite_remove">पसंदीदा से हटाएं</string>
     <string name="phone_copy_title">आपकी फ़ाइलें कहां रखी जाएं?</string>
-    <string name="phone_copy_body">स्कैन और टूल की फ़ाइलें इस ऐप में रहती हैं। अब से एक कॉपी आपके फ़ोन के Download/ScanAnyTime में भी जा सकती है। दूसरे ऐप उन कॉपी को देख सकते हैं। इसे सेटिंग में बदल सकते हैं।</string>
+    <string name="phone_copy_body">अब से एक कॉपी आपके फ़ोन के Download/ScanAnyTime में भी जा सकती है। दूसरे ऐप उन कॉपी को देख सकते हैं।</string>
     <string name="phone_copy_both">ऐप में और मेरे फ़ोन पर</string>
     <string name="phone_copy_app">सिर्फ़ ऐप में</string>
     <string name="phone_copy_setting">फ़ोन पर एक कॉपी रखें</string>

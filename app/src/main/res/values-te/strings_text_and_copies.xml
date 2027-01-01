@@ -7,7 +7,7 @@
     <string name="doc_favourite_add">ఇష్టమైనవాటికి చేర్చండి</string>
     <string name="doc_favourite_remove">ఇష్టమైనవాటి నుండి తీసివేయండి</string>
     <string name="phone_copy_title">మీ ఫైళ్లను ఎక్కడ ఉంచాలి?</string>
-    <string name="phone_copy_body">స్కాన్‌లు, టూల్ ఫైళ్లు ఈ యాప్‌లో ఉంటాయి. ఇకపై ఒక కాపీ మీ ఫోన్‌లోని Download/ScanAnyTimeకి కూడా వెళ్లవచ్చు. ఇతర యాప్‌లు ఆ కాపీలను చూడగలవు. దీన్ని సెట్టింగ్‌లలో మార్చవచ్చు.</string>
+    <string name="phone_copy_body">ఇకపై ఒక కాపీ మీ ఫోన్‌లోని Download/ScanAnyTimeకి కూడా వెళ్లవచ్చు. ఇతర యాప్‌లు ఆ కాపీలను చూడగలవు.</string>
     <string name="phone_copy_both">యాప్‌లో, నా ఫోన్‌లో</string>
     <string name="phone_copy_app">యాప్‌లో మాత్రమే</string>
     <string name="phone_copy_setting">ఫోన్‌లో ఒక కాపీ ఉంచండి</string>

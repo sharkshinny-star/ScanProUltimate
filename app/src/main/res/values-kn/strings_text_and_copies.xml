@@ -7,7 +7,7 @@
     <string name="doc_favourite_add">ಮೆಚ್ಚಿನವುಗಳಿಗೆ ಸೇರಿಸಿ</string>
     <string name="doc_favourite_remove">ಮೆಚ್ಚಿನವುಗಳಿಂದ ತೆಗೆಯಿರಿ</string>
     <string name="phone_copy_title">ನಿಮ್ಮ ಫೈಲ್‌ಗಳನ್ನು ಎಲ್ಲಿ ಇಡಬೇಕು?</string>
-    <string name="phone_copy_body">ಸ್ಕ್ಯಾನ್‌ಗಳು ಮತ್ತು ಟೂಲ್ ಫೈಲ್‌ಗಳು ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇರುತ್ತವೆ. ಇನ್ನು ಮುಂದೆ ಒಂದು ಪ್ರತಿ ನಿಮ್ಮ ಫೋನ್‌ನ Download/ScanAnyTime ಗೂ ಹೋಗಬಹುದು. ಇತರ ಆ್ಯಪ್‌ಗಳು ಆ ಪ್ರತಿಗಳನ್ನು ನೋಡಬಹುದು. ಇದನ್ನು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.</string>
+    <string name="phone_copy_body">ಇನ್ನು ಮುಂದೆ ಒಂದು ಪ್ರತಿ ನಿಮ್ಮ ಫೋನ್‌ನ Download/ScanAnyTime ಗೂ ಹೋಗಬಹುದು. ಇತರ ಆ್ಯಪ್‌ಗಳು ಆ ಪ್ರತಿಗಳನ್ನು ನೋಡಬಹುದು.</string>
     <string name="phone_copy_both">ಆ್ಯಪ್‌ನಲ್ಲಿ ಮತ್ತು ನನ್ನ ಫೋನ್‌ನಲ್ಲಿ</string>
     <string name="phone_copy_app">ಆ್ಯಪ್‌ನಲ್ಲಿ ಮಾತ್ರ</string>
     <string name="phone_copy_setting">ಫೋನ್‌ನಲ್ಲಿ ಒಂದು ಪ್ರತಿ ಇಡಿ</string>

@@ -92,7 +92,9 @@ internal data class TextBlock(
      * How far right a line of it may grow while typing where that is past [band]: in a column none of whose lines wraps, the
      * band is only as wide as its longest line, not as wide as the page allows (F955). NaN: the band's right edge.
      */
-    val roomRight: Float = Float.NaN
+    val roomRight: Float = Float.NaN,
+    /** A cell of a form ([DocForms]): it is laid in [band] alone and nothing round it moves. */
+    val inPlace: Boolean = false
 ) : DocBlock {
     val text: String get() = paragraphs.joinToString("\n") { it.text }
 }

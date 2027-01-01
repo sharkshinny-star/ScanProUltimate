@@ -12,7 +12,9 @@ import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.doc.DocTextWriter
 import com.example.scanpro.imaging.doc.DocTranslate
 import com.example.scanpro.imaging.doc.PageKind
+import com.example.scanpro.intelligence.LanguageGuess
 import com.example.scanpro.model.OcrScript
+import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -35,6 +37,25 @@ object PdfTranslateTool {
     /** Gets some of the document's words, to find its language from, and returns the paragraph translator. */
     fun interface Opener { suspend fun open(sample: String): suspend (String) -> String }
 
+    /** The language [uri]'s own text is plainly in, from its first pages; null when that is not plain, or the pages are pictures. */
+    suspend fun languageOf(context: Context, uri: Uri): String? = withContext(BackgroundWork.tools) {
+        val input = File(context.cacheDir, "translate_look_${UUID.randomUUID()}.pdf")
+        try {
+            val copy = PdfToolsEngine.copyUriToTemp(context, uri, input.name)
+            PdfToolsEngine.openPdf(copy, "").use { document ->
+                LanguageGuess.of(PDFTextStripper().apply { startPage = 1; endPage = LOOK_AT_PAGES }.getText(document))
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null // Translate itself says what is wrong with the file.
+        } finally {
+            input.delete()
+        }
+    }
+
+    private const val LOOK_AT_PAGES = 4
+
     suspend fun translate(
         context: Context, uri: Uri, output: TranslationOutput, script: OcrScript, ocr: OcrEngine, title: String, out: File,
         report: (current: Int, total: Int, label: String) -> Unit, opener: Opener
@@ -52,8 +73,9 @@ object PdfTranslateTool {
                     PdfToTextEngine.readPagesDetailed(document, { reader.read(it) }, withWords = false, onProgress = report)
                 }
                 pageOcr.requireText(pages, R.string.err_translation_no_text)
-                val read = PdfToTextEngine.buildModel(document, pages, withImages = output != TranslationOutput.TEXT)
-                needsNewPages = pages.any { it.source == PageTextSource.OCR } || read.pages.any { it.kind == PageKind.SCANNED && it.hasText }
+                val scans = pages.any { it.source == PageTextSource.OCR }
+                val read = PdfToTextEngine.buildModel(document, pages, withImages = output != TranslationOutput.TEXT, formCells = output == TranslationOutput.PDF && !scans)
+                needsNewPages = scans || read.pages.any { it.kind == PageKind.SCANNED && it.hasText }
                 read
             }
             report(0, count, AppStrings.get(R.string.tools_translate_getting_ready))
@@ -71,7 +93,9 @@ object PdfTranslateTool {
                     TranslationOutput.WORD -> PdfToTextEngine.writeModel(model, TextExportFormat.WORD, out)
                     TranslationOutput.PDF -> if (!needsNewPages) {
                         // Details and bookmarks still quote the original's words on purpose: only the pages are translated.
-                        notes += DocEditTool.notes(DocSaver.saveTo(input, model, out, DocEditTool.options(context, scrubMentions = false), original))
+                        val options = DocEditTool.options(context, scrubMentions = false)
+                        val fitted = PdfToolsEngine.openPdf(input, "").use { DocTranslate.fitted(it, model, options) }
+                        notes += DocEditTool.notes(DocSaver.saveTo(input, fitted, out, options, original))
                     } else if (newPages(context, model, title, out)) {
                         notes += AppStrings.get(R.string.tools_translate_new_pages)
                     } else {

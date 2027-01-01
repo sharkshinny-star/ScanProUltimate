@@ -138,7 +138,7 @@ class MlKitTranslator : Translator {
             val engine = translator ?: return text
             if (!TranslationRules.hasWords(text)) return text
             done[text]?.let { return it }
-            if (text.count { it.isLetter() } >= TranslationRules.MIN_LANGUAGE_LETTERS) {
+            if (TranslationRules.leaveAsIs(text, sourceTag)) {
                 val own = identifier.identifyLanguage(text).await()
                 if (own != "und" && TranslateLanguage.fromLanguageTag(own) != sourceTag) {
                     // This model would turn another language into nonsense: leave it readable.

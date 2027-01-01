@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_lock_after_title">எவ்வளவு நேரத்தில் பூட்ட வேண்டும்</string>
-    <string name="settings_ux3_lock_after_body">ScanAnyTime பின்னணியில் எவ்வளவு நேரம் இருந்த பிறகு மீண்டும் திறக்கக் கேட்க வேண்டும். ஃபோனை மறுதொடக்கம் செய்தால் எப்போதும் பூட்டப்படும்.</string>
+    <string name="settings_ux3_lock_after_body">ScanAnyTime பின்னணியில் எவ்வளவு நேரம் இருந்த பிறகு மீண்டும் திறக்கக் கேட்க வேண்டும்.</string>
     <string name="settings_ux3_lock_immediately">உடனே</string>
     <string name="settings_ux3_lock_30s">30 விநாடிகள்</string>
     <string name="settings_ux3_lock_5min">5 நிமிடங்கள்</string>

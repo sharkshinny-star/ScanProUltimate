@@ -12,7 +12,7 @@
     <!-- PLAN-edit-3: Save to the original. -->
     <string name="edit_session_before_edit_name">%1$s before edits</string>
     <string name="edit_session_signed_title">Signature will stop being valid</string>
-    <string name="edit_session_signed_body">This PDF has a digital signature. Saving your edits over it makes the signature invalid. The version before your edits is kept in Files › Made with tools.</string>
+    <string name="edit_session_signed_body">This PDF has a digital signature. Saving your edits over it makes the signature invalid.</string>
     <string name="edit_session_signed_confirm">Save anyway</string>
     <string name="msg_edit_saved_original">Saved to the original. The version before your edits is in Files › Made with tools as %1$s.</string>
     <string name="msg_edit_original_unchanged">The original could not be changed, so it was left as it was. Your edits are saved as a copy in Files › Made with tools.</string>
@@ -26,6 +26,6 @@
     <string name="viewer_limit_copy_title">Copying isn\'t allowed</string>
     <string name="viewer_limit_copy_body">This PDF is protected against copying its text or pages. To go on, enter its permissions password.</string>
     <string name="viewer_limit_change_title">Changes aren\'t allowed</string>
-    <string name="viewer_limit_change_body">This PDF is protected against changes. To go on, enter its permissions password. Without it you can still read, search, listen to and share the PDF.</string>
+    <string name="viewer_limit_change_body">This PDF is protected against changes. To go on, enter its permissions password.</string>
     <string name="tools_edit_mode_not_allowed">This PDF doesn\'t allow this kind of change. To make it, open the PDF with Edit PDF text and its permissions password.</string>
 </resources>

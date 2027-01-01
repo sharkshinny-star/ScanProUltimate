@@ -19,7 +19,7 @@
     <!-- App shell: protected PDF import dialog -->
     <string name="ui_pdf_password_title">Password required</string>
     <string name="ui_pdf_password_body">This PDF is protected. Enter its password to import it.</string>
-    <string name="ui_pdf_password_permissions_body">This PDF is protected against printing, copying or changes. A copy in the library would lose that protection, so enter its permissions password to import it. Without it you can still open and read the PDF.</string>
+    <string name="ui_pdf_password_permissions_body">This PDF is protected against printing, copying or changes. A copy in the library would lose that protection, so enter its permissions password to import it.</string>
     <string name="ui_pdf_password_wrong">That password didn\'t work</string>
     <string name="ui_pdf_password_import">Import</string>
 
@@ -191,7 +191,7 @@
     <string name="settings_scanner_engine_title">Scanner engine</string>
     <string name="settings_scanner_engine_subtitle">AI-powered scanner or native pro camera</string>
     <string name="settings_scanner_engine_mlkit">Google AI Scanner</string>
-    <string name="settings_scanner_engine_mlkit_desc">Google\'s on-device scanner: finds and crops the page, and cleans up shadows, stains and folds with its own filters. Pages are saved at a lower resolution than with ScanAnyTime Scanner.</string>
+    <string name="settings_scanner_engine_mlkit_desc">Finds, crops and cleans the page with Google’s own filters. Saves at a lower resolution.</string>
     <string name="settings_scanner_engine_native">ScanAnyTime Scanner</string>
     <string name="settings_scanner_engine_native_desc">CameraX &amp; OpenCV with live edge HUD, level indicator, and ID card / Book modes</string>
     <string name="scan_ev">EV</string>

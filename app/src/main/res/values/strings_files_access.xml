@@ -3,7 +3,7 @@
 <resources>
     <string name="phone_pdfs_title">Files on this phone</string>
     <string name="phone_files_card_title">See all your files here</string>
-    <string name="phone_pdfs_card_body">Find PDFs, photos and Office files from Downloads, chat apps and other folders. Your documents stay on your phone, and it\'s optional.</string>
+    <string name="phone_pdfs_card_body">Find PDFs, photos and Office files from Downloads, chat apps and other folders.</string>
     <string name="phone_pdfs_card_hide">Hide this card</string>
     <string name="phone_files_tab_mine">Scans</string>
     <string name="phone_files_tab_phone">On this phone</string>

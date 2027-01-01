@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tools_card_pdf2text">PDF से Word, Excel या टेक्स्ट</string>
-    <string name="tools_pdf2text_body">इस PDF को संपादन योग्य Word दस्तावेज़, Excel वर्कबुक या सादे टेक्स्ट फ़ाइल में बदलता है। जिन पेजों में टेक्स्ट है वे वैसे ही कॉपी होते हैं; स्कैन किए पेज इसी फ़ोन पर पढ़े जाते हैं।</string>
+    <string name="tools_pdf2text_body">इस PDF को संपादन योग्य Word दस्तावेज़, Excel वर्कबुक या सादे टेक्स्ट फ़ाइल में बदलता है।</string>
     <string name="tools_pdf2text_format">इस रूप में सेव करें</string>
     <string name="tools_pdf2text_word">Word दस्तावेज़ (.docx)</string>
     <string name="tools_pdf2text_plain">सादा टेक्स्ट (.txt)</string>
@@ -28,7 +28,7 @@
 
     <string name="tools_organizer_insert_pages">दूसरी PDF से पेज जोड़ें…</string>
     <string name="tools_insert_title">पेज जोड़ें</string>
-    <string name="tools_insert_body">दूसरी PDF चुनें, फिर चुनें कि उसके कौन से पेज और कहां जोड़ने हैं। आपकी PDF नहीं बदलती; नतीजा नई PDF के रूप में सेव होता है।</string>
+    <string name="tools_insert_body">दूसरी PDF चुनें, फिर चुनें कि उसके कौन से पेज और कहां जोड़ने हैं।</string>
     <string name="tools_insert_choose_pdf">PDF चुनें</string>
     <string name="tools_insert_which_pages">जोड़ने वाले पेज</string>
     <string name="tools_insert_all_pages">सभी पेज</string>

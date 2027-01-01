@@ -11,7 +11,7 @@
     <string name="r7_protect_choose_one">ಕನಿಷ್ಠ ಒಂದನ್ನು ಆರಿಸಿ.</string>
     <string name="r7_protect_restrict_note">ಹೆಚ್ಚಿನ PDF ಆ್ಯಪ್‌ಗಳು ಈ ಮಿತಿಗಳನ್ನು ಪಾಲಿಸುತ್ತವೆ, ಕೆಲವು ಕಡೆಗಣಿಸುತ್ತವೆ. ಬೇರೆ ಯಾರೂ ತೆರೆಯದಂತೆ ತಡೆಯಲು ತೆರೆಯುವ ಪಾಸ್‌ವರ್ಡ್ ಆರಿಸಿ.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
-    <string name="r7_meta_privacy_hint">ತೆಗೆಯಬೇಕಾದುದನ್ನು ಗುರುತಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ; ಇಡಲು ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ. ನಕಲು ಉಳಿಸುವವರೆಗೆ ಏನೂ ಬದಲಾಗದು, ಮೂಲ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
+    <string name="r7_meta_privacy_hint">ತೆಗೆಯಬೇಕಾದುದನ್ನು ಗುರುತಿಸಲು ಟ್ಯಾಪ್ ಮಾಡಿ; ಇಡಲು ಮತ್ತೆ ಟ್ಯಾಪ್ ಮಾಡಿ.</string>
     <string name="r7_meta_before_after">ಮೊದಲು: %1$d ವಿವರಗಳು. ನಂತರ: %2$d.</string>
     <string name="r7_meta_original_kept">ಒಂದು ನಕಲು ಉಳಿಸಲಾಗುತ್ತದೆ; ಮೂಲ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
     <string name="r7_meta_remove_confirm">ತೆಗೆದು ನಕಲು ಉಳಿಸಿ</string>

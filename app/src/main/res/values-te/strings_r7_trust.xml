@@ -11,7 +11,7 @@
     <string name="r7_protect_choose_one">కనీసం ఒకటి ఎంచుకోండి.</string>
     <string name="r7_protect_restrict_note">చాలా PDF యాప్‌లు ఈ పరిమితులను పాటిస్తాయి, కొన్ని పట్టించుకోవు. ఇతరులెవరూ తెరవకుండా ఉండాలంటే తెరిచే పాస్‌వర్డ్ ఎంచుకోండి.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
-    <string name="r7_meta_privacy_hint">తీసివేయాల్సిన వాటిని గుర్తించడానికి నొక్కండి; ఉంచడానికి మళ్లీ నొక్కండి. కాపీ సేవ్ చేసే వరకు ఏదీ మారదు, అసలు ఫైల్ అలాగే ఉంటుంది.</string>
+    <string name="r7_meta_privacy_hint">తీసివేయాల్సిన వాటిని గుర్తించడానికి నొక్కండి; ఉంచడానికి మళ్లీ నొక్కండి.</string>
     <string name="r7_meta_before_after">ముందు: %1$d వివరాలు. తర్వాత: %2$d.</string>
     <string name="r7_meta_original_kept">ఒక కాపీ సేవ్ అవుతుంది; అసలు ఫైల్ అలాగే ఉంటుంది.</string>
     <string name="r7_meta_remove_confirm">తీసివేసి కాపీ సేవ్ చేయండి</string>

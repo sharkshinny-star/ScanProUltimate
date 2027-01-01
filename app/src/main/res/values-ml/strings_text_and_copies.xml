@@ -7,7 +7,7 @@
     <string name="doc_favourite_add">പ്രിയപ്പെട്ടവയിൽ ചേർക്കുക</string>
     <string name="doc_favourite_remove">പ്രിയപ്പെട്ടവയിൽ നിന്ന് നീക്കുക</string>
     <string name="phone_copy_title">നിങ്ങളുടെ ഫയലുകൾ എവിടെ സൂക്ഷിക്കണം?</string>
-    <string name="phone_copy_body">സ്കാനുകളും ടൂൾ ഫയലുകളും ഈ ആപ്പിൽ സൂക്ഷിക്കുന്നു. ഇനി മുതൽ ഒരു പകർപ്പ് നിങ്ങളുടെ ഫോണിലെ Download/ScanAnyTime-ലേക്കും പോകാം. മറ്റ് ആപ്പുകൾക്ക് ആ പകർപ്പുകൾ കാണാനായേക്കും. ഇത് ക്രമീകരണങ്ങളിൽ മാറ്റാം.</string>
+    <string name="phone_copy_body">ഇനി മുതൽ ഒരു പകർപ്പ് നിങ്ങളുടെ ഫോണിലെ Download/ScanAnyTime-ലേക്കും പോകാം. മറ്റ് ആപ്പുകൾക്ക് ആ പകർപ്പുകൾ കാണാനായേക്കും.</string>
     <string name="phone_copy_both">ആപ്പിലും എന്റെ ഫോണിലും</string>
     <string name="phone_copy_app">ആപ്പിൽ മാത്രം</string>
     <string name="phone_copy_setting">ഫോണിൽ ഒരു പകർപ്പ് സൂക്ഷിക്കുക</string>

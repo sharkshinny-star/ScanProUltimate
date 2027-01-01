@@ -226,7 +226,7 @@
     <string name="settings_share_subtitle">Play Store లింక్‌ను స్నేహితుడికి పంపండి</string>
     <string name="settings_library_title">మీ లైబ్రరీ</string>
     <string name="settings_free_space_title">స్థలం ఖాళీ చేయండి</string>
-    <string name="settings_free_space_subtitle">పాత స్కాన్‌లు అవసరమైనదానికంటే పెద్ద PDFలలో సేవ్ అయ్యాయి. వాటిని తిరిగి తయారు చేస్తే %1$s వరకు స్థలం ఖాళీ అవుతుంది, ప్రతి పేజీ మరియు శోధించగల టెక్స్ట్ అలాగే ఉంటాయి.</string>
+    <string name="settings_free_space_subtitle">%1$s వరకు స్థలం ఖాళీ అవుతుంది. ప్రతి పేజీ, దాని టెక్స్ట్ అలాగే ఉంటాయి.</string>
     <string name="settings_free_space_action">ఖాళీ చేయండి</string>
     <string name="settings_free_space_running">స్థలం ఖాళీ చేస్తోంది…</string>
     <string name="settings_free_space_done">%1$s ఖాళీ అయింది</string>
@@ -236,14 +236,14 @@
     <string name="lib_menu_lock_folder">ఫోల్డర్‌ను లాక్ చేయండి</string>
     <string name="lib_menu_unlock_folder">లాక్ తీసివేయండి</string>
     <string name="lib_lock_folder_title">“%1$s” లాక్ చేయాలా?</string>
-    <string name="lib_lock_folder_message">దీని డాక్యుమెంట్‌లు అన్నీ, ఇటీవలివి, శోధనలో కనిపించవు; ఫోల్డర్ తెరవడానికి మీ వేలిముద్ర, ముఖం లేదా స్క్రీన్ లాక్ అడుగుతుంది. ఇది ScanAnyTime లోపల మాత్రమే ఫోల్డర్‌ను దాచుతుంది; ఫైల్‌లు ఎన్‌క్రిప్ట్ కావు, బ్యాకప్‌లో అవి ఉంటాయి.</string>
+    <string name="lib_lock_folder_message">వేలిముద్ర, ముఖం లేదా స్క్రీన్ లాక్‌తో తెరిచే వరకు ఫోల్డర్ దాగి ఉంటుంది. ఫైల్‌లు ఎన్‌క్రిప్ట్ కావు, బ్యాకప్‌లలో ఉంటాయి.</string>
     <string name="settings_default_mode_title">కెమెరా దీనిలో తెరుచుకుంటుంది</string>
     <string name="settings_default_mode_subtitle">స్కానర్ మొదలయ్యే మోడ్</string>
     <string name="settings_default_filter_title">మొదటి ఫిల్టర్</string>
     <string name="settings_default_filter_subtitle">కొత్త స్కాన్‌లు ఈ లుక్‌తో మొదలవుతాయి; ప్రతి పేజీకి మార్చుకోవచ్చు</string>
     <string name="settings_default_filter_automatic">ఆటోమేటిక్</string>
     <string name="settings_review_mode_title">సేవ్ చేసే ముందు పేజీలను తనిఖీ చేయండి</string>
-    <string name="settings_review_mode_subtitle">ఎల్లప్పుడూ: ప్రతి స్కాన్ పేజీలను సేవ్ చేసే ముందు మీరు తనిఖీ చేస్తారు. అవసరమైతే: పేజీ అంచు దొరకకపోతే, మసకగా, మెరుపుతో లేదా చాలా చీకటిగా ఉంటే తప్ప "పూర్తయింది" వెంటనే సేవ్ చేస్తుంది. ఎప్పుడూ కాదు: ఆటోమేటిక్ క్రాప్, ఫిల్టర్‌తో ఎల్లప్పుడూ వెంటనే సేవ్. Google AI స్కానర్ పేజీలు ఏదైనా పేజీని చూడాల్సి ఉంటేనే కనిపిస్తాయి</string>
+    <string name="settings_review_mode_subtitle">సేవ్ అయ్యే ముందు పేజీలను చూడండి: ఎల్లప్పుడూ, ఏదైనా సరిగ్గా లేనప్పుడు మాత్రమే, లేదా ఎప్పుడూ వద్దు</string>
     <string name="lib_share_separate">వేర్వేరు PDFలు (%1$d)</string>
     <string name="lib_share_one_pdf">ఒకే PDF</string>
     <string name="settings_search_placeholder">సెట్టింగ్‌లను వెతకండి</string>

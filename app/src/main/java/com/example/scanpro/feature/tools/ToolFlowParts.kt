@@ -37,6 +37,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import com.example.scanpro.core.designsystem.GestureHand
+import com.example.scanpro.core.designsystem.HandMove
+import com.example.scanpro.core.designsystem.HintTimeout
+import com.example.scanpro.data.FirstRunHints
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -66,7 +77,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 
 /** What the options step of a tool says about the file it is about to work on. */
-private class PickedFile(val name: String, val sizeBytes: Long, val pages: Int?, val isPdf: Boolean, val key: String)
+private class PickedFile(val name: String, val sizeBytes: Long, val pages: Int?, val isPdf: Boolean, val key: String, val canPreview: Boolean)
 
 /** The unlocked working copy of a protected PDF: its pages are never drawn into the shared picture cache. */
 private fun isUnlockedCopy(uri: Uri) = uri.scheme == "file" && File(uri.path.orEmpty()).parentFile?.name == WORKING_COPY_DIR
@@ -102,8 +113,16 @@ private fun readPickedFile(context: Context, uri: Uri): PickedFile {
     val pages = if (!isPdf) null else runCatching {
         context.contentResolver.openFileDescriptor(uri, "r")?.use { PdfRenderer(it).use { renderer -> renderer.pageCount } }
     }.getOrNull()
-    return PickedFile(shownName, size, pages, isPdf, "picked:$uri:$size:$changed")
+    val isPicture = !isPdf && (shownName.substringAfterLast('.', "").lowercase() in PICTURE_ENDINGS ||
+        runCatching { context.contentResolver.getType(uri) }.getOrNull()?.startsWith("image/") == true)
+    return PickedFile(shownName, size, pages, isPdf, "picked:$uri:$size:$changed", canPreview = isPicture || (pages ?: 0) > 0)
 }
+
+private val PICTURE_ENDINGS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
+
+/** The first time a file with pages to look at is shown, a hand taps it (F983). */
+internal const val FILE_PREVIEW_HAND = "hand_file_preview"
+internal const val FILE_PREVIEW_HAND_TAG = "picked-file-hand"
 
 /**
  * The file a tool is about to change, at the top of its options: its first page, name, size and page count, and Change
@@ -115,12 +134,23 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (
     val context = LocalContext.current
     val info by produceState<PickedFile?>(null, uri) { value = withContext(Dispatchers.IO) { readPickedFile(context, uri) } }
     val previewLabel = stringResource(R.string.tools_picked_file_preview_cd, info?.name.orEmpty())
+    // A tap shows the file full screen over this page; Split opens it in the viewer instead ([onPreview]).
+    var previewing by rememberSaveable(uri) { mutableStateOf(false) }
+    var hand by rememberSaveable { mutableStateOf(FirstRunHints.isUnseen(context, FILE_PREVIEW_HAND)) }
+    val open: (() -> Unit)? = when {
+        onPreview != null -> onPreview
+        info?.canPreview == true -> ({ previewing = true })
+        else -> null
+    }
+    val showHand = hand && open != null && info != null
+    LaunchedEffect(showHand) { if (showHand) FirstRunHints.markSeen(context, FILE_PREVIEW_HAND) }
+    if (showHand) HintTimeout { hand = false }
+    if (previewing) info?.let { file -> PickedFilePreview(uri, file.pages.takeIf { file.isPdf }) { previewing = false } }
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier.fillMaxWidth().let {
-            // Tappable only where a tool opts in (Split): the card then opens the PDF in the viewer, with a ripple.
-            if (onPreview != null) it.clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = previewLabel, role = Role.Button, onClick = onPreview).testTag("picked-file-preview")
+            if (open != null) it.clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = previewLabel, role = Role.Button, onClick = { hand = false; open() }).testTag("picked-file-preview")
             else it
         }
     ) {
@@ -135,6 +165,7 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (
         Column {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val file = info
+                Box(contentAlignment = Alignment.Center) {
                 if (file == null || isUnlockedCopy(uri)) Surface(shape = RoundedCornerShape(8.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(width = 46.dp, height = 60.dp).testTag("picked-file-symbol")) {
                     Box(contentAlignment = Alignment.Center) {
                         if (file != null) Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
@@ -145,6 +176,9 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (
                     cacheKey = file.key,
                     modifier = Modifier.testTag("picked-file-picture")
                 )
+                    // On the picture, so it covers no words. Only drawn: the tap goes to the card.
+                    if (showHand) GestureHand(HandMove.TAP, Modifier.requiredSize(64.dp).testTag(FILE_PREVIEW_HAND_TAG), handSize = 32.dp)
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     FileNameText(info?.name.orEmpty(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -155,7 +189,13 @@ internal fun PickedFileRow(uri: Uri, modifier: Modifier = Modifier, onPreview: (
                         ).joinToString(" · ")
                     }.orEmpty()
                     // At least one line tall, so the dialog does not jump when the details arrive.
-                    Text(
+                    if (showHand) Text(
+                        stringResource(R.string.tools_picked_tap_to_preview),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                    ) else Text(
                         details,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

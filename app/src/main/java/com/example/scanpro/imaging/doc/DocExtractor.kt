@@ -18,7 +18,9 @@ internal object DocExtractor {
     data class Options(
         /** Read image files too (for writers that embed them). */
         val withImageData: Boolean = false,
-        val detectTables: Boolean = true
+        val detectTables: Boolean = true,
+        /** Translate PDF: a form's labels and values each in their own place ([DocForms]); tables only where their columns are sure. */
+        val formCells: Boolean = false
     )
 
     /** What one page gives before the cross-page passes. */
@@ -196,10 +198,17 @@ internal object DocExtractor {
         val shaped = raw.lines.filter { it.shaped && it !in running }
         var body = raw.lines.filter { it !in running && !it.shaped }
 
-        val tables = if (options.detectTables) DocTables.detect(body, rules.filter { it !in decoration }, ::styleOf, ::linkOf) else emptyList()
+        val tables = (if (options.detectTables) DocTables.detect(body, rules.filter { it !in decoration }, ::styleOf, ::linkOf) else emptyList())
+            .filter { !options.formCells || it.table.cellBlocks.isNotEmpty() }
         val tableLines = tables.flatMap { it.lines }.toSet()
         val tableLinesOf = tables.associate { it.table to it.lines.toList() }
         body = attachMarkers(body.filter { it !in tableLines })
+        val forms = if (!options.formCells) emptyList() else
+            DocForms.cells(body, rules.filter { it !in decoration }, tables.map { it.table.region } + shaped.map { it.rectOf() } + headerFooter.map { it.rectOf() }, raw.width).orEmpty()
+        if (forms.isNotEmpty()) {
+            val inForms = forms.flatMap { c -> c.lines.flatMap { it.runs } }.map { it.span.index to it.left }.toSet()
+            body = body.filter { l -> l.runs.none { (it.span.index to it.left) in inForms } }
+        }
         val dots = raw.fixed.filterIsInstance<FixedItem.Dot>().map { it.rect }
 
         val items = body.map { Item.Line(it) } + tables.map { Item.Table(it.table) } + shaped.map { Item.Shaped(it) }
@@ -275,7 +284,17 @@ internal object DocExtractor {
             flush()
         }
         runningBlock(bottoms, false)
-        val ordered = withRoom(withPitch(justified(blocks)), raw).mapIndexed { order, b -> when (b) { is TextBlock -> b.copy(order = order); is DocTable -> b.copy(order = order, cellBlocks = b.cellBlocks.map { it.copy(order = order) }) } }
+        val cells = forms.map { c ->
+            val p = paragraphOf(c.lines, c.room, ::styleOf, ::linkOf)
+            val para = if (p.list != PdfTextEditor.ListStyle.NONE) p else p.copy(align = if (c.centred) DocAlign.CENTRE else DocAlign.LEFT, indentLeft = 0f, indentRight = 0f, firstIndent = 0f)
+            val first = c.lines.first().baseline
+            val last = c.lines.last().baseline
+            TextBlock(
+                id++, DocRect.around(c.lines.map { it.rectOf() }), 0, 0, listOf(para.copy(baseline = first, lastBaseline = last)), BlockKind.BODY,
+                sourceSpans = spansOf(c.lines), band = c.room, baseline = first, lastBaseline = last, inPlace = true
+            )
+        }
+        val ordered = inRows(withRoom(withPitch(justified(blocks)), raw), cells).mapIndexed { order, b -> when (b) { is TextBlock -> b.copy(order = order); is DocTable -> b.copy(order = order, cellBlocks = b.cellBlocks.map { it.copy(order = order) }) } }
 
         val images = raw.fixed.filterIsInstance<FixedItem.Image>()
         val text = raw.lines
@@ -366,6 +385,23 @@ internal object DocExtractor {
                 if (pitch == p.lineSpacing && room == p.spaceBefore) p else p.copy(lineSpacing = pitch, spaceBefore = room)
             })
         }
+    }
+
+    /** [cells] row by row, left to right, among the page's other [blocks]. */
+    private fun inRows(blocks: List<DocBlock>, cells: List<TextBlock>): List<DocBlock> {
+        if (cells.isEmpty()) return blocks
+        val rows = ArrayList<MutableList<TextBlock>>()
+        for (c in cells.sortedBy { it.region.centreY }) {
+            val row = rows.lastOrNull()
+            if (row != null && c.region.centreY < row.first().region.bottom) row += c else rows += mutableListOf(c)
+        }
+        val out = ArrayList(blocks)
+        for (row in rows) {
+            val top = row.minOf { it.region.top }
+            val at = out.indexOfFirst { it.region.top > top }.takeIf { it >= 0 } ?: out.size
+            out.addAll(at, row.sortedBy { it.region.left })
+        }
+        return out
     }
 
     private fun TextLine.rectOf() = DocRect(left, top, right, bottom)

@@ -2387,12 +2387,12 @@ internal data class FailureOffers(val retry: Boolean, val chooseAnother: Boolean
 
 /**
  * Try again needs a tool that works on one picked file, and the file; Choose another file needs the tool's tile and a
- * tool that starts from a picker; Repair is for a PDF that could not be read (not a picture, not Repair itself).
+ * tool that starts from a picker; Repair is for a PDF that could not be read (not a picture, not Repair itself; Translate mostly fails over the language).
  */
 internal fun failureOffers(failedTool: String?, hasFile: Boolean, hasCard: Boolean): FailureOffers = FailureOffers(
     retry = failedTool in RETRYABLE_TOOLS && hasFile,
     chooseAnother = hasCard && (failedTool in RETRYABLE_TOOLS || failedTool in MULTI_FILE_TOOLS),
-    repair = failedTool in RETRYABLE_TOOLS && failedTool !in IMAGE_INPUT_TOOLS && failedTool != "repair" && hasFile,
+    repair = failedTool in RETRYABLE_TOOLS && failedTool !in IMAGE_INPUT_TOOLS && failedTool !in setOf("repair", "translate") && hasFile,
 )
 
 /**

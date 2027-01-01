@@ -509,7 +509,7 @@ internal object DocSaver {
             // Floor: the bottom margin, or the first thing below the band that is not in it.
             // Text added by a tap, and a running head or foot, stays where it was put: only the page's own foot stops it
             // (F916), and nothing round it moves.
-            val apart = blocks.all { it is TextBlock && (it.kind == BlockKind.HEADER_FOOTER || original != null && extractedBlock(it, original) == null) }
+            val apart = blocks.all { it is TextBlock && (it.inPlace || it.kind == BlockKind.HEADER_FOOTER || original != null && extractedBlock(it, original) == null) }
             val below = (page.blocks - blocks.toSet()).filter { it.region.top >= band.bottom - 1f && it.region.left < band.right && it.region.right > band.left }
             val floor = if (apart) height else minOf(pageFloor, (below.minOfOrNull { it.region.top } ?: Float.MAX_VALUE) - 2f)
             // Free objects in the band (not inside a block) below the first change, and what stops the flow.

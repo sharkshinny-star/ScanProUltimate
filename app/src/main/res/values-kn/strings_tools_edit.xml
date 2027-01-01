@@ -11,7 +11,7 @@
     <string name="edit_flatten_marked">ಗುರುತಿಸಿದವು: ಪುಟದ ಭಾಗವಾಗುವ ಪುಟ 1 ರ ಫೀಲ್ಡ್‌ಗಳು ಮತ್ತು ಟಿಪ್ಪಣಿಗಳು.</string>
     <string name="edit_flatten_fields">ಫಾರ್ಮ್ ಫೀಲ್ಡ್‌ಗಳು</string>
     <string name="edit_flatten_comments">ಟಿಪ್ಪಣಿಗಳು ಮತ್ತು ಸ್ಟ್ಯಾಂಪ್‌ಗಳು</string>
-    <string name="edit_flatten_what_happens">ತಮ್ಮದೇ ರೂಪ ಇರುವ ಫಾರ್ಮ್ ಉತ್ತರಗಳು, ಟಿಪ್ಪಣಿಗಳು, ಹೈಲೈಟ್‌ಗಳು ಮತ್ತು ಸ್ಟ್ಯಾಂಪ್‌ಗಳನ್ನು ಪುಟಗಳೊಳಗೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅವನ್ನು ಫೀಲ್ಡ್ ಅಥವಾ ಟಿಪ್ಪಣಿಯಾಗಿ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ. ಉತ್ತರಗಳು ಓದಬಹುದಾದ, ಆಯ್ಕೆಮಾಡಬಹುದಾದ ಪಠ್ಯವಾಗಿಯೇ ಉಳಿಯುತ್ತವೆ, ಮತ್ತು PDF ಎಡಿಟರ್‌ನಿಂದ ಪುಟದ ವಿಷಯವನ್ನು ಇನ್ನೂ ಬದಲಿಸಬಹುದು. ಲಿಂಕ್‌ಗಳು ಮತ್ತು ತಮ್ಮದೇ ರೂಪ ಇಲ್ಲದ ಟಿಪ್ಪಣಿಗಳು ಹಾಗೆಯೇ ಉಳಿಯುತ್ತವೆ. ಏನೂ ಮರೆಯಾಗುವುದಿಲ್ಲ: ಪದಗಳನ್ನು ತೆಗೆದುಹಾಕಲು “ಮರೆಮಾಡು” ಬಳಸಿ.</string>
+    <string name="edit_flatten_what_happens">ತಮ್ಮದೇ ರೂಪ ಇರುವ ಫಾರ್ಮ್ ಉತ್ತರಗಳು, ಟಿಪ್ಪಣಿಗಳು, ಹೈಲೈಟ್‌ಗಳು ಮತ್ತು ಸ್ಟ್ಯಾಂಪ್‌ಗಳನ್ನು ಪುಟಗಳೊಳಗೆ ಚಿತ್ರಿಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅವನ್ನು ಫೀಲ್ಡ್ ಅಥವಾ ಟಿಪ್ಪಣಿಯಾಗಿ ಬದಲಿಸಲಾಗುವುದಿಲ್ಲ. ಏನೂ ಮರೆಯಾಗುವುದಿಲ್ಲ: ಪದಗಳನ್ನು ತೆಗೆದುಹಾಕಲು “ಮರೆಮಾಡು” ಬಳಸಿ.</string>
     <string name="edit_flatten_links">ಲಿಂಕ್‌ಗಳು (ಉಳಿಯುತ್ತವೆ)</string>
 
     <string name="edit_crop_size_change">ಪುಟ 1: %1$s → %2$s</string>
@@ -28,7 +28,7 @@
         <item quantity="other">%1$d ಹೊಂದಾಣಿಕೆಗಳು</item>
     </plurals>
     <string name="edit_redact_none_on_first">ಪುಟ 1 ರಲ್ಲಿ ಹೊಂದಾಣಿಕೆಗಳಿಲ್ಲ; ಅವು ಮುಂದಿನ ಪುಟಗಳಲ್ಲಿವೆ.</string>
-    <string name="edit_redact_search_rules">Match case ಆನ್ ಇಲ್ಲದಿದ್ದರೆ ದೊಡ್ಡಕ್ಷರ, ಸಣ್ಣಕ್ಷರ ಮತ್ತು ಉಚ್ಚಾರ ಚಿಹ್ನೆಗಳನ್ನು ಗಮನಿಸುವುದಿಲ್ಲ. ಎರಡು ಸಾಲುಗಳಲ್ಲಿ ಮುರಿದ ಪದಗಳು, ಟಿಪ್ಪಣಿಗಳು ಮತ್ತು ಫಾರ್ಮ್ ಫೀಲ್ಡ್‌ಗಳ ಪದಗಳೂ ಸಿಗುತ್ತವೆ.</string>
+    <string name="edit_redact_search_rules">Match case ಆನ್ ಇಲ್ಲದಿದ್ದರೆ ದೊಡ್ಡಕ್ಷರ, ಸಣ್ಣಕ್ಷರ ಮತ್ತು ಉಚ್ಚಾರ ಚಿಹ್ನೆಗಳನ್ನು ಗಮನಿಸುವುದಿಲ್ಲ.</string>
 
     <string name="edit_redact_box_summary">%2$s ನಲ್ಲಿ %1$s</string>
     <plurals name="edit_redact_box_areas">
@@ -53,7 +53,7 @@
         <item quantity="other">%2$d ಪುಟಗಳಲ್ಲಿ %1$d ರ ಮೇಲೆ ವಾಟರ್‌ಮಾರ್ಕ್</item>
     </plurals>
 
-    <string name="edit_protect_what_happens">ಫೈಲ್ ಅನ್ನು AES-256 ನಿಂದ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಪಾಸ್‌ವರ್ಡ್ ಇರುವವರು ಅದನ್ನು ತೆರೆಯಬಹುದು, ಮುದ್ರಿಸಬಹುದು, ನಕಲಿಸಬಹುದು ಮತ್ತು ಬದಲಿಸಬಹುದು; ಅದಿಲ್ಲದೆ ಯಾರೂ ತೆರೆಯಲಾರರು. ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡಿ: ಅದನ್ನು ಮರಳಿ ಪಡೆಯಲಾಗುವುದಿಲ್ಲ.</string>
+    <string name="edit_protect_what_happens">ಫೈಲ್ ಅನ್ನು AES-256 ನಿಂದ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿಡಿ: ಅದನ್ನು ಮರಳಿ ಪಡೆಯಲಾಗುವುದಿಲ್ಲ.</string>
     <string name="edit_protect_strength">ಬಲ: %1$s (ಸುಮಾರು %2$d ಬಿಟ್‌ಗಳು)</string>
     <string name="edit_protect_strength_weak">ದುರ್ಬಲ</string>
     <string name="edit_protect_strength_fair">ಪರವಾಗಿಲ್ಲ</string>
@@ -100,6 +100,6 @@
     <string name="edit_hf_room_shrink">ಪುಟ ಚಿಕ್ಕದು ಮಾಡಿ</string>
     <string name="edit_hf_room_margin">ಅಂಚು ಸೇರಿಸಿ</string>
     <string name="edit_hf_room_overlay">ಮೇಲೆ ಮುದ್ರಿಸಿ</string>
-    <string name="edit_hf_room_hint">ಹೆಡರ್ ಅಥವಾ ಫುಟರ್ ಹೋಗುವ ಜಾಗದಲ್ಲಿ ಪುಟದಲ್ಲಿ ಈಗಾಗಲೇ ಪಠ್ಯವಿದ್ದರೆ, ಸ್ವಯಂ ಪುಟವನ್ನು ಸ್ವಲ್ಪ ಚಿಕ್ಕದಾಗಿಸುತ್ತದೆ (10% ವರೆಗೆ) ಅಥವಾ ಪುಟಕ್ಕೆ ಪಟ್ಟಿ ಸೇರಿಸುತ್ತದೆ. ಮೇಲೆ ಮುದ್ರಿಸಿ ಅದರ ಮೇಲೆಯೇ ಮುದ್ರಿಸುತ್ತದೆ.</string>
+    <string name="edit_hf_room_hint">ಹೆಡರ್ ಅಥವಾ ಫುಟರ್ ಹೋಗುವ ಜಾಗದಲ್ಲಿ ಪುಟದಲ್ಲಿ ಈಗಾಗಲೇ ಪಠ್ಯವಿದ್ದರೆ, ಸ್ವಯಂ ಪುಟವನ್ನು ಸ್ವಲ್ಪ ಚಿಕ್ಕದಾಗಿಸುತ್ತದೆ (10% ವರೆಗೆ) ಅಥವಾ ಪುಟಕ್ಕೆ ಪಟ್ಟಿ ಸೇರಿಸುತ್ತದೆ.</string>
     <string name="edit_hf_placeholders_more">{date} ಇಂದಿನ ದಿನಾಂಕವಾಗುತ್ತದೆ, {name} ಫೈಲ್ ಹೆಸರು.</string>
 </resources>

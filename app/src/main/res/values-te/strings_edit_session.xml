@@ -11,7 +11,7 @@
     <!-- PLAN-edit-3: Save to the original. -->
     <string name="edit_session_before_edit_name">%1$s మార్పులకు ముందు</string>
     <string name="edit_session_signed_title">సంతకం చెల్లదు</string>
-    <string name="edit_session_signed_body">ఈ PDFకి డిజిటల్ సంతకం ఉంది. దానిపై మార్పులు సేవ్ చేస్తే సంతకం చెల్లదు. మార్పులకు ముందు ఉన్న వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో ఉంచబడుతుంది.</string>
+    <string name="edit_session_signed_body">ఈ PDFకి డిజిటల్ సంతకం ఉంది. దానిపై మార్పులు సేవ్ చేస్తే సంతకం చెల్లదు.</string>
     <string name="edit_session_signed_confirm">అయినా సేవ్ చేయండి</string>
     <string name="msg_edit_saved_original">అసలు ఫైల్‌లో సేవ్ అయింది. మార్పులకు ముందు ఉన్న వెర్షన్ ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో %1$s పేరుతో ఉంది.</string>
     <string name="msg_edit_original_unchanged">అసలు ఫైల్‌ను మార్చలేకపోయాం, కాబట్టి అది అలాగే ఉంది. మీ మార్పులు ఫైల్స్ › టూల్స్‌తో చేసినవి విభాగంలో కాపీగా సేవ్ అయ్యాయి.</string>
@@ -25,6 +25,6 @@
     <string name="viewer_limit_copy_title">కాపీ చేయడానికి అనుమతి లేదు</string>
     <string name="viewer_limit_copy_body">ఈ PDF టెక్స్ట్ లేదా పేజీలు కాపీ కాకుండా రక్షించబడ్డాయి. కొనసాగడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి.</string>
     <string name="viewer_limit_change_title">మార్పులకు అనుమతి లేదు</string>
-    <string name="viewer_limit_change_body">ఈ PDF మార్పులు జరగకుండా రక్షించబడింది. కొనసాగడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి. అది లేకుండా కూడా మీరు PDFను చదవవచ్చు, వెతకవచ్చు, వినవచ్చు, షేర్ చేయవచ్చు.</string>
+    <string name="viewer_limit_change_body">ఈ PDF మార్పులు జరగకుండా రక్షించబడింది. కొనసాగడానికి దాని అనుమతుల పాస్‌వర్డ్ నమోదు చేయండి.</string>
     <string name="tools_edit_mode_not_allowed">ఈ PDF ఇలాంటి మార్పును అనుమతించదు. మార్చడానికి దాన్ని దాని అనుమతుల పాస్‌వర్డ్‌తో “PDF టెక్స్ట్ మార్చండి” టూల్‌లో తెరవండి.</string>
 </resources>

@@ -11,7 +11,7 @@
     <!-- PLAN-edit-3: Save to the original. -->
     <string name="edit_session_before_edit_name">%1$s ಬದಲಾವಣೆಗಳ ಮೊದಲು</string>
     <string name="edit_session_signed_title">ಸಹಿ ಮಾನ್ಯವಾಗಿರುವುದಿಲ್ಲ</string>
-    <string name="edit_session_signed_body">ಈ PDF ಡಿಜಿಟಲ್ ಸಹಿ ಹೊಂದಿದೆ. ಇದರ ಮೇಲೆ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿದರೆ ಸಹಿ ಅಮಾನ್ಯವಾಗುತ್ತದೆ. ಬದಲಾವಣೆಗಳ ಹಿಂದಿನ ಆವೃತ್ತಿ ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.</string>
+    <string name="edit_session_signed_body">ಈ PDF ಡಿಜಿಟಲ್ ಸಹಿ ಹೊಂದಿದೆ. ಇದರ ಮೇಲೆ ಬದಲಾವಣೆಗಳನ್ನು ಉಳಿಸಿದರೆ ಸಹಿ ಅಮಾನ್ಯವಾಗುತ್ತದೆ.</string>
     <string name="edit_session_signed_confirm">ಆದರೂ ಉಳಿಸಿ</string>
     <string name="msg_edit_saved_original">ಮೂಲ ಫೈಲ್‌ಗೆ ಉಳಿಸಲಾಗಿದೆ. ಬದಲಾವಣೆಗಳ ಹಿಂದಿನ ಆವೃತ್ತಿ ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ %1$s ಹೆಸರಿನಲ್ಲಿದೆ.</string>
     <string name="msg_edit_original_unchanged">ಮೂಲ ಫೈಲ್ ಬದಲಾಯಿಸಲಾಗಲಿಲ್ಲ, ಹಾಗಾಗಿ ಅದು ಹಾಗೆಯೇ ಇದೆ. ನಿಮ್ಮ ಬದಲಾವಣೆಗಳು ಫೈಲ್‌ಗಳು › ಟೂಲ್‌ಗಳಿಂದ ಮಾಡಿದ್ದು ವಿಭಾಗದಲ್ಲಿ ಪ್ರತಿಯಾಗಿ ಉಳಿದಿವೆ.</string>
@@ -25,6 +25,6 @@
     <string name="viewer_limit_copy_title">ನಕಲಿಸಲು ಅನುಮತಿ ಇಲ್ಲ</string>
     <string name="viewer_limit_copy_body">ಈ PDFನ ಪಠ್ಯ ಅಥವಾ ಪುಟಗಳನ್ನು ನಕಲಿಸದಂತೆ ರಕ್ಷಿಸಲಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
     <string name="viewer_limit_change_title">ಬದಲಾವಣೆಗೆ ಅನುಮತಿ ಇಲ್ಲ</string>
-    <string name="viewer_limit_change_body">ಈ PDF ಬದಲಾವಣೆಗಳಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ. ಅದಿಲ್ಲದೆಯೂ ನೀವು PDF ಓದಬಹುದು, ಹುಡುಕಬಹುದು, ಕೇಳಬಹುದು ಮತ್ತು ಹಂಚಿಕೊಳ್ಳಬಹುದು.</string>
+    <string name="viewer_limit_change_body">ಈ PDF ಬದಲಾವಣೆಗಳಿಂದ ರಕ್ಷಿತವಾಗಿದೆ. ಮುಂದುವರಿಯಲು ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ.</string>
     <string name="tools_edit_mode_not_allowed">ಈ PDF ಇಂತಹ ಬದಲಾವಣೆಗೆ ಅನುಮತಿಸುವುದಿಲ್ಲ. ಬದಲಾಯಿಸಲು ಅದನ್ನು “PDF ಪಠ್ಯ ಬದಲಿಸಿ” ಟೂಲ್‌ನಲ್ಲಿ ಅದರ ಅನುಮತಿ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ತೆರೆಯಿರಿ.</string>
 </resources>

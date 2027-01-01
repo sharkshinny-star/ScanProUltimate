@@ -1122,8 +1122,8 @@ Measured("organise") {
                             askDownloadFor?.let { tag ->
                                 AlertDialog(
                                     onDismissRequest = { askDownloadFor = null },
-                                    title = { Text(stringResource(R.string.doc_translate_download_title)) },
-                                    text = { Text(stringResource(R.string.doc_translate_download_body, targetLabel)) },
+                                    title = { Text(stringResource(R.string.doc_translate_download_title, targetLabel)) },
+                                    text = { Text(stringResource(R.string.doc_translate_download_body)) },
                                     confirmButton = {
                                         TextButton(onClick = {
                                             downloadPrefs.approve(tag)

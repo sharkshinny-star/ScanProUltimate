@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_ux3_lock_after_title">എത്ര സമയത്തിന് ശേഷം ലോക്ക്</string>
-    <string name="settings_ux3_lock_after_body">ScanAnyTime പശ്ചാത്തലത്തിൽ എത്ര സമയം കഴിഞ്ഞാൽ വീണ്ടും അൺലോക്ക് ചെയ്യാൻ ആവശ്യപ്പെടണം. ഫോൺ റീസ്റ്റാർട്ട് ചെയ്താൽ എപ്പോഴും ലോക്ക് ആകും.</string>
+    <string name="settings_ux3_lock_after_body">ScanAnyTime പശ്ചാത്തലത്തിൽ എത്ര സമയം കഴിഞ്ഞാൽ വീണ്ടും അൺലോക്ക് ചെയ്യാൻ ആവശ്യപ്പെടണം.</string>
     <string name="settings_ux3_lock_immediately">ഉടൻ</string>
     <string name="settings_ux3_lock_30s">30 സെക്കൻഡ്</string>
     <string name="settings_ux3_lock_5min">5 മിനിറ്റ്</string>

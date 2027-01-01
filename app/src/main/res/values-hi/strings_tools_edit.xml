@@ -11,7 +11,7 @@
     <string name="edit_flatten_marked">निशान लगे हिस्से: पेज 1 के फ़ील्ड और टिप्पणियाँ, जो पेज का हिस्सा बन जाएँगी।</string>
     <string name="edit_flatten_fields">फ़ॉर्म फ़ील्ड</string>
     <string name="edit_flatten_comments">टिप्पणियाँ और स्टैम्प</string>
-    <string name="edit_flatten_what_happens">जिन फ़ॉर्म उत्तरों, टिप्पणियों, हाइलाइट और स्टैम्प का अपना रूप है, वे पेजों में बना दिए जाते हैं, इसलिए उन्हें फ़ील्ड या टिप्पणी की तरह बदला नहीं जा सकता। उत्तर पढ़ने और चुनने लायक टेक्स्ट बने रहते हैं, और PDF एडिटर से पेज की सामग्री अब भी बदली जा सकती है। लिंक, और बिना अपने रूप वाली टिप्पणियाँ, जैसी हैं वैसी रहती हैं। कुछ छिपाया नहीं जाता: शब्द हटाने के लिए “रिडैक्ट” का उपयोग करें।</string>
+    <string name="edit_flatten_what_happens">जिन फ़ॉर्म उत्तरों, टिप्पणियों, हाइलाइट और स्टैम्प का अपना रूप है, वे पेजों में बना दिए जाते हैं, इसलिए उन्हें फ़ील्ड या टिप्पणी की तरह बदला नहीं जा सकता। कुछ छिपाया नहीं जाता: शब्द हटाने के लिए “रिडैक्ट” का उपयोग करें।</string>
     <string name="edit_flatten_links">लिंक (बने रहेंगे)</string>
 
     <string name="edit_crop_size_change">पेज 1: %1$s → %2$s</string>
@@ -28,7 +28,7 @@
         <item quantity="other">%1$d मिलान</item>
     </plurals>
     <string name="edit_redact_none_on_first">पेज 1 पर कोई मिलान नहीं; मिलान बाद के पेजों पर हैं।</string>
-    <string name="edit_redact_search_rules">Match case चालू न हो तो बड़े-छोटे अक्षर और एक्सेंट नहीं देखे जाते। दो पंक्तियों में बँटे शब्द, और टिप्पणियों व फ़ॉर्म फ़ील्ड के शब्द भी मिलते हैं।</string>
+    <string name="edit_redact_search_rules">Match case चालू न हो तो बड़े-छोटे अक्षर और एक्सेंट नहीं देखे जाते।</string>
 
     <string name="edit_redact_box_summary">%2$s पर %1$s</string>
     <plurals name="edit_redact_box_areas">
@@ -53,7 +53,7 @@
         <item quantity="other">%2$d में से %1$d पेजों पर वॉटरमार्क</item>
     </plurals>
 
-    <string name="edit_protect_what_happens">फ़ाइल AES-256 से एन्क्रिप्ट होती है। जिसके पास पासवर्ड है वह इसे खोल, प्रिंट, कॉपी और बदल सकता है; उसके बिना कोई इसे नहीं खोल सकता। पासवर्ड संभालकर रखें: इसे वापस नहीं पाया जा सकता।</string>
+    <string name="edit_protect_what_happens">फ़ाइल AES-256 से एन्क्रिप्ट होती है। पासवर्ड संभालकर रखें: इसे वापस नहीं पाया जा सकता।</string>
     <string name="edit_protect_strength">मज़बूती: %1$s (लगभग %2$d बिट)</string>
     <string name="edit_protect_strength_weak">कमज़ोर</string>
     <string name="edit_protect_strength_fair">ठीक</string>
@@ -100,6 +100,6 @@
     <string name="edit_hf_room_shrink">पेज छोटा करें</string>
     <string name="edit_hf_room_margin">मार्जिन जोड़ें</string>
     <string name="edit_hf_room_overlay">ऊपर छापें</string>
-    <string name="edit_hf_room_hint">अगर पेज पर हेडर या फ़ुटर की जगह पहले से टेक्स्ट है, तो ऑटो पेज को थोड़ा छोटा करता है (10% तक) या पेज में एक पट्टी जोड़ता है। \"ऊपर छापें\" उसी के ऊपर छापता है।</string>
+    <string name="edit_hf_room_hint">अगर पेज पर हेडर या फ़ुटर की जगह पहले से टेक्स्ट है, तो ऑटो पेज को थोड़ा छोटा करता है (10% तक) या पेज में एक पट्टी जोड़ता है।</string>
     <string name="edit_hf_placeholders_more">{date} आज की तारीख बन जाता है, {name} फ़ाइल का नाम।</string>
 </resources>

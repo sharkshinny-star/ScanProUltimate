@@ -28,7 +28,7 @@
     <string name="tools_unlock_no_open_password_title">തുറക്കാൻ പാസ്‌വേഡ് ഇല്ല</string>
     <string name="tools_unlock_no_password_title">ഈ PDF-ന് പാസ്‌വേഡ് ഇല്ല</string>
     <string name="tools_unlock_restricted_body">ഈ PDF പാസ്‌വേഡ് ഇല്ലാതെ തുറക്കും, പക്ഷേ എഡിറ്റിംഗിനോ കോപ്പി ചെയ്യുന്നതിനോ നിയന്ത്രണങ്ങളുണ്ട്. അതിന്റെ അനുമതി പാസ്‌വേഡ് ഉപയോഗിച്ച് അവ നീക്കം ചെയ്യാം, അല്ലെങ്കിൽ വെറുതെ കാണാം.</string>
-    <string name="tools_unlock_limits_prompt">ഈ PDF പ്രിന്റ് ചെയ്യുന്നതോ പകർത്തുന്നതോ എഡിറ്റ് ചെയ്യുന്നതോ നിയന്ത്രിക്കുന്നു. നിയന്ത്രണങ്ങൾ നീക്കാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക. PDF തുറക്കാൻ മാത്രമുള്ള പാസ്‌വേഡിന് അവ നീക്കാനാവില്ല.</string>
+    <string name="tools_unlock_limits_prompt">ഈ PDF പ്രിന്റ് ചെയ്യുന്നതോ പകർത്തുന്നതോ എഡിറ്റ് ചെയ്യുന്നതോ നിയന്ത്രിക്കുന്നു. നിയന്ത്രണങ്ങൾ നീക്കാൻ അതിന്റെ അനുമതി പാസ്‌വേഡ് നൽകുക.</string>
     <string name="tools_unlock_nothing_body">അൺലോക്ക് ചെയ്യാൻ ഒന്നുമില്ല. ഇത് കാണാം, അല്ലെങ്കിൽ പകരം പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിക്കാം.</string>
     <string name="tools_unlock_remove_restrictions">നിയന്ത്രണങ്ങൾ നീക്കുക</string>
     <string name="tools_unlock_set_password">പാസ്‌വേഡ് സജ്ജമാക്കുക</string>
@@ -47,7 +47,7 @@
     <string name="tools_organize_single_page_desc">ഈ PDF-ൽ 1 പേജ് മാത്രമേയുള്ളൂ, അതിനാൽ ഇത് ക്രമീകരിക്കാൻ കഴിയില്ല. ക്രമീകരിക്കാൻ 2 അല്ലെങ്കിൽ കൂടുതൽ പേജുകൾ ആവശ്യമാണ്.</string>
     <string name="tools_extract_single_page_title">പേജുകൾ വേർതിരിച്ചെടുക്കാൻ കഴിയില്ല</string>
     <string name="tools_extract_single_page_hint">ഈ ഡോക്യുമെന്റിൽ 1 പേജ് മാത്രമേയുള്ളൂ</string>
-    <string name="tools_extract_single_page_desc">ഈ PDF-ൽ 1 പേജ് മാത്രമേയുള്ളൂ, അതിനാൽ ഇത് വേർതിരിച്ചെടുക്കാൻ കഴിയില്ല. പേജുകൾ വേർതിരിച്ചെടുക്കാൻ ഡോക്യുമെന്റിൽ 2 അല്ലെങ്കിൽ അതിൽ കൂടുതൽ പേജുകൾ ഉണ്ടായിരിക്കണം.</string>
+    <string name="tools_extract_single_page_desc">ഈ PDF-ൽ 1 പേജ് മാത്രമേയുള്ളൂ, അതിനാൽ ഇത് വേർതിരിച്ചെടുക്കാൻ കഴിയില്ല.</string>
     <string name="tools_organizer_protected">ഈ PDF പാസ്‌വേഡ് ഉപയോഗിച്ച് സംരക്ഷിച്ചതാണ്. ആദ്യം PDF അൺലോക്ക് ടൂൾ ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക.</string>
     <string name="tools_organizer_open_failed">ഈ PDF തുറക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_organizer_extract_title">എടുക്കേണ്ട പേജുകൾ തിരഞ്ഞെടുക്കുക</string>
@@ -72,7 +72,7 @@
     <string name="tools_form_clear_choice">തിരഞ്ഞെടുപ്പ് മായ്ക്കുക</string>
     <string name="tools_form_none">ഒന്നുമില്ല</string>
     <string name="tools_ocr_title">തിരയാവുന്നതാക്കുക</string>
-    <string name="tools_ocr_body">ടെക്സ്റ്റ് ഇല്ലാത്ത പേജുകൾ ഈ ഫോണിൽ തന്നെ വായിച്ച് അദൃശ്യമായ ടെക്സ്റ്റ് ലെയർ ചേർക്കും, അതിനാൽ തിരയാനും തിരഞ്ഞെടുക്കാനും കോപ്പി ചെയ്യാനും കഴിയും. ഇതിനകം ടെക്സ്റ്റ് ഉള്ള പേജുകൾ അതേപടി നിലനിർത്തും.</string>
+    <string name="tools_ocr_body">ടെക്സ്റ്റ് ഇല്ലാത്ത പേജുകൾ ഈ ഫോണിൽ തന്നെ വായിച്ച് അദൃശ്യമായ ടെക്സ്റ്റ് ലെയർ ചേർക്കും, അതിനാൽ തിരയാനും തിരഞ്ഞെടുക്കാനും കോപ്പി ചെയ്യാനും കഴിയും.</string>
     <string name="tools_ocr_language">ടെക്സ്റ്റിന്റെ ഭാഷ</string>
     <string name="tools_ocr_latin_label">ലാറ്റിൻ (ഇംഗ്ലീഷ്, സ്പാനിഷ്, ഫ്രഞ്ച്…)</string>
     <string name="viewer_search_placeholder">PDF-ൽ വാക്ക് തിരയുക…</string>
@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">യഥാർത്ഥത്തിൽ നിന്ന് വ്യത്യസ്തമായ വലുപ്പം തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_title">പൂരിപ്പിക്കാവുന്ന ഫീൽഡുകളില്ല</string>
     <string name="tools_fill_no_fields_action">PDF-ൽ ടൈപ്പ് ചെയ്യുക</string>
-    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanAnyTime അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും. അതിന്റെ പേജുകളിൽ എവിടെയും എഴുതാനോ ഒപ്പിടാനോ കഴിയും. തുടരാൻ താഴെയുള്ള ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക.</string>
+    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanAnyTime അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും.</string>
     <string name="tools_fill_no_fields_scan_action">സ്കാൻ ചെയ്ത ഫോം ആയി പൂരിപ്പിക്കുക</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ലേക്ക് റീസൈസ് ചെയ്തു (%3$s)</string>
 
@@ -469,7 +469,7 @@
     <string name="tools_card_invert_pdf">PDF നിറങ്ങൾ മാറ്റുക</string>
     <string name="tools_tile_invert_pdf">നിറങ്ങൾ മാറ്റുക</string>
     <string name="tools_desc_invert_pdf">രാത്രി വായനയ്ക്കായി ഡാർക്ക് മോഡ് PDF</string>
-    <string name="tools_invert_confirm_body">സ്കാൻ ചെയ്ത പേജുകളുടെ നിറങ്ങൾ മാത്രം വിപരീതമാകും; അവയുടെ റെസല്യൂഷനും തിരയാവുന്ന ടെക്സ്റ്റും അതേപടി നിലനിൽക്കും. മറ്റ് പേജുകൾ %1$d dpi-ൽ വിപരീത നിറങ്ങളിൽ വീണ്ടും വരയ്ക്കുന്നു: വെള്ള പേപ്പർ കറുപ്പാകും, ഇരുണ്ട ടെക്സ്റ്റ് ഇളം നിറമാകും, അവയുടെ ടെക്സ്റ്റ് പിന്നീട് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല, അതിനാൽ അത് തിരയാനോ പകർത്താനോ പിന്നീട് \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക. ഒറിജിനൽ മാറില്ല.</string>
+    <string name="tools_invert_confirm_body">നിറങ്ങൾ തിരിച്ചിട്ട ഒരു പകർപ്പ് ഉണ്ടാക്കുന്നു. സ്കാൻ അല്ലാത്ത പേജുകളിലെ വാചകം ചിത്രമാകും (%1$d dpi), അത് തിരഞ്ഞെടുക്കാനാവില്ല.</string>
     <string name="tools_invert_confirm_action">നിറങ്ങൾ മാറ്റുക</string>
     <string name="tools_invert_progress">നിറങ്ങൾ മാറ്റുന്നു…</string>
     <string name="tools_invert_err_failed">ഈ PDF-ന്റെ നിറങ്ങൾ മാറ്റാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
@@ -488,7 +488,7 @@
     <string name="hint_tool_edit_pdf">ടെക്സ്റ്റിന്റെ ഏത് വരിയിലും ടാപ്പ് ചെയ്ത് വാക്കുകൾ, ഫോണ്ട്, ബോൾഡ്, ഇറ്റാലിക് അല്ലെങ്കിൽ വലുപ്പം മാറ്റാം.</string>
     <string name="tools_edit_save">PDF സേവ് ചെയ്യുക</string>
     <string name="tools_edit_no_text">ഈ പേജിൽ ടെക്സ്റ്റ് ഇല്ല. സ്കാൻ ചെയ്ത പേജ് ഒരു ചിത്രമാണ്: ആദ്യം \"തിരയാവുന്നതാക്കുക\" ഉപയോഗിക്കുക.</string>
-    <string name="tools_edit_hidden_text">ഈ ടെക്സ്റ്റ് സ്കാൻ ചെയ്ത പേജിന്റെ മറഞ്ഞ OCR പാളിയാണ്. കാണുന്ന വാക്കുകൾ ചിത്രത്തിന്റെ ഭാഗമാണ്, അതിനാൽ ഇവിടെ അവ എഡിറ്റ് ചെയ്യാനാവില്ല. “ഭാഗങ്ങൾ മറയ്ക്കുക” ഉപയോഗിച്ച് അവ മറച്ച്, തുടർന്ന് “ടെക്സ്റ്റ് ചേർക്കുക” ഉപയോഗിക്കുക.</string>
+    <string name="tools_edit_hidden_text">കാണുന്ന വാക്കുകൾ ചിത്രത്തിന്റെ ഭാഗമാണ്, അതിനാൽ ഇവിടെ അവ എഡിറ്റ് ചെയ്യാനാവില്ല. “ഭാഗങ്ങൾ മറയ്ക്കുക” ഉപയോഗിച്ച് അവ മറച്ച്, തുടർന്ന് “ടെക്സ്റ്റ് ചേർക്കുക” ഉപയോഗിക്കുക.</string>
     <string name="tools_edit_past_edge">ചില ടെക്സ്റ്റ് പേജിന്റെ അറ്റത്തിനപ്പുറം പോകുന്നു, മുറിഞ്ഞുപോകും. പേജിനുള്ളിൽ നിർത്താൻ വ്രാപ്പിംഗ് ഓണാക്കുക.</string>
     <string name="tools_edit_err_open">ഈ PDF മാറ്റാൻ തുറക്കാനായില്ല. അത് കേടായതോ പാസ്‌വേഡ് ഉള്ളതോ ആകാം. മറ്റൊരു ഫയൽ പരീക്ഷിക്കുക.</string>
     <string name="tools_edit_dialog_title">ടെക്സ്റ്റ് മാറ്റുക</string>

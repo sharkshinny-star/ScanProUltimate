@@ -117,7 +117,7 @@
     <string name="cvt_ximg_fact_pictures">ಚಿತ್ರಗಳು</string>
     <string name="cvt_ximg_fact_pages">ಚಿತ್ರಗಳಿರುವ ಪುಟಗಳು</string>
     <string name="cvt_ximg_fact_formats">ಫಾರ್ಮ್ಯಾಟ್‌ಗಳು</string>
-    <string name="cvt_ximg_hint">JPG ಚಿತ್ರಗಳನ್ನು ಇದ್ದಂತೆಯೇ ಉಳಿಸಲಾಗುತ್ತದೆ, ಗುಣಮಟ್ಟ ಕಳೆಯದೆ; ಉಳಿದವು ಮತ್ತು ಪಾರದರ್ಶಕ ಭಾಗವಿರುವವು PNG ಆಗಿ ಉಳಿಯುತ್ತವೆ. ಹಲವು ಪುಟಗಳಲ್ಲಿ ಬಳಸಿದ ಚಿತ್ರವನ್ನು ಒಮ್ಮೆ ಮಾತ್ರ ಉಳಿಸಲಾಗುತ್ತದೆ.</string>
+    <string name="cvt_ximg_hint">JPG ಚಿತ್ರಗಳನ್ನು ಇದ್ದಂತೆಯೇ ಉಳಿಸಲಾಗುತ್ತದೆ, ಗುಣಮಟ್ಟ ಕಳೆಯದೆ; ಉಳಿದವು ಮತ್ತು ಪಾರದರ್ಶಕ ಭಾಗವಿರುವವು PNG ಆಗಿ ಉಳಿಯುತ್ತವೆ.</string>
     <plurals name="cvt_ximg_tiny">
         <item quantity="one">%1$d ತುಂಬಾ ಚಿಕ್ಕ ಚಿತ್ರ (ಗೆರೆ, ಬುಲೆಟ್ ಅಥವಾ ಖಾಲಿ ಜಾಗ) ಬಿಡಲಾಗಿದೆ.</item>
         <item quantity="other">%1$d ತುಂಬಾ ಚಿಕ್ಕ ಚಿತ್ರಗಳನ್ನು (ಗೆರೆಗಳು, ಬುಲೆಟ್‌ಗಳು, ಖಾಲಿ ಜಾಗ) ಬಿಡಲಾಗಿದೆ.</item>

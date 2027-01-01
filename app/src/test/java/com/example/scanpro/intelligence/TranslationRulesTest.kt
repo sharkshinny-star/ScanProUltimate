@@ -83,4 +83,12 @@ class TranslationRulesTest {
             runBlocking { translator.translate(text, "te") }
         )
     }
+
+    /** F984: a form's labels, names and places look like other languages to the guesser. */
+    @Test fun aFormsLabelsAndNamesAreTranslatedWhateverTheyLookLike() {
+        for (label in listOf("District Officer", "GARDENIA MARIGOLD THISTLE ROSEBUD OF RIVERTON MEADOWFIELD HILLS", "Scholarship Apply date School/Equivalent HT No Course Name"))
+            assertFalse(label, TranslationRules.leaveAsIs(label, "en"))
+        assertTrue(TranslationRules.leaveAsIs("यह बगीचा छोटा है और पड़ोसी शाम को गाँव के मंदिर में मिलते हैं और बातें करते हैं ".repeat(2), "en"))
+        assertTrue(TranslationRules.leaveAsIs("Le jardin est dans une petite rue et les voisins sont avec nous pour la fête. ".repeat(3), "en"))
+    }
 }

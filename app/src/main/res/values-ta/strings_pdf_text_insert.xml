@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="tools_card_pdf2text">PDF இலிருந்து Word, Excel அல்லது உரை</string>
-    <string name="tools_pdf2text_body">இந்த PDF-ஐ திருத்தக்கூடிய Word ஆவணம், Excel பணிப்புத்தகம் அல்லது வெற்று உரைக் கோப்பாக மாற்றுகிறது. உரை உள்ள பக்கங்கள் அப்படியே நகலெடுக்கப்படும்; ஸ்கேன் செய்த பக்கங்கள் இந்த போனிலேயே படிக்கப்படும்.</string>
+    <string name="tools_pdf2text_body">இந்த PDF-ஐ திருத்தக்கூடிய Word ஆவணம், Excel பணிப்புத்தகம் அல்லது வெற்று உரைக் கோப்பாக மாற்றுகிறது.</string>
     <string name="tools_pdf2text_format">இவ்வாறு சேமி</string>
     <string name="tools_pdf2text_word">Word ஆவணம் (.docx)</string>
     <string name="tools_pdf2text_plain">எளிய உரை (.txt)</string>
@@ -28,7 +28,7 @@
 
     <string name="tools_organizer_insert_pages">மற்றொரு PDF இலிருந்து பக்கங்களைச் சேர்…</string>
     <string name="tools_insert_title">பக்கங்களைச் சேர்</string>
-    <string name="tools_insert_body">மற்றொரு PDF ஐத் தேர்ந்தெடுத்து, அதன் எந்தப் பக்கங்களை எங்கே சேர்க்க வேண்டும் எனச் சொல்லுங்கள். உங்கள் PDF மாறாது; முடிவு புதிய PDF ஆகச் சேமிக்கப்படும்.</string>
+    <string name="tools_insert_body">மற்றொரு PDF ஐத் தேர்ந்தெடுத்து, அதன் எந்தப் பக்கங்களை எங்கே சேர்க்க வேண்டும் எனச் சொல்லுங்கள்.</string>
     <string name="tools_insert_choose_pdf">PDF ஐத் தேர்ந்தெடு</string>
     <string name="tools_insert_which_pages">சேர்க்க வேண்டிய பக்கங்கள்</string>
     <string name="tools_insert_all_pages">அனைத்துப் பக்கங்களும்</string>

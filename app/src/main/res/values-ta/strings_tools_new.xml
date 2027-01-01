@@ -36,7 +36,7 @@
         <item quantity="other">%1$d வெற்றுப் பக்கங்கள் அகற்றப்பட்டன</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">ஸ்கேன் செய்த பக்கங்கள் சாம்பல் நிறத்துக்கு மட்டும் மாற்றப்படும்; அவற்றின் தெளிவுத்திறனும் தேடக்கூடிய உரையும் அப்படியே இருக்கும். மற்ற பக்கங்கள் %1$d dpi-இல் சாம்பல் நிழல்களில் மீண்டும் வரையப்படும், அவற்றின் உரையை இனி தேர்ந்தெடுக்க முடியாது, எனவே அதைத் தேட அல்லது நகலெடுக்கப் பின்னர் \"தேடக்கூடியதாக்கு\" பயன்படுத்தவும். மூலக் கோப்பு மாறாது.</string>
+    <string name="tools_grey_confirm_body">சாம்பல் நிற நகலை உருவாக்கும். ஸ்கேன் அல்லாத பக்கங்களின் உரை படமாகும் (%1$d dpi), அதைத் தேர்ந்தெடுக்க முடியாது.</string>
     <string name="tools_grey_confirm_action">கிரேஸ்கேல் ஆக்கு</string>
     <string name="tools_grey_progress">கிரேஸ்கேலுக்கு மாற்றுகிறது…</string>
     <string name="tools_grey_err_failed">இந்த PDF-ஐக் கிரேஸ்கேலுக்கு மாற்ற முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
@@ -91,7 +91,7 @@
     <string name="edit_crop_shape">பக்க வடிவம்</string>
     <string name="tools_desc_crop_pdf">ஓரங்களை அல்லது வெற்றிடத்தை நீக்கு</string>
     <string name="hint_tool_crop_pdf">ஒவ்வொரு பக்கத்தின் ஓரங்களையும் வெட்டுங்கள்: உள்ளடக்கத்தைச் சுற்றி தானாக, அல்லது மில்லிமீட்டரில். உரை அடுக்கு அப்படியே இருக்கும்.</string>
-    <string name="tools_crop_pdf_body">தானியங்கி ஒவ்வொரு பக்கத்தையும் உள்ளடக்கத்தைச் சுற்றி சிறிது இடைவெளியுடன் வெட்டுகிறது; ஓரங்கள் நீங்கள் அமைத்த அளவை ஒவ்வொரு பக்கத்திலிருந்தும் காட்டப்படும் விதத்தில் வெட்டுகிறது. எதுவும் நீக்கப்படவில்லை, எனவே பின்னர் பழுதுநீக்கம் மூலம் பக்கங்களை மீட்கலாம்.</string>
+    <string name="tools_crop_pdf_body">எதுவும் நீக்கப்படவில்லை, எனவே பின்னர் பழுதுநீக்கம் மூலம் பக்கங்களை மீட்கலாம்.</string>
     <string name="tools_crop_pdf_mode_auto">தானாக வெட்டு</string>
     <string name="tools_crop_pdf_padding">உள்ளடக்கத்தைச் சுற்றிய இடைவெளி</string>
     <string name="tools_crop_pdf_mm">%1$d மிமீ</string>
@@ -107,7 +107,7 @@
     <string name="tools_tile_redact">மறை</string>
     <string name="tools_desc_redact">சொற்களை நிரந்தரமாகக் கறுப்பாக்கு</string>
     <string name="hint_tool_redact">பெயர்கள், எண்கள் அல்லது எந்தச் சொற்களையும் எங்கு இருந்தாலும் கறுப்பாக்குங்கள். பொருந்திய பக்கங்கள் படங்களாகின்றன, எனவே சொற்கள் உண்மையிலேயே நீங்கும், மூடப்படுவதில்லை.</string>
-    <string name="tools_redact_body">ஒவ்வொரு பொருத்தமும் கறுப்பாக வரையப்பட்டு, பொருத்தம் உள்ள ஒவ்வொரு பக்கமும் படமாக மீண்டும் வரையப்படுகிறது, எனவே உரையை மீட்க முடியாது. பொருத்தம் இல்லாத பக்கங்கள் தங்கள் உரையை வைத்திருக்கும். உரை மீண்டும் வேண்டுமெனில் பிறகு “தேடக்கூடியதாக்கு”-ஐப் பயன்படுத்தவும்.</string>
+    <string name="tools_redact_body">ஒவ்வொரு பொருத்தமும் கறுப்பாக வரையப்பட்டு, பொருத்தம் உள்ள ஒவ்வொரு பக்கமும் படமாக மீண்டும் வரையப்படுகிறது, எனவே உரையை மீட்க முடியாது.</string>
     <string name="tools_redact_terms_label">கறுப்பாக்க வேண்டிய சொற்கள்</string>
     <string name="tools_redact_terms_hint">வரிக்கு ஒன்று, அல்லது காற்புள்ளியால் பிரித்து</string>
     <string name="tools_redact_match_case">பெரிய, சிறிய எழுத்துகளைப் பொருத்து</string>
@@ -141,7 +141,7 @@
     <string name="tools_tile_nup">N-up</string>
     <string name="tools_desc_nup">ஒரு தாளில் 2 அல்லது 4 பக்கங்கள்</string>
     <string name="hint_tool_nup">ஒவ்வொரு தாளிலும் இரண்டு அல்லது நான்கு பக்கங்கள், படிக்கும் வரிசையில்: வரைவுகள், ஸ்லைடுகள் அல்லது கையேடுகள் அச்சிட.</string>
-    <string name="tools_nup_body">பக்கங்கள் சிறிதாக்கப்பட்டு படிக்கும் வரிசையில் அருகருகே வைக்கப்படுகின்றன. உரையும் படங்களும் கூர்மையாக இருக்கும்: எதுவும் மீண்டும் வரையப்படவில்லை, நகர்த்தி சிறிதாக்கப்படுகிறது மட்டுமே.</string>
+    <string name="tools_nup_body">பக்கங்கள் சிறிதாக்கப்பட்டு படிக்கும் வரிசையில் அருகருகே வைக்கப்படுகின்றன.</string>
     <string name="tools_nup_action">தாள்களை உருவாக்கு</string>
     <string name="tools_nup_progress">தாள்கள் அமைக்கப்படுகின்றன…</string>
     <string name="tools_nup_err_failed">இந்த PDF-ஐ அமைக்க முடியவில்லை. அது சேதமடைந்திருக்கலாம் அல்லது கடவுச்சொல்லால் பாதுகாக்கப்பட்டிருக்கலாம். வேறொரு ஃபைலை முயலுங்கள்.</string>
@@ -159,7 +159,7 @@
     <string name="tools_tile_header_footer">மேல்/கீழ் குறிப்பு</string>
     <string name="tools_desc_header_footer">மேலே அல்லது கீழே உரை</string>
     <string name="hint_tool_header_footer">ஒவ்வொரு பக்கத்தின் மேலோ கீழோ ஒரு வரி: தலைப்பு, தேதி அல்லது கோப்புக் குறிப்பு.</string>
-    <string name="tools_hf_body">உரை ஒவ்வொரு பக்கத்திலும் காட்டப்படும் விதத்தில் சேர்க்கப்படுகிறது; மற்றவை அப்படியே இருக்கும். பக்க எண்ணுக்கு {page}, மொத்தப் பக்கங்களுக்கு {total} என்று எழுதுங்கள்.</string>
+    <string name="tools_hf_body">பக்க எண்ணுக்கு {page}, மொத்தப் பக்கங்களுக்கு {total} என்று எழுதுங்கள்.</string>
     <string name="tools_hf_header_label">மேற்குறிப்பு (பக்கத்தின் மேலே)</string>
     <string name="tools_hf_footer_label">கீழ்க்குறிப்பு (பக்கத்தின் கீழே)</string>
     <string name="tools_hf_placeholders_hint">{page} பக்க எண்ணாகவும், {total} மொத்தப் பக்கங்களாகவும் மாறும்.</string>
@@ -185,7 +185,7 @@
     <string name="tools_tile_redact_box">பகுதி மறைப்பு</string>
     <string name="tools_desc_redact_box">கறுப்பாக்கப் பெட்டிகள் வரையுங்கள்</string>
     <string name="hint_tool_redact_box">பக்கத்தில் எதன் மீதும் பெட்டிகள் வரையுங்கள்: புகைப்படம், கையொப்பம், கையெழுத்து. பெட்டிகள் நிரந்தரமாகக் கறுப்பாகும்.</string>
-    <string name="tools_redact_box_hint">பெட்டி வரைய பக்கத்தில் இழுக்கவும். பெட்டியைத் தேர்வு செய்யத் தொடவும், பின் நகர்த்த இழுக்கவும் அல்லது அளவு மாற்ற பிடிகளை இழுக்கவும்.</string>
+    <string name="tools_redact_box_hint">பெட்டி வரைய பக்கத்தில் இழுக்கவும்.</string>
     <string name="tools_redact_box_peek">பெட்டிகளின் கீழே பார்</string>
     <string name="tools_redact_box_every_page">ஒவ்வொரு பக்கத்திலும் இதே இடம்</string>
     <string name="tools_redact_preview_title">சேமிக்கும் முன் சரிபார்க்கவும்</string>
@@ -234,7 +234,7 @@
     </plurals>
     <string name="wm_remove_none">வாட்டர்மார்க் எதுவும் இல்லை. ஸ்கேன் செய்த பக்கத்தின் படத்தின் பகுதியாக உள்ள வாட்டர்மார்க்கை நீக்க முடியாது; பகுதிகளை மறை மூலம் அதை மூடலாம்.</string>
     <string name="wm_remove_action">வாட்டர்மார்க்கை நீக்கு</string>
-    <string name="wm_remove_note">ScanAnyTime, Acrobat அல்லது Word சேர்த்த வாட்டர்மார்க்குகளையும், பெரும்பாலான பக்கங்களில் சாய்வாக அல்லது ஒளிபுகும் வகையில் திரும்பத் திரும்ப வரும் உரை அல்லது படங்களையும் நீக்குகிறது. ஒவ்வொரு பக்கத்தின் மீதி பகுதி அப்படியே இருக்கும்.</string>
+    <string name="wm_remove_note">ScanAnyTime, Acrobat அல்லது Word சேர்த்த வாட்டர்மார்க்குகளையும், பெரும்பாலான பக்கங்களில் சாய்வாக அல்லது ஒளிபுகும் வகையில் திரும்பத் திரும்ப வரும் உரை அல்லது படங்களையும் நீக்குகிறது.</string>
     <string name="wm_replace_existing">இந்த PDF-இல் ஏற்கனவே உள்ள வாட்டர்மார்க்கை மாற்றவும்</string>
     <string name="pn_existing_title">இந்த PDF-இல் ஏற்கனவே பக்க எண்கள் உள்ளன</string>
     <plurals name="pn_existing_body">
@@ -253,8 +253,8 @@
     <string name="tools_card_compare">PDF ஒப்பிடு</string>
     <string name="tools_tile_compare">ஒப்பிடு</string>
     <string name="tools_desc_compare">இரண்டு பதிப்புகளுக்கு இடையே என்ன மாறியது எனக் காட்டு</string>
-    <string name="hint_tool_compare">ஒரு PDF-இன் பழைய மற்றும் புதிய பதிப்புகளைத் தேர்வுசெய்யவும். சேர்த்த சொற்கள் ஹைலைட் செய்யப்பட்டு, நீக்கிய சொற்கள் குறிப்புகளில் காட்டப்பட்டு புதியது திரும்ப வரும்.</string>
-    <string name="tools_compare_body">உரை மட்டுமே ஒப்பிடப்படும், படங்களோ வடிவமைப்போ அல்ல; இடைவெளி வேறுபாடுகள் கணக்கில் வராது. முடிவு முன்னால் சுருக்கம் உள்ள மாறிய PDF: சேர்த்த சொற்கள் பச்சையில் ஹைலைட், நீக்கிய சொற்கள் சிவப்புக் குறிப்புகளில்; எந்த PDF ரீடரும் இவற்றைக் காட்டும்.</string>
+    <string name="hint_tool_compare">ஒரு PDF-இன் பழைய மற்றும் புதிய பதிப்புகளைத் தேர்வுசெய்யவும்.</string>
+    <string name="tools_compare_body">உரையை மட்டும் ஒப்பிடும். சேர்த்த சொற்கள் பச்சையாகும்; நீக்கிய சொற்கள் சிவப்புக் குறிப்புகளில் இருக்கும்.</string>
     <string name="tools_compare_original">அசல் (பழையது)</string>
     <string name="tools_compare_changed">மாறியது (புதியது)</string>
     <string name="tools_compare_choose">PDF-ஐத் தேர்வுசெய்</string>
@@ -298,8 +298,8 @@
     <string name="tools_card_batch">தொகுப்புச் செயலாக்கம்</string>
     <string name="tools_tile_batch">தொகுப்பு</string>
     <string name="tools_desc_batch">பல PDF-களில் ஒரே படிகளை ஒரே நேரத்தில் இயக்கவும்</string>
-    <string name="hint_tool_batch">50 வரை PDF-களைத் தேர்ந்தெடுத்து, ஒவ்வொன்றிலும் சுருக்கம், வாட்டர்மார்க், பக்க எண்கள் போன்ற படிகளின் தொடரை இயக்கவும். மீண்டும் பயன்படுத்த தொடரைச் சேமிக்கவும்.</string>
-    <string name="tools_batch_body">ஒவ்வொரு கோப்பும் படிகளை வரிசையாகக் கடக்கிறது; ஒவ்வொரு படியும் முந்தைய படியின் முடிவில் வேலை செய்கிறது. செயலாக்க முடியாத கோப்பு தவிர்க்கப்பட்டு இறுதியில் பட்டியலிடப்படும்; மற்றவை முடிவடையும். பல முடிவுகள் ஒரே zip ஆக வரும்.</string>
+    <string name="hint_tool_batch">50 வரை PDF-களைத் தேர்ந்தெடுத்து, ஒவ்வொன்றிலும் சுருக்கம், வாட்டர்மார்க், பக்க எண்கள் போன்ற படிகளின் தொடரை இயக்கவும்.</string>
+    <string name="tools_batch_body">செயலாக்க முடியாத கோப்பு தவிர்க்கப்பட்டு இறுதியில் பட்டியலிடப்படும்; மற்றவை முடிவடையும். பல முடிவுகள் ஒரே zip ஆக வரும்.</string>
     <string name="tools_batch_too_many">தொகுப்புச் செயலாக்கம் அதிகபட்சம் %1$d கோப்புகளை ஏற்கும், எனவே முதல் %1$d மட்டும் வைக்கப்பட்டன.</string>
     <string name="tools_batch_files_title">கோப்புகள்</string>
     <string name="tools_batch_chains_title">தயார் மற்றும் சேமித்த தொடர்கள்</string>
@@ -467,7 +467,7 @@
     <string name="tools_tile_sanitise">மறைந்த தரவு</string>
     <string name="tools_desc_sanitise">மெட்டாடேட்டா, ஸ்கிரிப்ட், இணைப்புகள் மற்றும் பலவற்றை அகற்று</string>
     <string name="hint_tool_sanitise">PDF-இல் பக்கங்களைத் தவிர உள்ளவற்றைக் கண்டறிந்து அகற்றவும்: ஆவண விவரங்கள், இணைக்கப்பட்ட கோப்புகள், ஸ்கிரிப்ட்கள், மறைந்த அடுக்குகள், கருத்துகள், படிவ பதில்கள் மற்றும் பழைய பதிப்புகள்.</string>
-    <string name="sanitise_body">முடிவு ஒரு புதிய நகல்; உங்கள் அசல் கோப்பு மாறாது. கடவுச்சொல் பாதுகாக்கப்பட்ட PDF முதலில் திறக்கப்பட்டு, முடிவு அதே கடவுச்சொல்லால் மீண்டும் பூட்டப்படும்.</string>
+    <string name="sanitise_body">முடிவு ஒரு புதிய நகல்; உங்கள் அசல் கோப்பு மாறாது.</string>
     <string name="sanitise_progress">மறைந்த தரவு அகற்றப்படுகிறது…</string>
     <string name="sanitise_err_failed">இந்த PDF-ஐச் சுத்தம் செய்ய முடியவில்லை</string>
     <string name="sanitise_err_layers">ஒரு மறைந்த அடுக்கைப் படிக்க முடியவில்லை, எனவே எதுவும் அகற்றப்படவில்லை. மற்றவற்றை அகற்ற “மறைந்த அடுக்குகள்” என்பதன் டிக்கை நீக்கவும்.</string>
@@ -540,14 +540,14 @@
     <string name="bookmarks_edit_title">புக்மார்க்கைத் திருத்து</string>
     <string name="bookmarks_title_label">தலைப்பு</string>
     <string name="bookmarks_headings_title">கண்டறிந்த தலைப்புகள்</string>
-    <string name="bookmarks_headings_none">தலைப்புகள் எதுவும் கிடைக்கவில்லை. முதன்மை உரையை விடப் பெரிய அல்லது தடித்த வரிகள், அல்லது “1.2 தலைப்பு” போல எண்ணிடப்பட்டவை தலைப்புகள். ஸ்கேன் செய்த பக்கங்களுக்கு முதலில் OCR தேவை.</string>
+    <string name="bookmarks_headings_none">தலைப்புகள் எதுவும் கிடைக்கவில்லை. ஸ்கேன் செய்த பக்கங்களுக்கு முதலில் OCR தேவை.</string>
     <string name="bookmarks_headings_body">தலைப்பு அல்லாத வரியின் குறியை நீக்கவும். புக்மார்க்குகளைச் சேமி என்பதைத் தட்டும் வரை எதுவும் சேமிக்கப்படாது.</string>
     <string name="bookmarks_headings_replace">தற்போதைய புக்மார்க்குகளை மாற்று</string>
     <plurals name="bookmarks_headings_use">
         <item quantity="one">%d தலைப்பைப் பயன்படுத்து</item>
         <item quantity="other">%d தலைப்புகளைப் பயன்படுத்து</item>
     </plurals>
-    <string name="bookmarks_body">ஒரு புக்மார்க்கைத் திருத்த, நகர்த்த, உள்ளடக்க அல்லது நீக்க அதைத் தட்டவும். மாற்றங்கள் ஒரு நகலில் சேமிக்கப்படும்; அசல் கோப்பு வைக்கப்படும்.</string>
+    <string name="bookmarks_body">ஒரு புக்மார்க்கைத் திருத்த, நகர்த்த, உள்ளடக்க அல்லது நீக்க அதைத் தட்டவும்.</string>
     <string name="bookmarks_progress">புக்மார்க்குகள் சேமிக்கப்படுகின்றன…</string>
     <plurals name="bookmarks_done">
         <item quantity="one">%d புக்மார்க் சேமிக்கப்பட்டது</item>
@@ -566,7 +566,7 @@
     <string name="pdfa_change_pictures">உட்பொதிக்கப்படாத வேறு எழுத்துருவையோ அச்சு (CMYK) வண்ணங்களையோ பயன்படுத்தும் பக்கம் 200 dpi படமாக மாற்றப்படும். பிறகு அதன் உரையைத் தேர்ந்தெடுக்கவோ தேடவோ முடியாது.</string>
     <string name="pdfa_change_removed">JavaScript, இணைக்கப்பட்ட கோப்புகள், பிற நிரல்களைத் திறக்கும் செயல்கள், மறைக்கப்பட்ட அல்லது ஆதரிக்கப்படாத கருத்துகள் அகற்றப்படும்.</string>
     <string name="pdfa_change_colour">sRGB வண்ணச் சுயவிவரம், காப்பக மெட்டாடேட்டா, ஆவண ID சேர்க்கப்படும்.</string>
-    <string name="pdfa_not_validated">PDF/A-2b-க்காக உருவாக்கப்பட்டது, சரிபார்க்கப்படவில்லை. veraPDF போன்ற சரிபார்ப்பியால் முடிவைச் சோதிக்க இந்த ஆப்பால் முடியாது; காப்பகத்திற்குச் சான்று தேவைப்பட்டால் அங்கே சோதிக்கவும்.</string>
+    <string name="pdfa_not_validated">PDF/A-2b-க்காக உருவாக்கப்பட்டது, சரிபார்க்கப்படவில்லை.</string>
     <string name="pdfa_body">பாதுகாக்கப்பட்ட PDF முதலில் அதன் கடவுச்சொல்லைக் கேட்கும். பிறகு PDF/A நகல் கடவுச்சொல் இல்லாமல் திறக்கும், PDF/A அதைக் கோருகிறது. அசல் கோப்பு வைக்கப்படும்.</string>
     <string name="pdfa_progress">PDF/A நகல் உருவாக்கப்படுகிறது…</string>
     <string name="pdfa_done">PDF/A-2b-க்காக உருவாக்கப்பட்டது (சரிபார்க்கப்படவில்லை).</string>

@@ -151,4 +151,22 @@ object TranslationRules {
 
     /** From this many letters on, a paragraph's own language is worth asking for. */
     const val MIN_LANGUAGE_LETTERS = 40
+
+    /**
+     * Whether [text], guessed to be in another language than the document's [source], is to be left alone. In the same letters
+     * only when there is a good deal of it: names, places and a form's labels are easily taken for another language, and
+     * were then left in English (F984).
+     */
+    fun leaveAsIs(text: String, source: String): Boolean {
+        val letters = text.count { it.isLetter() }
+        if (letters < MIN_LANGUAGE_LETTERS) return false
+        val latin = text.count { it.isLetter() && it.code < 0x250 }
+        val sameLetters = if (source in LATIN) latin * 2 > letters else latin * 2 <= letters
+        return !sameLetters || letters >= 150 && text.count { it.isUpperCase() } * 3 < letters
+    }
+
+    private val LATIN = setOf(
+        "af", "sq", "ca", "hr", "cs", "da", "nl", "en", "eo", "et", "fi", "fr", "gl", "de", "ht", "hu", "is", "id", "ga", "it", "lt", "lv", "ms",
+        "mt", "no", "pl", "pt", "ro", "sk", "sl", "es", "sv", "sw", "tl", "tr", "vi", "cy"
+    )
 }

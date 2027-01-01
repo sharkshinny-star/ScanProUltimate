@@ -226,7 +226,7 @@
     <string name="settings_share_subtitle">Play Store ലിങ്ക് ഒരു സുഹൃത്തിന് അയയ്ക്കുക</string>
     <string name="settings_library_title">നിങ്ങളുടെ ലൈബ്രറി</string>
     <string name="settings_free_space_title">സ്ഥലം ഒഴിവാക്കുക</string>
-    <string name="settings_free_space_subtitle">പഴയ സ്കാനുകൾ ആവശ്യത്തിലധികം വലിയ PDF-കളിലാണ് സേവ് ചെയ്തിരിക്കുന്നത്. അവ വീണ്ടും നിർമ്മിച്ചാൽ %1$s വരെ സ്ഥലം ഒഴിവാകും; ഓരോ പേജും തിരയാവുന്ന ടെക്സ്റ്റും അതുപോലെ തുടരും.</string>
+    <string name="settings_free_space_subtitle">%1$s വരെ സ്ഥലം ഒഴിവാകും. എല്ലാ പേജും അതിലെ വാചകവും നിലനിൽക്കും.</string>
     <string name="settings_free_space_action">ഒഴിവാക്കുക</string>
     <string name="settings_free_space_running">സ്ഥലം ഒഴിവാക്കുന്നു…</string>
     <string name="settings_free_space_done">%1$s ഒഴിവായി</string>
@@ -236,14 +236,14 @@
     <string name="lib_menu_lock_folder">ഫോൾഡർ ലോക്ക് ചെയ്യുക</string>
     <string name="lib_menu_unlock_folder">ലോക്ക് നീക്കുക</string>
     <string name="lib_lock_folder_title">“%1$s” ലോക്ക് ചെയ്യണോ?</string>
-    <string name="lib_lock_folder_message">അതിലെ ഡോക്യുമെന്റുകൾ എല്ലാം, സമീപകാലം, തിരയൽ എന്നിവയിൽ നിന്ന് മറയ്ക്കും, ഫോൾഡർ തുറക്കുമ്പോൾ ഫിംഗർപ്രിന്റ്, ഫേസ് അല്ലെങ്കിൽ സ്ക്രീൻ ലോക്ക് ചോദിക്കും. ഇത് ScanAnyTime-യ്ക്കുള്ളിൽ ഫോൾഡർ മറയ്ക്കുക മാത്രമാണ്; ഫയലുകൾ എൻക്രിപ്റ്റ് ചെയ്യുന്നില്ല, ബാക്കപ്പുകളിൽ അവ ഇപ്പോഴും ഉൾപ്പെടും.</string>
+    <string name="lib_lock_folder_message">വിരലടയാളം, മുഖം അല്ലെങ്കിൽ സ്ക്രീൻ ലോക്ക് ഉപയോഗിച്ച് തുറക്കുന്നതുവരെ ഫോൾഡർ മറഞ്ഞിരിക്കും. ഫയലുകൾ എൻക്രിപ്റ്റ് ചെയ്യില്ല, ബാക്കപ്പുകളിൽ ഉണ്ടാകും.</string>
     <string name="settings_default_mode_title">ക്യാമറ ഇതിൽ തുറക്കും</string>
     <string name="settings_default_mode_subtitle">സ്കാനർ തുടങ്ങുന്ന മോഡ്</string>
     <string name="settings_default_filter_title">തുടക്ക ഫിൽട്ടർ</string>
     <string name="settings_default_filter_subtitle">പുതിയ സ്കാനുകൾ ഈ രൂപത്തിൽ തുടങ്ങും; ഓരോ പേജിലും മാറ്റാം</string>
     <string name="settings_default_filter_automatic">ഓട്ടോമാറ്റിക്</string>
     <string name="settings_review_mode_title">സേവ് ചെയ്യുന്നതിന് മുമ്പ് പേജുകൾ പരിശോധിക്കുക</string>
-    <string name="settings_review_mode_subtitle">എപ്പോഴും: ഓരോ സ്കാനിന്റെയും പേജുകൾ സേവ് ചെയ്യുന്നതിന് മുമ്പ് നിങ്ങൾ പരിശോധിക്കും. ആവശ്യമെങ്കിൽ: ഒരു പേജിന്റെ അരിക് കണ്ടെത്താനാകാതെയോ, മങ്ങിയതോ, തിളക്കമുള്ളതോ, വളരെ ഇരുണ്ടതോ അല്ലെങ്കിൽ "പൂർത്തിയായി" ഉടൻ സേവ് ചെയ്യും. ഒരിക്കലും ഇല്ല: ഓട്ടോമാറ്റിക് ക്രോപ്പും ഫിൽട്ടറും ഉപയോഗിച്ച് എപ്പോഴും ഉടൻ സേവ് ചെയ്യും. Google AI സ്കാനറിന്റെ പേജുകൾ ഏതെങ്കിലും പേജ് നോക്കേണ്ടതുണ്ടെങ്കിൽ മാത്രം കാണിക്കും</string>
+    <string name="settings_review_mode_subtitle">സേവ് ചെയ്യുന്നതിന് മുമ്പ് പേജുകൾ നോക്കുക: എപ്പോഴും, ഏതെങ്കിലും ശരിയല്ലാത്തപ്പോൾ മാത്രം, അല്ലെങ്കിൽ ഒരിക്കലും വേണ്ട</string>
     <string name="lib_share_separate">വെവ്വേറെ PDF-കൾ (%1$d)</string>
     <string name="lib_share_one_pdf">ഒറ്റ PDF</string>
     <string name="settings_search_placeholder">ക്രമീകരണങ്ങൾ തിരയുക</string>

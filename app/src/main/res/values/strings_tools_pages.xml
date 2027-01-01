@@ -114,9 +114,9 @@
     <string name="pages_compress_estimating">Working out what each level would give…</string>
     <string name="pages_compress_level">How small</string>
     <string name="pages_compress_no_change">No change</string>
-    <string name="pages_compress_text_note">This PDF is mostly text, which is compact already. Compressing shrinks its pictures only, so expect little change; the text stays sharp and searchable.</string>
+    <string name="pages_compress_text_note">Compressing shrinks its pictures only, so expect little change; the text stays sharp and searchable.</string>
     <string name="pages_compress_no_gain">This PDF is unlikely to get smaller at this level, so you would get a copy the same size.</string>
-    <string name="pages_compress_picture_note">This PDF has no text layer, so each page is saved again as a picture at this level. The Result preview shows the first page as it will look.</string>
+    <string name="pages_compress_picture_note">This PDF has no text layer, so each page is saved again as a picture at this level.</string>
     <string name="pages_compress_target_unreachable">The smallest this PDF is likely to get is about %1$s, so a smaller target may not be reached.</string>
     <string name="pages_compress_target_text_warning">To reach a size this small, pages may be saved as pictures: their text could then no longer be searched or copied.</string>
     <string name="pages_compress_estimate_failed">Could not work out an estimate for this PDF. The real size is shown when it is done.</string>

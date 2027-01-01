@@ -36,7 +36,7 @@
         <item quantity="other">%1$d खाली पेज हटाए गए</item>
     </plurals>
 
-    <string name="tools_grey_confirm_body">स्कैन किए गए पेज सिर्फ़ ग्रे किए जाते हैं और अपना रिज़ॉल्यूशन व खोजने योग्य टेक्स्ट बनाए रखते हैं। बाकी पेज %1$d dpi पर ग्रे रंगों में फिर से बनाए जाते हैं और उनका टेक्स्ट फिर चुना नहीं जा सकता, इसलिए उसे खोजने या कॉपी करने के लिए बाद में \"खोजने योग्य बनाएँ\" का उपयोग करें। मूल फ़ाइल नहीं बदलती।</string>
+    <string name="tools_grey_confirm_body">ग्रे रंग की एक कॉपी बनती है। जो पेज स्कैन नहीं हैं, उनका टेक्स्ट तस्वीर (%1$d dpi) बन जाता है और चुना नहीं जा सकता।</string>
     <string name="tools_grey_confirm_action">ग्रेस्केल बनाएँ</string>
     <string name="tools_grey_progress">ग्रेस्केल में बदला जा रहा है…</string>
     <string name="tools_grey_err_failed">इस PDF को ग्रेस्केल में नहीं बदला जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
@@ -91,7 +91,7 @@
     <string name="edit_crop_shape">पेज का आकार</string>
     <string name="tools_desc_crop_pdf">हाशिये या खाली जगह काटें</string>
     <string name="hint_tool_crop_pdf">हर पेज के हाशिये काटें: अपने आप सामग्री के चारों ओर, या मिलीमीटर में। टेक्स्ट परत बनी रहती है।</string>
-    <string name="tools_crop_pdf_body">ऑटो हर पेज को उसकी सामग्री के चारों ओर थोड़ी जगह छोड़कर काटता है; हाशिये में आप हर पेज से तय मात्रा काटते हैं, जैसा वह दिखता है। कुछ भी मिटाया नहीं जाता, इसलिए बाद में रिपेयर से पेज वापस पूरे किए जा सकते हैं।</string>
+    <string name="tools_crop_pdf_body">कुछ भी मिटाया नहीं जाता, इसलिए बाद में रिपेयर से पेज वापस पूरे किए जा सकते हैं।</string>
     <string name="tools_crop_pdf_mode_auto">ऑटो ट्रिम</string>
     <string name="tools_crop_pdf_padding">सामग्री के चारों ओर जगह</string>
     <string name="tools_crop_pdf_mm">%1$d मिमी</string>
@@ -107,7 +107,7 @@
     <string name="tools_tile_redact">रिडैक्ट</string>
     <string name="tools_desc_redact">शब्दों को हमेशा के लिए काला करें</string>
     <string name="hint_tool_redact">नाम, नंबर या कोई भी शब्द जहाँ भी हों, काले कर दें। मेल वाले पेज चित्र बन जाते हैं, इसलिए शब्द सचमुच हट जाते हैं, सिर्फ़ ढके नहीं जाते।</string>
-    <string name="tools_redact_body">हर मेल काला रंग दिया जाता है और मेल वाला हर पेज चित्र के रूप में फिर बनाया जाता है, ताकि टेक्स्ट वापस न मिल सके। बिना मेल वाले पेज अपना टेक्स्ट रखते हैं। टेक्स्ट फिर चाहिए तो बाद में “खोजने योग्य बनाएँ” चलाएँ।</string>
+    <string name="tools_redact_body">हर मेल काला रंग दिया जाता है और मेल वाला हर पेज चित्र के रूप में फिर बनाया जाता है, ताकि टेक्स्ट वापस न मिल सके।</string>
     <string name="tools_redact_terms_label">काले करने वाले शब्द</string>
     <string name="tools_redact_terms_hint">एक प्रति पंक्ति, या अल्पविराम से अलग</string>
     <string name="tools_redact_match_case">बड़े-छोटे अक्षर मिलाएँ</string>
@@ -141,7 +141,7 @@
     <string name="tools_tile_nup">N-up</string>
     <string name="tools_desc_nup">एक शीट पर 2 या 4 पेज रखें</string>
     <string name="hint_tool_nup">हर शीट पर दो या चार पेज, पढ़ने के क्रम में: ड्राफ़्ट, स्लाइड या हैंडआउट छापने के लिए।</string>
-    <string name="tools_nup_body">पेज छोटे करके पढ़ने के क्रम में एक-दूसरे के बगल में रखे जाते हैं। टेक्स्ट और चित्र साफ़ रहते हैं: कुछ भी दोबारा नहीं बनाया जाता, बस खिसकाया और छोटा किया जाता है।</string>
+    <string name="tools_nup_body">पेज छोटे करके पढ़ने के क्रम में एक-दूसरे के बगल में रखे जाते हैं।</string>
     <string name="tools_nup_action">शीट बनाएँ</string>
     <string name="tools_nup_progress">शीट बन रही हैं…</string>
     <string name="tools_nup_err_failed">इस PDF को व्यवस्थित नहीं किया जा सका। यह ख़राब या पासवर्ड से सुरक्षित हो सकती है। कोई दूसरी फ़ाइल आज़माएँ।</string>
@@ -159,7 +159,7 @@
     <string name="tools_tile_header_footer">हेडर/फ़ुटर</string>
     <string name="tools_desc_header_footer">ऊपर या नीचे टेक्स्ट</string>
     <string name="hint_tool_header_footer">हर पेज के ऊपर या नीचे एक पंक्ति: शीर्षक, तारीख़ या फ़ाइल संदर्भ।</string>
-    <string name="tools_hf_body">टेक्स्ट हर पेज पर वैसे जोड़ा जाता है जैसा वह दिखता है; बाक़ी सब अछूता रहता है। पेज नंबर के लिए {page} और कुल पेजों के लिए {total} लिखें।</string>
+    <string name="tools_hf_body">पेज नंबर के लिए {page} और कुल पेजों के लिए {total} लिखें।</string>
     <string name="tools_hf_header_label">हेडर (पेज के ऊपर)</string>
     <string name="tools_hf_footer_label">फ़ुटर (पेज के नीचे)</string>
     <string name="tools_hf_placeholders_hint">{page} पेज नंबर बन जाता है, {total} पेजों की कुल संख्या।</string>
@@ -185,7 +185,7 @@
     <string name="tools_tile_redact_box">क्षेत्र रिडैक्ट</string>
     <string name="tools_desc_redact_box">काला करने के लिए बॉक्स बनाएँ</string>
     <string name="hint_tool_redact_box">पेज पर किसी भी चीज़ पर बॉक्स बनाएँ: फ़ोटो, हस्ताक्षर, हाथ की लिखावट। बॉक्स हमेशा के लिए काले हो जाते हैं।</string>
-    <string name="tools_redact_box_hint">बॉक्स बनाने के लिए पेज पर खींचें। बॉक्स चुनने के लिए उसे छुएँ, फिर खिसकाने के लिए खींचें या आकार बदलने के लिए हैंडल खींचें।</string>
+    <string name="tools_redact_box_hint">बॉक्स बनाने के लिए पेज पर खींचें।</string>
     <string name="tools_redact_box_peek">बॉक्सों के नीचे झाँकें</string>
     <string name="tools_redact_box_every_page">हर पेज पर यही जगह</string>
     <string name="tools_redact_preview_title">सेव करने से पहले जाँचें</string>
@@ -234,7 +234,7 @@
     </plurals>
     <string name="wm_remove_none">कोई वॉटरमार्क नहीं मिला। स्कैन किए गए पेज की तस्वीर का हिस्सा बना वॉटरमार्क हटाया नहीं जा सकता; रिडैक्ट एरिया से उसे ढका जा सकता है।</string>
     <string name="wm_remove_action">वॉटरमार्क हटाएँ</string>
-    <string name="wm_remove_note">ScanAnyTime, Acrobat या Word से जोड़े गए वॉटरमार्क, और ज़्यादातर पेजों पर तिरछे या पारदर्शी दोहराए गए टेक्स्ट या चित्र हटाता है। हर पेज का बाकी हिस्सा जैसा है वैसा रहता है।</string>
+    <string name="wm_remove_note">ScanAnyTime, Acrobat या Word से जोड़े गए वॉटरमार्क, और ज़्यादातर पेजों पर तिरछे या पारदर्शी दोहराए गए टेक्स्ट या चित्र हटाता है।</string>
     <string name="wm_replace_existing">इस PDF पर पहले से लगा वॉटरमार्क बदलें</string>
     <string name="pn_existing_title">इस PDF में पहले से पेज नंबर हैं</string>
     <plurals name="pn_existing_body">
@@ -253,8 +253,8 @@
     <string name="tools_card_compare">PDF की तुलना करें</string>
     <string name="tools_tile_compare">तुलना</string>
     <string name="tools_desc_compare">दो संस्करणों के बीच क्या बदला, दिखाएँ</string>
-    <string name="hint_tool_compare">किसी PDF का पुराना और नया संस्करण चुनें। नया संस्करण जोड़े गए शब्दों को हाइलाइट करके और हटाए गए शब्दों को नोट्स में दिखाकर लौटता है।</string>
-    <string name="tools_compare_body">केवल टेक्स्ट की तुलना होती है, चित्रों या लेआउट की नहीं, और रिक्त स्थान के अंतर कभी नहीं गिने जाते। परिणाम बदला हुआ PDF है जिसके आगे सारांश है: जोड़े गए शब्द हरे रंग में हाइलाइट और हटाए गए शब्द लाल नोट्स में, जिन्हें हर PDF रीडर दिखाता है।</string>
+    <string name="hint_tool_compare">किसी PDF का पुराना और नया संस्करण चुनें।</string>
+    <string name="tools_compare_body">सिर्फ़ टेक्स्ट की तुलना होती है। जोड़े गए शब्द हरे दिखते हैं; हटाए गए शब्द लाल नोट में होते हैं।</string>
     <string name="tools_compare_original">मूल (पुराना)</string>
     <string name="tools_compare_changed">बदला हुआ (नया)</string>
     <string name="tools_compare_choose">PDF चुनें</string>
@@ -298,8 +298,8 @@
     <string name="tools_card_batch">बैच प्रोसेसिंग</string>
     <string name="tools_tile_batch">बैच</string>
     <string name="tools_desc_batch">कई PDF पर एक साथ वही चरण चलाएँ</string>
-    <string name="hint_tool_batch">50 तक PDF चुनें और हर एक पर चरणों की एक श्रृंखला चलाएँ, जैसे कंप्रेस, वॉटरमार्क और पेज नंबर। श्रृंखला को सहेजें ताकि उसे फिर से इस्तेमाल कर सकें।</string>
-    <string name="tools_batch_body">हर फ़ाइल क्रम से चरणों से गुज़रती है; हर चरण पिछले चरण के नतीजे पर काम करता है। जो फ़ाइल प्रोसेस नहीं हो पाती उसे छोड़ दिया जाता है और अंत में बताया जाता है; बाकी फ़ाइलें पूरी होती हैं। कई नतीजे एक zip में मिलते हैं।</string>
+    <string name="hint_tool_batch">50 तक PDF चुनें और हर एक पर चरणों की एक श्रृंखला चलाएँ, जैसे कंप्रेस, वॉटरमार्क और पेज नंबर।</string>
+    <string name="tools_batch_body">जो फ़ाइल प्रोसेस नहीं हो पाती उसे छोड़ दिया जाता है और अंत में बताया जाता है; बाकी फ़ाइलें पूरी होती हैं। कई नतीजे एक zip में मिलते हैं।</string>
     <string name="tools_batch_too_many">बैच प्रोसेसिंग में अधिकतम %1$d फ़ाइलें ली जाती हैं, इसलिए सिर्फ़ पहली %1$d रखी गईं।</string>
     <string name="tools_batch_files_title">फ़ाइलें</string>
     <string name="tools_batch_chains_title">तैयार और सहेजी गई श्रृंखलाएँ</string>
@@ -467,7 +467,7 @@
     <string name="tools_tile_sanitise">छिपा डेटा</string>
     <string name="tools_desc_sanitise">मेटाडेटा, स्क्रिप्ट, अटैचमेंट और बहुत कुछ हटाएँ</string>
     <string name="hint_tool_sanitise">PDF में पेजों के अलावा जो कुछ है उसे खोजें और हटाएँ: दस्तावेज़ विवरण, संलग्न फ़ाइलें, स्क्रिप्ट, छिपी परतें, टिप्पणियाँ, फ़ॉर्म के उत्तर और पुराने संस्करण।</string>
-    <string name="sanitise_body">परिणाम एक नई प्रति है; आपकी मूल फ़ाइल नहीं बदलती। पासवर्ड से सुरक्षित PDF पहले अनलॉक होती है और परिणाम उसी पासवर्ड से फिर लॉक किया जाता है।</string>
+    <string name="sanitise_body">परिणाम एक नई प्रति है; आपकी मूल फ़ाइल नहीं बदलती।</string>
     <string name="sanitise_progress">छिपा डेटा हटाया जा रहा है…</string>
     <string name="sanitise_err_failed">इस PDF को साफ़ नहीं किया जा सका</string>
     <string name="sanitise_err_layers">एक छिपी परत पढ़ी नहीं जा सकी, इसलिए कुछ भी नहीं हटाया गया। बाकी हटाने के लिए “छिपी परतें” से टिक हटाएँ।</string>
@@ -540,14 +540,14 @@
     <string name="bookmarks_edit_title">बुकमार्क संपादित करें</string>
     <string name="bookmarks_title_label">शीर्षक</string>
     <string name="bookmarks_headings_title">मिले हुए शीर्षक</string>
-    <string name="bookmarks_headings_none">कोई शीर्षक नहीं मिला। शीर्षक वे पंक्तियाँ हैं जो मुख्य टेक्स्ट से बड़ी या मोटी हों, या “1.2 शीर्षक” जैसी क्रमांकित हों। स्कैन किए पृष्ठों के लिए पहले OCR चाहिए।</string>
+    <string name="bookmarks_headings_none">कोई शीर्षक नहीं मिला। स्कैन किए पृष्ठों के लिए पहले OCR चाहिए।</string>
     <string name="bookmarks_headings_body">जो पंक्ति शीर्षक नहीं है उसका निशान हटाएँ। बुकमार्क सहेजें पर टैप करने तक कुछ नहीं सहेजा जाता।</string>
     <string name="bookmarks_headings_replace">मौजूदा बुकमार्क बदलें</string>
     <plurals name="bookmarks_headings_use">
         <item quantity="one">%d शीर्षक इस्तेमाल करें</item>
         <item quantity="other">%d शीर्षक इस्तेमाल करें</item>
     </plurals>
-    <string name="bookmarks_body">किसी बुकमार्क को संपादित करने, खिसकाने, नेस्ट करने या हटाने के लिए उस पर टैप करें। बदलाव एक कॉपी में सहेजे जाते हैं; मूल फ़ाइल रखी जाती है।</string>
+    <string name="bookmarks_body">किसी बुकमार्क को संपादित करने, खिसकाने, नेस्ट करने या हटाने के लिए उस पर टैप करें।</string>
     <string name="bookmarks_progress">बुकमार्क सहेजे जा रहे हैं…</string>
     <plurals name="bookmarks_done">
         <item quantity="one">%d बुकमार्क सहेजा गया</item>
@@ -566,7 +566,7 @@
     <string name="pdfa_change_pictures">जो पृष्ठ एम्बेड न किया गया कोई और फ़ॉन्ट या प्रिंट (CMYK) रंग इस्तेमाल करता है, वह 200 dpi पर चित्र बन जाता है। तब उसका टेक्स्ट चुना या खोजा नहीं जा सकता।</string>
     <string name="pdfa_change_removed">JavaScript, अटैच की गई फ़ाइलें, दूसरे प्रोग्राम खोलने वाली क्रियाएँ, और छिपी या असमर्थित टिप्पणियाँ हटा दी जाती हैं।</string>
     <string name="pdfa_change_colour">sRGB रंग प्रोफ़ाइल, संग्रह मेटाडेटा और दस्तावेज़ ID जोड़े जाते हैं।</string>
-    <string name="pdfa_not_validated">PDF/A-2b के लिए बनाई गई, जाँची नहीं गई। यह ऐप परिणाम को veraPDF जैसे वैलिडेटर से नहीं जाँच सकता; अगर संग्रह को प्रमाण चाहिए तो वहाँ जाँचें।</string>
+    <string name="pdfa_not_validated">PDF/A-2b के लिए बनाई गई, जाँची नहीं गई।</string>
     <string name="pdfa_body">सुरक्षित PDF पहले अपना पासवर्ड माँगती है। फिर PDF/A कॉपी बिना पासवर्ड के खुलती है, जैसा PDF/A में ज़रूरी है। मूल फ़ाइल रखी जाती है।</string>
     <string name="pdfa_progress">PDF/A कॉपी बन रही है…</string>
     <string name="pdfa_done">PDF/A-2b के लिए बनाई गई (जाँची नहीं गई)।</string>

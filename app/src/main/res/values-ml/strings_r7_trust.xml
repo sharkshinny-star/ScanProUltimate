@@ -11,7 +11,7 @@
     <string name="r7_protect_choose_one">കുറഞ്ഞത് ഒന്ന് തിരഞ്ഞെടുക്കുക.</string>
     <string name="r7_protect_restrict_note">മിക്ക PDF ആപ്പുകളും ഈ നിയന്ത്രണങ്ങൾ പാലിക്കും, ചിലത് അവഗണിക്കും. മറ്റാരും തുറക്കാതിരിക്കാൻ, തുറക്കാനുള്ള പാസ്‌വേഡ് തിരഞ്ഞെടുക്കുക.</string>
     <string name="r7_sanitise_example">%1$s: %2$s</string>
-    <string name="r7_meta_privacy_hint">നീക്കേണ്ടവ അടയാളപ്പെടുത്താൻ ടാപ്പ് ചെയ്യുക; സൂക്ഷിക്കാൻ വീണ്ടും ടാപ്പ് ചെയ്യുക. പകർപ്പ് സേവ് ചെയ്യുന്നത് വരെ ഒന്നും മാറില്ല, ഒറിജിനൽ അതുപോലെ തുടരും.</string>
+    <string name="r7_meta_privacy_hint">നീക്കേണ്ടവ അടയാളപ്പെടുത്താൻ ടാപ്പ് ചെയ്യുക; സൂക്ഷിക്കാൻ വീണ്ടും ടാപ്പ് ചെയ്യുക.</string>
     <string name="r7_meta_before_after">മുമ്പ്: %1$d വിവരങ്ങൾ. ശേഷം: %2$d.</string>
     <string name="r7_meta_original_kept">ഒരു പകർപ്പ് സേവ് ചെയ്യും; ഒറിജിനൽ അതുപോലെ തുടരും.</string>
     <string name="r7_meta_remove_confirm">നീക്കി പകർപ്പ് സേവ് ചെയ്യുക</string>

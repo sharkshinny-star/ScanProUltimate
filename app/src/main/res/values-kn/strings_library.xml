@@ -226,7 +226,7 @@
     <string name="settings_share_subtitle">Play Store ಲಿಂಕ್ ಅನ್ನು ಸ್ನೇಹಿತರಿಗೆ ಕಳುಹಿಸಿ</string>
     <string name="settings_library_title">ನಿಮ್ಮ ಲೈಬ್ರರಿ</string>
     <string name="settings_free_space_title">ಜಾಗ ಖಾಲಿ ಮಾಡಿ</string>
-    <string name="settings_free_space_subtitle">ಹಳೆಯ ಸ್ಕ್ಯಾನ್‌ಗಳು ಅಗತ್ಯಕ್ಕಿಂತ ದೊಡ್ಡ PDFಗಳಲ್ಲಿ ಉಳಿದಿವೆ. ಅವನ್ನು ಮರುರಚಿಸಿದರೆ %1$s ವರೆಗೆ ಜಾಗ ಖಾಲಿಯಾಗುತ್ತದೆ; ಪ್ರತಿ ಪುಟ ಮತ್ತು ಹುಡುಕಬಹುದಾದ ಪಠ್ಯ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
+    <string name="settings_free_space_subtitle">%1$s ವರೆಗೆ ಜಾಗ ಖಾಲಿಯಾಗುತ್ತದೆ. ಪ್ರತಿ ಪುಟ ಮತ್ತು ಅದರ ಪಠ್ಯ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.</string>
     <string name="settings_free_space_action">ಖಾಲಿ ಮಾಡಿ</string>
     <string name="settings_free_space_running">ಜಾಗ ಖಾಲಿ ಮಾಡಲಾಗುತ್ತಿದೆ…</string>
     <string name="settings_free_space_done">%1$s ಖಾಲಿಯಾಯಿತು</string>
@@ -236,14 +236,14 @@
     <string name="lib_menu_lock_folder">ಫೋಲ್ಡರ್ ಲಾಕ್ ಮಾಡಿ</string>
     <string name="lib_menu_unlock_folder">ಲಾಕ್ ತೆಗೆಯಿರಿ</string>
     <string name="lib_lock_folder_title">“%1$s” ಲಾಕ್ ಮಾಡಬೇಕೇ?</string>
-    <string name="lib_lock_folder_message">ಇದರ ಡಾಕ್ಯುಮೆಂಟ್‌ಗಳು ಎಲ್ಲಾ, ಇತ್ತೀಚಿನವು ಮತ್ತು ಹುಡುಕಾಟದಿಂದ ಮರೆಯಾಗುತ್ತವೆ, ಮತ್ತು ಫೋಲ್ಡರ್ ತೆರೆಯುವಾಗ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್, ಮುಖ ಅಥವಾ ಸ್ಕ್ರೀನ್ ಲಾಕ್ ಕೇಳುತ್ತದೆ. ಇದು ScanAnyTime ಒಳಗೆ ಫೋಲ್ಡರ್ ಅನ್ನು ಮರೆಮಾಡುತ್ತದೆ; ಫೈಲ್‌ಗಳನ್ನು ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡುವುದಿಲ್ಲ, ಬ್ಯಾಕಪ್‌ಗಳಲ್ಲಿ ಅವು ಇರುತ್ತವೆ.</string>
+    <string name="lib_lock_folder_message">ಬೆರಳಚ್ಚು, ಮುಖ ಅಥವಾ ಸ್ಕ್ರೀನ್ ಲಾಕ್‌ನಿಂದ ತೆರೆಯುವವರೆಗೆ ಫೋಲ್ಡರ್ ಮರೆಯಾಗಿರುತ್ತದೆ. ಫೈಲ್‌ಗಳು ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗುವುದಿಲ್ಲ, ಬ್ಯಾಕಪ್‌ಗಳಲ್ಲಿ ಇರುತ್ತವೆ.</string>
     <string name="settings_default_mode_title">ಕ್ಯಾಮೆರಾ ಇದರಲ್ಲಿ ತೆರೆಯುತ್ತದೆ</string>
     <string name="settings_default_mode_subtitle">ಸ್ಕ್ಯಾನರ್ ಆರಂಭವಾಗುವ ಮೋಡ್</string>
     <string name="settings_default_filter_title">ಆರಂಭದ ಫಿಲ್ಟರ್</string>
     <string name="settings_default_filter_subtitle">ಹೊಸ ಸ್ಕ್ಯಾನ್‌ಗಳು ಈ ಲುಕ್‌ನಿಂದ ಆರಂಭವಾಗುತ್ತವೆ; ಪ್ರತಿ ಪುಟಕ್ಕೂ ಬದಲಾಯಿಸಬಹುದು</string>
     <string name="settings_default_filter_automatic">ಸ್ವಯಂಚಾಲಿತ</string>
     <string name="settings_review_mode_title">ಉಳಿಸುವ ಮೊದಲು ಪುಟಗಳನ್ನು ಪರಿಶೀಲಿಸಿ</string>
-    <string name="settings_review_mode_subtitle">ಯಾವಾಗಲೂ: ಪ್ರತಿ ಸ್ಕ್ಯಾನ್‌ನ ಪುಟಗಳನ್ನು ಉಳಿಸುವ ಮೊದಲು ನೀವು ಪರಿಶೀಲಿಸುತ್ತೀರಿ. ಅಗತ್ಯವಿದ್ದರೆ: ಪುಟದ ಅಂಚು ಸಿಗದಿದ್ದರೆ, ಮಸುಕಾಗಿದ್ದರೆ, ಹೊಳಪು ಇದ್ದರೆ ಅಥವಾ ತುಂಬಾ ಕತ್ತಲಾಗಿದ್ದರೆ ಹೊರತು "ಮುಗಿದಿದೆ" ತಕ್ಷಣ ಉಳಿಸುತ್ತದೆ. ಎಂದಿಗೂ ಇಲ್ಲ: ಸ್ವಯಂಚಾಲಿತ ಕ್ರಾಪ್ ಮತ್ತು ಫಿಲ್ಟರ್‌ನೊಂದಿಗೆ ಯಾವಾಗಲೂ ತಕ್ಷಣ ಉಳಿಸುತ್ತದೆ. Google AI ಸ್ಕ್ಯಾನರ್ ಪುಟಗಳು ಯಾವುದಾದರೂ ಪುಟವನ್ನು ನೋಡಬೇಕಾದಾಗ ಮಾತ್ರ ಕಾಣುತ್ತವೆ</string>
+    <string name="settings_review_mode_subtitle">ಉಳಿಸುವ ಮೊದಲು ಪುಟಗಳನ್ನು ನೋಡಿ: ಯಾವಾಗಲೂ, ಯಾವುದಾದರೂ ಸರಿಯಿಲ್ಲದಾಗ ಮಾತ್ರ, ಅಥವಾ ಎಂದಿಗೂ ಬೇಡ</string>
     <string name="lib_share_separate">ಪ್ರತ್ಯೇಕ PDF ಗಳು (%1$d)</string>
     <string name="lib_share_one_pdf">ಒಂದೇ PDF</string>
     <string name="settings_search_placeholder">ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಹುಡುಕಿ</string>
