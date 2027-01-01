@@ -216,27 +216,42 @@ class DocReviewTest {
         assertEquals("no block holds what was another's", otherwise.pages[2].textBlocks.filter { "tells of" !in it.text }.map { it.text }, put.pages[2].textBlocks.filter { "tells of" !in it.text }.map { it.text })
     }
 
-    @Test fun wordsThatGoOnComeUnderTheNextPagesHead() {
+    /** Two pages, the second with [head] by itself at its top; words typed on the first have no more room there. Each page's lines after that. */
+    private fun flowed(name: String, head: String, size: Float): List<List<String>> {
         fun paragraph(page: Int, k: Int) = (1..55).joinToString(" ") { "p${page}n${k}w$it" } + "."
         val doc = PDDocument()
         for (i in 0..1) {
             val page = PDPage(PDRectangle(595f, h)).also(doc::addPage)
             PDPageContentStream(doc, page).use { cs ->
-                if (i == 1) cs.words(72f, 50f, "Mr Smith, 12 May 2026", 11f)
+                if (i == 1) cs.words(72f, 50f, head, size)
                 var y = 80f
                 for (k in 1..(if (i == 0) 7 else 3)) { for (l in DocR2Fixtures.wrap(paragraph(i, k), 440f)) { cs.words(72f, y, l, 11f); y += 14.3f }; y += 10f }
             }
         }
-        val f = File(dir, "letter.pdf").also { file -> doc.use { it.save(file) } }
+        val f = File(dir, "$name.pdf").also { file -> doc.use { it.save(file) } }
         val m = read(f)
         val b = m.pages[0].textBlocks.first { "p0n2" in it.text }
         val more = " " + (1..60).joinToString(" ") { "added$it" }
         val edited = m.withBlock(0, b.edited(b.paragraphs.map { p -> if ("p0n2" in p.text) p.copy(runs = p.runs.dropLast(1) + p.runs.last().let { it.copy(text = it.text + more) }) else p }))
         val (_, out) = save(f, edited, m)
         val pages = PDDocument.load(out).use { d -> (0 until d.numberOfPages).map { i -> PdfTextEditor.lines(d, i).sortedBy { it.baseline }.map { it.text } } }
-        val last = pages.last()
-        assertEquals("the head is still the first line of its page: ${last.take(4)}", "Mr Smith, 12 May 2026", last.first())
         assertEquals("every word is there", 10 * 55 + 60, pages.flatten().flatMap { it.split(' ') }.count { it.startsWith("p0n") || it.startsWith("p1n") || it.startsWith("added") })
+        return pages
+    }
+
+    @Test fun wordsThatGoOnComeUnderTheNextPagesHead() {
+        val pages = flowed("letter", "Mr Smith, 12 May 2026", 11f)
+        assertEquals("no page is put in", 2, pages.size)
+        assertEquals("the head is still the first line of its page: ${pages[1].take(4)}", "Mr Smith, 12 May 2026", pages[1].first())
+        assertTrue(pages[1][1].startsWith("p0n"))
+    }
+
+    /** A heading there may begin a part of the text: the words do not go under it, they get a page of their own as before. */
+    @Test fun butNotUnderAHeading() {
+        val pages = flowed("part", "What it cost", 14f)
+        assertEquals(3, pages.size)
+        assertTrue(pages[1].all { it.startsWith("p0n") })
+        assertEquals("What it cost", pages[2].first()); assertTrue(pages[2][1].startsWith("p1n1"))
     }
 
     @Test fun cellsAreReadRowByRow() {

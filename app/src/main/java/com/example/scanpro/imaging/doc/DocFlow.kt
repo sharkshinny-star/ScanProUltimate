@@ -82,7 +82,8 @@ internal object DocFlow {
     /**
      * Where the text of [p] starts: the block, and how many of its paragraphs are above it. A head that only some pages have ("Mr
      * Smith, 12 May 2026", the left and the right ones of a book) is not known for one by the others: it is a line by itself at the
-     * page's very top, well clear of what is below it. Words that go on from the page before come under it (F1057).
+     * page's very top, well clear of what is below it. Words that go on from the page before come under it (F1057). Null when that
+     * line is set as a heading: it may be the page's head or begin a part of the text, where they would come over it.
      */
     private fun start(p: DocPage): Pair<TextBlock, Int>? {
         val blocks = body(p).map { it as TextBlock }
@@ -93,7 +94,7 @@ internal object DocFlow {
         val size = DocLayout.firstSize(head)
         val alone = head.baseline.isFinite() && head.places.size <= 1 && head.baseline + 0.25f * size <= p.height * HEAD_BAND &&
             second.third.baseline.let { it.isFinite() && it - head.baseline >= HEAD_CLEAR * maxOf(size, DocLayout.firstSize(second.third)) }
-        return if (alone) second.first to second.second else first.first to 0
+        return if (!alone) first.first to 0 else if (head.headingLevel > 0) null else second.first to second.second
     }
 
     /** [measure] gives the widths of a page's words, in the fonts of that page and, for the second number, of that one. */
