@@ -78,6 +78,21 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.scanpro.core.ui.launchOrExplain
+import com.example.scanpro.core.ui.copyText
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocModel
@@ -88,6 +103,38 @@ import kotlin.math.roundToInt
 
 internal const val DOC_SCREEN_TAG = "doc_edit_screen"
 internal const val DOC_LIST_TAG = "doc_edit_pages"
+internal const val DOC_OPEN_FIND_TAG = "doc_open_find"
+internal const val DOC_SELECT_ALL_TAG = "doc_select_all"
+internal const val DOC_LARGER_TAG = "doc_type_larger"
+
+/** What was found, and in which text for which words: never used for any other. */
+private class Found(val model: DocModel, val query: String, val matchCase: Boolean, val matches: List<DocMatch>)
+
+/** How long the page takes to grow when typing starts in small print, and back. */
+private const val TYPE_ZOOM_MILLIS = 180
+
+/** How high letters are shown at least while they are typed in, where the column then still fits the screen. */
+private val READABLE = 16.dp
+
+/** The room kept beside a column that fills the screen, in points. */
+private const val COLUMN_GAP = 8f
+
+/** The left and right edge of what has to fit the screen while [block] is typed in: its column, or its own cell. */
+internal fun typingColumn(block: com.example.scanpro.imaging.doc.TextBlock): Pair<Float, Float> {
+    val r = if (block.kind == BlockKind.CELL) block.region else block.band ?: block.region
+    return minOf(r.left, block.region.left) to maxOf(r.right, block.region.right)
+}
+
+/**
+ * How much the page is zoomed while [block] is typed in (F1034): until its letters are [readable] pixels high, but never so far that
+ * its lines run off the screen, so the page does not jump sideways at each line's end. 1 for print that is large enough.
+ */
+internal fun typingZoom(block: com.example.scanpro.imaging.doc.TextBlock, pageWidth: Float, width: Float, readable: Float): Float {
+    val style = block.paragraphs.flatMap { it.runs }.let { runs -> (runs.firstOrNull { it.text.isNotBlank() } ?: runs.firstOrNull())?.style } ?: return 1f
+    val scale = width / pageWidth
+    val (left, right) = typingColumn(block)
+    return minOf(readable / (style.size * scale), width / ((right - left + 2 * COLUMN_GAP) * scale)).coerceIn(1f, DOC_MAX_ZOOM)
+}
 
 /** Where replacement pictures go when the editor has no session folder, under the cache folder. */
 internal const val DOC_PICTURES_PATH = "pdfedit_doc/pictures"
@@ -120,6 +167,9 @@ internal fun DocEditScreen(
     stateFile: File? = null,
     /** Where a picture chosen to replace one in the PDF is copied to: the session's own folder (null: under the cache). */
     pictureDir: File? = null,
+    /** Small print is shown larger while it is typed in (F1034), and the switch for it; off where the screen is not told. */
+    larger: Boolean = false,
+    onLarger: ((Boolean) -> Unit)? = null,
     /** Reads the document's model; replaceable in tests. */
     extract: suspend () -> DocModel = { throw IllegalStateException() }
 ) {
@@ -146,7 +196,8 @@ internal fun DocEditScreen(
     LaunchedEffect(pageJump) { pageJump?.let { listState.scrollToItem(it.first.coerceAtLeast(0)) } }
     // One step back, for the system Back and the bar's arrow: out of the text being typed, then out of the editor (asking
     // about changes). Always taken here: this is drawn in the Tools tab, whose own Back would leave Tools for Home.
-    val stepBack = { if (vm.focus != null) vm.blur() else if (vm.picture != null) vm.dropImage() else host.onClose() }
+    var finding by rememberSaveable { mutableStateOf(false) }
+    val stepBack = { if (vm.focus != null) vm.blur() else if (vm.range != null) vm.select(null) else if (finding) finding = false else if (vm.picture != null) vm.dropImage() else host.onClose() }
     PreviewedBackHandler { stepBack() }
     val snackbar = remember { SnackbarHostState() }
     var hintShown by rememberSaveable { mutableStateOf(false) }
@@ -160,6 +211,84 @@ internal fun DocEditScreen(
     // How far a zoomed page is moved to the left, in pixels.
     var panX by rememberSaveable { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
+    val ranger = remember(vm, listState) { DocRanger(vm, listState) { panX } }
+
+    // ---- small print larger while it is typed in (F1034)
+    // The zoom there was before, to go back to; 0 when the page is not zoomed for typing.
+    var zoomBefore by rememberSaveable { mutableFloatStateOf(0f) }
+    suspend fun zoomTo(target: Float, pan: Float, y: Float) {
+        val from = zoom; val panFrom = panX
+        if (from == target) return
+        androidx.compose.animation.core.animate(0f, 1f, animationSpec = androidx.compose.animation.core.tween(TYPE_ZOOM_MILLIS)) { k, _ ->
+            val next = from + (target - from) * k
+            listState.zoomAbout(y, y, next / zoom)
+            zoom = next
+            panX = panFrom + (pan - panFrom) * k
+        }
+    }
+    val inHand = vm.focus?.let { it.page to it.blockId }
+    val density = LocalDensity.current
+    LaunchedEffect(inHand, larger) {
+        val high = listState.layoutInfo.viewportSize.height
+        if (inHand == null || !larger) {
+            val back = zoomBefore
+            if (back > 0f) zoomTo(back, if (back <= 1f) 0f else panX * (back - 1f) / (zoom - 1f).coerceAtLeast(0.01f), high / 2f)
+            zoomBefore = 0f
+            return@LaunchedEffect
+        }
+        val (at, id) = inHand
+        val block = vm.model?.textBlock(at, id) ?: return@LaunchedEffect
+        val page = vm.model?.pages?.firstOrNull { it.index == at } ?: return@LaunchedEffect
+        val width = listState.layoutInfo.viewportSize.width / zoom
+        if (width <= 0f) return@LaunchedEffect
+        val base = if (zoomBefore > 0f) zoomBefore else zoom
+        val target = typingZoom(block, page.width, width, with(density) { READABLE.toPx() }).coerceAtLeast(base)
+        if (target == zoom || target < base * 1.05f && zoomBefore == 0f) return@LaunchedEffect
+        zoomBefore = base
+        val scale = width / page.width
+        val region = ranger.layouts[at]?.region(block) ?: block.region
+        val top = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == model?.pages?.indexOf(page) }?.let { (it.offset - listState.layoutInfo.viewportStartOffset) + region.top * scale * zoom }
+        zoomTo(target, ((typingColumn(block).first - COLUMN_GAP) * scale * target).coerceIn(0f, width * (target - 1f)), (top ?: 0f).coerceIn(0f, high.toFloat()))
+    }
+
+    // ---- find and replace (F1032)
+    var findQuery by rememberSaveable { mutableStateOf("") }
+    var findWith by rememberSaveable { mutableStateOf("") }
+    var findCase by rememberSaveable { mutableStateOf(false) }
+    // Where the search goes on from: the current match is the first one from here.
+    var findFrom by remember { mutableStateOf<DocPos?>(null) }
+    val found by produceState<Found?>(null, if (finding) model else null, findQuery, findCase) {
+        val m = model.takeIf { finding } ?: run { value = null; return@produceState }
+        value = Found(m, findQuery, findCase, kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { DocRange.find(m, findQuery, findCase) })
+    }
+    // Only those of the text as it is now: a letter typed or an Undo moves the places.
+    val matches = found?.takeIf { it.model === model && it.query == findQuery && it.matchCase == findCase }?.matches
+    val matchAt = remember(matches, findFrom) { if (matches == null || model == null) -1 else DocRange.nextFrom(model, matches, findFrom) }
+    val match = matches?.getOrNull(matchAt)
+    LaunchedEffect(match) {
+        if (match == null) return@LaunchedEffect
+        val item = model?.pages?.indexOfFirst { it.index == match.page }?.takeIf { it >= 0 } ?: return@LaunchedEffect
+        if (listState.layoutInfo.visibleItemsInfo.none { it.index == item }) listState.scrollToItem(item)
+        val live = androidx.compose.runtime.snapshotFlow { ranger.layouts[match.page] }.filterNotNull().first()
+        val line = live.laid(match.block)?.let { docMarkBoxes(docFieldLines(it, live.sheetStep), match.from, match.to, live.screen.measure) }?.firstOrNull() ?: return@LaunchedEffect
+        val info = listState.layoutInfo
+        val scale = info.viewportSize.width / live.page.width
+        val top = (info.visibleItemsInfo.firstOrNull { it.index == item } ?: return@LaunchedEffect).offset - info.viewportStartOffset + line.top * scale
+        val high = info.viewportSize.height
+        if (top < high * 0.1f || top + line.height * scale > high * 0.9f) listState.scroll { scrollBy(top - high * 0.35f) }
+        if (zoom > 1f) {
+            val seen = info.viewportSize.width / zoom
+            if (line.left * scale - panX < 0f || line.right * scale - panX > seen) panX = (line.center.x * scale - seen / 2f).coerceIn(0f, seen * (zoom - 1f))
+        }
+    }
+    val context0 = LocalContext.current
+    val say: (String) -> Unit = { words -> scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(words) } }
+    fun replaced(count: Int) = context0.resources.getQuantityString(R.plurals.doc_find_replaced, count, count)
+    val openFind = { vm.select(null); findFrom = null; finding = true }
+    val parts = remember(model, vm.range) { vm.parts() }
+    // The hint how to edit would lie over what is selected or found.
+    val picking = vm.range != null || finding
+    LaunchedEffect(picking) { if (picking) snackbar.currentSnackbarData?.dismiss() }
     val scanNote = stringResource(R.string.doc_scan_note)
     val scanNoText = stringResource(R.string.doc_scan_no_text)
     val imageLocked = stringResource(R.string.doc_image_locked)
@@ -177,6 +306,7 @@ internal fun DocEditScreen(
     }
 
     val tapBlock: (Int, Int, Int?) -> Unit = { page, id, offset ->
+        finding = false
         if (vm.scanNoteDue(page, id, context)) scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNote) }
         vm.focusBlock(page, id, offset)
     }
@@ -187,7 +317,7 @@ internal fun DocEditScreen(
         if (vm.focus == null) blockUnder(page, tap)?.let { tapBlock(page.index, it, null) }
     }
 
-    val typing = isTyping(vm.focus != null)
+    val typing = isTyping(vm.focus != null) || finding
     // The tip has been followed once a block is in hand: it gives its room back to the page.
     LaunchedEffect(vm.focus != null) {
         if (vm.focus != null) snackbar.currentSnackbarData?.let { if (it.visuals.message == hint) it.dismiss() }
@@ -206,6 +336,7 @@ internal fun DocEditScreen(
     var overhang by remember { mutableIntStateOf(0) }
     LaunchedEffect(vm.focus) { if (vm.focus == null) overhang = 0 }
     val keyboard = LocalSoftwareKeyboardController.current
+    val haptic = LocalHapticFeedback.current
 
     val counted = model?.pages.orEmpty().map { p -> 1 + if (p.editBlocks.any { it.dirty }) inserted[p.index] ?: 0 else 0 }
     val pageCount = counted.sum()
@@ -214,12 +345,32 @@ internal fun DocEditScreen(
     val lead = EditLead(
         onBack = { stepBack() },
         page = (counted.take(shown).sum() + sheetShown.coerceAtMost((counted.getOrElse(shown) { 1 }) - 1)).coerceIn(0, (pageCount - 1).coerceAtLeast(0)), pageCount = pageCount,
+        beside = {
+            com.example.scanpro.feature.tools.edit.EditMoreButton { close ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.tools_edit_find_replace)) }, enabled = model != null,
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    onClick = { close(); openFind() }, modifier = Modifier.testTag(DOC_OPEN_FIND_TAG)
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.ux3_org_select_all)) }, enabled = model != null,
+                    leadingIcon = { Icon(Icons.Default.SelectAll, contentDescription = null) },
+                    onClick = { close(); finding = false; vm.selectAll() }, modifier = Modifier.testTag(DOC_SELECT_ALL_TAG)
+                )
+                if (onLarger != null) DropdownMenuItem(
+                    text = { Text(stringResource(R.string.doc_type_larger)) },
+                    leadingIcon = { if (larger) Icon(Icons.Default.Check, contentDescription = null) },
+                    onClick = { close(); onLarger(!larger) },
+                    modifier = Modifier.semantics { role = androidx.compose.ui.semantics.Role.Checkbox; toggleableState = androidx.compose.ui.state.ToggleableState(larger) }.testTag(DOC_LARGER_TAG)
+                )
+            }
+        },
         onPage = { next ->
             vm.blur()
             var left = next
             val item = counted.indexOfFirst { n -> (left < n).also { if (!it) left -= n } }.coerceAtLeast(0)
             val page = model?.pages?.getOrNull(item)
-            val down = if (left <= 0 || page == null || item >= counted.size) 0 else (left * (page.height + SHEET_GAP) / page.width * listState.layoutInfo.viewportSize.width * zoom).roundToInt()
+            val down = if (left <= 0 || page == null || item >= counted.size) 0 else (left * (page.height + SHEET_GAP) / page.width * listState.layoutInfo.viewportSize.width).roundToInt()
             scope.launch { listState.scrollToItem(item, down) }
         }
     )
@@ -238,7 +389,7 @@ internal fun DocEditScreen(
                     (model == null || original == null) && pagesComing > 0 -> DocPagesComing(pagesComing, pages, listState) { early = it }
                     model == null || original == null -> PageOutlineArea(Modifier.padding(horizontal = 8.dp, vertical = 6.dp))
                     else -> BoxWithConstraints(
-                        Modifier.fillMaxSize().pointerInput(Unit) {
+                        Modifier.fillMaxSize().selecting(ranger).pointerInput(Unit) {
                             // Two fingers zoom; one finger is left to scrolling and taps.
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -257,6 +408,7 @@ internal fun DocEditScreen(
                                                 listState.zoomAbout(was.y, now.y, by)
                                             }
                                             zoom = next
+                                            zoomBefore = 0f
                                             event.changes.forEach { it.consume() }
                                         }
                                     }
@@ -284,16 +436,31 @@ internal fun DocEditScreen(
                             ) {
                                 items(model.pages, key = { it.index }) { page ->
                                     DocPageView(
-                                        page = page, model = model, original = original, source = pages, focus = vm.focus, zoom = zoom,
+                                        page = page, model = model, original = original, source = pages, focus = vm.focus,
+                                        // Zoomed for typing only: a tap is not held up by waiting for a second one.
+                                        zoom = if (zoomBefore > 0f) 1f else zoom,
                                         onTapBlock = { id, offset -> tapBlock(page.index, id, offset) },
-                                        onLongPressBlock = { id, selection -> vm.focusBlock(page.index, id, selection = selection) },
+                                        onLongPressBlock = { id, selection -> finding = false; vm.focusBlock(page.index, id, selection = selection) },
                                         onTapBlank = { x, y, left, right ->
-                                            vm.newBlock(page.index, left, y - 6f, right - left, styleNear(page, x, y))
+                                            // With text selected, or while looking for words, a tap beside the text only ends that.
+                                            if (vm.range != null) vm.select(null)
+                                            else if (finding) finding = false
+                                            else vm.newBlock(page.index, left, y - 6f, right - left, styleNear(page, x, y))
                                         },
-                                        onBlur = { vm.blur(); vm.dropImage() },
+                                        onBlur = { vm.blur(); vm.dropImage(); if (vm.range != null) vm.select(null) },
+                                        marks = remember(parts, matches, match, page.index) {
+                                            parts.filter { it.page == page.index }.map { DocMark(it.block.id, it.from, it.to, DocMark.Kind.SELECTED) } +
+                                                matches.orEmpty().filter { it.page == page.index }.map { DocMark(it.block, it.from, it.to, if (it == match) DocMark.Kind.CURRENT else DocMark.Kind.FOUND) }
+                                        },
+                                        onLive = { ranger.layouts[page.index] = it },
+                                        onHold = { id, word, then -> haptic.performHapticFeedback(HapticFeedbackType.LongPress); ranger.hold(page.index, id, word, then) },
+                                        onSelectMore = { id, word -> vm.select(DocSelection(DocPos(page.index, id, word.min), DocPos(page.index, id, word.max))) },
+                                        onSelectAll = vm::selectAll,
+                                        onStep = { id, by -> vm.step(page.index, id, by) },
+                                        onDeleteAtEnd = { id -> vm.deleteAtEnd(page.index, id) },
                                         onType = { id, text -> vm.typed(page.index, id, text) },
                                         imageInHand = vm.picture?.takeIf { it.first == page.index }?.second,
-                                        onTapImage = { id -> vm.selectImage(page.index, id) },
+                                        onTapImage = { id -> finding = false; vm.selectImage(page.index, id) },
                                         onImageLocked = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(imageLocked) } },
                                         onPlaceImage = { id, rect -> vm.placeImage(page.index, id, rect) },
                                         onDeleteImage = { id -> vm.deleteImage(page.index, id) },
@@ -305,7 +472,7 @@ internal fun DocEditScreen(
                                         onMoveLine = onMoveLine,
                                         onResetZoom = { zoom = 1f; panX = 0f },
                                         onScanWithoutText = { scope.launch { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(scanNoText) } },
-                                        viewportHeight = { listState.layoutInfo.viewportSize.height },
+                                        viewportHeight = { listState.layoutInfo.viewportSize.height * 1000 + (zoom * 100).roundToInt() },
                                         onOverhang = { overhang = it },
                                         onSheets = { inserted[page.index] = it - 1 },
                                         // The page in hand is on top: text typed past its foot shows over the next page's edge.
@@ -314,6 +481,7 @@ internal fun DocEditScreen(
                                 }
                             }
                         }
+                        if (vm.range != null) DocRangeHandles(ranger, listState)
                     }
                 }
                 // With no block in hand a message lies over the page's foot, so the page does not jump when it comes and goes.
@@ -337,6 +505,33 @@ internal fun DocEditScreen(
                     }
                 )
             }
+            if (focused == null && vm.range != null) {
+                val state = remember(parts) { vm.rangeState(parts) }
+                DocRangeBar(
+                    onAll = vm::selectAll,
+                    onCopy = { copyText(context, DocRange.text(parts)) },
+                    onCut = { if (copyText(context, DocRange.text(parts))) vm.deleteRange() },
+                    onDelete = vm::deleteRange
+                ) { modifier ->
+                    if (state != null) DocFormatBar(
+                        state = state, ownColour = null, onOp = vm::formatRange, onDone = { keyboard?.hide(); vm.select(null) },
+                        ownStyles = parts.firstOrNull()?.let { vm.ownStyles(it.page, it.block.id) }.orEmpty(), modifier = modifier
+                    )
+                }
+            }
+            if (finding && focused == null && vm.range == null && vm.picture == null) DocFindBar(
+                DocFind(findQuery, findWith, findCase),
+                onFind = { if (it.query != findQuery || it.matchCase != findCase) findFrom = match?.let { m -> DocPos(m.page, m.block, m.from) }; findQuery = it.query; findWith = it.with; findCase = it.matchCase },
+                at = matchAt, count = matches?.size,
+                onStep = { by ->
+                    if (!matches.isNullOrEmpty()) matches[(matchAt + by).mod(matches.size)].let { m -> findFrom = DocPos(m.page, m.block, m.from) }
+                },
+                onReplace = {
+                    if (match != null && vm.replace(listOf(match), findWith) > 0) findFrom = DocPos(match.page, match.block, match.from + findWith.length)
+                },
+                onReplaceAll = { if (!matches.isNullOrEmpty()) { val n = vm.replace(matches, findWith); if (n > 0) say(replaced(n)) } },
+                onClose = { keyboard?.hide(); finding = false }
+            )
             // A picture in hand has its own bar, in the same place.
             val inHand = vm.picture
             if (focused == null && inHand != null) DocImageBar(

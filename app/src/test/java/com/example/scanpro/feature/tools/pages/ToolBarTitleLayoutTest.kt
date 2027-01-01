@@ -1,11 +1,13 @@
 package com.example.scanpro.feature.tools.pages
 
+import androidx.compose.ui.test.isRoot
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
@@ -61,6 +63,9 @@ class ToolBarTitleLayoutTest {
     /** The title is whole, on one line, between the way out and Undo, and level with them. */
     private fun assertInTheBar(title: SemanticsNodeInteraction, smallest: Float) {
         val layouts = mutableListOf<TextLayoutResult>()
+        // The file is read on another thread meanwhile. Seen once to be missing in a whole run and never alone: say what was there instead.
+        runCatching { rule.waitUntil(5_000) { runCatching { title.fetchSemanticsNode() }.isSuccess } }
+            .onFailure { throw AssertionError("no title in:\n" + rule.onAllNodes(isRoot()).printToString(), it) }
         title.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
         val l = layouts.first()
         assertEquals("one line", 1, l.lineCount)

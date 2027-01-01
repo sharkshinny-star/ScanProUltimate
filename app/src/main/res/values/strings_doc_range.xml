@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: text over several blocks, find and replace, larger text (F1031 to F1034) -->
+    <string name="doc_range_cut">Cut</string>
+    <string name="doc_range_more">Select more text</string>
+    <string name="doc_find_previous">Previous</string>
+    <string name="doc_find_next">Next</string>
+    <string name="doc_find_place">%1$d of %2$d</string>
+    <string name="doc_find_none">Not found</string>
+    <string name="doc_type_larger">Larger text while typing</string>
+    <plurals name="doc_find_replaced">
+        <item quantity="one">Replaced in %1$d place.</item>
+        <item quantity="other">Replaced in %1$d places.</item>
+    </plurals>
+</resources>

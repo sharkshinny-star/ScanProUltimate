@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2027-01-01 (F1031-F1034: whole suite on `98e200bd`: 7,305 tests, 0 failed, 213 skipped, 1,034 classes; `lintDebug` 0 errors, 238 warnings; `bundleRelease` OK, 72.3 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Two whole runs before it had 2 and 1 failures, tests that did not wait for work on another thread (the two titles by assumption, R442 by reading the page); they wait now. Not run: a phone, CI.)
+
 Last updated: 2027-01-01 (F993, F1030, on the merged code of both sessions: whole suite on `2de36781`: 7,268 tests, 0 failed, 213 skipped, 1,032 classes; `lintDebug` 0 errors, 237 warnings; `bundleRelease` OK, 72.2 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.)
 
 Last updated: 2027-01-01 (F990, F991: whole suite on `0cd99c65`: 7,123 tests, 0 failed, 213 skipped, 1,015 classes; `lintDebug` 0 errors, 223 warnings; `bundleRelease` OK, 72.0 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.)
@@ -93,6 +95,10 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2027-01-01, Edit PDF: F1031-F1034)
+
+- Whole suite on `98e200bd`: 7,305 tests, 0 failed, 213 skipped, 1,034 classes; `lintDebug` 0 errors, 238 warnings; `bundleRelease` OK, 72.3 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Two whole runs before it had 2 and 1 failures, tests that did not wait for work on another thread (the two titles by assumption, R442 by reading the page); they wait now. Not run: a phone, CI.
 
 ## Latest results (2027-01-01, last of all: F993, F1030)
 

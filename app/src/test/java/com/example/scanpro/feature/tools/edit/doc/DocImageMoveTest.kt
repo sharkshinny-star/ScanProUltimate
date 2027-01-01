@@ -166,8 +166,7 @@ class DocImageMoveTest {
         assertEquals(3, added)
         vm.typed(0, added, "Added words"); vm.blur()
         val current = vm.snapshot()!!.encode()
-        assertTrue(current.contains("\"v\":3"))
-        val old = current.replace("\"v\":3", "\"v\":2")
+        val old = DocEditTestKit.stepsOfOldVersion(current, 2)
         val back = DocSnapshot.decode(old, now)!!
         assertEquals("Second block, changed", back.current.textBlock(0, 7)!!.text)
         assertEquals("the first block is not written over", DocEditTestKit.FIRST, back.current.textBlock(0, 3)!!.text)

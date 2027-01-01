@@ -31,11 +31,20 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
 
     fun encode(): String = JSONObject()
         .put("index", index).put("v", VERSION)
-        .put("steps", JSONArray().also { steps -> models.forEach { steps.put(blocksOf(it)) } })
+        .apply {
+            // A block that many steps have alike is written once: with a word replaced all over a long PDF, every step after it
+            // has hundreds of changed blocks (F1032).
+            val numbers = java.util.IdentityHashMap<TextBlock, Int>()
+            val blocks = JSONArray()
+            put("steps", JSONArray().also { steps ->
+                models.forEach { m -> steps.put(blocksOf(m) { page, b -> numbers.getOrPut(b) { blocks.put(encodeBlock(page, b)); blocks.length() - 1 } }) }
+            })
+            put("blocks", blocks)
+        }
         .toString()
 
-    private fun blocksOf(model: DocModel) = JSONArray().also { arr ->
-        for (p in model.pages) for (b in p.editBlocks) if (b.dirty) arr.put(encodeBlock(p.index, b))
+    private fun blocksOf(model: DocModel, number: (Int, TextBlock) -> Int) = JSONArray().also { arr ->
+        for (p in model.pages) for (b in p.editBlocks) if (b.dirty) arr.put(number(p.index, b))
         for ((page, image) in model.changedImages(original)) arr.put(
             JSONObject().put("page", page).put("image", image.id).put("rect", rect(image.rect)).put("deleted", image.deleted)
                 .apply { image.replacement?.let { put("file", it) } }
@@ -49,8 +58,10 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
          * 2: where a list item's words start and how far apart lines are come from the page (before, they were estimated).
          * 3: a table without rules has a block for each cell, so the blocks after it on its page have other numbers than
          * they had: steps kept by 1 or 2 find their blocks by the words they were made of ([blockNow]), not by number.
+         * 4: the blocks are in a list of their own, and a step names them by their place in it.
          */
-        private const val VERSION = 3
+        private const val VERSION = 4
+        private const val CELLS = 3
         private const val MEASURED = 2
 
         /** The snapshots of [json] over [original]; null when it cannot be read. */
@@ -58,14 +69,23 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
             val o = JSONObject(json)
             val steps = o.getJSONArray("steps")
             val old = o.optInt("v", 1) < MEASURED
-            val renumbered = o.optInt("v", 1) < VERSION
+            val renumbered = o.optInt("v", 1) < CELLS
             // Blocks the person added, in steps kept before the numbers changed: each gets a number nothing has now.
             val added = HashMap<Pair<Int, Int>, Int>()
             var free = (original.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
+            val blocks = o.optJSONArray("blocks")
+            val read = arrayOfNulls<Pair<Int, TextBlock>>(blocks?.length() ?: 0)
             val models = (0 until steps.length()).map { i ->
                 var m = original
+                val shared = HashMap<Int, HashMap<Int, TextBlock?>>()
                 val arr = steps.getJSONArray(i)
                 for (k in 0 until arr.length()) {
+                    val number = arr.opt(k) as? Int
+                    if (number != null) {
+                        val (page, block) = read[number] ?: decodeBlock(blocks!!.getJSONObject(number)).let { (p, b) -> p to onPage(b, original.textBlock(p, b.id), false) }.also { read[number] = it }
+                        if (original.textBlock(page, block.id) != null) shared.getOrPut(page) { HashMap() }[block.id] = block else m = m.withNewBlock(page, block)
+                        continue
+                    }
                     val entry = arr.getJSONObject(k)
                     if (entry.has("image")) {
                         // A picture as it was left: over the page's own, when the page still has it.
@@ -78,15 +98,15 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                         m = m.withImage(at, own.copy(rect = rect(entry.getJSONArray("rect")), deleted = entry.optBoolean("deleted"), replacement = if (entry.has("file")) entry.getString("file") else null))
                         continue
                     }
-                    val (page, read) = decodeBlock(entry)
-                    val kept = if (!renumbered) read else {
-                        val id = blockNow(original, page, read) ?: if (read.sourceSpans.isEmpty() && read.kind != BlockKind.CELL) added.getOrPut(page to read.id) { free++ } else continue
-                        read.copy(id = id)
+                    val (page, was) = decodeBlock(entry)
+                    val kept = if (!renumbered) was else {
+                        val id = blockNow(original, page, was) ?: if (was.sourceSpans.isEmpty() && was.kind != BlockKind.CELL) added.getOrPut(page to was.id) { free++ } else continue
+                        was.copy(id = id)
                     }
                     val block = onPage(kept, original.textBlock(page, kept.id), old)
                     m = if (m.textBlock(page, block.id) != null) m.withBlock(page, block) else m.withNewBlock(page, block)
                 }
-                m
+                if (shared.isEmpty()) m else m.withBlocks(shared)
             }
             DocSnapshot(models, o.getInt("index").coerceIn(0, models.lastIndex), original)
         }.getOrNull()

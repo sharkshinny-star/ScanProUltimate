@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: text over several blocks, find and replace, larger text (F1031 to F1034); machine-drafted, see R19 -->
+    <string name="doc_range_cut">ಕತ್ತರಿಸಿ</string>
+    <string name="doc_range_more">ಇನ್ನಷ್ಟು ಪಠ್ಯ ಆಯ್ಕೆಮಾಡಿ</string>
+    <string name="doc_find_previous">ಹಿಂದಿನದು</string>
+    <string name="doc_find_next">ಮುಂದಿನದು</string>
+    <string name="doc_find_place">%2$d ರಲ್ಲಿ %1$d</string>
+    <string name="doc_find_none">ಸಿಗಲಿಲ್ಲ</string>
+    <string name="doc_type_larger">ಟೈಪ್ ಮಾಡುವಾಗ ದೊಡ್ಡ ಪಠ್ಯ</string>
+    <plurals name="doc_find_replaced">
+        <item quantity="one">%1$d ಕಡೆ ಬದಲಾಯಿಸಲಾಗಿದೆ.</item>
+        <item quantity="other">%1$d ಕಡೆಗಳಲ್ಲಿ ಬದಲಾಯಿಸಲಾಗಿದೆ.</item>
+    </plurals>
+</resources>

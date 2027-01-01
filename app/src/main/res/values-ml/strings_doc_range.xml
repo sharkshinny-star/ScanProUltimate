@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: text over several blocks, find and replace, larger text (F1031 to F1034); machine-drafted, see R19 -->
+    <string name="doc_range_cut">മുറിക്കുക</string>
+    <string name="doc_range_more">കൂടുതൽ വാചകം തിരഞ്ഞെടുക്കുക</string>
+    <string name="doc_find_previous">മുമ്പത്തേത്</string>
+    <string name="doc_find_next">അടുത്തത്</string>
+    <string name="doc_find_place">%2$d-ൽ %1$d</string>
+    <string name="doc_find_none">കണ്ടെത്തിയില്ല</string>
+    <string name="doc_type_larger">ടൈപ്പ് ചെയ്യുമ്പോൾ വലിയ അക്ഷരങ്ങൾ</string>
+    <plurals name="doc_find_replaced">
+        <item quantity="one">%1$d ഇടത്ത് മാറ്റി.</item>
+        <item quantity="other">%1$d ഇടങ്ങളിൽ മാറ്റി.</item>
+    </plurals>
+</resources>

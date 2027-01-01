@@ -332,6 +332,7 @@ internal fun EditPdfShell(
         }
     )
 
+    var typeLarger by remember { mutableStateOf(com.example.scanpro.feature.tools.readToolBool(context, com.example.scanpro.feature.tools.PREF_EDIT_LARGER, true)) }
     when (state.editor) {
         EditorKind.DOC -> DocEditScreen(
             uri = base,
@@ -344,7 +345,9 @@ internal fun EditPdfShell(
             startPage = shownPage,
             // The words of a protected PDF are never written down.
             stateFile = if (state.locked) null else java.io.File(context.cacheDir, DocEditViewModel.STATE_PATH),
-            pictureDir = session.pictureFolder()
+            pictureDir = session.pictureFolder(),
+            larger = typeLarger,
+            onLarger = { typeLarger = it; com.example.scanpro.feature.tools.saveToolBool(context, com.example.scanpro.feature.tools.PREF_EDIT_LARGER, it) }
         )
         EditorKind.TEXT -> EditPdfTextEditor(
             uri = base,

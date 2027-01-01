@@ -17,6 +17,18 @@ import com.example.scanpro.imaging.doc.TextBlock
 
 /** A hand-made document for the screen tests: two pages of A4, the first with a title and a two-line paragraph in one column. */
 internal object DocEditTestKit {
+    /** Kept steps as versions 1 to 3 wrote them: each block whole in every step that has it. */
+    fun stepsOfOldVersion(json: String, version: Int): String {
+        val o = org.json.JSONObject(json)
+        val blocks = o.remove("blocks") as org.json.JSONArray
+        val steps = o.getJSONArray("steps")
+        for (i in 0 until steps.length()) steps.getJSONArray(i).let { s ->
+            for (k in 0 until s.length()) (s.get(k) as? Int)?.let { s.put(k, org.json.JSONObject(blocks.getJSONObject(it).toString())) }
+        }
+        return o.put("v", version).toString()
+    }
+
+
     val body = RunStyle("", PdfTextEditor.Family.SANS, 12f, bold = false, italic = false, colour = 0)
     const val FIRST = "Hello brave new world"
 

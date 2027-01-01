@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Edit PDF: text over several blocks, find and replace, larger text (F1031 to F1034); machine-drafted, see R19 -->
+    <string name="doc_range_cut">కత్తిరించు</string>
+    <string name="doc_range_more">మరింత వచనాన్ని ఎంచుకోండి</string>
+    <string name="doc_find_previous">మునుపటిది</string>
+    <string name="doc_find_next">తదుపరిది</string>
+    <string name="doc_find_place">%2$dలో %1$d</string>
+    <string name="doc_find_none">కనబడలేదు</string>
+    <string name="doc_type_larger">టైప్ చేసేటప్పుడు పెద్ద అక్షరాలు</string>
+    <plurals name="doc_find_replaced">
+        <item quantity="one">%1$d చోట మార్చబడింది.</item>
+        <item quantity="other">%1$d చోట్ల మార్చబడింది.</item>
+    </plurals>
+</resources>

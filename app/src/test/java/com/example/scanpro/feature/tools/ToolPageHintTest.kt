@@ -54,9 +54,12 @@ class ToolPageHintTest {
     @Test fun aSmallPictureOpensOnQualityReadyToGo() {
         show { CompressImageDialog(fixture.app, fixture.picture, onDismiss = {}, onCrop = {}, onConfirm = {}) }
         rule.waitUntil(20_000) { runCatching { rule.onNodeWithTag("tool-page-action").assertIsEnabled() }.isSuccess }
-        rule.onNodeWithText(fixture.app.getString(R.string.tools_compress_img_mode_target)).performScrollTo().performClick()
-        rule.waitForIdle()
-        rule.onNodeWithTag("tool-page-action").assertIsNotEnabled()
+        // The size worked out on another thread adds lines above the choice, which can move it from under the tap (R442).
+        rule.waitUntil(20_000) {
+            rule.onNodeWithText(fixture.app.getString(R.string.tools_compress_img_mode_target)).performScrollTo().performClick()
+            rule.waitForIdle()
+            runCatching { rule.onNodeWithTag("tool-page-action").assertIsNotEnabled() }.isSuccess
+        }
         assertEquals("an empty box is only waiting", false, noteIsRed())
         val box = rule.onNodeWithText(fixture.app.getString(R.string.tools_compress_img_target_kb))
         box.performScrollTo().performTextInput("0")

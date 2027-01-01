@@ -70,6 +70,12 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     var focus: RichBlockState? by mutableStateOf(null)
         private set
 
+    /** The selection and the very model it was made in: after any other change (Undo, typing) it is no longer one (F1031). */
+    private var selected: Pair<DocModel, DocSelection>? by mutableStateOf(null)
+
+    /** Text selected over several blocks, or null. */
+    val range: DocSelection? get() = selected?.takeIf { it.first === model }?.second
+
     /** The picture in hand (its page and id), or null: it has a frame to move and resize it by, and the picture bar. */
     var picture: Pair<Int, Int>? by mutableStateOf(null)
         private set
@@ -218,6 +224,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     fun focusBlock(page: Int, blockId: Int, offset: Int? = null, selection: TextRange? = null) {
         val block = model?.textBlock(page, blockId) ?: return
         picture = null
+        selected = null
         if (focus?.page == page && focus?.blockId == blockId) {
             val f = focus!!
             f.clearBorrowedSelection()
@@ -302,6 +309,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** A new, empty block at [x],[y] on [page] (display points), as wide as [width], and the cursor in it. Not an Undo step by itself. */
     fun newBlock(page: Int, x: Float, y: Float, width: Float, style: RunStyle): Int? {
         picture = null
+        selected = null
         // Lets go of the block before first: an empty one goes away and must not come back with this step (F920).
         blur()
         val s = stack ?: return null
@@ -356,7 +364,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     }
 
     /** The last step, when it changed a size: the model it made, on which letters and when. */
-    private class Sized(val model: DocModel, val selection: TextRange, val at: Long)
+    private class Sized(val model: DocModel, val selection: TextRange, val at: Long, val range: DocSelection? = null)
     private var sized: Sized? = null
 
     /**
@@ -373,8 +381,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     /** The text blocks of [page] in reading order, OCR text left out except on a scan (R6), and blocks deleted or joined into another (F919). */
     private fun readingOrder(m: DocModel, page: Int): List<TextBlock> {
-        val p = m.pages.firstOrNull { it.index == page } ?: return emptyList()
-        return p.editBlocks.filter { editableKind(p, it) && it.paragraphs.isNotEmpty() }.sortedWith(compareBy({ it.order }, { it.region.top }))
+        return DocRange.order(m.pages.firstOrNull { it.index == page } ?: return emptyList())
     }
 
     /** Whether the scan note is still to show: true once, for the first block tapped on a scanned page (R6). */
@@ -464,11 +471,163 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         }
         val all = readingOrder(m, page)
         val i = all.indexOfFirst { it.id == blockId }
+        // The first text of a page: the cursor goes on to the end of the page before, as up a document (F1033).
+        if (i == 0 && block.kind != BlockKind.HEADER_FOOTER && original?.textBlock(page, blockId) != null) return step(page, blockId, -1, otherPage = true)
         if (i <= 0) return false
         // Text added by a tap has no place in the reading order: the block before it there is the last one on the page, not
         // one it follows (F920). One made by Split has the order of the block it was cut from.
         if (original?.textBlock(page, blockId) == null && all[i - 1].order != block.order) return false
         return join(page, all[i - 1].id, blockId, space = false)
+    }
+
+    /** Delete with the cursor at the end of block [blockId]: the block after it joins on, as in a word processor (F1033). */
+    fun deleteAtEnd(page: Int, blockId: Int): Boolean {
+        val all = readingOrder(model ?: return false, page)
+        val i = all.indexOfFirst { it.id == blockId }
+        if (i < 0 || i >= all.lastIndex || original?.textBlock(page, all[i + 1].id) == null && all[i + 1].order != all[i].order) return false
+        return join(page, blockId, all[i + 1].id, space = false)
+    }
+
+    /**
+     * The cursor goes on from block [blockId] into the one before (-1, at its end) or after (1, at its start), over the page's
+     * edge too (F1033). [otherPage]: only when that is on another page. False when there is none.
+     */
+    fun step(page: Int, blockId: Int, by: Int, otherPage: Boolean = false): Boolean {
+        val m = model ?: return false
+        val here = readingOrder(m, page)
+        val i = here.indexOfFirst { it.id == blockId }.takeIf { it >= 0 } ?: return false
+        val running = here[i].kind == BlockKind.HEADER_FOOTER
+        fun next(list: List<TextBlock>) = list.firstOrNull { (it.kind == BlockKind.HEADER_FOOTER) == running }
+        val near = next(if (by < 0) here.subList(0, i).asReversed() else here.subList(i + 1, here.size))
+        if (near != null) { if (otherPage) return false; focusBlock(page, near.id, if (by < 0) null else 0); return true }
+        if (running) return false
+        val pages = m.pages.map { it.index }.filter { if (by < 0) it < page else it > page }.let { if (by < 0) it.sortedDescending() else it.sorted() }
+        for (p in pages) {
+            val to = next(readingOrder(m, p).let { if (by < 0) it.asReversed() else it }) ?: continue
+            focusBlock(p, to.id, if (by < 0) null else 0)
+            return true
+        }
+        return false
+    }
+
+    // ---- text over several blocks (F1031) ------------------------------------------------------------------------
+
+    /** Selects [selection]; what was being typed in or held is let go first. */
+    fun select(selection: DocSelection?, letGo: Boolean = true) {
+        if (focus != null && letGo) blur()
+        picture = null
+        selected = selection?.let { s -> model?.let { it to s } }
+    }
+
+    fun selectAll() = select(model?.let(DocRange::all))
+
+    fun parts(): List<DocPart> { val m = model ?: return emptyList(); return DocRange.parts(m, range ?: return emptyList()) }
+
+    /**
+     * Takes the selected text out, in one Undo step. What is left of the first and the last block becomes one paragraph, where
+     * the two may be one, and the cursor is there.
+     */
+    fun deleteRange() {
+        val s = stack ?: return
+        val o = original ?: return
+        val parts = parts().ifEmpty { return }
+        val changed = HashMap<Int, HashMap<Int, TextBlock?>>()
+        fun put(page: Int, b: TextBlock, left: List<DocParagraph>) {
+            changed.getOrPut(page) { HashMap() }[b.id] = if (left.isEmpty() && o.textBlock(page, b.id) == null) null else b.edited(left)
+        }
+        fun rest(p: DocPart): List<DocParagraph> = if (p.whole) emptyList() else RichText.edit(p.block.paragraphs, p.block.text.removeRange(p.from, p.to), null, p.from)
+        for (p in parts) put(p.page, p.block, rest(p))
+        val first = parts.first(); val last = parts.last()
+        val head = rest(first); val tail = rest(last)
+        var at = first.from
+        if (parts.size > 1 && first.page == last.page && first.block.column == last.block.column && first.from > 0 && tail.isNotEmpty() && joinable(first.block, last.block)) {
+            val (joined, meet) = RichFormat.join(head, tail, space = false)
+            changed.getValue(first.page)[first.block.id] = first.block.edited(joined).copy(region = first.block.region.union(last.block.region))
+            put(last.page, last.block, emptyList())
+            at = meet
+        }
+        selected = null
+        stack = s.push(s.current.withBlocks(changed))
+        typingBlock = -1 to -1
+        val goOn = if (first.whole) last.takeIf { it !== first && tail.isNotEmpty() }?.let { Triple(it.page, it.block.id, 0) } else Triple(first.page, first.block.id, at)
+        if (goOn != null) focusBlock(goOn.first, goOn.second, goOn.third)
+        persist()
+    }
+
+    /** What the format bar shows for the selected text: a button is on when all of it is so. */
+    fun rangeState(parts: List<DocPart> = parts()): FormatState? {
+        val (paragraphs, from, to) = asOne(parts) ?: return null
+        return RichFormat.stateOf(paragraphs, TextRange(from, to), null, ownStyles(parts.first().page, parts.first().block.id))
+    }
+
+    /** The blocks of [parts] as one list of paragraphs, and where in its text the selection starts and ends. */
+    private fun asOne(parts: List<DocPart>): Triple<List<DocParagraph>, Int, Int>? {
+        if (parts.isEmpty()) return null
+        val before = parts.dropLast(1).sumOf { it.block.text.length + 1 }
+        return Triple(parts.flatMap { it.block.paragraphs }, parts.first().from, before + parts.last().to)
+    }
+
+    /** The formatting bar's [op] on all of the selected text, in one Undo step; it stays selected. A numbered list counts on over the blocks. */
+    fun formatRange(op: FormatOp) {
+        val s = stack ?: return
+        val selection = range ?: return
+        val parts = parts()
+        val (all, from, to) = asOne(parts) ?: return
+        val state = RichFormat.stateOf(all, TextRange(from, to), null)
+        val now: List<DocParagraph> = when (op) {
+            is FormatOp.Align -> RichFormat.align(all, from, to, op.align)
+            is FormatOp.ListOf -> RichFormat.list(all, from, to, op.style)
+            // "Same as PDF" is another font for each block.
+            is FormatOp.Font -> parts.flatMap { p -> op.copy(own = ownStyles(p.page, p.block.id)).let { o -> RichFormat.restyle(p.block.paragraphs, p.from, p.to) { RichFormat.apply(o, it, true) } } }
+            else -> { val on = RichFormat.toggleTarget(op, state); RichFormat.restyle(all, from, to) { RichFormat.apply(op, it, on) } }
+        }
+        var k = 0
+        val changed = HashMap<Int, HashMap<Int, TextBlock?>>()
+        for (p in parts) {
+            val own = now.subList(k, k + p.block.paragraphs.size)
+            k += own.size
+            if (own != p.block.paragraphs) changed.getOrPut(p.page) { HashMap() }[p.block.id] = p.block.edited(own.toList())
+        }
+        if (changed.isEmpty()) return
+        val next = s.current.withBlocks(changed)
+        val time = clock()
+        val isSize = op is FormatOp.SizeBy || op is FormatOp.SizeTo
+        val again = isSize && sized?.let { it.model === s.current && it.range == selection && time - it.at < COALESCE_MS } == true && s.canUndo
+        stack = if (again) s.replace(next) else s.push(next)
+        sized = if (isSize) Sized(next, TextRange.Zero, time, selection) else null
+        selected = next to selection
+        typingBlock = -1 to -1
+        persist()
+    }
+
+    // ---- find and replace (F1032) ----------------------------------------------------------------------------------
+
+    /**
+     * [with] in place of each of [matches], in the look of the first letter it takes the place of: one Undo step however many.
+     * Returns how many were replaced.
+     */
+    fun replace(matches: List<DocMatch>, with: String): Int {
+        val s = stack ?: return 0
+        if (focus != null) blur()
+        var done = 0
+        val changed = HashMap<Int, HashMap<Int, TextBlock?>>()
+        for ((place, found) in matches.groupBy { it.page to it.block }) {
+            val block = s.current.textBlock(place.first, place.second) ?: continue
+            var paragraphs = block.paragraphs
+            // From the last to the first, so the places before stay right.
+            for (m in found.sortedByDescending { it.from }) {
+                val text = paragraphs.joinToString("\n") { it.text }
+                if (m.to > text.length || '\n' in text.substring(m.from, m.to)) continue
+                paragraphs = RichText.edit(paragraphs, text.replaceRange(m.from, m.to, with), RichFormat.styleAt(paragraphs, m.from + 1), m.from + with.length)
+                done++
+            }
+            if (paragraphs != block.paragraphs) changed.getOrPut(place.first) { HashMap() }[place.second] = block.edited(paragraphs)
+        }
+        if (changed.isEmpty()) return 0
+        stack = s.push(s.current.withBlocks(changed))
+        typingBlock = -1 to -1
+        persist()
+        return done
     }
 
     /** A table's cells, and a running head or foot with the page's text, are never made one block: each is saved in its own way (F914). */
@@ -501,6 +660,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     fun selectImage(page: Int, id: Int): Boolean {
         val image = model?.image(page, id)?.takeIf { it.lock == null && !it.deleted } ?: return false
         blur()
+        selected = null
         picture = page to image.id
         return true
     }
