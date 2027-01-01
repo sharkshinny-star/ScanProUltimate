@@ -1,8 +1,10 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.ui.test.isRoot
 import android.content.ComponentName
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -81,7 +83,9 @@ class PdfToolsScreenHiltTest {
         }
         compose.waitForIdle()
         assertEquals(1, taken)
-        compose.onNodeWithText(compose.activity.getString(R.string.tools_password_protect_title), useUnmergedTree = true)
-            .assertIsDisplayed()
+        val title = compose.onNodeWithText(compose.activity.getString(R.string.tools_password_protect_title), useUnmergedTree = true)
+        // The file is checked on another thread meanwhile. Seen once to fail in a whole run and never alone: say what was there instead.
+        runCatching { compose.waitUntil(5_000) { runCatching { title.assertIsDisplayed() }.isSuccess } }
+            .onFailure { throw AssertionError("not displayed in:\n" + compose.onAllNodes(isRoot(), useUnmergedTree = true).printToString(), it) }
     }
 }
