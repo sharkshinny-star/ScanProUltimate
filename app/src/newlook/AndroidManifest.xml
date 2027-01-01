@@ -1,18 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only (app/build.gradle.kts): the second icon that opens the switched-off new look. See docs/NEW_LOOK.md. -->
+<!--
+  Debug builds only (app/build.gradle.kts): the screen that shows the switched-off new look. Not exported and without
+  an icon of its own: an exported entry needs a line in docs/security/THREAT_MODEL.md first (ManifestSecurityTest).
+  See docs/NEW_LOOK.md.
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
             android:name="com.example.scanpro.newlook.NewLookPreviewActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="@string/newlook_preview_label"
             android:taskAffinity="com.example.scanpro.newlook"
             android:configChanges="locale|layoutDirection|uiMode|screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>

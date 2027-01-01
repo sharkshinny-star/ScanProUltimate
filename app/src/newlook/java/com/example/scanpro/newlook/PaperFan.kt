@@ -68,15 +68,15 @@ fun PaperFan(
             beyondViewportPageCount = 2, verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxSize()
         ) { page ->
             val paper = papers.getOrNull(page) ?: return@HorizontalPager
-            val offset = (page - pager.currentPage) - pager.currentPageOffsetFraction
             // The paper turns about the middle of its own lower edge; the room under it is for the ones that lean and drop.
-            Box(Modifier.requiredSize(NewLookDimens.FAN_STEP, NewLookDimens.FAN_HEIGHT).zIndex(10f - abs(offset) * 3f), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.requiredSize(NewLookDimens.FAN_STEP, NewLookDimens.FAN_HEIGHT).zIndex(10f - abs(page - pager.currentPage) * 3f), contentAlignment = Alignment.TopCenter) {
                 Box(
                     Modifier
                         .padding(top = 5.dp)
                         .requiredSize(NewLookDimens.FAN_CARD_WIDTH, NewLookDimens.FAN_CARD_HEIGHT)
                         .graphicsLayer {
-                            val pose = FanPose.at(offset)
+                            // Read here, while drawing, so a swipe moves the papers without building the fan again each frame.
+                            val pose = FanPose.at((page - pager.currentPage) - pager.currentPageOffsetFraction)
                             transformOrigin = TransformOrigin(0.5f, 1f)
                             rotationZ = pose.degrees
                             translationY = pose.dropDp.dp.toPx()

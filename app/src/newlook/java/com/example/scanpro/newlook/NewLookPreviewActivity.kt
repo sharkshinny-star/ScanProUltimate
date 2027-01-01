@@ -38,8 +38,9 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * A way to try the camera-first home on a phone before it replaces anything: a second icon, "ScanAnyTime new look", in
- * debug builds only (this file and its manifest are not in a release build; docs/NEW_LOOK.md).
+ * The camera-first home with the real camera and the real papers, to try it before it replaces anything. Debug builds
+ * only (this file and its manifest are not in a release build). It is not exported and has no icon, so nothing outside
+ * the app can open it; the way in from inside the app is part of step 2 (docs/NEW_LOOK.md).
  *
  * It shows the real camera and the real papers. Opening a paper, the tools, Files or Settings hands over to the app
  * itself. With the app lock switched on it shows no paper at all and sends the person to the app, which asks for the

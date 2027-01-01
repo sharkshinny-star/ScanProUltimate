@@ -15,7 +15,7 @@ one search for both. "Back to camera" closes it.
 |---|---|
 | Code | `app/src/newlook/java/com/example/scanpro/newlook/` |
 | Words (English, hi, te, kn, ta, ml) | `app/src/newlook/res/values*/strings_newlook.xml` |
-| The second icon, "ScanAnyTime new look" | `app/src/newlook/AndroidManifest.xml` |
+| The preview screen's manifest entry (not exported, no icon) | `app/src/newlook/AndroidManifest.xml` |
 | Tests | `app/src/testDebug/java/com/example/scanpro/newlook/` |
 | The build switch | the last block of `app/build.gradle.kts`: the three folders above belong to the **debug** source set only |
 
@@ -26,11 +26,13 @@ one search for both. "Back to camera" closes it.
 | `PaperFan.kt` | the fan: order, lean, drop |
 | `NewLookParts.kt` | pills, search field, tabs, paper card, tool tile and row; for step 2: `ShutterRing`, `HintPill`, `DoneTray` |
 | `CameraFirstHome.kt` | the screen: a camera slot, the drawer, callbacks (`CameraFirstActions`); it knows nothing of navigation |
-| `NewLookPreviewActivity.kt` | the debug-only way to try it with the real camera and the real papers |
+| `NewLookPreviewActivity.kt` | the debug-only screen with the real camera and the real papers |
 
 ## Trying it on a phone
 
-Install a debug build. A second icon, "ScanAnyTime new look", opens it. It shows the app's own camera (as it looks
+Not possible yet. `NewLookPreviewActivity` is in debug builds, but nothing opens it: a second icon would be a new exported
+entry, which `ManifestSecurityTest` refuses until `docs/security/THREAT_MODEL.md` has a line for it, and the shipped code
+may not refer to debug-only code. The way in comes with step 2 (a switch inside the app). Once opened, it shows the app's own camera (as it looks
 today) and the papers of `LibraryOverview.recent`. Open, Share, a tool, "All tools", "All files" and Settings hand over to the
 app itself. A finished scan is saved through `AppViewModel.importCameraSession`, as in the app.
 
@@ -55,5 +57,5 @@ app itself. A finished scan is saved through `AppViewModel.importCameraSession`,
 ## Switching it on later
 
 Not a five-minute job until step 2 is done and checked on a phone (R453). After that: move the three `src/newlook`
-lines in `app/build.gradle.kts` from `debug` to `main` (the manifest entry for the second icon stays debug-only), turn the
+lines in `app/build.gradle.kts` from `debug` to `main` (the preview screen's manifest entry stays debug-only), turn the
 Settings switch on by default, run the whole suite, lint and the release build.
