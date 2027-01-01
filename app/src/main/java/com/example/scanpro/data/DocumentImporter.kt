@@ -1,6 +1,7 @@
 package com.example.scanpro.data
 
 import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import com.example.scanpro.core.util.DeviceMemory
 import com.example.scanpro.core.util.FileLimits
 import com.example.scanpro.core.util.StorageSpace
 import com.example.scanpro.core.util.queryDisplayName
@@ -42,6 +43,9 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import com.example.scanpro.core.concurrent.BackgroundWork
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +78,9 @@ internal class DocumentImporter(private val store: DocumentStore) {
 
     /** Test seam: writes the finished PDF; null uses [PdfExporter]. */
     internal var pdfWriter: ((pages: List<ScanPage>, destination: File, quality: PdfQuality) -> Unit)? = null
+
+    /** Whether the phone has room now to draw two pages of a scan at the same time ([hd]: with an HD photo among them); replaced in tests. */
+    internal var twoPagesAtOnce: (hd: Boolean) -> Boolean = { hd -> DeviceMemory.roomForTwoPages(context, hd) }
 
     suspend fun importScan(
         pdfUri: Uri?,
@@ -659,53 +666,87 @@ internal class DocumentImporter(private val store: DocumentStore) {
             var skipped = 0
             var firstFailure: Throwable? = null
             var textFailure: TextFailure? = null
-            imageUris.forEachIndexed { index, uri ->
-                coroutineContext.ensureActive()
-                onPage?.invoke(index + 1, imageUris.size)
-                val pageId = UUID.randomUUID().toString()
-                val source = File(sourceDir, "source_${index.toString().padStart(3, '0')}_$pageId.jpg")
-                val rendered = File(renderedDir, "page_${index.toString().padStart(3, '0')}_$pageId.jpg")
-                try {
-                    copyUri(uri, source)
-                    // Mirrored orientations (2, 4, 5, 7) are baked into the pixels: the page pipeline only reads the turn.
-                    ImageProcessor.bakeMirroredOrientation(source)
-                    val crop = crops.getOrNull(index)
-                        ?: if (detectCrops) runCatching { OpenCvScanProcessor.detectCrop(source, OpenCvScanProcessor.minAreaFor(mode), mode) }.getOrDefault(CropQuad.DEFAULT)
-                        else CropQuad.DEFAULT
-                    pages += renderAndOcr(
-                        script = defaultScript,
-                        // Deferred: the page is drawn now and read later, so the document exists as soon as the PDF does.
-                        runOcr = !deferText,
-                        onTextFailure = { error ->
-                            // The first cause, except that a model still downloading wins: only that one is worth waiting for.
-                            val cause = textFailureOf(error)
-                            if (textFailure == null || cause == TextFailure.MODEL_NOT_READY) textFailure = cause
-                        },
-                        page = ScanPage(
-                            id = pageId,
-                            documentId = id,
-                            // Counted over the pages kept, so a skipped photo leaves no gap in the order.
-                            position = pages.size,
-                            sourcePath = source.absolutePath,
-                            imagePath = rendered.absolutePath,
-                            // The original stays untouched; the crop is an instruction that can be widened later.
-                            crop = crop,
-                            filter = filters.getOrNull(index) ?: PageFilter.ORIGINAL,
-                            adjustments = adjustments.getOrNull(index)?.normalized() ?: startingAdjustments
-                        )
-                    )
-                } catch (error: Throwable) {
-                    // One photo Android cannot decode (S2) must not fail the whole scan, for ever on Retry. Anything that
-                    // may pass (out of memory, a read error, a stop, a full phone) still fails the scan, so it is retried
-                    // and stays under "Unsaved scans" with every page (review batch 3, M1).
-                    if (!isUnreadablePhoto(error)) throw error
-                    SafeLog.w("ScanProImport", "Skipped an unreadable photo", error)
-                    rendered.delete()
-                    // No page points at it, so it would only sit in the folder unseen.
-                    source.delete()
-                    skipped++
-                    if (firstFailure == null) firstFailure = error
+            coroutineScope {
+                // Pages being drawn, oldest first: one, or two when the phone has room (F1030).
+                val underway = ArrayDeque<Triple<File, File, Deferred<Result<ScanPage>>>>()
+                var hdUnderway = false
+                suspend fun finishUntil(left: Int) {
+                    while (underway.size > left) {
+                        val (source, rendered, work) = underway.removeFirst()
+                        val result = work.await()
+                        // Counted over the pages kept, so a skipped photo leaves no gap in the order.
+                        result.onSuccess { pages += it.copy(position = pages.size) }.onFailure { error ->
+                            // One photo Android cannot decode (S2) must not fail the whole scan, for ever on Retry. Anything that
+                            // may pass (out of memory, a read error, a stop, a full phone) still fails the scan, so it is retried
+                            // and stays under "Unsaved scans" with every page (review batch 3, M1).
+                            if (!isUnreadablePhoto(error)) throw error
+                            SafeLog.w("ScanProImport", "Skipped an unreadable photo", error)
+                            rendered.delete()
+                            // No page points at it, so it would only sit in the folder unseen.
+                            source.delete()
+                            skipped++
+                            if (firstFailure == null) firstFailure = error
+                        }
+                    }
                 }
+                imageUris.forEachIndexed { index, uri ->
+                    coroutineContext.ensureActive()
+                    // Text read page by page, or outlines still to be found: one at a time, as those steps share one reader.
+                    val mayBeTwo = deferText && !detectCrops && twoPagesAtOnce(false)
+                    finishUntil(if (mayBeTwo) 1 else 0)
+                    onPage?.invoke(index + 1, imageUris.size)
+                    val pageId = UUID.randomUUID().toString()
+                    val source = File(sourceDir, "source_${index.toString().padStart(3, '0')}_$pageId.jpg")
+                    val rendered = File(renderedDir, "page_${index.toString().padStart(3, '0')}_$pageId.jpg")
+                    val copied = try {
+                        copyUri(uri, source)
+                        // Mirrored orientations (2, 4, 5, 7) are baked into the pixels: the page pipeline only reads the turn.
+                        Result.success(ImageProcessor.bakeMirroredOrientation(source))
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Throwable) {
+                        Result.failure(error)
+                    }
+                    val hd = mayBeTwo && ImageProcessor.isHdPhoto(source)
+                    // An HD page beside another needs more room than two ordinary ones.
+                    if (underway.isNotEmpty() && (hd || hdUnderway) && !twoPagesAtOnce(true)) finishUntil(0)
+                    hdUnderway = hd
+                    val work = async {
+                        try {
+                            copied.getOrThrow()
+                            val crop = crops.getOrNull(index)
+                                ?: if (detectCrops) runCatching { OpenCvScanProcessor.detectCrop(source, OpenCvScanProcessor.minAreaFor(mode), mode) }.getOrDefault(CropQuad.DEFAULT)
+                                else CropQuad.DEFAULT
+                            Result.success(renderAndOcr(
+                                script = defaultScript,
+                                // Deferred: the page is drawn now and read later, so the document exists as soon as the PDF does.
+                                runOcr = !deferText,
+                                onTextFailure = { error ->
+                                    // The first cause, except that a model still downloading wins: only that one is worth waiting for.
+                                    val cause = textFailureOf(error)
+                                    if (textFailure == null || cause == TextFailure.MODEL_NOT_READY) textFailure = cause
+                                },
+                                page = ScanPage(
+                                    id = pageId,
+                                    documentId = id,
+                                    position = index,
+                                    sourcePath = source.absolutePath,
+                                    imagePath = rendered.absolutePath,
+                                    // The original stays untouched; the crop is an instruction that can be widened later.
+                                    crop = crop,
+                                    filter = filters.getOrNull(index) ?: PageFilter.ORIGINAL,
+                                    adjustments = adjustments.getOrNull(index)?.normalized() ?: startingAdjustments
+                                )
+                            ))
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (error: Throwable) {
+                            Result.failure(error)
+                        }
+                    }
+                    underway += Triple(source, rendered, work)
+                }
+                finishUntil(0)
             }
             // Every photo failed: nothing to save, so the scan fails as before and stays under "Unsaved scans".
             if (pages.isEmpty() && skipped > 0) throw firstFailure ?: IllegalStateException("no readable photo")

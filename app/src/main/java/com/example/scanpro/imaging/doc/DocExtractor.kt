@@ -143,7 +143,10 @@ internal object DocExtractor {
 
     private val PAGE_NUMBER = Regex("^(page\\s*)?[-–—(\\[]?\\s*\\d{1,4}\\s*[-–—)\\]]?(\\s*(of|/)\\s*\\d{1,4})?$", RegexOption.IGNORE_CASE)
 
-    private fun normalised(text: String) = text.lowercase().replace(Regex("\\d+"), "#").replace(Regex("\\s+"), " ").trim()
+    private val DIGITS = Regex("\\d+")
+    private val SPACES = Regex("\\s+")
+
+    private fun normalised(text: String) = text.lowercase().replace(DIGITS, "#").replace(SPACES, " ").trim()
 
     /**
      * Lines in the top or bottom 8 % that repeat on 60 % of pages or more at the same height, or that are page numbers; and what
@@ -157,11 +160,16 @@ internal object DocExtractor {
         val seen = HashMap<String, MutableList<Pair<Raw, Float>>>()
         for (raw in raws) for (line in raw.lines) if (inBand(raw, line) && !line.invisible) seen.getOrPut(normalised(line.text)) { ArrayList() } += raw to height(raw, line)
         val out = HashSet<TextLine>()
+        // Asked once for a text at a height: the footer of a 2,000-page book was compared with itself four million times (F1030).
+        val known = HashMap<Pair<String, Float>, Boolean>()
         for (raw in raws) for (line in raw.lines) {
             if (line.invisible || !inBand(raw, line)) continue
             val repeated = raws.size >= 2 && height(raw, line).let { h ->
-                val there = seen[normalised(line.text)].orEmpty().filter { (_, y) -> (y < 0f) == (h < 0f) && abs(y - h) <= SAME_HEIGHT }
-                there.map { it.first.index }.distinct().size >= maxOf(2, kotlin.math.ceil(raws.size * 0.6f).toInt())
+                val words = normalised(line.text)
+                known.getOrPut(words to h) {
+                    val there = seen[words].orEmpty().filter { (_, y) -> (y < 0f) == (h < 0f) && abs(y - h) <= SAME_HEIGHT }
+                    there.map { it.first.index }.distinct().size >= maxOf(2, kotlin.math.ceil(raws.size * 0.6f).toInt())
+                }
             }
             if (repeated || PAGE_NUMBER.matches(line.text.trim())) out += line
         }
@@ -185,9 +193,19 @@ internal object DocExtractor {
         val hyphens = LineEndHyphen(raw.lines.asSequence().map { it.text })
         // How far the words on a baseline reach: a line much longer than that is a heading's rule, not an underline.
         val reach = HashMap<TextLine, Pair<Float, Float>>()
+        // (Lines by their height, so a page of thousands of cells is not looked through from end to end for each of them, F1030.)
+        val byHeight = raw.lines.sortedBy { it.baseline }
         fun reachOf(line: TextLine) = reach.getOrPut(line) {
-            val row = raw.lines.filter { abs(it.baseline - line.baseline) <= 0.3f * line.size }
-            row.minOf { it.left } to row.maxOf { it.right }
+            val near = 0.3f * line.size
+            var left = line.left; var right = line.right
+            val own = byHeight.binarySearchBy(line.baseline) { it.baseline }
+            for (step in intArrayOf(-1, 1)) {
+                var k = if (step < 0) own else own + 1
+                while (k in byHeight.indices && abs(byHeight[k].baseline - line.baseline) <= near) {
+                    left = minOf(left, byHeight[k].left); right = maxOf(right, byHeight[k].right); k += step
+                }
+            }
+            left to right
         }
         fun styleOf(run: LineRun): RunStyle = styles.getOrPut(run) {
             val line = lineOf[run]
@@ -439,14 +457,21 @@ internal object DocExtractor {
     private fun withPitch(blocks: List<DocBlock>): List<DocBlock> {
         val all = blocks.filterIsInstance<TextBlock>().filter { it.kind == BlockKind.BODY || it.kind == BlockKind.OCR }.flatMap { it.paragraphs }
         fun alike(a: DocParagraph, b: DocParagraph): Boolean { val s = DocLayout.firstSize(a); val t = DocLayout.firstSize(b); return abs(s - t) <= 0.12f * maxOf(s, t) }
-        fun pitchOf(p: DocParagraph): Float {
+        // The same for every paragraph of a size, list items apart (F1030); null where the page has nothing to go by.
+        val pitches = HashMap<Pair<Float, Boolean>, Float?>()
+        fun shared(p: DocParagraph): Float? {
             val long = all.filter { it.lineCount >= 2 && alike(it, p) }
             val best = long.filter { (it.list != ListStyle.NONE) == (p.list != ListStyle.NONE) }.ifEmpty { long }
             if (best.isNotEmpty()) return best.map { it.lineSpacing }.sorted().let { it[it.size / 2] }
             val size = DocLayout.firstSize(p).coerceAtLeast(1f)
             val near = blocks.filterIsInstance<TextBlock>().flatMap { it.paragraphs.zipWithNext() }
                 .filter { (a, b) -> alike(a, p) && alike(b, p) && b.gapBefore.isFinite() }.map { (_, b) -> b.gapBefore / size }.filter { it in 1f..1.35f }
-            return near.minOrNull() ?: p.lineSpacing
+            return near.minOrNull()
+        }
+        fun pitchOf(p: DocParagraph): Float {
+            val key = DocLayout.firstSize(p) to (p.list != ListStyle.NONE)
+            if (key !in pitches) pitches[key] = shared(p)
+            return pitches[key] ?: p.lineSpacing
         }
         return blocks.map { b ->
             if (b !is TextBlock || b.kind != BlockKind.BODY) b

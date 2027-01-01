@@ -43,6 +43,9 @@ import android.graphics.Shader
 import android.os.Build
 import com.example.scanpro.core.util.DeviceMemory
 import java.util.UUID
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import kotlin.math.abs
 import kotlin.math.sqrt
 import org.opencv.core.CvException
@@ -100,14 +103,37 @@ object ImageProcessor {
         annotations: List<PageAnnotation> = emptyList()
     ) {
         val maxDimension = renderLimit(longSide(source.absolutePath))
+        val draw = { limit: Int -> renderPageAt(source, destination, filter, manualRotationDegrees, crop, adjustments, annotations, limit) }
+        withRoom({ draw(maxDimension) }, { draw(maxDimension / 2) })
+    }
+
+    /** True for a photo drawn at the larger HD size, which needs about twice the memory of an ordinary page. */
+    fun isHdPhoto(photo: File): Boolean = longSide(photo.absolutePath) > HD_SOURCE_LONG_SIDE
+
+    private val drawing = ReentrantReadWriteLock()
+
+    /**
+     * A page the device can't hold at full size is still saved, at half the resolution, rather than lost. Pages can be drawn two at
+     * a time (F1030), so a page that ran out of memory beside another is first drawn again at [full] size with nothing else being
+     * drawn: only a page too large on its own is halved. A native OpenCV allocation that fails throws CvException, not
+     * OutOfMemoryError, and needs the same retry.
+     */
+    internal fun withRoom(full: () -> Unit, half: () -> Unit) {
+        fun ranOut(error: Throwable) = error is OutOfMemoryError || error is CvException
+        var beside = false
         try {
-            renderPageAt(source, destination, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension)
-        } catch (memory: Throwable) {
-            // A page the device can't hold at full size is still saved, at half the resolution, rather than lost. A native
-            // OpenCV allocation that fails throws CvException, not OutOfMemoryError, and needs the same retry.
-            if (memory !is OutOfMemoryError && memory !is CvException) throw memory
-            renderPageAt(source, destination, filter, manualRotationDegrees, crop, adjustments, annotations, maxDimension / 2)
+            return drawing.read { try { full() } finally { beside = drawing.readLockCount > 1 } }
+        } catch (error: Throwable) {
+            if (!ranOut(error)) throw error
         }
+        if (beside) {
+            try {
+                return drawing.write { full() }
+            } catch (error: Throwable) {
+                if (!ranOut(error)) throw error
+            }
+        }
+        half()
     }
 
     /**

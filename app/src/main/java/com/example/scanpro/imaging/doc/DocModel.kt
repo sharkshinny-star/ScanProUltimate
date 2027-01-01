@@ -48,7 +48,10 @@ internal data class DocPage(
     val textBlocks: List<TextBlock> get() = blocks.filterIsInstance<TextBlock>()
     val tables: List<DocTable> get() = blocks.filterIsInstance<DocTable>()
     /** What the editor can put a cursor in: the text blocks and the cells of tables ([BlockKind.CELL] blocks, R7). */
-    val editBlocks: List<TextBlock> get() = blocks.flatMap { b -> if (b is DocTable) b.cellBlocks else listOfNotNull(b as? TextBlock) }
+    val editBlocks: List<TextBlock> by lazy(LazyThreadSafetyMode.PUBLICATION) { blocks.flatMap { b -> if (b is DocTable) b.cellBlocks else listOfNotNull(b as? TextBlock) } }
+    private val editBlockOf by lazy(LazyThreadSafetyMode.PUBLICATION) { HashMap<Int, TextBlock>().apply { for (b in editBlocks) putIfAbsent(b.id, b) } }
+    /** The block of [editBlocks] with this [id]: the save asks for it several times for every cell of a table (F1030). */
+    fun editBlock(id: Int): TextBlock? = editBlockOf[id]
     val hasText: Boolean get() = blocks.isNotEmpty()
 
     companion object {
@@ -183,11 +186,16 @@ internal fun DocModel.withBlock(page: Int, block: DocBlock): DocModel =
     })
 
 /** [this] with cell block [block] in place (its cell's text follows, for the exports). */
-internal fun DocTable.withCellBlock(block: TextBlock): DocTable {
-    if (cellBlocks.none { it.id == block.id }) return this
+internal fun DocTable.withCellBlock(block: TextBlock): DocTable = withCellBlocks(listOf(block))
+
+/** [withCellBlock] for many of its cells at once: one by one, a table of 3,000 cells was copied 3,000 times (F1030). */
+internal fun DocTable.withCellBlocks(blocks: List<TextBlock>): DocTable {
+    val next = blocks.associateBy { it.id }
+    if (cellBlocks.none { it.id in next }) return this
+    val there = cellBlocks.mapTo(HashSet()) { it.id }
     return copy(
-        cellBlocks = cellBlocks.map { if (it.id == block.id) block else it },
-        cells = cells.map { if (it.blockId == block.id) it.copy(text = block.text) else it }
+        cellBlocks = cellBlocks.map { next[it.id] ?: it },
+        cells = cells.map { c -> next[c.blockId]?.takeIf { it.id in there }?.let { c.copy(text = it.text) } ?: c }
     )
 }
 

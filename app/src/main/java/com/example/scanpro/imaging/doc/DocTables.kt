@@ -84,39 +84,48 @@ internal object DocTables {
             val texts = HashMap<Int, MutableList<Pair<TextLine, LineRun>>>()
             // Words the page draws in one piece are cut out in one piece, so they are all one cell's (F989): with a line of a form
             // shared out among its cells, a change in one of them took the others' words away.
+            val lefts = FloatArray(spans.size) { xs[spans[it][1]] }; val rightsOf = FloatArray(spans.size) { xs[spans[it][1] + spans[it][3]] }
+            val tops = FloatArray(spans.size) { ys[spans[it][0]] }; val bottoms = FloatArray(spans.size) { ys[spans[it][0] + spans[it][2]] }
             for (line in inside) for (pieces in line.runs.groupBy { it.part }.values) {
                 val cx = (pieces.minOf { it.left } + pieces.maxOf { it.right }) / 2f
                 val cy = (pieces.minOf { it.top } + pieces.maxOf { it.bottom }) / 2f
                 // (Words that stand a little outside every cell are the nearest one's, by its box: a year as large as the cell under
                 // it was read into one at the other end of the table, whose middle was nearer, F972.)
-                val k = spans.indices.minByOrNull { k -> spans[k].let { s -> away(cx, xs[s[1]], xs[s[1] + s[3]]) + away(cy, ys[s[0]], ys[s[0] + s[2]]) } } ?: continue
+                var k = -1; var least = Float.MAX_VALUE
+                for (i in lefts.indices) {
+                    val far = away(cx, lefts[i], rightsOf[i]) + away(cy, tops[i], bottoms[i])
+                    if (far < least) { least = far; k = i; if (far == 0f) break }
+                }
+                if (k < 0) continue
                 pieces.forEach { texts.getOrPut(k) { ArrayList() } += line to it }
             }
             if (texts.count { (_, v) -> v.any { it.second.text.isNotBlank() } } < 2) return null
             /** Words that run up or down the cell (a narrow column's heading): the editor cannot lay those out, so it leaves the cell alone (F976). */
             fun turned(k: Int) = texts[k].orEmpty().any { it.second.span.turn != 0 }
             val edges = spans.indices.map { edgesOf(texts[it].orEmpty()) }
+            val sameColumn = spans.indices.groupBy { spans[it][1] to spans[it][3] }.mapValues { (_, ks) -> Column(ks.associateWith { edges[it] }) }
             class Made(val cell: DocCell, val rect: DocRect, val runs: List<Pair<TextLine, LineRun>>, val edges: List<Pair<Float, Float>>, val turned: Boolean)
             val made = spans.mapIndexed { k, s ->
                 val rect = DocRect(xs[s[1]], ys[s[0]], xs[s[1] + s[3]], ys[s[0] + s[2]])
-                val others = spans.indices.filter { it != k && spans[it][1] == s[1] && spans[it][3] == s[3] }.flatMap { edges[it] }
-                Made(cellOf(s[0], s[1], s[2], s[3], texts[k].orEmpty(), alignOf(edges[k], rect, others), style, link), rect, texts[k].orEmpty(), edges[k], turned(k))
+                Made(cellOf(s[0], s[1], s[2], s[3], texts[k].orEmpty(), alignOf(edges[k], rect, sameColumn.getValue(s[1] to s[3]), k), style, link), rect, texts[k].orEmpty(), edges[k], turned(k))
             }.sortedWith(compareBy({ it.cell.row }, { it.cell.col }))
             // One editable block per cell (R7); ids are 0, 1, 2 … here and the extractor gives them the page's numbers.
             val filled = made.filter { it.edges.isNotEmpty() && !it.turned }
             if (filled.isEmpty()) return DocTable(0, region, 0, 0, rows, cols, made.map { it.cell }, ruled = true, colEdges = xs, rowEdges = ys)
             val cells = ArrayList<DocCell>()
             val blocks = ArrayList<TextBlock>()
+            val filledOf = filled.groupBy { it.cell.col to it.cell.colSpan }
+            val baselineOf = filled.groupBy { it.cell.row }.mapValues { (_, row) -> row.minOf { o -> o.runs.minOf { it.first.baseline } } }
             made.forEachIndexed { k, m ->
                 if (m.turned) { cells += m.cell; return@forEachIndexed }
                 // What is typed into an empty cell is set as the nearest cell of its column is, the heading last of all.
-                val like = if (m.edges.isNotEmpty()) m else filled.filter { it.cell.col == m.cell.col && it.cell.colSpan == m.cell.colSpan }
+                val like = if (m.edges.isNotEmpty()) m else filledOf[m.cell.col to m.cell.colSpan].orEmpty()
                     .minByOrNull { abs(it.cell.row - m.cell.row) + if (it.cell.row == 0) rows else 0 }
                 val style = (like ?: filled.first()).cell.style
                 val side = like?.cell?.align ?: DocAlign.LEFT
                 val room = if (like == null) DocRect(m.rect.left + CELL_PAD, m.rect.top, maxOf(m.rect.left + CELL_PAD + 4f, m.rect.right - CELL_PAD), m.rect.bottom)
                 else roomOf(m.rect, like.edges.minOf { it.first }, like.edges.maxOf { it.second }, side)
-                val beside = filled.filter { it.cell.row == m.cell.row }.minOfOrNull { o -> o.runs.minOf { it.first.baseline } }
+                val beside = baselineOf[m.cell.row]
                 cells += m.cell.copy(blockId = k, align = side)
                 // (The layout puts an empty block's first line 0.8 of its size under its top.)
                 blocks += cellBlock(k, room, m.rect, m.runs, side, style, inCell, if (beside == null) m.rect.top + CELL_PAD else beside - style.size * 0.8f)
@@ -266,12 +275,12 @@ internal object DocTables {
         for (r in 0 until rowLines.size - 1) rowEdges += (rowLines[r].maxOf { it.bottom } + rowLines[r + 1].minOf { it.top }) / 2f
         rowEdges += rowLines.last().maxOf { it.bottom }
         val cells = ArrayList<DocCell>()
+        val columns = List(k) { c -> Column(tableRows.indices.associateWith { r -> tableRows[r][c].orEmpty().map { it.left to it.right } }) }
         tableRows.forEachIndexed { r, m ->
             for (c in 0 until k) {
                 val ls = m[c].orEmpty()
                 val runs = ls.flatMap { l -> l.runs.map { l to it } }
-                val others = tableRows.filter { it !== m }.flatMap { o -> o[c].orEmpty().map { it.left to it.right } }
-                val align = alignOf(ls.map { it.left to it.right }, DocRect(bands[c][0], rowEdges[r], bands[c][1], rowEdges[r + 1]), others)
+                val align = alignOf(ls.map { it.left to it.right }, DocRect(bands[c][0], rowEdges[r], bands[c][1], rowEdges[r + 1]), columns[c], r)
                 cells += cellOf(r, c, 1, 1, runs, align, style, link)
             }
         }
@@ -409,12 +418,15 @@ internal object DocTables {
     private fun edgesOf(runs: List<Pair<TextLine, LineRun>>): List<Pair<Float, Float>> =
         runs.filter { it.second.text.isNotBlank() }.groupBy { it.first }.values.map { rs -> rs.minOf { it.second.left } to rs.maxOf { it.second.right } }
 
+    /** Where the lines of each cell of a column start and end, by the cell's key. */
+    private class Column(val cells: Map<Int, List<Pair<Float, Float>>>)
+
     /**
-     * The side the lines [own] of the cell at [rect] are set to: the one they share with each other or with the lines [others]
-     * of its column (amounts end on one line, however far from the rule), else the one they are near. A changed amount used to
+     * The side the lines [own] of the cell at [rect] are set to: the one they share with each other or with the lines of the other cells
+     * (all but [key]) of its [column] (amounts end on one line, however far from the rule), else the one they are near. A changed amount used to
      * go to the left of its cell when it stood more than 4 points from the rule at its right (F899).
      */
-    private fun alignOf(own: List<Pair<Float, Float>>, rect: DocRect, others: List<Pair<Float, Float>>): DocAlign {
+    private fun alignOf(own: List<Pair<Float, Float>>, rect: DocRect, column: Column, key: Int): DocAlign {
         if (own.isEmpty()) return DocAlign.LEFT
         val votes = IntArray(3)
         fun compare(a: Pair<Float, Float>, b: Pair<Float, Float>, weight: Int) {
@@ -426,7 +438,7 @@ internal object DocTables {
         }
         own.forEachIndexed { i, a ->
             for (j in i + 1 until own.size) compare(a, own[j], 3)
-            for (b in others) compare(a, b, 1)
+            for ((other, lines) in column.cells) if (other != key) for (b in lines) compare(a, b, 1)
         }
         // Lines set to the right all end at one place, and those set to the middle have one middle. The short last line of a justified cell
         // does neither: its first lines ended at the edge, and it was moved there too (F985).

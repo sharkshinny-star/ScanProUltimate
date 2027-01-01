@@ -28,12 +28,8 @@ internal object DocTranslate {
                 when (block) {
                     is TextBlock -> words(block, translate)
                     // Cells with no block of their own (columns not sure enough to edit) still go into Word and plain text.
-                    is DocTable -> block.cellBlocks.fold(
-                        block.copy(cells = block.cells.map { if (it.blockId >= 0 || it.text.isBlank()) it else it.copy(text = translate(PdfOwnLetters.named(it.text))) })
-                    ) { table, cell ->
-                        val next = words(cell, translate)
-                        if (next === cell) table else table.withCellBlock(next)
-                    }
+                    is DocTable -> block.copy(cells = block.cells.map { if (it.blockId >= 0 || it.text.isBlank()) it else it.copy(text = translate(PdfOwnLetters.named(it.text))) })
+                        .withCellBlocks(block.cellBlocks.mapNotNull { cell -> words(cell, translate).takeIf { it !== cell } })
                 }
             })
         })
