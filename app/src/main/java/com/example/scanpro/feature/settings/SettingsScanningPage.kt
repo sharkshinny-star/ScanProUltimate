@@ -1,5 +1,7 @@
 package com.example.scanpro.feature.settings
 
+import androidx.compose.material.icons.rounded.SaveAlt
+import com.example.scanpro.data.PhoneCopySetting
 import com.example.scanpro.navigation.ScanProDestinations
 import com.example.scanpro.core.launchPreferenceWrite
 import androidx.compose.material.icons.Icons
@@ -141,6 +143,17 @@ internal fun ScanningPage(
             checked = autoTitle,
             onCheckedChange = onAutoTitleChange
         )
+        if (PhoneCopySetting.isSupported) {
+            val context = LocalContext.current
+            var copies by remember { mutableStateOf(PhoneCopySetting.isOn(context)) }
+            SettingsSwitchRow(
+                title = stringResource(R.string.phone_copy_setting),
+                icon = Icons.Rounded.SaveAlt,
+                summary = stringResource(R.string.phone_copy_setting_body),
+                checked = copies,
+                onCheckedChange = { copies = it; PhoneCopySetting.set(context, it) }
+            )
+        }
         SettingsMenuRow(
             title = stringResource(R.string.settings_ocr_language_title),
             icon = Icons.Rounded.Translate,

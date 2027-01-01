@@ -3,7 +3,7 @@
     <string name="r7_privacy_account_title">No account, no ads</string>
     <string name="r7_privacy_account_body">ScanAnyTime has no tracking or analytics of its own, and nothing is sent to the developer.</string>
     <string name="r7_privacy_storage_title">Stays on your phone</string>
-    <string name="r7_privacy_storage_body">Documents and recognised text live in private storage. They leave only when you share, print, export or back up.</string>
+    <string name="r7_privacy_storage_body">Documents and recognised text live in private storage. They leave only when you share, print, export or back up. If you choose to keep copies on the phone, those are in Download/ScanAnyTime.</string>
     <string name="r7_privacy_translation_title">Internet: Google\'s components only</string>
     <string name="r7_privacy_translation_body">Used to download text recognition, scanner and translation parts from Google. Google\'s ML Kit may also send diagnostic data, including a device identifier, but never your images or text.</string>
     <string name="r7_privacy_camera_title">Camera for scanning only</string>

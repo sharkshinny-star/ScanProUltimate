@@ -271,7 +271,7 @@
     <string name="scan_hint_whiteboard">ವೈಟ್‌ಬೋರ್ಡ್ ಅನ್ನು ಸ್ವಚ್ಛಗೊಳಿಸುತ್ತದೆ</string>
     <string name="scan_hint_id_card">ಮುಂಭಾಗ ಮತ್ತು ಹಿಂಭಾಗ ಒಂದೇ ಪುಟದಲ್ಲಿ</string>
     <string name="scan_hint_book">ಪುಸ್ತಕದ ಪುಟಗಳು</string>
-    <string name="scan_hint_text">ಸ್ಕ್ಯಾನ್ ಉಳಿಸಿ ಅದರ ಪಠ್ಯವನ್ನು ನಕಲಿಸುತ್ತದೆ</string>
+    <string name="scan_hint_text">ಪುಟದ ಪದಗಳನ್ನು ಓದುತ್ತದೆ, ಕಾಪಿಗೆ ಸಿದ್ಧ</string>
     <string name="scan_hint_qr">QR ಕೋಡ್ ಮತ್ತು ಬಾರ್‌ಕೋಡ್‌ಗಳನ್ನು ಓದುತ್ತದೆ</string>
     <string name="scan_mode_locked">ಮೋಡ್ ಬದಲಾಯಿಸಲು ಈ ಸ್ಕ್ಯಾನ್ ಮುಗಿಸಿ ಅಥವಾ ತ್ಯಜಿಸಿ</string>
     <string name="scan_review_name_label">ಹೆಸರು</string>

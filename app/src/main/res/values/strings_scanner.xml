@@ -293,7 +293,7 @@
     <string name="scan_hint_whiteboard">Cleans up a whiteboard</string>
     <string name="scan_hint_id_card">Front and back on one page</string>
     <string name="scan_hint_book">Pages from a book</string>
-    <string name="scan_hint_text">Saves the scan and copies its text</string>
+    <string name="scan_hint_text">Reads the words on a page, ready to copy</string>
     <string name="scan_hint_qr">Reads QR codes and barcodes</string>
     <string name="scan_mode_locked">Finish or discard this scan to change the mode</string>
     <string name="scan_review_name_label">Name</string>

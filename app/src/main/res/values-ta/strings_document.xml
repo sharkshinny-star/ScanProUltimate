@@ -32,8 +32,8 @@
     <string name="doc_txt_file">TXT ஃபைல்</string>
     <string name="doc_word_file">Word ஃபைல்</string>
     <string name="doc_excel_file">Excel ஃபைல்</string>
-    <string name="doc_rerun_ocr">OCR மீண்டும் இயக்கு</string>
-    <string name="doc_ocr_script">OCR எழுத்துமுறை</string>
+    <string name="doc_rerun_ocr">உரையை மீண்டும் படி</string>
+    <string name="doc_ocr_script">எழுத்துமுறை</string>
     <string name="doc_translate">மொழிபெயர்</string>
     <string name="doc_translation_failed">மொழிபெயர்ப்பு தோல்வியடைந்தது</string>
     <string name="doc_preparing_translation">மொழிபெயர்ப்பு தயாராகிறது…</string>
@@ -100,7 +100,7 @@
     <string name="doc_add_text_to_page">பக்கத்தில் உரை சேர்</string>
     <string name="doc_text">உரை</string>
     <string name="doc_add">சேர்</string>
-    <string name="doc_ocr_text">OCR உரை</string>
+    <string name="doc_ocr_text">பக்கத்தின் உரை</string>
     <string name="doc_save_text">உரையைச் சேமி</string>
     <string name="doc_merge_with_another">வேறொரு ஆவணத்துடன் இணை</string>
     <string name="doc_delete_this_page">இந்தப் பக்கத்தை நீக்கவா?</string>
@@ -206,7 +206,7 @@
     <string name="doc_no_documents_match">பொருந்தும் ஆவணங்கள் இல்லை</string>
     <string name="doc_filters">ஃபில்டர்கள்</string>
     <string name="doc_export">ஏற்றுமதி</string>
-    <string name="doc_ocr_script_current">OCR எழுத்துமுறை: %1$s</string>
+    <string name="doc_ocr_script_current">எழுத்துமுறை: %1$s</string>
     <string name="doc_translate_to">இதற்கு மொழிபெயர்</string>
     <string name="doc_translate_to_language">%1$s-க்கு மொழிபெயர்</string>
     <string name="doc_opening_document">ஆவணம் திறக்கப்படுகிறது</string>

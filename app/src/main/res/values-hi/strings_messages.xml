@@ -40,14 +40,12 @@
         <item quantity="one">%2$d में से %1$d PDF इंपोर्ट हुई। इंपोर्ट नहीं हो सकी: %3$s</item>
         <item quantity="other">%2$d में से %1$d PDF इंपोर्ट हुईं। इंपोर्ट नहीं हो सकीं: %3$s</item>
     </plurals>
-    <string name="msg_finishing_scan_progress">%1$s स्कैन पूरा हो रहा है, पेज बेहतर किए जा रहे हैं और OCR हो रहा है…</string>
+    <string name="msg_finishing_scan_progress">आपका %1$s स्कैन सेव हो रहा है…</string>
     <string name="msg_could_not_save_scan">स्कैन सेव नहीं हो सका: %1$s</string>
     <string name="msg_saving_scan_page">स्कैन सेव हो रहा है: %2$d में से पेज %1$d…</string>
     <string name="msg_scan_save_retrying">स्कैन अभी सेव नहीं हो सका। फिर से कोशिश हो रही है…</string>
     <string name="msg_unknown_error">अनजानी गड़बड़ी</string>
     <string name="msg_no_text_found_in_scan">इस स्कैन में कोई टेक्स्ट नहीं मिला</string>
-    <string name="msg_clip_extracted_text">निकाला गया टेक्स्ट</string>
-    <string name="msg_text_copied_to_clipboard">टेक्स्ट क्लिपबोर्ड पर कॉपी हो गया</string>
     <string name="msg_undoing">पहले जैसा किया जा रहा है…</string>
     <string name="msg_redoing">फिर से किया जा रहा है…</string>
     <string name="msg_tags_updated">टैग अपडेट हो गए</string>
@@ -99,12 +97,12 @@
     <string name="msg_pages_added">पेज जुड़ गए</string>
     <string name="msg_merging_documents">डॉक्यूमेंट जोड़े जा रहे हैं…</string>
     <string name="msg_merged_copy_created">जोड़ी गई कॉपी बन गई</string>
-    <string name="msg_updating_ocr_text">OCR टेक्स्ट और खोजने लायक PDF अपडेट हो रही है…</string>
-    <string name="msg_ocr_text_updated">OCR टेक्स्ट अपडेट हो गया</string>
-    <string name="msg_refreshing_ocr">हर पेज पर OCR फिर से हो रहा है…</string>
-    <string name="msg_ocr_refreshed">OCR फिर से हो गया</string>
-    <string name="msg_running_script_ocr">हर पेज पर %1$s OCR चल रहा है…</string>
-    <string name="msg_script_ocr_applied">%1$s OCR लागू हो गया</string>
+    <string name="msg_updating_ocr_text">टेक्स्ट सेव हो रहा है…</string>
+    <string name="msg_ocr_text_updated">टेक्स्ट सेव हो गया</string>
+    <string name="msg_refreshing_ocr">टेक्स्ट फिर से पढ़ा जा रहा है…</string>
+    <string name="msg_ocr_refreshed">टेक्स्ट फिर से पढ़ लिया गया</string>
+    <string name="msg_running_script_ocr">टेक्स्ट %1$s में पढ़ा जा रहा है…</string>
+    <string name="msg_script_ocr_applied">टेक्स्ट %1$s में पढ़ लिया गया</string>
     <string name="msg_splitting_document">डॉक्यूमेंट को अलग-अलग पेज वाले डॉक्यूमेंट में बांटा जा रहा है…</string>
     <plurals name="msg_page_documents_created">
         <item quantity="one">%1$d पेज वाला डॉक्यूमेंट बना</item>
@@ -193,7 +191,7 @@
     <string name="msg_ocr_model_downloading">%1$s टेक्स्ट मॉडल अभी डाउनलोड हो रहा है।</string>
     <string name="msg_ocr_needs_play_services">टेक्स्ट पहचान के लिए Google Play सेवाएँ चाहिए, जो इस फ़ोन में नहीं हैं। स्कैन, फ़िल्टर और PDF टूल फिर भी काम करते हैं।</string>
     <string name="msg_ocr_play_services_off">टेक्स्ट पहचान के लिए Google Play सेवाएँ चाहिए, जो इस फ़ोन में बंद हैं या पुरानी हैं। उन्हें चालू या अपडेट करें, फिर से कोशिश करें।</string>
-    <string name="msg_scan_text_gave_up">इस स्कैन से टेक्स्ट नहीं पढ़ा जा सका। फिर से कोशिश करने के लिए “OCR फिर से चलाएं” चुनें।</string>
+    <string name="msg_scan_text_gave_up">इस स्कैन से टेक्स्ट नहीं पढ़ा जा सका। फिर से कोशिश करने के लिए “टेक्स्ट फिर से पढ़ें” चुनें।</string>
     <string name="msg_ocr_timed_out">टेक्स्ट पहचान में बहुत समय लगा, इसलिए उसे रोक दिया गया। फिर से कोशिश करें।</string>
     <string name="msg_ocr_model_downloading_retry">%1$s टेक्स्ट मॉडल अभी डाउनलोड हो रहा है। इंटरनेट से जुड़ें, फिर OCR दोबारा चलाएं।</string>
     <plurals name="msg_ocr_partial">

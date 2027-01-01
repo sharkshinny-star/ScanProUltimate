@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <string name="text_mode_get_text">టెక్స్ట్ తీయండి</string>
+    <string name="text_mode_reading_title">టెక్స్ట్ చదువుతోంది</string>
+    <string name="text_mode_almost">దాదాపు అయిపోయింది…</string>
+    <string name="doc_favourite_add">ఇష్టమైనవాటికి చేర్చండి</string>
+    <string name="doc_favourite_remove">ఇష్టమైనవాటి నుండి తీసివేయండి</string>
+    <string name="phone_copy_title">మీ ఫైళ్లను ఎక్కడ ఉంచాలి?</string>
+    <string name="phone_copy_body">స్కాన్‌లు, టూల్ ఫైళ్లు ఈ యాప్‌లో ఉంటాయి. ఇకపై ఒక కాపీ మీ ఫోన్‌లోని Download/ScanAnyTimeకి కూడా వెళ్లవచ్చు. ఇతర యాప్‌లు ఆ కాపీలను చూడగలవు. దీన్ని సెట్టింగ్‌లలో మార్చవచ్చు.</string>
+    <string name="phone_copy_both">యాప్‌లో, నా ఫోన్‌లో</string>
+    <string name="phone_copy_app">యాప్‌లో మాత్రమే</string>
+    <string name="phone_copy_setting">ఫోన్‌లో ఒక కాపీ ఉంచండి</string>
+    <string name="phone_copy_setting_body">కొత్త స్కాన్‌లు, టూల్ ఫైళ్లు Download/ScanAnyTimeకి కూడా వెళ్తాయి; లాక్ చేసిన ఫోల్డర్లు, పాస్‌వర్డ్ ఉన్న PDFలవి కావు</string>
+    <string name="phone_copy_done">Download/ScanAnyTimeలో కూడా సేవ్ అయింది</string>
+    <string name="flash_tip">ఇక్కడ వెలుతురు తక్కువ. మరింత వెలుగు కోసం నొక్కండి</string>
+</resources>

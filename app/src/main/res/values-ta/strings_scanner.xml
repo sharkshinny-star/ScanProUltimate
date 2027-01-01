@@ -271,7 +271,7 @@
     <string name="scan_hint_whiteboard">வைட்போர்டை தெளிவாக்கும்</string>
     <string name="scan_hint_id_card">முன்னும் பின்னும் ஒரே பக்கத்தில்</string>
     <string name="scan_hint_book">புத்தகப் பக்கங்கள்</string>
-    <string name="scan_hint_text">ஸ்கேனைச் சேமித்து அதன் உரையை நகலெடுக்கும்</string>
+    <string name="scan_hint_text">பக்கத்தின் சொற்களைப் படிக்கும், நகலெடுக்கத் தயார்</string>
     <string name="scan_hint_qr">QR குறியீடுகள், பார்கோடுகளைப் படிக்கும்</string>
     <string name="scan_mode_locked">பயன்முறையை மாற்ற, இந்த ஸ்கேனை முடிக்கவும் அல்லது நிராகரிக்கவும்</string>
     <string name="scan_review_name_label">பெயர்</string>

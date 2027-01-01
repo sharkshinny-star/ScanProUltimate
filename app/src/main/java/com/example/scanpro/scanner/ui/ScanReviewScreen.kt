@@ -257,6 +257,8 @@ fun ScanReviewScreen(
      * What a page without an entry in [adjustments] is: untouched sliders.
      */
     newPageAdjustments: PageAdjustments = PageAdjustments.DEFAULT,
+    /** A scan for its words: the main button says so, as the text is what comes next (F977). */
+    forText: Boolean = false,
     /** What to point out per page (blurred, glare, too dark), keyed like [filters]; filled in as each check finishes. */
     quality: Map<String, Set<PageIssue>> = emptyMap(),
     defaultFilter: PageFilter,
@@ -1620,6 +1622,7 @@ fun ScanReviewScreen(
                     SaveLabel(
                         when {
                             saveAnyway -> stringResource(R.string.scan_review_save_anyway, pages.size)
+                            forText -> stringResource(R.string.text_mode_get_text)
                             pages.size > 1 -> stringResource(R.string.scan_review_save_all, pages.size)
                             else -> stringResource(R.string.scan_review_save_page)
                         }

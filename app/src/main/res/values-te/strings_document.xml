@@ -32,8 +32,8 @@
     <string name="doc_txt_file">TXT ఫైల్</string>
     <string name="doc_word_file">Word ఫైల్</string>
     <string name="doc_excel_file">Excel ఫైల్</string>
-    <string name="doc_rerun_ocr">OCR మళ్లీ చేయండి</string>
-    <string name="doc_ocr_script">OCR లిపి</string>
+    <string name="doc_rerun_ocr">టెక్స్ట్ మళ్లీ చదవండి</string>
+    <string name="doc_ocr_script">లిపి</string>
     <string name="doc_translate">అనువదించండి</string>
     <string name="doc_translation_failed">అనువాదం విఫలమైంది</string>
     <string name="doc_preparing_translation">అనువాదం సిద్ధం చేస్తోంది…</string>
@@ -100,7 +100,7 @@
     <string name="doc_add_text_to_page">పేజీకి టెక్స్ట్ జోడించండి</string>
     <string name="doc_text">టెక్స్ట్</string>
     <string name="doc_add">జోడించండి</string>
-    <string name="doc_ocr_text">OCR టెక్స్ట్</string>
+    <string name="doc_ocr_text">పేజీలోని టెక్స్ట్</string>
     <string name="doc_save_text">టెక్స్ట్ సేవ్ చేయండి</string>
     <string name="doc_merge_with_another">మరో డాక్యుమెంట్‌తో కలపండి</string>
     <string name="doc_delete_this_page">ఈ పేజీని తొలగించాలా?</string>
@@ -206,7 +206,7 @@
     <string name="doc_no_documents_match">సరిపోయే డాక్యుమెంట్‌లు లేవు</string>
     <string name="doc_filters">ఫిల్టర్‌లు</string>
     <string name="doc_export">ఎక్స్‌పోర్ట్</string>
-    <string name="doc_ocr_script_current">OCR లిపి: %1$s</string>
+    <string name="doc_ocr_script_current">లిపి: %1$s</string>
     <string name="doc_translate_to">దీనిలోకి అనువదించండి</string>
     <string name="doc_translate_to_language">%1$sలోకి అనువదించండి</string>
     <string name="doc_opening_document">డాక్యుమెంట్ తెరుస్తోంది</string>

@@ -106,6 +106,7 @@ private val SETTING_ENTRIES = listOf(
     SettingEntry(R.string.settings_default_filter_title, R.string.settings_default_filter_subtitle, R.string.settings_section_scanning),
     SettingEntry(R.string.settings_review_mode_title, R.string.settings_review_mode_subtitle, R.string.settings_section_scanning),
     SettingEntry(R.string.settings_pdf_quality_title, R.string.settings_pdf_quality_body, R.string.settings_section_scanning),
+    SettingEntry(R.string.phone_copy_setting, R.string.phone_copy_setting_body, R.string.settings_section_scanning),
     SettingEntry(R.string.settings_smart_titles_title, R.string.settings_smart_titles_body, R.string.settings_section_scanning),
     SettingEntry(R.string.settings_name_pattern_title, R.string.settings_name_pattern_body, R.string.settings_section_scanning),
     SettingEntry(R.string.settings_ocr_language_title, null, R.string.settings_section_scanning),

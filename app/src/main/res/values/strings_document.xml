@@ -36,8 +36,8 @@
     <string name="doc_txt_file">TXT file</string>
     <string name="doc_word_file">Word file</string>
     <string name="doc_excel_file">Excel file</string>
-    <string name="doc_rerun_ocr">Re-run OCR</string>
-    <string name="doc_ocr_script">OCR script</string>
+    <string name="doc_rerun_ocr">Read the text again</string>
+    <string name="doc_ocr_script">Writing system</string>
     <string name="doc_translate">Translate</string>
     <string name="doc_translation_failed">Translation failed</string>
     <string name="doc_preparing_translation">Preparing translation…</string>
@@ -114,7 +114,7 @@
     <string name="doc_add_text_to_page">Add text to page</string>
     <string name="doc_text">Text</string>
     <string name="doc_add">Add</string>
-    <string name="doc_ocr_text">OCR text</string>
+    <string name="doc_ocr_text">Text on the page</string>
     <string name="doc_save_text">Save text</string>
 
     <!-- Document screen: merge, delete page, details and recycle bin dialogs -->
@@ -252,7 +252,7 @@
     <!-- Decluttered document screen: filters bar, text, insights and PDF settings sheets -->
     <string name="doc_filters">Filters</string>
     <string name="doc_export">Export</string>
-    <string name="doc_ocr_script_current">OCR script: %1$s</string>
+    <string name="doc_ocr_script_current">Writing system: %1$s</string>
     <string name="doc_translate_to">Translate to</string>
     <string name="doc_translate_to_language">Translate to %1$s</string>
     <string name="doc_opening_document">Opening document</string>

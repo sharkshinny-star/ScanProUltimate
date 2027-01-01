@@ -32,8 +32,8 @@
     <string name="doc_txt_file">TXT फ़ाइल</string>
     <string name="doc_word_file">Word फ़ाइल</string>
     <string name="doc_excel_file">Excel फ़ाइल</string>
-    <string name="doc_rerun_ocr">OCR फिर से चलाएं</string>
-    <string name="doc_ocr_script">OCR लिपि</string>
+    <string name="doc_rerun_ocr">टेक्स्ट फिर से पढ़ें</string>
+    <string name="doc_ocr_script">लिपि</string>
     <string name="doc_translate">अनुवाद करें</string>
     <string name="doc_translation_failed">अनुवाद नहीं हो सका</string>
     <string name="doc_preparing_translation">अनुवाद तैयार हो रहा है…</string>
@@ -100,7 +100,7 @@
     <string name="doc_add_text_to_page">पेज पर टेक्स्ट जोड़ें</string>
     <string name="doc_text">टेक्स्ट</string>
     <string name="doc_add">जोड़ें</string>
-    <string name="doc_ocr_text">OCR टेक्स्ट</string>
+    <string name="doc_ocr_text">पेज का टेक्स्ट</string>
     <string name="doc_save_text">टेक्स्ट सेव करें</string>
     <string name="doc_merge_with_another">किसी दूसरे डॉक्यूमेंट से जोड़ें</string>
     <string name="doc_delete_this_page">यह पेज डिलीट करें?</string>
@@ -206,7 +206,7 @@
     <string name="doc_no_documents_match">कोई डॉक्यूमेंट नहीं मिला</string>
     <string name="doc_filters">फ़िल्टर</string>
     <string name="doc_export">एक्सपोर्ट करें</string>
-    <string name="doc_ocr_script_current">OCR लिपि: %1$s</string>
+    <string name="doc_ocr_script_current">लिपि: %1$s</string>
     <string name="doc_translate_to">इसमें अनुवाद करें</string>
     <string name="doc_translate_to_language">%1$s में अनुवाद करें</string>
     <string name="doc_opening_document">डॉक्यूमेंट खुल रहा है</string>

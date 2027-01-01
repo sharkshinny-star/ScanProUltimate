@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <string name="text_mode_get_text">टेक्स्ट निकालें</string>
+    <string name="text_mode_reading_title">टेक्स्ट पढ़ा जा रहा है</string>
+    <string name="text_mode_almost">बस होने वाला है…</string>
+    <string name="doc_favourite_add">पसंदीदा में जोड़ें</string>
+    <string name="doc_favourite_remove">पसंदीदा से हटाएं</string>
+    <string name="phone_copy_title">आपकी फ़ाइलें कहां रखी जाएं?</string>
+    <string name="phone_copy_body">स्कैन और टूल की फ़ाइलें इस ऐप में रहती हैं। अब से एक कॉपी आपके फ़ोन के Download/ScanAnyTime में भी जा सकती है। दूसरे ऐप उन कॉपी को देख सकते हैं। इसे सेटिंग में बदल सकते हैं।</string>
+    <string name="phone_copy_both">ऐप में और मेरे फ़ोन पर</string>
+    <string name="phone_copy_app">सिर्फ़ ऐप में</string>
+    <string name="phone_copy_setting">फ़ोन पर एक कॉपी रखें</string>
+    <string name="phone_copy_setting_body">नए स्कैन और टूल की फ़ाइलें Download/ScanAnyTime में भी जाती हैं; लॉक किए फ़ोल्डर और पासवर्ड वाली PDF की नहीं</string>
+    <string name="phone_copy_done">Download/ScanAnyTime में भी सेव हुआ</string>
+    <string name="flash_tip">यहां रोशनी कम है। ज़्यादा रोशनी के लिए टैप करें</string>
+</resources>

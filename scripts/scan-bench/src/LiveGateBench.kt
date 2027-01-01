@@ -65,6 +65,8 @@ object LiveGateBench {
             items += Item("docscanner", r.id, half) { scaled(RealBench.loadUpright(f)) }
             items += Item("docscanner_close", r.id, half) { closer(RealBench.loadUpright(f), r.polygon!!) }
         }
+        // `dim=0.6`: the same pictures in poor light.
+        val dim = option("dim")?.toDouble() ?: 1.0
         val step = option("step")?.toInt() ?: 1
         val truth = File("datasets/smartdoc2015/truth.csv")
         // The first three documents of every kind are SmartDoc's dev split; the held-out ones are not looked at here.
@@ -86,7 +88,7 @@ object LiveGateBench {
         val times = ArrayList<Double>(); val results = ArrayList<Result>()
         for (item in items) {
             if (option("only")?.let { it !in item.group + "/" + item.name } == true) continue
-            val img = item.load(); var f = ""
+            val img = item.load().also { if (dim != 1.0) it.convertTo(it, -1, dim) }; var f = ""
             val d = live(img, times = times) { m ->
                 f = "%.2f,%.2f,%d,%d,%d,%d,%s,%d,%.2f".format(m.strokeCells, m.textCells, m.edgesAcross, m.edgesDown, m.level, m.lighterSides, m.chroma, m.cutSides, m.even)
             }

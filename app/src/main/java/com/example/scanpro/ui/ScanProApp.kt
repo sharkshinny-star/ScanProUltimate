@@ -1,5 +1,6 @@
 package com.example.scanpro.ui
 
+import com.example.scanpro.data.PhoneCopySetting
 import com.example.scanpro.core.designsystem.MotionTokens
 
 import com.example.scanpro.navigation.LocalTabTaps
@@ -587,6 +588,30 @@ fun ScanProApp(
                             // permission and explains a refusal, so a denial leaves a normal screen and cannot loop.
                             if (FirstRunHints.takeCameraFirst(context)) scanFromShell(viewModel.scannerEngine.value)
                         })
+                    }
+
+                    // F978 (owner, 2027-01-01): after a couple of scans, once, on Home: are files kept in the app only, or on the
+                    // phone too? One question a visit, like the others; closing it means "in the app", as it is now.
+                    var copyQuestion by remember(currentRoute) {
+                        mutableStateOf(PhoneCopySetting.isQuestionDue(context, FeedbackPrompts.load(context).completedScans))
+                    }
+                    val copyQuestionAllowed = copyQuestion && sessionUnlocked && welcomeSeen == true && !welcomeShowing && !whatsNewDue &&
+                        !feedbackOpen && !tourAllowed && !importTipOpen && launchSettled && scanSavedPending == null &&
+                        currentRoute == ScanProDestinations.HOME
+                    var copyQuestionOpen by rememberSaveable { mutableStateOf(false) }
+                    LaunchedEffect(copyQuestionAllowed) {
+                        if (copyQuestionAllowed && !askedThisSession) {
+                            delay(500)
+                            askedThisSession = true
+                            copyQuestionOpen = true
+                        }
+                    }
+                    if (copyQuestionOpen) {
+                        PhoneCopyQuestion { onPhone ->
+                            PhoneCopySetting.set(context, onPhone)
+                            copyQuestion = false
+                            copyQuestionOpen = false
+                        }
                     }
 
                     if (importTipOpen) {

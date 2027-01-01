@@ -33,6 +33,8 @@ data class DocumentInsights(
     val references: List<String>,
     val actionItems: List<String>,
     val suggestedTags: List<String>,
+    /** The rows that say what is to be paid, best first; empty when none does. */
+    val totals: List<String> = emptyList()
 )
 
 /**
@@ -59,7 +61,7 @@ object DocumentIntelligenceEngine {
 
     fun analyze(raw: String): DocumentInsights {
         val text = normalize(raw)
-        if (text.isBlank()) return DocumentInsights(DocumentKind.GENERAL, "No OCR text is available yet.", emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
+        if (text.isBlank()) return DocumentInsights(DocumentKind.GENERAL, "", emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
 
         val lower = text.lowercase(Locale.ROOT)
         val kind = classify(lower)
@@ -67,20 +69,51 @@ object DocumentIntelligenceEngine {
         val dates = dateRegex.findAll(text).map { it.value.trim() }.distinct().take(8).toList()
         val emails = emailRegex.findAll(text).map { it.value.trim() }.distinct().take(8).toList()
         // "2026-10-08" and "12-03-2024" fit the phone pattern; a date is not a phone number (nor a reason for a "contact" tag).
-        val phones = phoneRegex.findAll(text).map { it.value.trim() }
-            .filter { (it.count(Char::isDigit) in 8..15) && dateRegex.find(it)?.value?.length != it.length }.distinct().take(8).toList()
+        val phones = phoneNumbers(raw)
         val refs = referenceRegex.findAll(text).mapNotNull { it.groups[1]?.value?.trim() }.distinct().take(8).toList()
         val actionItems = extractActionItems(text)
         val summary = structuredSummary(text, kind, dates) ?: extractiveSummary(text, kind, amounts, dates)
         val tags = buildList {
-            add(kind.label.lowercase(Locale.ROOT))
+            // Only tags that help find it again: every scan is a "document", and most have a date (F977).
+            if (kind != DocumentKind.GENERAL) add(kind.label.lowercase(Locale.ROOT))
             if (amounts.isNotEmpty()) add("financial")
-            if (dates.isNotEmpty()) add("dated")
-            if (emails.isNotEmpty() || phones.isNotEmpty()) add("contact")
         }.distinct()
 
-        return DocumentInsights(kind, summary, amounts, dates, emails, phones, refs, actionItems, tags)
+        return DocumentInsights(kind, summary, amounts, dates, emails, phones, refs, actionItems, tags, totalRows(raw))
     }
+
+    /**
+     * Numbers to call. On a bill most long numbers are not (bill, card, policy, employee numbers), so one counts only when it is
+     * written as a phone number is, or its own label says so; never when the label says it is something else (F977).
+     */
+    private fun phoneNumbers(raw: String): List<String> = raw.lineSequence().flatMap { line ->
+        phoneRegex.findAll(line.replace(PageRows.CELL_BREAK, " | ")).mapNotNull { match ->
+            val number = match.value.trim()
+            val digits = number.filter(Char::isDigit)
+            if (digits.length !in 8..15 || dateRegex.find(number)?.value?.length == number.length) return@mapNotNull null
+            // What stands just before it on its row: its label.
+            val label = match.groupValues[0].let { line.replace(PageRows.CELL_BREAK, " | ").take(match.range.first) }.takeLast(40)
+            val called = PHONE_LABEL.containsMatchIn(label)
+            val other = OTHER_NUMBER_LABEL.containsMatchIn(label)
+            val shaped = number.startsWith("+") || number.startsWith("(") || (digits.length == 10 && digits[0] in '6'..'9') ||
+                (digits.length in 10..11 && number.any { it == '-' || it == ' ' || it == '(' } && (digits[0] == '0' || Regex("\\(?\\d{3}\\)?[ -]\\d{3}[ -]\\d{4}").matches(number))) ||
+                (digits.startsWith("1800") && digits.length in 10..11)
+            number.takeIf { called || (shaped && !other) }
+        }
+    }.distinct().take(8).toList()
+
+    private val PHONE_LABEL = Regex("(?i)\\b(?:tel|telephone|phone|ph|mob|mobile|cell|call|contact|whatsapp|helpline|fax|care)\\b[^|]{0,14}[|:.\\s]*$")
+    private val OTHER_NUMBER_LABEL = Regex("(?i)(?:\\b(?:no|nos|number|num|id|card|code|bill|invoice|receipt|order|ref|reference|reg|emp|employee|policy|claim|member|account|a/c|ac|ip|op|uhid|mrn|gstin|gst|pan|serial|sl|token|ticket|pnr|txn|transaction|utr)\\b|#)[^|]{0,8}[|:.#\\s]*$")
+
+    /** Rows about what is to be paid, with their amount: "Net amount   12,450.00". A row of its own for each, never a bare number. */
+    private fun totalRows(raw: String): List<String> = raw.lineSequence()
+        .map { it.trim().replace(Regex("\\s+"), " ") }
+        .filter { it.length in 6..120 && TOTAL_ROW.containsMatchIn(it) && !NOT_A_TOTAL.containsMatchIn(it) && MONEY.containsMatchIn(it) }
+        .distinct().toList().takeLast(4).reversed()
+
+    private val TOTAL_ROW = Regex("(?i)\\b(?:grand total|net (?:amount|amt|payable|total)|total|balance|amount (?:due|payable|paid)|payable|due)\\b")
+    private val NOT_A_TOTAL = Regex("(?i)\\b(?:sub[ -]?total|due date|total (?:qty|quantity|items|pages|days))\\b")
+    private val MONEY = Regex("(?i)(?:₹|rs\\.?|inr|\\$|€|£)\\s?\\d|\\d[\\d,]*\\.\\d{2}(?!\\d)|\\d{1,3}(?:,\\d{2,3})+")
 
     fun answer(question: String, raw: String): String {
         val text = normalize(raw)
@@ -90,15 +123,26 @@ object DocumentIntelligenceEngine {
 
         // Intent shortcuts for natural on-device assistant queries
         if (qTokens.any { it in setOf("summary", "summarise", "overview") }) {
-            val summary = analyze(raw).summary
-            if (summary.isNotBlank()) return summary
+            return analyze(raw).summary.ifBlank { AppStrings.get(R.string.assistant_no_match) }
         }
         if (qTokens.any { it in setOf("total", "amount", "cost", "price", "due", "balance") }) {
             total(text)?.let { return "Total: $it" }
+            totalRows(raw).let { rows -> if (rows.isNotEmpty()) return rows.joinToString("\n") }
+        }
+        if (qTokens.any { it in setOf("date", "dates") }) {
+            // The date with its own label, not the whole row.
+            val dated = raw.lineSequence().flatMap { line ->
+                val cells = line.trim().split(PageRows.CELL_BREAK)
+                cells.mapIndexedNotNull { i, cell ->
+                    if (!dateRegex.containsMatchIn(cell)) null
+                    else if (i > 0 && cell.count(Char::isLetter) < 3) cells[i - 1] + " " + cell else cell
+                }
+            }.map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.length <= 120 }.distinct().take(6).toList()
+            if (dated.isNotEmpty()) return dated.joinToString("\n")
         }
         if (qTokens.any { it in setOf("action", "actions", "todo", "task", "tasks") }) {
             val actions = extractActionItems(text)
-            if (actions.isNotEmpty()) return actions.joinToString("\n• ", prefix = "• ")
+            return if (actions.isEmpty()) AppStrings.get(R.string.assistant_no_match) else actions.joinToString("\n• ", prefix = "• ")
         }
 
         val chunks = text.split(Regex("\\n{2,}|(?<=[.!?])\\s+"))
@@ -168,6 +212,7 @@ object DocumentIntelligenceEngine {
             val digits = line.count { it.isDigit() }
             letters >= 3 && digits * 3 <= letters &&
                 '@' !in line && "www." !in l && "http" !in l &&
+                !FIELD_LABEL.containsMatchIn(line) &&
                 (kindLabel == null || kindLabel.lowercase(Locale.ROOT) !in l) &&
                 GENERIC_HEADINGS.none { l == it || l.startsWith("$it ") || l.startsWith("$it:") }
         }
@@ -303,24 +348,26 @@ object DocumentIntelligenceEngine {
     }
 
     private fun extractActionItems(text: String): List<String> {
-        val markers = listOf(
-            "please ", "must ", "need to ", "needs to ", "required to ", "action:",
-            "action item", "follow up", "follow-up", "deadline", "due by", "submit ",
-            "send ", "call ", "review ", "approve ", "pay ", "sign "
-        )
+        // Whole words, in a line that says something: "design " is not "sign ", and "Pay mode : Card" is no task.
+        val marker = Regex("(?i)\\b(?:please|must|needs? to|required to|action:|action item|follow[ -]up|deadline|due by|submit|send|call|review|approve|pay|sign)\\b")
         return text.lineSequence()
             .map { it.trim().replace(Regex("\\s+"), " ") }
             .filter { it.length in 8..220 }
-            .filter { line -> markers.any { marker -> line.lowercase(Locale.ROOT).contains(marker) } }
+            .filter { line -> marker.containsMatchIn(line) && line.split(' ').count { w -> w.count(Char::isLetter) > 1 } >= 4 }
             .distinct()
             .take(6)
             .toList()
     }
 
     private fun extractiveSummary(text: String, kind: DocumentKind, amounts: List<String>, dates: List<String>): String {
+        // Only lines that are writing: labels, numbers and scraps joined together made a summary nobody could read (F977).
+        fun isWriting(line: String): Boolean {
+            val words = line.split(' ')
+            return words.count { it.count(Char::isLetter) >= 2 } >= 5 && line.count { it.isLetter() || it == ' ' } * 5 >= line.length * 4 && " : " !in line
+        }
         val lines = text.lineSequence()
             .map { it.trim().replace(Regex("\\s+"), " ") }
-            .filter { it.length in 15..220 }
+            .filter { it.length in 15..220 && isWriting(it) }
             .distinct()
             .take(40)
             .toList()
@@ -334,7 +381,8 @@ object DocumentIntelligenceEngine {
             score
         }.take(3)
 
-        return if (best.isEmpty()) text.take(360) else best.joinToString(" ").take(520)
+        // In the order of the page, whichever was the better line.
+        return lines.filter { it in best }.joinToString(" ").take(520)
     }
 
     private fun normalize(value: String) = value.replace('\u0000', ' ').replace(Regex("[ \\t]+"), " ").trim()
@@ -358,6 +406,9 @@ object DocumentIntelligenceEngine {
 
     /** A phone-like number: groups of at least two digits, so a keyboard's row of single digits does not count. */
     private val PHONE = Regex("(?<!\\d)(?:\\+\\d{1,3}[\\s-]?)?\\(?\\d{2,5}\\)?[\\s-]?\\d{3,5}[\\s-]?\\d{3,5}(?!\\d)")
+
+    /** "Admission No : 42", "Patient Name", "Bill Date": what a form asks, not who it is from. */
+    private val FIELD_LABEL = Regex("(?i)\\s:\\s|:$|\\b(?:no|number|date|id|name|age|sex|address|code)\\.?$|\\bno\\.?\\s*[:\\d]")
 
     private val GENERIC_HEADINGS = listOf(
         "tax invoice", "invoice", "receipt", "cash receipt", "bill", "bill to", "ship to", "sold to", "original",

@@ -75,4 +75,25 @@ class PageRowsTest {
         assertTrue(ScanDocx.paper(1.45f).let { it.first > it.second })
         assertTrue("a long receipt", ScanDocx.paper(0.2f).let { it.second > 1000f })
     }
+
+    @Test fun theTextOfABillIsReadRowByRow() {
+        val words = bill(0.04f)
+        val read = PageRows.reading(words.sortedBy { it.left > 0.45f })!!
+        assertEquals(
+            listOf("Corner Shop Bill", "Bill No   :   B-204", "Name   :   Asha Rao", "Item   Qty   Amount", "Blue pens   3   45.00", "Large paper   1   1250.00"),
+            read.text.lines().filter { it.isNotBlank() }
+        )
+        // Corrections are matched to the words one by one.
+        assertEquals(read.text.split(Regex("\\s+")), read.words.map { it.text })
+        assertEquals(words.size, read.words.size)
+    }
+
+    @Test fun twoColumnsOfWritingAreLeftAsTheReaderGaveThem() {
+        val lines = (0..7).flatMap { i -> at(0.03f, 0.1f + i * 0.03f, "the river ran slowly past the mill") + at(0.53f, 0.1f + i * 0.03f, "and nobody spoke until the bell rang") }
+        assertEquals(null, PageRows.reading(lines))
+    }
+
+    @Test fun anOrdinaryLetterIsLeftAsTheReaderGaveIt() {
+        assertEquals(null, PageRows.reading((0..7).flatMap { i -> at(0.05f, 0.1f + i * 0.03f, "we write to say that the roof is mended now") }))
+    }
 }

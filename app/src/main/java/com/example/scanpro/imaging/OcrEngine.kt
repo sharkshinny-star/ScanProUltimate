@@ -5,6 +5,7 @@ import android.net.Uri
 import com.example.scanpro.BuildConfig
 import com.example.scanpro.R
 import com.example.scanpro.model.OcrScript
+import com.example.scanpro.intelligence.PageRows
 import com.example.scanpro.model.OcrWord
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -178,10 +179,16 @@ open class OcrEngine @Inject constructor(@ApplicationContext private val context
                 }
             }
         }
-        return OcrResult(result.text.trim(), words)
+        return inReadingOrder(result.text.trim(), words, script)
     }
 
     internal companion object {
+        /** F977: a bill or form row by row; any other page, and scripts written without spaces, as the recogniser read it. */
+        fun inReadingOrder(text: String, words: List<OcrWord>, script: OcrScript): OcrResult {
+            val rows = if (script == OcrScript.LATIN || script == OcrScript.DEVANAGARI) PageRows.reading(words) else null
+            return if (rows == null) OcrResult(text, words) else OcrResult(rows.text, rows.words)
+        }
+
         private const val TAG = "ScanProOcr"
         private const val OCR_MAX_DIMENSION = 2400
         private const val MODEL_WAIT_MS = 60_000L

@@ -271,7 +271,7 @@
     <string name="scan_hint_whiteboard">व्हाइटबोर्ड को साफ़ करता है</string>
     <string name="scan_hint_id_card">आगे और पीछे एक ही पेज पर</string>
     <string name="scan_hint_book">किताब के पन्ने</string>
-    <string name="scan_hint_text">स्कैन सहेजता है और उसका टेक्स्ट कॉपी करता है</string>
+    <string name="scan_hint_text">पेज के शब्द पढ़ता है, कॉपी के लिए तैयार</string>
     <string name="scan_hint_qr">QR कोड और बारकोड पढ़ता है</string>
     <string name="scan_mode_locked">मोड बदलने के लिए यह स्कैन पूरा करें या छोड़ दें</string>
     <string name="scan_review_name_label">नाम</string>

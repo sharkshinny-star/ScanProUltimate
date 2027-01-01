@@ -199,10 +199,10 @@ internal class TextDraft(value: MutableState<TextFieldValue>, start: MutableStat
  * once something was typed the draft stays as it is; an untouched field shows the new text.
  */
 @Composable
-internal fun rememberTextDraft(initial: String, selectAll: Boolean): TextDraft {
+internal fun rememberTextDraft(initial: String, selectAll: Boolean, atStart: Boolean = false): TextDraft {
     // Single-line values (names, tags) start selected so typing replaces them; longer text such as OCR
     // starts with the cursor at the end so a stray keypress can't wipe it.
-    fun fresh() = TextFieldValue(initial, if (selectAll) TextRange(0, initial.length) else TextRange(initial.length))
+    fun fresh() = TextFieldValue(initial, if (selectAll) TextRange(0, initial.length) else if (atStart) TextRange.Zero else TextRange(initial.length))
     val start = rememberSaveable { mutableStateOf(initial) }
     val value = rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(fresh()) }
     val draft = remember { TextDraft(value, start) }

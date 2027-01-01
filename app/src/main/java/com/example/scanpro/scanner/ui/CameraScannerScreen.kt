@@ -1599,6 +1599,10 @@ fun CameraScannerScreen(
     val counterPulse = remember { Animatable(1f) }
     var flyingPage by remember { mutableStateOf<Bitmap?>(null) }
     var screenOrigin by remember { mutableStateOf(Offset.Zero) }
+    // F979: where the flash button is, whether its tip is up, and whether the page strip's hand is (one hand at a time).
+    var flashButton by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var flashTipShown by remember { mutableStateOf(false) }
+    var pagesHandShown by remember { mutableStateOf(false) }
     var screenSize by remember { mutableStateOf(IntSize.Zero) }
     /** Height of the bottom control panel (portrait), so the viewfinder can stay clear of it. */
     var panelHeightPx by remember { mutableIntStateOf(0) }
@@ -2541,6 +2545,7 @@ fun CameraScannerScreen(
             adjustments = adjustments,
             autoChanged = autoChanged,
             newPageAdjustments = newPageAdjustments,
+            forText = scanState.scanMode == ScanMode.TEXT,
             quality = quality,
             onCropEdited = { key -> quality[key]?.let { if (PageIssue.CHECK_EDGES in it) quality[key] = it - PageIssue.CHECK_EDGES } },
             defaultFilter = sessionFilter ?: defaultFilter ?: scanState.scanMode.defaultFilter,
@@ -2914,7 +2919,7 @@ fun CameraScannerScreen(
 
         // Hint pill with the retake label under it, clear of the level bubble (R61; see CameraHintStack).
         CameraHintStack(
-            showPill = hintPillShown(scanState.barcodeMode, hasStatus = status != null, scanState.detectMode),
+            showPill = hintPillShown(scanState.barcodeMode, hasStatus = status != null, scanState.detectMode) && !flashTipShown,
             levelShowing = levelShowing,
             panelClearance = panelClearance,
             retakeLabel = retakeOfPage?.takeIf { status == null }?.let { stringResource(R.string.scan_retaking_page, it + 1) },
@@ -3019,7 +3024,7 @@ fun CameraScannerScreen(
                     CameraBarButton(onClick = open) { Icon(Icons.Default.History, contentDescription = stringResource(R.string.qr_history_title)) }
                 }
             }
-            FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = scanState.barcodeMode)) }, qrOnly = scanState.barcodeMode)
+            FlashCycleButton(scanState.flashMode, scanState.hasFlash, onClick = { scanState.setFlash(FlashSupport.next(scanState.flashMode, scanState.hasFlash, qrOnly = scanState.barcodeMode)) }, modifier = Modifier.onGloballyPositioned { flashButton = it.boundsInRoot() }, qrOnly = scanState.barcodeMode)
             Box {
                 CameraBarButton(onClick = { scanState.overflowOpen = true }) {
                     Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.scan_more_options))
@@ -3072,6 +3077,16 @@ fun CameraScannerScreen(
             }
         }
 
+        // F979: dim, and the flash off: where the light is, once. Over the top bar, whose flash button the hand taps.
+        FlashTipHost(
+            detection,
+            allowed = scanState.hasFlash && scanState.flashMode == FlashMode.OFF && !scanState.barcodeMode && !scanState.reviewing && !scanState.processing &&
+                scanState.introMode == null && !scanState.overflowOpen && cameraError == null && !pagesHandShown,
+            button = flashButton?.translate(-screenOrigin),
+            onShowing = { flashTipShown = it },
+            onTurnOn = { scanState.setFlash(FlashMode.TORCH) }
+        )
+
         // Floating thumbnail strip in portrait: floats above the bottom panel so it never expands the panel
         // or shrinks the 4:3 camera viewfinder.
         if (!landscape && pages.isNotEmpty() && stripFits) {
@@ -3088,6 +3103,7 @@ fun CameraScannerScreen(
                 // P7: once ever, after the first page: a hand on the thumbnail shows what a tap and a hold do (F962).
                 var cameraTipClosed by rememberSaveable { mutableStateOf(false) }
                 val handShown = !cameraTipClosed && stripTipFits && rememberScanTipDue(context, SCAN_TIP_CAMERA)
+                DisposableEffect(handShown) { pagesHandShown = handShown; onDispose { pagesHandShown = false } }
                 if (handShown) {
                     HintTimeout { cameraTipClosed = true }
                     HintLabel(stringResource(R.string.scan_tip_camera_pages), onEnd = { cameraTipClosed = true })

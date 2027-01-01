@@ -93,6 +93,35 @@ object PageRows {
         return { y -> val at = y.coerceIn(0f, 1f) * 10f; val i = at.toInt().coerceAtMost(9); bands[i] + (bands[i + 1] - bands[i]) * (at - i) }
     }
 
+    /** The page's words as text, and the same words in the same order (corrections are matched to them one by one). */
+    data class Reading(val text: String, val words: List<OcrWord>)
+
+    /** Between two cells of a row: wide enough to see, and to cut the row at again ([CELL_BREAK]). */
+    const val CELL_GAP = "   "
+    val CELL_BREAK = Regex(" {2,}|\t")
+
+    /**
+     * A bill, a form or a list read row by row, so a label stays with its value and a thing with its price (F977). Null when the
+     * page has no such rows, or is text in columns (a newspaper, two book pages): the recogniser's own blocks read those right.
+     */
+    fun reading(words: List<OcrWord>): Reading? {
+        if (words.any { it.text.isBlank() || it.bottom <= it.top }) return null
+        val rows = of(words)
+        val split = rows.filter { it.cells.size > 1 }
+        if (split.size < 3 || split.size * 4 < rows.size) return null
+        // Two long pieces of writing side by side are columns of text, not a label and its value.
+        val columns = split.count { row -> row.cells.count { it.words.size >= 4 && it.text.count(Char::isLetter) >= 16 } >= 2 }
+        if (columns * 3 > split.size) return null
+        val steps = rows.zipWithNext { a, b -> b.middle - a.middle }.sorted()
+        val step = steps[steps.size / 2]
+        val text = StringBuilder()
+        rows.forEachIndexed { i, row ->
+            if (i > 0) text.append(if (row.middle - rows[i - 1].middle > step * 2.2f) "\n\n" else "\n")
+            text.append(row.cells.joinToString(CELL_GAP) { it.text })
+        }
+        return Reading(text.toString(), rows.flatMap { row -> row.cells.flatMap { it.words } })
+    }
+
     /** A sheet: the cells of every row in common columns, and how wide each column is, in letters. */
     data class Grid(val rows: List<List<String>>, val widths: List<Float>)
 

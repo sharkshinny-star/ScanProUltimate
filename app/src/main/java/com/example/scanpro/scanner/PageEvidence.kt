@@ -68,6 +68,11 @@ object PageEvidence {
         // Written on: a little print is enough on paper that is lighter than its surroundings, much of it on tinted or shaded paper.
         if (paper && (m.textCells >= SOME_TEXT && m.lighterSides >= 2 || m.textCells >= CLEAR_TEXT)) return PageVerdict.PAGE
         if (m.textCells >= MUCH_TEXT && chroma <= TINTED_CHROMA && m.lighterSides >= 2) return PageVerdict.PAGE
+        // White paper in poor light is grey to the camera (F980): an even, colourless sheet, lighter than round it, whose marks
+        // are ink. Stone and brick have marks as often lighter as darker, or are uneven. Little print is enough on a very even sheet.
+        val dimSheet = chroma <= PAPER_CHROMA && m.level >= DIM_PAPER_LEVEL && m.lighterSides >= 3 && m.cutSides == 0 &&
+            m.even >= DIM_EVEN && m.textCells >= INK_SHARE * m.strokeCells
+        if (dimSheet && (m.textCells >= CLEAR_TEXT || m.textCells >= SOME_TEXT && m.lighterSides == 4 && m.even >= VERY_EVEN)) return PageVerdict.PAGE
         // A sheet with nothing readable on it: light, even, lighter than its surroundings and without panels or folds.
         val sheet = chroma <= PAPER_CHROMA && m.level >= SHEET_LEVEL && m.lighterSides >= 3 && m.even >= SHEET_EVEN && m.cutSides == 0
         if (sheet && fewer <= 3 && (more <= 20 || m.lighterSides == 4 && m.level >= BRIGHT_SHEET_LEVEL)) return PageVerdict.PAGE
@@ -81,6 +86,10 @@ object PageEvidence {
     private const val PAPER_CHROMA = 30
     private const val TINTED_CHROMA = 45
     private const val PAPER_LEVEL = 140
+    private const val DIM_PAPER_LEVEL = 75
+    private const val DIM_EVEN = 0.8
+    private const val VERY_EVEN = 0.95
+    private const val INK_SHARE = 0.7
     private const val SHEET_LEVEL = 150
     private const val BRIGHT_SHEET_LEVEL = 170
     private const val SHEET_EVEN = 0.9

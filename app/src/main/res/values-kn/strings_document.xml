@@ -32,8 +32,8 @@
     <string name="doc_txt_file">TXT ಫೈಲ್</string>
     <string name="doc_word_file">Word ಫೈಲ್</string>
     <string name="doc_excel_file">Excel ಫೈಲ್</string>
-    <string name="doc_rerun_ocr">OCR ಮತ್ತೆ ಮಾಡಿ</string>
-    <string name="doc_ocr_script">OCR ಲಿಪಿ</string>
+    <string name="doc_rerun_ocr">ಪಠ್ಯವನ್ನು ಮತ್ತೆ ಓದಿ</string>
+    <string name="doc_ocr_script">ಲಿಪಿ</string>
     <string name="doc_translate">ಅನುವಾದಿಸಿ</string>
     <string name="doc_translation_failed">ಅನುವಾದ ವಿಫಲವಾಗಿದೆ</string>
     <string name="doc_preparing_translation">ಅನುವಾದ ಸಿದ್ಧಪಡಿಸಲಾಗುತ್ತಿದೆ…</string>
@@ -100,7 +100,7 @@
     <string name="doc_add_text_to_page">ಪುಟಕ್ಕೆ ಪಠ್ಯ ಸೇರಿಸಿ</string>
     <string name="doc_text">ಪಠ್ಯ</string>
     <string name="doc_add">ಸೇರಿಸಿ</string>
-    <string name="doc_ocr_text">OCR ಪಠ್ಯ</string>
+    <string name="doc_ocr_text">ಪುಟದ ಪಠ್ಯ</string>
     <string name="doc_save_text">ಪಠ್ಯ ಉಳಿಸಿ</string>
     <string name="doc_merge_with_another">ಇನ್ನೊಂದು ಡಾಕ್ಯುಮೆಂಟ್‌ನೊಂದಿಗೆ ಸೇರಿಸಿ</string>
     <string name="doc_delete_this_page">ಈ ಪುಟ ಅಳಿಸಬೇಕೇ?</string>
@@ -206,7 +206,7 @@
     <string name="doc_no_documents_match">ಯಾವುದೇ ಡಾಕ್ಯುಮೆಂಟ್ ಹೊಂದುತ್ತಿಲ್ಲ</string>
     <string name="doc_filters">ಫಿಲ್ಟರ್‌ಗಳು</string>
     <string name="doc_export">ಎಕ್ಸ್‌ಪೋರ್ಟ್</string>
-    <string name="doc_ocr_script_current">OCR ಲಿಪಿ: %1$s</string>
+    <string name="doc_ocr_script_current">ಲಿಪಿ: %1$s</string>
     <string name="doc_translate_to">ಇದಕ್ಕೆ ಅನುವಾದಿಸಿ</string>
     <string name="doc_translate_to_language">%1$s ಗೆ ಅನುವಾದಿಸಿ</string>
     <string name="doc_opening_document">ಡಾಕ್ಯುಮೆಂಟ್ ತೆರೆಯಲಾಗುತ್ತಿದೆ</string>

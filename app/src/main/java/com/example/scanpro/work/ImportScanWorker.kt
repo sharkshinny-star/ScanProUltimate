@@ -3,8 +3,6 @@ package com.example.scanpro.work
 import com.example.scanpro.core.text.outOfSpaceMessageRes
 import com.example.scanpro.core.text.AppStrings
 import com.example.scanpro.core.text.UserFacingException
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.net.Uri
 import androidx.hilt.work.HiltWorker
@@ -46,12 +44,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import androidx.core.net.toUri
 import com.example.scanpro.core.notifications.AppNotifications
-import android.content.ClipDescription
-import android.os.Build
 import android.os.Looper
-import android.os.PersistableBundle
 import com.example.scanpro.core.operations.OperationForegroundService
 import com.example.scanpro.data.FeedbackPrompts
+import com.example.scanpro.data.PhoneCopySetting
 
 /**
  * Turns a finished camera session into a document. It runs as WorkManager work rather than in the app's
@@ -160,13 +156,13 @@ class ImportScanWorker @AssistedInject constructor(
                     onPagesSkipped = { skippedPhotos = it },
                     onTextFailure = { textFailure = it },
                     // The sheet comes as soon as the pages and PDF are on disk; the text is read afterwards by [ScanTextWorker].
-                    // Text scans need the words at once (they go to the clipboard), so those read first, as before.
+                    // Text scans need the words at once (they are what is shown next), so those read first, as before.
                     deferText = mode != ScanMode.TEXT,
                     // A long scan says which page it is on, on the screen and in the notification, instead of one line
                     // that never changes; a single page keeps the opening line.
                     onPage = { page, of ->
                         // For the saving screen, on this run's own record: the shared busy label may be another job's.
-                        runCatching { setProgress(workDataOf(KEY_PROGRESS_PAGE to page, KEY_PROGRESS_OF to of)) }
+                        runCatching { setProgress(workDataOf(KEY_PROGRESS_PAGE to page, KEY_PROGRESS_OF to of, KEY_PROGRESS_TEXT to (mode == ScanMode.TEXT))) }
                         savingPageLabel(page, of) { id, a, b -> applicationContext.getString(id, a, b) }?.let { label ->
                             operations.updateBusyLabel(label)
                             runCatching { setForeground(OperationForegroundService.workerForeground(applicationContext, label)) }
@@ -210,8 +206,10 @@ class ImportScanWorker @AssistedInject constructor(
         // Unsaved scans (or ran the import again), so it could be saved twice (F293).
         sessionDirs.forEach { it.deleteRecursively() }
         FeedbackPrompts.recordCompletedScan(applicationContext)
-        // Text scans copy their text instead; every other scan offers share/save straight away.
-        if (mode == ScanMode.TEXT) copyRecognizedText(document, textFailure) else operations.offerScanSaved(document.id, inputData.getString(KEY_IMAGES_FOLDER))
+        // Pictures were already put in a folder the person chose.
+        if (PhoneCopySetting.isOn(applicationContext) && inputData.getString(KEY_IMAGES_FOLDER) == null) PhoneCopies.of(applicationContext).scanSaved(document.id)
+        // Text scans show their text instead; every other scan offers share/save straight away.
+        if (mode == ScanMode.TEXT) sayIfNoText(document, textFailure) else operations.offerScanSaved(document.id, inputData.getString(KEY_IMAGES_FOLDER))
         // Opens the document only if the user is still on a tab, or on the saving screen of this very scan; see ScanProApp.
         operations.requestOpenWhenIdle(document.id, sessionOf(tags))
         // Photos that could not be read were left out: say how many, so a shorter scan is never a surprise (S2).
@@ -220,26 +218,14 @@ class ImportScanWorker @AssistedInject constructor(
         return Result.success(savedOutput(document.id))
     }
 
-    /** "Extract text" scans put the recognised text on the clipboard so it can be pasted straight away; with none, the true reason is said. */
-    private fun copyRecognizedText(document: ScanDocument, failure: TextFailure?) {
-        val text = document.pages.sortedBy { it.position }.joinToString("\n\n") { it.ocrText.trim() }.trim()
-        if (text.isBlank()) {
-            // The script's name is used only by the message about its model.
-            operations.showMessage(applicationContext.getString(noTextMessageRes(failure), applicationContext.getString(document.ocrScript.labelRes)))
-            return
-        }
-        val clipboard = applicationContext.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText(applicationContext.getString(R.string.msg_clip_extracted_text), text).apply {
-            // Scans often hold IDs and account numbers; keep them out of the clipboard preview on Android 13+.
-            description.extras = PersistableBundle().apply {
-                putBoolean(
-                    if (Build.VERSION.SDK_INT >= 33) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE",
-                    true
-                )
-            }
-        }
-        clipboard.setPrimaryClip(clip)
-        operations.showMessage(applicationContext.getString(R.string.msg_text_copied_to_clipboard))
+    /**
+     * "Extract text" scans open on their words, with Copy beside them. Nothing goes to the clipboard by itself (owner, 2027-01-01):
+     * Android then says the app copied something, which looks like snooping. With no words, the true reason is said.
+     */
+    private fun sayIfNoText(document: ScanDocument, failure: TextFailure?) {
+        if (document.pages.any { it.ocrText.isNotBlank() }) return
+        // The script's name is used only by the message about its model.
+        operations.showMessage(applicationContext.getString(noTextMessageRes(failure), applicationContext.getString(document.ocrScript.labelRes)))
     }
 
     companion object {
@@ -270,10 +256,11 @@ class ImportScanWorker @AssistedInject constructor(
 
         /** The run's progress: the page it is on and how many there are; see [SavingProgress]. */
         internal const val KEY_PROGRESS_PAGE = "progress_page"
+        internal const val KEY_PROGRESS_TEXT = "progress_text"
         internal const val KEY_PROGRESS_OF = "progress_of"
         internal fun progressOf(progress: Data): SavingProgress? {
             val of = progress.getInt(KEY_PROGRESS_OF, 0)
-            return if (of > 0) SavingProgress(progress.getInt(KEY_PROGRESS_PAGE, 1), of) else null
+            return if (of > 0) SavingProgress(progress.getInt(KEY_PROGRESS_PAGE, 1), of, progress.getBoolean(KEY_PROGRESS_TEXT, false)) else null
         }
 
         internal const val KEY_CROPS = "crops"

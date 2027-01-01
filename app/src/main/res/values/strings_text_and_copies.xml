@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <string name="text_mode_get_text">Get the text</string>
+    <string name="text_mode_reading_title">Reading the text</string>
+    <string name="text_mode_almost">Almost done…</string>
+    <string name="doc_favourite_add">Add to favourites</string>
+    <string name="doc_favourite_remove">Remove from favourites</string>
+    <string name="phone_copy_title">Where should your files be kept?</string>
+    <string name="phone_copy_body">Scans and tool files are kept in this app. From now on, a copy can also go to Download/ScanAnyTime on your phone. Other apps may be able to see those copies. You can change this in Settings.</string>
+    <string name="phone_copy_both">In the app and on my phone</string>
+    <string name="phone_copy_app">Only in the app</string>
+    <string name="phone_copy_setting">Keep a copy on the phone</string>
+    <string name="phone_copy_setting_body">New scans and tool files also go to Download/ScanAnyTime, except from locked folders and password-protected PDFs</string>
+    <string name="phone_copy_done">Also saved in Download/ScanAnyTime</string>
+    <string name="flash_tip">Dim here. Tap for more light</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F977 Extract text; F978 a copy of new files on the phone. -->
+    <string name="text_mode_get_text">ಪಠ್ಯ ತೆಗೆಯಿರಿ</string>
+    <string name="text_mode_reading_title">ಪಠ್ಯ ಓದಲಾಗುತ್ತಿದೆ</string>
+    <string name="text_mode_almost">ಬಹುತೇಕ ಮುಗಿದಿದೆ…</string>
+    <string name="doc_favourite_add">ಮೆಚ್ಚಿನವುಗಳಿಗೆ ಸೇರಿಸಿ</string>
+    <string name="doc_favourite_remove">ಮೆಚ್ಚಿನವುಗಳಿಂದ ತೆಗೆಯಿರಿ</string>
+    <string name="phone_copy_title">ನಿಮ್ಮ ಫೈಲ್‌ಗಳನ್ನು ಎಲ್ಲಿ ಇಡಬೇಕು?</string>
+    <string name="phone_copy_body">ಸ್ಕ್ಯಾನ್‌ಗಳು ಮತ್ತು ಟೂಲ್ ಫೈಲ್‌ಗಳು ಈ ಆ್ಯಪ್‌ನಲ್ಲಿ ಇರುತ್ತವೆ. ಇನ್ನು ಮುಂದೆ ಒಂದು ಪ್ರತಿ ನಿಮ್ಮ ಫೋನ್‌ನ Download/ScanAnyTime ಗೂ ಹೋಗಬಹುದು. ಇತರ ಆ್ಯಪ್‌ಗಳು ಆ ಪ್ರತಿಗಳನ್ನು ನೋಡಬಹುದು. ಇದನ್ನು ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.</string>
+    <string name="phone_copy_both">ಆ್ಯಪ್‌ನಲ್ಲಿ ಮತ್ತು ನನ್ನ ಫೋನ್‌ನಲ್ಲಿ</string>
+    <string name="phone_copy_app">ಆ್ಯಪ್‌ನಲ್ಲಿ ಮಾತ್ರ</string>
+    <string name="phone_copy_setting">ಫೋನ್‌ನಲ್ಲಿ ಒಂದು ಪ್ರತಿ ಇಡಿ</string>
+    <string name="phone_copy_setting_body">ಹೊಸ ಸ್ಕ್ಯಾನ್‌ಗಳು ಮತ್ತು ಟೂಲ್ ಫೈಲ್‌ಗಳು Download/ScanAnyTime ಗೂ ಹೋಗುತ್ತವೆ; ಲಾಕ್ ಆದ ಫೋಲ್ಡರ್‌ಗಳು ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಇರುವ PDF ಗಳದ್ದು ಇಲ್ಲ</string>
+    <string name="phone_copy_done">Download/ScanAnyTime ನಲ್ಲೂ ಉಳಿಸಲಾಗಿದೆ</string>
+    <string name="flash_tip">ಇಲ್ಲಿ ಬೆಳಕು ಕಡಿಮೆ. ಹೆಚ್ಚಿನ ಬೆಳಕಿಗೆ ಒತ್ತಿ</string>
+</resources>

@@ -315,7 +315,7 @@ internal object FlashSupport {
  * with no flash unit (flash-1); the 48 dp box around the circle takes the tap.
  */
 @Composable
-internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: () -> Unit, qrOnly: Boolean = false) {
+internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, qrOnly: Boolean = false) {
     if (!hasFlash) return
     val mode = FlashSupport.shown(savedMode, qrOnly)
     // flash-6: TalkBack reads "Flash", the mode as its state and "Change flash" as the action, so a tap announces the new mode.
@@ -324,7 +324,7 @@ internal fun FlashCycleButton(savedMode: FlashMode, hasFlash: Boolean, onClick: 
     val flashChange = stringResource(R.string.scan_flash_change)
     val flashActive = mode != FlashMode.OFF
     CameraGlassTarget(
-        onClick = onClick, description = flashLabel, state = flashState, clickLabel = flashChange, shape = CircleShape,
+        onClick = onClick, modifier = modifier, description = flashLabel, state = flashState, clickLabel = flashChange, shape = CircleShape,
         on = flashActive, onColor = TorchOn,
     ) {
         // A 48 dp circle, the size of the buttons beside it.
