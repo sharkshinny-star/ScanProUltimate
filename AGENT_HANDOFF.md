@@ -15,6 +15,8 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2027-01-01 (Edit PDF "option 3", first run, F1031-F1034; suite, lint and release build on `98e200bd`, which is the commit for the closed test. Next: Insert button on the typing bar and table rows/columns; then text flowing from page to page for plain text pages. Nothing on screen may speak of Word or converting in Edit PDF: owner's rule)
+
 Last updated: 2027-01-01 (F993 Passport photos and F1030 borders, suite, lint and release build on `2de36781`, which is the commit for the closed test; Edit PDF "option 3" in work: text over several blocks, find and replace, larger text while typing, F1031-F1034)
 
 Last updated: 2027-01-01, the owner's reports of this day (F1001-F1029: page on cloth, ID card, hand hints, Crop view, Word and Excel layout, instant Rotate, Edit mark-up, page edges, larger camera view, Extract text, copies on the phone, flash tip, dim pages, Translate PDF on forms, short texts, file preview, confetti, Select at the top), code `65629493`: whole suite on `bcd14823` (this session's work merged with the other's): 7,250 tests, 1 failed, 213 skipped; the one, `ViewerFirstPageOrderTest`, counted a page read twice as two, is mended in this commit and its 13 tests pass (the whole suite was not run again after that test-only change). `lintDebug` 0 errors, 224 warnings; source audit PASS. Nothing was tried on a phone: R429-R439 are open. Waiting for the owner: build the plain Home and Tools design? the exam form photo tool?
@@ -180,6 +182,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
+- **2027-01-01, owner's request: Edit PDF with Word's behaviour, first run (F1031-F1034):** selecting over blocks and pages, find and replace, typing past a block's edges, larger text while typing. Device check R441.
 - **2027-01-01, owner's requests: Passport photos (F993) and borders (F1030):** a new tool under Images, and "Page border" in Edit PDF's Image or stamp. Device check R440.
 - 2027-01-01 (F881-F899, F958-F989, F992; code `7e84b178`, `7c814345`, `9c94fd9f`): see `AUDIT_FINDINGS.md` for each. Then F990, F991 and tests for F962 and F964 (`0cd99c65`).
 - 2026-12-28 (`3f41c752`, `be197b11`, `e0aec32d`; F878-F880): notes above a tool's button are grey while the page only waits; Compress image opens small photos on Quality; page order kept in an interrupted copy; the test process no longer aborts.
@@ -245,6 +248,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 3. Unresolved issues
 
+- **R441:** Edit PDF's selection handles, find bar and typing zoom on a phone with its own keyboard.
 - **R440:** Passport photos and borders on a phone, and a printed sheet measured.
 - 2027-01-01: R425 (phone checks of this run, the owner's two papers first), R426 (known limits), R427 (a rare side effect in Edit PDF), R428 (phone check of F990 and F991). The page finder was measured on the desktop only.
 - 2026-12-28 (F878-F880): nothing on a phone (R424). R420 (joined letters come apart on a changed line) looked at and left until after the closed test: it needs joined shapes in the screen's font and in the file alike.

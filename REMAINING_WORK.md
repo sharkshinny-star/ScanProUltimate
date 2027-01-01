@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-271 open items: 1 P0, 85 P1, 121 P2, 64 P3.
+273 open items: 1 P0, 86 P1, 121 P2, 65 P3.
 
 ### P0
 
@@ -156,6 +156,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Release build. After the second scan Home asks where files are kept. Choose both: the next scan and a compressed PDF are in Download/ScanAnyTime. A scan in a locked folder and a PDF opened with a password are not.
 - **R437** (Device check: Translate PDF (F1024, F1027); F1024, F1027). Built and tested without a phone; the owner's own files were not used in tests.
   - Next: Release build. An English PDF with English chosen says so at once. Translate a form into Telugu: every label is translated in its own place, nothing overlaps, one page stays one page.
+- **R441** (Device check: Edit PDF, selecting, find and replace, larger text (F1031-F1034); F1031-F1034). Built and tested without a phone.
+  - Next: Release build. Edit text: hold a word and move down without lifting: the text in between is selected and the page scrolls near the edge; drag both handles; Copy, Cut, Delete and Bold act on all of it and one Undo takes each back. Menu, Find and replace: the bar sits on the phone's own keyboard (Gboard, Samsung), Next goes round, Replace all is one Undo. Tap small print: the page grows to the column, nothing jumps while typing, and it goes back on the tick. Also sideways, on a foldable and with the largest text.
 - **R394** (Device check: the fixes of 2026-12-27 (F908-F947); F908-F947). Built and tested without a phone.
   - Next: Release build. **Edit PDF:** change a page number and a header and save; tap Split here in a long paragraph and save; add text low on a page; make one Telugu word bold and save, then open the file again; pinch in Edit text (the page stays under the fingers, sideways scrolling is smooth); zoom in Mark up and Sign (sharp after a moment, no stutter); in dark mode the cursor is easy to see. **Redact:** a PDF with typed and scanned pages names the scanned ones before and after. **Water reminder:** warm water in the morning, another text next day, and in Telugu with the app in Telugu. **Tool animations:** no flash at the end of a loop; three plays, then rest; a tap plays again. **Large text (200 %):** the percentage on the progress card and the numbers in round badges are whole. **Lock:** pick photos while locked, close the app from Recents, open it: the photos are under unsaved scans. **Remove details** from a motion photo: the picture opens and the video is gone.
 - **R341** (Device check (F692-F694); see F692-F694). Unit and Robolectric tests only.
@@ -490,6 +492,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Owner: if a tool still shows no animation, name it. Have the strings read.
 - **R424** (Device check: notes above the tools' buttons (F878); F878). Checked in rendered pages only.
   - Next: Release build. Open Batch, Header and footer, Insert pages, Compare and Split: the note above the button is grey, and nothing flashes red while the PDF is read. Type 0 as a target size in Compress image: the note turns red. Open a photo under about 50 kB in Compress image: Quality is chosen, with a result and a button that works.
+- **R442** (Compress image: the choices move down when the new size is worked out; F878). `ImageToolDialogs.kt`: the before-and-after line and the no-gain note appear above Target size / Quality a moment after the page opens, so a tap made just then can miss.
+  - Next: Keep their room from the start, or put the note under the choices.
 - **R426** (Known limits left by F881-F899, F958-F988; F887, F889, F890). Batch's Cancel waits for the file being copied; the password check and Sign's picture read by themselves, so Stop waits for them; opening a document still loads the list of all documents for Merge in the background; Edit text shows a moved picture's frame up to about half a second late.
   - Next: Only if a tester meets one of them.
 - **R427** (Edit PDF: a rare side effect seen in the trial edits on real PDFs; F989, F990). Left as it is: a word split at a line's end that is changed so that it can no longer be split needs one more line. (The moved root line and the tick boxes noted here before are fixed by F990.)
