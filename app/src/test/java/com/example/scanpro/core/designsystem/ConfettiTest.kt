@@ -4,12 +4,14 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
 import com.example.scanpro.data.FirstRunHints
@@ -54,7 +56,6 @@ class ConfettiTest {
         assertEquals(1, shown())
         val picture = rule.onNodeWithTag(CONFETTI_TAG).captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
         assertTrue("${picture.width} x ${picture.height}", picture.width == 720 && picture.height >= 1_200)
-        System.getenv("CONFETTI_LOOK")?.let { path -> java.io.File(path).outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } }
         assertFalse("only once", FirstRunHints.isUnseen(app, FirstRunHints.FIRST_SCAN_CONFETTI))
         rule.mainClock.advanceTimeBy(4_000)
         assertEquals(0, shown())
@@ -72,11 +73,13 @@ class ConfettiTest {
     }
 
     private fun rate(label: Int, stars: Int) {
-        rule.mainClock.autoAdvance = false
         rule.setContent { CompositionLocalProvider(LocalMotionEnabled provides true) { ScanProTheme { RateExperienceSheet(onClose = {}) } } }
-        rule.mainClock.advanceTimeBy(1_000)
-        rule.onNodeWithContentDescription(app.getString(R.string.feedback_face_description, app.getString(label), stars)).performClick()
-        rule.mainClock.advanceTimeBy(1_500)
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription(app.getString(R.string.feedback_face_description, app.getString(label), stars)).performSemanticsAction(SemanticsActions.OnClick)
+        repeat(15) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle() }
+        // The thanks are there, so what is or is not falling over them means something.
+        rule.onNodeWithText(app.getString(if (stars >= 4) R.string.feedback_thanks_rating_title else R.string.feedback_thanks_title)).assertExists()
     }
 
     @Test fun fiveStarsHaveIt() { rate(com.example.scanpro.feature.feedback.Mood.of(5)!!.label, 5); assertEquals(1, shown()) }

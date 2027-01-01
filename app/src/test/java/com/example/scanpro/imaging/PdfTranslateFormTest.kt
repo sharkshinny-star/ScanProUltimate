@@ -98,11 +98,6 @@ class PdfTranslateFormTest {
         }
     }
 
-    @Test fun aPageGivenByHandForLooking() {
-        val page = System.getenv("TRANSLATE_LOOK")?.let(::File)?.takeIf { it.exists() } ?: return
-        translate(page, TranslationOutput.PDF, mutableListOf()) { "$it translated" }.copyTo(File(page.parentFile, "out.pdf"), overwrite = true)
-    }
-
     @Test fun wordAndPlainTextHaveEveryCellToo() {
         val out = translate(source(), TranslationOutput.TEXT, mutableListOf()) { "Zu $it" }.readText()
         for (label in listOf("Application Number", "District", "Village", "Phone No")) assertTrue("$label: $out", "Zu $label" in out)
