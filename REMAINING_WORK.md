@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-274 open items: 1 P0, 86 P1, 122 P2, 65 P3.
+275 open items: 1 P0, 86 P1, 122 P2, 66 P3.
 
 ### P0
 
@@ -494,6 +494,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Owner: if a tool still shows no animation, name it. Have the strings read.
 - **R424** (Device check: notes above the tools' buttons (F878); F878). Checked in rendered pages only.
   - Next: Release build. Open Batch, Header and footer, Insert pages, Compare and Split: the note above the button is grey, and nothing flashes red while the PDF is read. Type 0 as a target size in Compress image: the note turns red. Open a photo under about 50 kB in Compress image: Quality is chosen, with a result and a button that works.
+- **R446** (`ToolAnimationShownTest.theScreenAFileOpensShowsItToo` got stuck once ("Compose did not get idle" for 60 s); tests). Seen once in a run of the tools group on `2b542b36` (2027-01-01); it then passed 42 times in a row on a busy computer, no screen taking 2 s, so which screen it was and why are not known.
+  - Next: If it comes back: note the tool's id in `problem()` (as done for the 40 repeats), then read that screen for state changed on every frame.
 - **R442** (Compress image: the choices move down when the new size is worked out; F878). `ImageToolDialogs.kt`: the before-and-after line and the no-gain note appear above Target size / Quality a moment after the page opens, so a tap made just then can miss.
   - Next: Keep their room from the start, or put the note under the choices.
 - **R426** (Known limits left by F881-F899, F958-F988; F887, F889, F890). Batch's Cancel waits for the file being copied; the password check and Sign's picture read by themselves, so Stop waits for them; opening a document still loads the list of all documents for Merge in the background; Edit text shows a moved picture's frame up to about half a second late.
