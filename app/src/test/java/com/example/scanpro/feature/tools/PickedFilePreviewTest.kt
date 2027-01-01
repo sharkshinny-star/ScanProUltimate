@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
@@ -47,6 +48,8 @@ class PickedFilePreviewTest(private val scale: Float, private val language: Stri
         RuntimeEnvironment.setQualifiers("+$language")
         val file = File(context.cacheDir, name)
         file.outputStream().use { Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        // The clock goes on by hand: left to itself it ran 13 s ahead while a busy computer read the file, past the hand's own end.
+        rule.mainClock.autoAdvance = false
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale), LocalReturnToFileStep provides {}) {
                 ScanProTheme {
@@ -54,7 +57,8 @@ class PickedFilePreviewTest(private val scale: Float, private val language: Stri
                 }
             }
         }
-        rule.waitUntil(5_000) { count("picked-file-picture") + count("picked-file-symbol") > 0 }
+        rule.waitUntil(20_000) { rule.mainClock.advanceTimeByFrame(); count("picked-file-picture") + count("picked-file-symbol") > 0 }
+        rule.mainClock.advanceTimeBy(200)
         rule.waitForIdle()
     }
 
@@ -71,8 +75,9 @@ class PickedFilePreviewTest(private val scale: Float, private val language: Stri
         assertTrue("$text $change", text.right <= change.left || text.bottom <= change.top)
         assertTrue("seen", !FirstRunHints.isUnseen(context, FILE_PREVIEW_HAND))
 
+        rule.mainClock.autoAdvance = true
         rule.onNodeWithTag("picked-file-preview").performClick()
-        rule.waitForIdle()
+        rule.waitUntil(20_000) { rule.onAllNodesWithText(context.getString(R.string.orgp_page_of, 1, 1)).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText(context.getString(R.string.orgp_page_of, 1, 1)).assertIsDisplayed()
         assertEquals("the hand is over once the card was tapped", 0, count(FILE_PREVIEW_HAND_TAG))
     }
