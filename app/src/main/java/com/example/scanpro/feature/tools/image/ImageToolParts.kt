@@ -1,5 +1,6 @@
 package com.example.scanpro.feature.tools.image
 
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.heightIn
@@ -405,16 +406,20 @@ internal fun BeforeAfterRow(context: Context, image: LoadedImage, after: ImageEs
                 detail = stringResource(R.string.img_tool_dims, image.width, image.height) + " · " + formatLabel(image.format)
             )
         }, after = {
-            if (after == null) {
-                OutcomeColumn(stringResource(R.string.img_tool_after), "…", stringResource(R.string.img_tool_estimating))
-            } else {
-                val size = formatBytes(context, after.bytes)
-                OutcomeColumn(
-                    label = stringResource(R.string.img_tool_after),
-                    size = if (after.approximate) stringResource(R.string.img_tool_about, size) else size,
-                    detail = stringResource(R.string.img_tool_dims, after.width, after.height) + " · " + formatLabel(afterFormat)
-                )
-            }
+            // What is said while waiting took two lines and the result one, so the choices below came up a line when it was there
+            // (F1051). The picture's own line, the longest a result gets unless it is made larger, keeps the room in both states.
+            val room = stringResource(R.string.img_tool_dims, image.width, image.height) + " · " + formatLabel(afterFormat)
+            val size = after?.let { formatBytes(context, it.bytes) }
+            OutcomeColumn(
+                label = stringResource(R.string.img_tool_after),
+                size = when {
+                    size == null -> "…"
+                    after.approximate -> stringResource(R.string.img_tool_about, size)
+                    else -> size
+                },
+                detail = after?.let { stringResource(R.string.img_tool_dims, it.width, it.height) + " · " + formatLabel(afterFormat) },
+                room = room
+            )
             // Its room is kept while the size is worked out and when there is no change, so nothing below moves (F1035).
             val original = image.meta.sizeBytes
             if (original > 0) {
@@ -447,11 +452,21 @@ internal fun OutcomePair(now: @Composable () -> Unit, after: @Composable () -> U
 }
 
 @Composable
-internal fun OutcomeColumn(label: String, size: String, detail: String, modifier: Modifier = Modifier) {
+internal fun OutcomeColumn(
+    label: String, size: String, /** Null while it is worked out: said to a screen reader, not shown. */ detail: String?, modifier: Modifier = Modifier,
+    /** A text whose height [detail] always has at least. */ room: String? = null
+) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(size, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 5, overflow = TextOverflow.Ellipsis)
-        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5)
+        Box {
+            val waiting = stringResource(R.string.img_tool_estimating)
+            val line = @Composable { text: String, modifier: Modifier ->
+                Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 5, modifier = modifier)
+            }
+            if (room != null) line(room, Modifier.alpha(0f).clearAndSetSemantics { if (detail == null) contentDescription = waiting })
+            if (detail != null) line(detail, Modifier)
+        }
     }
 }
 

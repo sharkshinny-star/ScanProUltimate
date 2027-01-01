@@ -59,7 +59,17 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
     @Volatile private var closed = false
 
     /** The open PDF its pages are drawn from, opened on first use. */
-    private suspend fun drawn(): PdfPreviewSession? = lock.withLock { if (closed) null else session ?: runCatching { PdfPreviewSession.open(context, uri) }.getOrNull()?.let { made -> if (closed) { runCatching { made.close() }; null } else made.also { session = it } } }
+    private suspend fun drawn(): PdfPreviewSession? = lock.withLock {
+        if (closed) return null
+        session ?: runCatching { PdfPreviewSession.open(context, uri) }.getOrNull()?.let { made -> keepUnlessClosed(made, { session = it }, { it.close() }) }
+    }
+
+    /** Notes [made] with [keep] so that [close] finds it, or ends it with [drop] when the editor was closed meanwhile: one or the other, whatever the moment. */
+    private fun <T : Any> keepUnlessClosed(made: T, keep: (T) -> Unit, drop: (T) -> Unit): T? = synchronized(pages) {
+        if (!closed) return made.also(keep)
+        runCatching { drop(made) }
+        null
+    }
 
     override suspend fun original(page: Int, widthPx: Int): Bitmap? = withContext(Dispatchers.IO) { drawn()?.render(page, widthPx) }
 
@@ -69,10 +79,14 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
         drawn()?.pageSizePoints(page)?.let { (w, h) -> if (w > 0 && h > 0) w.toFloat() / h else null }
     }
 
-    /** The copy of the PDF the edited pages and fonts come from, made once (under [lock]). */
-    private suspend fun copyLocked(): File? = copy ?: withContext(Dispatchers.IO) {
+    /**
+     * The copy of the PDF the edited pages and fonts come from, made once (under [lock]). To the end and noted also when the
+     * editor is left meanwhile: a stopped step forgot the copy it had just made, and the whole PDF stayed in the cache (F1050).
+     */
+    private suspend fun copyLocked(): File? = copy ?: withContext(NonCancellable + Dispatchers.IO) {
         runCatching { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docsrc_${UUID.randomUUID()}.pdf") }.getOrNull()
-    }?.also { if (closed) it.delete() else copy = it }?.takeIf { !closed }
+            ?.let { made -> keepUnlessClosed(made, { copy = it }, { it.delete() }) }
+    }
 
     override suspend fun edited(page: Int, model: DocModel, original: DocModel, widthPx: Int): Bitmap? = editedPage(page, model, original, widthPx)?.picture
 
@@ -104,21 +118,24 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
     override suspend fun fonts(): DocScreenFonts? = lock.withLock {
         if (closed) return null
         fonts ?: copyLocked()?.let { file ->
-            withContext(Dispatchers.IO) {
+            // As the copy: a PDF opened by a step that was stopped must be closed too.
+            withContext(NonCancellable + Dispatchers.IO) {
                 runCatching {
                     // Open for as long as the PDF is edited: from a scratch file, not with all its pages in memory.
                     val doc = PdfToolsEngine.openPdf(file)
                     DocScreenFonts(doc, DocEditTool.options(context, true), context.cacheDir, carriedFaces(context))
-                }.getOrNull()
+                }.getOrNull()?.let { made -> keepUnlessClosed(made, { fonts = it }, { it.close() }) }
             }
-        }?.let { made -> if (closed) { runCatching { made.close() }; null } else made.also { fonts = it } }
+        }
     }
 
     override fun close() {
-        closed = true
-        val s = session; val c = copy; val f = fonts
-        val p = synchronized(pages) { pages.values.toList().also { pages.clear() } }
-        session = null; copy = null; fonts = null
+        val s: PdfPreviewSession?; val c: File?; val f: DocScreenFonts?; val p: List<File>
+        synchronized(pages) {
+            closed = true
+            s = session; c = copy; f = fonts; p = pages.values.toList()
+            session = null; copy = null; fonts = null; pages.clear()
+        }
         // The font files under cache/pdfedit_doc/fonts/ go with the session.
         Thread { runCatching { s?.close() }; runCatching { f?.close() }; c?.delete(); p.forEach(File::delete) }.start()
     }

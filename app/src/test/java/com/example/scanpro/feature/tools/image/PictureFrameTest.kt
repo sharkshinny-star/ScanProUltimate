@@ -5,6 +5,7 @@ import com.example.scanpro.R
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
@@ -169,4 +170,31 @@ class PictureFrameTest {
         assertEquals(160f, pictureFrameSize(200, 4_000, 328.dp, 260.dp).width.value, 0.01f)
         assertEquals(100f, pictureFrameSize(10, 4_000, 100.dp, 260.dp).width.value, 0.01f)
     }
+
+    /** F1051: "Working out the result…" took two lines and the result one, so what is below came up when the result was there. */
+    private fun theRowKeepsItsHeight() {
+        val bitmap = Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888)
+        val meta = com.example.scanpro.imaging.ImageMetadata(fileName = "a", width = 4000, height = 3000, sizeBytes = 4_000_000, mimeType = "image/jpeg")
+        val image = LoadedImage(meta, com.example.scanpro.imaging.ImageExportFormat.JPEG, bitmap, false, 4000, 3000)
+        var after by mutableStateOf<ImageEstimate?>(null)
+        var width by mutableIntStateOf(288)
+        rule.setContent {
+            MaterialTheme {
+                Box(Modifier.width(width.dp).testTag("row")) { BeforeAfterRow(context, image, after, com.example.scanpro.imaging.ImageExportFormat.JPEG) }
+            }
+        }
+        for (w in listOf(288, 328, 380, 560)) {
+            width = w; after = null
+            val waiting = rule.onNodeWithTag("row").getUnclippedBoundsInRoot().height
+            for (result in listOf(ImageEstimate(400_000, 4000, 3000, null, true), ImageEstimate(90_000, 640, 480, null, true), ImageEstimate(4_000_000, 4000, 3000, null, false))) {
+                after = result
+                assertEquals("${result.width} px wide in $w dp", waiting, rule.onNodeWithTag("row").getUnclippedBoundsInRoot().height)
+            }
+        }
+    }
+
+    @Test fun nothingBelowTheResultMovesWhenItIsThere() = theRowKeepsItsHeight()
+
+    @Config(qualifiers = "ta-rIN-w640dp-h640dp-xhdpi")
+    @Test fun norInTamil() = theRowKeepsItsHeight()
 }

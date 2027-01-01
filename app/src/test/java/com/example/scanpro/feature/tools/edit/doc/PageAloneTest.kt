@@ -22,6 +22,8 @@ import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.P
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,6 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -131,5 +134,24 @@ class PageAloneTest {
             val until = System.currentTimeMillis() + 10_000
             while (left().isNotEmpty()) { check(System.currentTimeMillis() < until) { "left after $wait ms: ${left()}" }; Thread.sleep(20) }
         }
+    }
+
+    /** F1050: left while the PDF itself is being copied, the whole copy stayed: the stopped step forgot the file it had just made. */
+    @Test fun leavingWhileThePdfIsCopiedLeavesNoCopyOfIt() = runBlocking {
+        val file = pdf()
+        val model = PdfDocPageSource.extract(context, Uri.fromFile(file))
+        val uri = Uri.parse("content://slow/document.pdf")
+        val started = CountDownLatch(1); val release = CountDownLatch(1)
+        shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { started.countDown(); release.await(20, TimeUnit.SECONDS); file.inputStream() }
+        fun left() = context.cacheDir.listFiles().orEmpty().map { it.name }.filter { it.startsWith("pdfedit_docsrc") }
+        val before = left()
+        val source = PdfDocPageSource(context, uri)
+        val asked = launch(Dispatchers.Default) { source.editedPage(1, model, model, 200) }
+        assertTrue("the copy has begun", started.await(20, TimeUnit.SECONDS))
+        asked.cancel()
+        source.close()
+        release.countDown()
+        asked.join()
+        assertEquals(before, left())
     }
 }
