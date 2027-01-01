@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">मूल से अलग आकार चुनें।</string>
     <string name="tools_fill_no_fields_title">भरने योग्य फ़ील्ड नहीं</string>
     <string name="tools_fill_no_fields_action">PDF पर लिखें</string>
-    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanAnyTime इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें।</string>
+    <string name="tools_fill_no_fields_body_scan">इस PDF में भरने के लिए कोई फ़ॉर्म फ़ील्ड नहीं है। यदि यह स्कैन किया हुआ या छपा हुआ फ़ॉर्म है, तो ScanAnyTime इसकी रेखाएँ और बॉक्स ढूँढ सकता है ताकि आप वहाँ लिख सकें और टिक कर सकें। आगे बढ़ने के लिए नीचे से कोई विकल्प चुनें।</string>
     <string name="tools_fill_no_fields_scan_action">स्कैन किए फ़ॉर्म की तरह भरें</string>
     <string name="tools_resize_img_success">%1$d × %2$d px पर रीसाइज़ किया गया (%3$s)</string>
 

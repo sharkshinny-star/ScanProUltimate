@@ -42,6 +42,8 @@ object FirstRunHints {
 
     /** The hand that shows a page of the viewer can be pinched, and the one that drags a corner in Crop (F962). */
     const val VIEWER_ZOOM = "hand_viewer_zoom"
+    /** Confetti over the first scan that is saved (F985). */
+    const val FIRST_SCAN_CONFETTI = "first_scan_confetti"
     const val CROP_CORNER = "hand_crop_corner"
     const val MARKUP_MOVE = "hand_markup_move"
 

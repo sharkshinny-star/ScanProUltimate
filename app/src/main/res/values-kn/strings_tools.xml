@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">ಮೂಲಕ್ಕಿಂತ ಬೇರೆ ಗಾತ್ರವನ್ನು ಆರಿಸಿ.</string>
     <string name="tools_fill_no_fields_title">ತುಂಬಬಹುದಾದ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ</string>
     <string name="tools_fill_no_fields_action">PDF ಮೇಲೆ ಟೈಪ್ ಮಾಡಿ</string>
-    <string name="tools_fill_no_fields_body_scan">ಈ PDF ನಲ್ಲಿ ತುಂಬಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ. ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಅಥವಾ ಮುದ್ರಿತ ಫಾರ್ಮ್ ಆಗಿದ್ದರೆ, ScanAnyTime ಅದರ ಗೆರೆಗಳು ಮತ್ತು ಚೌಕಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಅಲ್ಲಿ ನೀವು ಬರೆಯಬಹುದು ಮತ್ತು ಟಿಕ್ ಮಾಡಬಹುದು.</string>
+    <string name="tools_fill_no_fields_body_scan">ಈ PDF ನಲ್ಲಿ ತುಂಬಲು ಯಾವುದೇ ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳಿಲ್ಲ. ಇದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಅಥವಾ ಮುದ್ರಿತ ಫಾರ್ಮ್ ಆಗಿದ್ದರೆ, ScanAnyTime ಅದರ ಗೆರೆಗಳು ಮತ್ತು ಚೌಕಗಳನ್ನು ಹುಡುಕುತ್ತದೆ, ಅಲ್ಲಿ ನೀವು ಬರೆಯಬಹುದು ಮತ್ತು ಟಿಕ್ ಮಾಡಬಹುದು. ಮುಂದುವರಿಯಲು ಕೆಳಗಿನ ಒಂದು ಆಯ್ಕೆಯನ್ನು ಆರಿಸಿ.</string>
     <string name="tools_fill_no_fields_scan_action">ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಫಾರ್ಮ್ ಆಗಿ ತುಂಬಿ</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ಗೆ ಮರುಗಾತ್ರಗೊಳಿಸಲಾಗಿದೆ (%3$s)</string>
 

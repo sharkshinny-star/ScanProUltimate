@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">அசலிலிருந்து வேறுபட்ட அளவைத் தேர்ந்தெடுக்கவும்.</string>
     <string name="tools_fill_no_fields_title">நிரப்பக்கூடிய புலங்கள் இல்லை</string>
     <string name="tools_fill_no_fields_action">PDF-இல் தட்டச்சு செய்</string>
-    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், ScanAnyTime அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம்.</string>
+    <string name="tools_fill_no_fields_body_scan">இந்த PDF-இல் நிரப்ப படிவப் புலங்கள் இல்லை. இது ஸ்கேன் செய்த அல்லது அச்சிட்ட படிவம் என்றால், ScanAnyTime அதன் கோடுகளையும் பெட்டிகளையும் கண்டறியும், அங்கே நீங்கள் எழுதலாம், டிக் செய்யலாம். தொடர கீழே உள்ள ஒரு விருப்பத்தைத் தேர்ந்தெடுங்கள்.</string>
     <string name="tools_fill_no_fields_scan_action">ஸ்கேன் செய்த படிவமாக நிரப்பு</string>
     <string name="tools_resize_img_success">%1$d × %2$d px அளவுக்கு மாற்றப்பட்டது (%3$s)</string>
 

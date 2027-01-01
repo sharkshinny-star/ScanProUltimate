@@ -100,6 +100,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.scanpro.R
+import com.example.scanpro.data.FirstRunHints
+import com.example.scanpro.core.designsystem.Confetti
 import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.IconTile
 import com.example.scanpro.core.designsystem.InsetDivider
@@ -218,6 +220,9 @@ fun ScanSavedSheet(
             haptic.confirm()
         }
     }
+    // Once ever: the first scan is worth a small party.
+    val firstScan = rememberSaveable(document.id) { FirstRunHints.isUnseen(questionContext, FirstRunHints.FIRST_SCAN_CONFETTI) }
+    LaunchedEffect(firstScan) { if (firstScan) FirstRunHints.markSeen(questionContext, FirstRunHints.FIRST_SCAN_CONFETTI) }
     val focus = LocalFocusManager.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     // Joined once per page list, not at every keystroke in the name field: a long scan's text is large.
@@ -273,6 +278,8 @@ fun ScanSavedSheet(
         onDismissRequest = { commitName(); onDismiss() },
         sheetState = sheetState
     ) {
+        // Inside the sheet, so it falls in front of it.
+        if (firstScan) Confetti()
         Column(
             modifier = Modifier
                 .fillMaxWidth()

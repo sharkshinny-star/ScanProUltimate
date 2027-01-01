@@ -278,7 +278,7 @@
     <string name="tools_resize_img_unchanged">യഥാർത്ഥത്തിൽ നിന്ന് വ്യത്യസ്തമായ വലുപ്പം തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_title">പൂരിപ്പിക്കാവുന്ന ഫീൽഡുകളില്ല</string>
     <string name="tools_fill_no_fields_action">PDF-ൽ ടൈപ്പ് ചെയ്യുക</string>
-    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanAnyTime അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും.</string>
+    <string name="tools_fill_no_fields_body_scan">ഈ PDF-ൽ പൂരിപ്പിക്കാൻ ഫോം ഫീൽഡുകളൊന്നുമില്ല. ഇത് സ്കാൻ ചെയ്തതോ അച്ചടിച്ചതോ ആയ ഫോം ആണെങ്കിൽ, ScanAnyTime അതിലെ വരകളും കള്ളികളും കണ്ടെത്തും, അവിടെ നിങ്ങൾക്ക് എഴുതാനും ടിക്ക് ചെയ്യാനും കഴിയും. തുടരാൻ താഴെയുള്ള ഒരു ഓപ്ഷൻ തിരഞ്ഞെടുക്കുക.</string>
     <string name="tools_fill_no_fields_scan_action">സ്കാൻ ചെയ്ത ഫോം ആയി പൂരിപ്പിക്കുക</string>
     <string name="tools_resize_img_success">%1$d × %2$d px ലേക്ക് റീസൈസ് ചെയ്തു (%3$s)</string>
 

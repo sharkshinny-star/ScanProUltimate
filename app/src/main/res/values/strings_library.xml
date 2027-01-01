@@ -353,4 +353,5 @@
         <item quantity="one">Moves to the Recycle bin for %d day</item>
         <item quantity="other">Moves to the Recycle bin for %d days</item>
     </plurals>
+    <string name="lib_deselect_all">Deselect all</string>
 </resources>

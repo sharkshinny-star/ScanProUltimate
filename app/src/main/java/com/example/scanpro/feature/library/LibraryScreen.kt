@@ -45,8 +45,6 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.material.icons.rounded.Cloud
 import com.example.scanpro.feature.phonepdfs.FilesSearchPill
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.rounded.SelectAll
-import androidx.compose.material.icons.rounded.Deselect
 import androidx.compose.material.icons.rounded.FolderDelete
 import com.example.scanpro.navigation.OnTabTappedAgain
 import com.example.scanpro.navigation.TopOnTabTap
@@ -529,6 +527,12 @@ internal fun LibraryScreen(
     // A very large selection is not saved: at about 80 bytes an id it would be too much for the system's saved state, and
     // the app would close when left. It is then lost on a rotation.
     val selected = rememberSaveable(saver = listSaver(save = { if (it.size <= MAX_SAVED_SELECTION) it.toList() else emptyList() }, restore = { mutableStateListOf(*it.toTypedArray()) })) { mutableStateListOf<String>() }
+    // F986: Select at the top of Files starts selecting before anything is ticked. Once something is, [selected] alone says so,
+    // and an emptied selection ends selecting as it always did.
+    var startedSelecting by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(selected.isNotEmpty()) { if (selected.isNotEmpty()) startedSelecting = false }
+    val selecting = selected.isNotEmpty() || startedSelecting
+    fun endSelecting() { selected.clear(); startedSelecting = false }
     if (mode == ScanProDestinations.FILES) {
         // Home's See all, the Files menu and the tiles ask for a segment before they open Files, or while it is open.
         LaunchedEffect(Unit) {
@@ -536,7 +540,7 @@ internal fun LibraryScreen(
                 if (request != null) {
                     // A request that arrives while documents are selected ends the selection first: the segment buttons are
                     // disabled then, and the selection would otherwise be left behind on a list that is no longer shown.
-                    if (segmentName != request.segment.name) selected.clear()
+                    if (segmentName != request.segment.name) endSelecting()
                     segmentName = request.segment.name
                     if (request.openedList) toolsOpenedRequests++
                     FilesSegmentRequest.pending.value = null
@@ -600,7 +604,7 @@ internal fun LibraryScreen(
     // while it was open kept them: the title counted them and Share or Move to folder acted on them with no unlock.
     var lastHidden by remember { mutableStateOf(hiddenFolders) }
     LaunchedEffect(hiddenFolders) {
-        if (!lastHidden.containsAll(hiddenFolders)) selected.clear()
+        if (!lastHidden.containsAll(hiddenFolders)) endSelecting()
         lastHidden = hiddenFolders
     }
     // A new folder, favourites filter, search or search filter (type, date) shows different documents, so a selection made before it would
@@ -610,7 +614,7 @@ internal fun LibraryScreen(
     var selectionFilterKey by rememberSaveable { mutableStateOf(filterKey) }
     LaunchedEffect(filterKey) {
         if (selectionFilterKey != filterKey) {
-            selected.clear()
+            endSelecting()
             selectionFilterKey = filterKey
         }
     }
@@ -624,12 +628,12 @@ internal fun LibraryScreen(
     // While a name is edited in place, a tap on another row only ends the edit (cancelled, as leaving the field is), and
     // no other row can be swiped or opens its menu; the row being renamed ignores taps beside its field. Any other tap
     // outside the field (empty space, a date header, a button of the bar) ends it too: [endInlineRenameOnTapOutside].
-    val renamingId = renamingDocument?.first?.takeIf { selected.isEmpty() }
+    val renamingId = renamingDocument?.first?.takeIf { !selecting }
     fun openOrToggle(id: String) {
         when {
             renamingId == id -> Unit
             renamingId != null -> finishRename(null)
-            selected.isNotEmpty() -> toggleSelection(id)
+            selecting -> toggleSelection(id)
             else -> onOpenDocument(id)
         }
     }
@@ -653,26 +657,25 @@ internal fun LibraryScreen(
     // Files tapped again at its top: the whole list from the start, as on a new visit. The sort and the layout stay.
     OnTabTappedAgain {
         val away = mode == ScanProDestinations.FILES &&
-            (segment != FilesSegment.SCANS || folder.isNotBlank() || favoritesOnly || tag.isNotBlank() || selected.isNotEmpty() || toolsQuery.isNotEmpty())
+            (segment != FilesSegment.SCANS || folder.isNotBlank() || favoritesOnly || tag.isNotBlank() || selecting || toolsQuery.isNotEmpty())
         if (away) {
             segmentName = FilesSegment.SCANS.name
             toolsQuery = ""
-            selected.clear()
+            endSelecting()
             onFolderChange(""); onFavoritesOnlyChange(false); onTagChange("")
         }
         away
     }
     // Standard selection mode: system back leaves selection before leaving the screen.
-    BackHandler(enabled = selected.isNotEmpty()) { selected.clear() }
+    BackHandler(enabled = selecting) { endSelecting() }
     // Inside a folder, back goes up to all the documents before it leaves Files (the selection above ends first).
-    BackHandler(enabled = inFolder && selected.isEmpty()) { onFolderChange("") }
+    BackHandler(enabled = inFolder && !selecting) { onFolderChange("") }
 
     val searchFocus = remember { FocusRequester() }
     if (isSearch) {
         LaunchedEffect(Unit) { runCatching { searchFocus.requestFocus() } }
     }
 
-    val selecting = selected.isNotEmpty()
     // Select all on Files takes the whole list, read from the library when pages are still to load. A changed library or
     // filter makes the list read before out of date; a changed filter or an ended selection also drops a read still running.
     val allLoaded = allListed == null || items?.loadState?.run { prepend.endOfPaginationReached && append.endOfPaginationReached } == true
@@ -681,7 +684,7 @@ internal fun LibraryScreen(
     LaunchedEffect(readingWholeList, overview.revision) {
         if (readingWholeList && allListed != null) {
             val all = allListed()
-            if (selected.isNotEmpty()) {
+            if (selecting) {
                 wholeList = all
                 // The ones already picked keep their place; the rest follow in the list's order.
                 val picked = selected.toHashSet()
@@ -753,7 +756,7 @@ internal fun LibraryScreen(
                     },
                     navigationIcon = {
                         if (selecting) {
-                            IconButton(onClick = { selected.clear() }) {
+                            IconButton(onClick = { endSelecting() }) {
                                 Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.lib_cd_clear_selection))
                             }
                         } else if (inFolder) {
@@ -773,27 +776,20 @@ internal fun LibraryScreen(
                             val whole = if (allLoaded) selectable else wholeList
                             val picked = selected.toHashSet()
                             val allSelected = whole != null && whole.all { it.id in picked }
-                            IconButton(
+                            SelectAllButton(
+                                allSelected = allSelected,
+                                count = whole?.size,
                                 onClick = {
                                     when {
-                                        allSelected -> selected.clear()
+                                        allSelected -> endSelecting()
                                         whole == null -> readingWholeList = true
                                         else -> selected.addAll(whole.map { it.id }.filter { it !in picked })
                                     }
-                                },
-                                modifier = Modifier.testTag(SELECT_ALL_TAG)
-                            ) {
-                                Icon(
-                                    if (allSelected) Icons.Rounded.Deselect else Icons.Rounded.SelectAll,
-                                    contentDescription = when {
-                                        allSelected -> stringResource(R.string.lib_cd_clear_selection)
-                                        whole == null -> stringResource(R.string.ux3_org_select_all)
-                                        else -> stringResource(R.string.lib_select_all_count, whole.size)
-                                    }
-                                )
-                            }
+                                }
+                            )
                         } else {
                             if (!isSearch && !isHome && segment == FilesSegment.SCANS) {
+                                if (selectable.isNotEmpty()) SelectButton { finishRename(null); startedSelecting = true }
                                 IconButton(onClick = onSearch) {
                                     Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.common_search))
                                 }

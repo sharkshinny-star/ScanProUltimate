@@ -304,4 +304,5 @@
         <item quantity="one">%d நாள் மறுசுழற்சி தொட்டியில் இருக்கும்</item>
         <item quantity="other">%d நாட்கள் மறுசுழற்சி தொட்டியில் இருக்கும்</item>
     </plurals>
+    <string name="lib_deselect_all">தேர்வை நீக்கு</string>
 </resources>

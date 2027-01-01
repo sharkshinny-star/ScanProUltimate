@@ -304,4 +304,5 @@
         <item quantity="one">%d ദിവസം റീസൈക്കിൾ ബിന്നിൽ ഉണ്ടാകും</item>
         <item quantity="other">%d ദിവസം റീസൈക്കിൾ ബിന്നിൽ ഉണ്ടാകും</item>
     </plurals>
+    <string name="lib_deselect_all">തിരഞ്ഞെടുപ്പ് നീക്കുക</string>
 </resources>

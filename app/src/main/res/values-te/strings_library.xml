@@ -304,4 +304,5 @@
         <item quantity="one">%d రోజు రీసైకిల్ బిన్‌లో ఉంటుంది</item>
         <item quantity="other">%d రోజులు రీసైకిల్ బిన్‌లో ఉంటుంది</item>
     </plurals>
+    <string name="lib_deselect_all">ఎంపిక తీసివేయండి</string>
 </resources>

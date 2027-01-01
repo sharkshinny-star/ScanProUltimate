@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.scanpro.R
 import com.example.scanpro.core.designsystem.BrandMark
+import com.example.scanpro.core.designsystem.Confetti
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import com.example.scanpro.core.ui.openPlayStoreListing
 import kotlinx.coroutines.delay
@@ -115,6 +116,8 @@ fun RateExperienceSheet(onClose: () -> Unit) {
     }
 
     ModalBottomSheet(onDismissRequest = onClose, sheetState = sheetState) {
+        // Four or five stars. Only the look differs: what is offered next is the same for every rating.
+        if (rating >= 4 && stage == STAGE_THANKS) Confetti()
         AnimatedContent(
             targetState = stage,
             transitionSpec = {

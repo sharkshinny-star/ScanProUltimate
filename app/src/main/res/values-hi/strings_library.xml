@@ -304,4 +304,5 @@
         <item quantity="one">%d दिन के लिए रीसायकल बिन में जाएगा</item>
         <item quantity="other">%d दिनों के लिए रीसायकल बिन में जाएगा</item>
     </plurals>
+    <string name="lib_deselect_all">चयन हटाएँ</string>
 </resources>
