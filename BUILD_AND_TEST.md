@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2027-01-01 (F1052 to F1059: on `1076c05e`: whole suite 7,406 tests, 0 failed, 213 skipped, 1,045 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.5 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
+
 Last updated: 2027-01-01 (F1049, F1050, F1051: whole suite on `3e8a8a87`, the same app code as `99fa917a`: 7,377 tests, 2 failed, 213 skipped, 1,042 classes, in one pass; both failures are one test, `PickedFilePreviewTest.theHandShowsOnceAndATapOpensTheFile`, whose test clock ran 13 s ahead on a busy computer; the test steps its clock by hand since `99fa917a` and its class passed three times under load, the whole suite was not run again after that; on `99fa917a`: `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
 
 Last updated: 2027-01-01 (F1038, F1046, F1047, F1048: whole suite on `e465261d`: 7,373 tests, 0 failed, 213 skipped, 1,041 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
@@ -105,6 +107,10 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2027-01-01, F1052-F1059)
+
+- On `1076c05e`: whole suite 7,406 tests, 0 failed, 213 skipped, 1,045 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.5 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.
 
 ## Latest results (2027-01-01, F1049-F1051)
 

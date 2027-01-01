@@ -15,7 +15,9 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
-Last updated: 2027-01-01 (F1049, the new light and dark look the owner approved, and two faults the full run showed, F1050 and F1051; code `99fa917a`, pushed: **this is the commit for the closed test**: whole suite on `3e8a8a87`, the same app code as `99fa917a`: 7,377 tests, 2 failed, 213 skipped, 1,042 classes, in one pass; both failures are one test, `PickedFilePreviewTest.theHandShowsOnceAndATapOpensTheFile`, whose test clock ran 13 s ahead on a busy computer; the test steps its clock by hand since `99fa917a` and its class passed three times under load, the whole suite was not run again after that; on `99fa917a`: `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
+Last updated: 2027-01-01 (F1052 line spacing and indent in Edit PDF, F1053 the PDF tools' box, F1054 to F1059 a review of the Edit PDF code; code `1076c05e`, pushed: **this is the commit for the closed test**: on `1076c05e`: whole suite 7,406 tests, 0 failed, 213 skipped, 1,045 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.5 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
+
+Last updated: 2027-01-01 (F1049, the new light and dark look the owner approved, and two faults the full run showed, F1050 and F1051; code `99fa917a`, pushed, replaced by `1076c05e` for the closed test: whole suite on `3e8a8a87`, the same app code as `99fa917a`: 7,377 tests, 2 failed, 213 skipped, 1,042 classes, in one pass; both failures are one test, `PickedFilePreviewTest.theHandShowsOnceAndATapOpensTheFile`, whose test clock ran 13 s ahead on a busy computer; the test steps its clock by hand since `99fa917a` and its class passed three times under load, the whole suite was not run again after that; on `99fa917a`: `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
 
 Last updated: 2027-01-01 (F1038, F1046, F1047, F1048; code `e465261d`, pushed, replaced by `99fa917a` for the closed test: whole suite on `e465261d`: 7,373 tests, 0 failed, 213 skipped, 1,041 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.)
 
@@ -190,6 +192,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
+- **2027-01-01, Edit PDF part 4 (F1052 to F1059):** line spacing and indent like a word processor; the PDF tools' Now / After box keeps its height; of eight findings of a review of the Edit PDF code seven are fixed, each with a test (Undo steps after a restart, Indian scripts in tables and under growing text, links and fields of deleted rows, the next page's head, a lost picture, cell order), one left open (R454).
 - **2027-01-01, new look (F1049):** soft shadows in light, calm greys in dark, one chip style, sliding PDF/Images switch, rounded bottom bar, two-sided confetti, in all five colour themes. Device check R451. Also Edit PDF leaves no copy behind when left early (F1050) and the image tools' choices stay put when the result is there (F1051).
 - **2027-01-01, owner's requests (F1038, F1046, F1047, F1048):** text goes on to the next page in Edit PDF, progress in the notification, one photo for an online form, Home's slim line and named buttons. Device check R450.
 - **2027-01-01, owner's requests (F1035, F1036, F1037, F1039):** Insert and table rows/columns in Edit PDF, steady choices in the image tools, the Google AI scanner shown on phones that hid it. Device check R449.
@@ -262,6 +265,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 3. Unresolved issues
 
+- **R453:** line spacing, indent and the review's fixes on a phone. **R454:** bookmark titles cleaned without the question after a table or page was put in.
 - **R451:** the new look on a phone, light and dark, and its smoothness (not measured).
 - **R450:** text over pages in Edit PDF, the notification's progress, the online-form photo and Home's slim line on a phone.
 - **R449:** Insert and table changes in Edit PDF, and the Google AI scanner on a realme-type phone.
