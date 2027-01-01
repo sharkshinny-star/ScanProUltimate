@@ -276,7 +276,7 @@ abstract class FileSheetsLayoutBase {
         rule.onNodeWithTag(SHEET_HANDLE_TAG, useUnmergedTree = true).performClick()
         rule.waitForIdle()
         assertTrue("full height: ${sheet.handleTopDp}", sheet.handleTopDp < 80f)
-        sheet.holds(listOf("open", "select", "rename", "move", "favourite", "duplicate", "share", "save", "details", "trash"))
+        sheet.holds(listOf("select", "open", "rename", "move", "favourite", "duplicate", "share", "save", "details", "trash"))
         sheet.snap(name("scan"))
         sheet.back()
         assertFalse("one Back closes the scan's sheet from full height", sheet.isOpen())
