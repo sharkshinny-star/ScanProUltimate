@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-258 open items: 1 P0, 78 P1, 116 P2, 63 P3.
+259 open items: 1 P0, 78 P1, 116 P2, 64 P3.
 
 ### P0
 
@@ -468,8 +468,10 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Release build. Open Batch, Header and footer, Insert pages, Compare and Split: the note above the button is grey, and nothing flashes red while the PDF is read. Type 0 as a target size in Compress image: the note turns red. Open a photo under about 50 kB in Compress image: Quality is chosen, with a result and a button that works.
 - **R426** (Known limits left by F881-F899, F958-F988; F887, F889, F890). Batch's Cancel waits for the file being copied; the password check and Sign's picture read by themselves, so Stop waits for them; opening a document still loads the list of all documents for Merge in the background; Edit text shows a moved picture's frame up to about half a second late.
   - Next: Only if a tester meets one of them.
-- **R427** (Edit PDF: rare side effects seen in the trial edits on real PDFs; F989). Left as they are: in one physics paper (PyMuPDF `test_3780`, 2 of 71 edits) the line over a root in the next column moved when a line beside it changed; in one Chinese booking form (`test_4546`) two lines became one and the tick boxes below moved only in part; a word split at a line's end that is… (more in the row)
-  - Next: Look at which letters one drawing instruction holds for both columns (`PdfTextEditor` cuts by letter), and at squares drawn as four lines (`DocSaver.planTable`).
+- **R427** (Edit PDF: a rare side effect seen in the trial edits on real PDFs; F989, F990). Left as it is: a word split at a line's end that is changed so that it can no longer be split needs one more line. (The moved root line and the tick boxes noted here before are fixed by F990.)
+  - Next: Nothing planned.
+- **R428** (Device check of the filling task ring and of close-set columns; F990, F991). Unit and layout tests only; nothing seen on a phone.
+  - Next: On a phone: start Compress on a long PDF, choose "Keep using the app", go to Home, Files and Settings: the ring fills and the banner keeps its size. Edit a word in the left column of a two-column paper: the right column stays as it was.
 - **R319** (Device check (F623: auto-capture); `scanner/AutoCaptureGate.kt`, `scanner/PageTurnDetector.kt`). Unit tests only.
   - Next: On the phone with auto-capture on: take a sheet with the shutter and lift it off the stack straight away: the next sheet is auto-captured (no "same page" hint). In Book mode, hold still on a captured spread while the light changes slowly: no second capture of the same spread.
 - **R294** (Device check (F591b); `RelockClock.kt`, `AppViewModel.kt`, `core/notifications/AppNotifications.kt`). Unit tests only; nothing seen on a phone.
