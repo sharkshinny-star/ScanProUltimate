@@ -15,7 +15,9 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
-Last updated: 2027-01-01 (F1035, F1036, F1037, F1039, with the camera work F1040-F1045 merged in; code `78515557`, pushed: **this is the commit for the closed test**: whole suite on `78515557`: 7,357 tests, 0 failed, 213 skipped, 1,040 classes, in one pass; `lintDebug` 0 errors, 239 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI. In work: text that goes on to the next page F1038, progress in the notification F1046, one photo for an online form F1047, Home's slim line and buttons that name their action F1048. A new light and dark look and confetti were shown as pictures and wait for the owner's yes)
+Last updated: 2027-01-01 (F1038, F1046, F1047, F1048; code `e465261d`, pushed: **this is the commit for the closed test**: whole suite on `e465261d`: 7,373 tests, 0 failed, 213 skipped, 1,041 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI. A new light and dark look and confetti (F1049) are only pictures so far and wait for the owner's yes)
+
+Last updated: 2027-01-01 (F1035, F1036, F1037, F1039, with the camera work F1040-F1045 merged in; code `78515557`, pushed, replaced by `e465261d` for the closed test: whole suite on `78515557`: 7,357 tests, 0 failed, 213 skipped, 1,040 classes, in one pass; `lintDebug` 0 errors, 239 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI. In work: text that goes on to the next page F1038, progress in the notification F1046, one photo for an online form F1047, Home's slim line and buttons that name their action F1048. A new light and dark look and confetti were shown as pictures and wait for the owner's yes)
 
 Last updated: 2027-01-01 (page finding in the camera, F1041-F1045: whole suite in one clean pass on `8a32149e`: 7,326 tests, 0 failed, 213 skipped; `lintDebug` 0 errors, 236 warnings; source audit PASS. Scan floors not run again: the page finder and the image code have not changed since `ea7a2923`. Measured with the new `livevideo` bench on a computer. Not run: a release build, a phone, CI. Phone checks R445 and R447 open. Next: more camera work, then the release build once the other session has pushed its Edit PDF work (owner). Waiting for the owner: build the new look, switched off and kept out of the release?)
 
@@ -186,6 +188,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
+- **2027-01-01, owner's requests (F1038, F1046, F1047, F1048):** text goes on to the next page in Edit PDF, progress in the notification, one photo for an online form, Home's slim line and named buttons. Device check R450.
 - **2027-01-01, owner's requests (F1035, F1036, F1037, F1039):** Insert and table rows/columns in Edit PDF, steady choices in the image tools, the Google AI scanner shown on phones that hid it. Device check R449.
 - **2027-01-01, camera, two more (F1044, F1045):** with Auto on a good page that still moves says "Page found · hold still", and the 3-2-1 takes 1.5 s, not 2 s. Measured on a computer only (R447).
 - **2027-01-01, owner's request for better page finding in the camera (F1041-F1043):** the 3-2-1 no longer starts again for one lost frame or a swaying hand, the outline follows a moving phone without blinking, and glides. Measured on filmed pages on a computer (`livevideo`), not on a phone: R447. Cluttered desks still fail: R448.
@@ -256,6 +259,7 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 3. Unresolved issues
 
+- **R450:** text over pages in Edit PDF, the notification's progress, the online-form photo and Home's slim line on a phone.
 - **R449:** Insert and table changes in Edit PDF, and the Google AI scanner on a realme-type phone.
 - **R441:** Edit PDF's selection handles, find bar and typing zoom on a phone with its own keyboard.
 - **R440:** Passport photos and borders on a phone, and a printed sheet measured.

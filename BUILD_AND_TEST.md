@@ -1,5 +1,7 @@
 # Build and test
 
+Last updated: 2027-01-01 (F1038, F1046, F1047, F1048: whole suite on `e465261d`: 7,373 tests, 0 failed, 213 skipped, 1,041 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
+
 Last updated: 2027-01-01 (F1035, F1036, F1037, F1039: whole suite on `78515557`: 7,357 tests, 0 failed, 213 skipped, 1,040 classes, in one pass; `lintDebug` 0 errors, 239 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
 
 Last updated: 2027-01-01 (F1041-F1045: whole suite in one clean pass on `8a32149e`: 7,326 tests, 0 failed, 213 skipped; `lintDebug` 0 errors, 236 warnings; source audit PASS. Scan floors not run again: the page finder and the image code have not changed since `ea7a2923`. Measured with the new `livevideo` bench on a computer. Not run: a release build, a phone, CI.)
@@ -101,6 +103,10 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2027-01-01, F1038, F1046, F1047, F1048)
+
+- Whole suite on `e465261d`: 7,373 tests, 0 failed, 213 skipped, 1,041 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.4 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI.
 
 ## Latest results (2027-01-01, F1035, F1036, F1037, F1039)
 
