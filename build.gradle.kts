@@ -12,7 +12,7 @@ buildscript {
 }
 
 plugins {
-    id("com.android.application") version "9.6.0-alpha08" apply false
+    id("com.android.application") version "9.7.0-alpha02" apply false
     id("com.android.test") version "9.6.0-alpha08" apply false
     id("com.android.dynamic-feature") version "9.6.0-alpha08" apply false
     id("androidx.baselineprofile") version "1.5.0" apply false
