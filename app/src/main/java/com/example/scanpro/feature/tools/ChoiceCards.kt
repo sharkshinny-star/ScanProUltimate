@@ -1,6 +1,12 @@
 package com.example.scanpro.feature.tools
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.LocalContentColor
 import com.example.scanpro.core.ui.AppBottomSheet
 import androidx.compose.runtime.remember
@@ -59,7 +65,7 @@ import com.example.scanpro.model.PdfPageSize
 
 /**
  * A1 of the app-wide UX plan: one look for choices. Selection is shown by the fill and a heavier outline alone (no
- * tick, no radio dot), labels wrap to two lines, and every card is at least 48 dp tall.
+ * tick, no radio dot; a [ChoiceSheet] has a tick), labels wrap to two lines, and every card is at least 48 dp tall.
  */
 internal data class ChoiceOption<T>(
     val value: T,
@@ -68,7 +74,9 @@ internal data class ChoiceOption<T>(
     val example: String? = null,
     val enabled: Boolean = true,
     /** Why it cannot be chosen, shown under the option when [enabled] is false. */
-    val disabledReason: String? = null
+    val disabledReason: String? = null,
+    /** A picture for the option, shown in [ChoiceSheet] only. */
+    val icon: ImageVector? = null
 )
 
 /** Side-by-side pills read badly with four or more options or with large text, so those switch to vertical cards. */
@@ -212,9 +220,50 @@ internal fun <T> ChoiceOptionCard(option: ChoiceOption<T>, selected: Boolean, on
     }
 }
 
+/** The corners of a [ChoiceSheet]'s group: round at its outside, nearly square where two options meet. */
+private fun groupShape(index: Int, count: Int): Shape {
+    val top = if (index == 0) 20.dp else 4.dp
+    val bottom = if (index == count - 1) 20.dp else 4.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 /**
- * A pick-one list in a bottom sheet: the title and the question on top, a close X in the corner, one card per option
- * with a one-line example. Tapping an option selects it and closes the sheet (no Cancel, no OK).
+ * One option of a [ChoiceSheet] (F987): the options sit in one group, and the chosen one has the tint and a tick. The tick's place is kept
+ * in every row, so no word moves when another option is chosen.
+ */
+@Composable
+private fun <T> ChoiceGroupRow(option: ChoiceOption<T>, selected: Boolean, shape: Shape, onClick: () -> Unit) {
+    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, label = "choiceFill")
+    val content = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+    val alpha = if (option.enabled) 1f else 0.38f
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(fill)
+            .selectable(selected = selected, enabled = option.enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        option.icon?.let {
+            Icon(it, contentDescription = null, tint = (if (selected) content else MaterialTheme.colorScheme.primary).copy(alpha = alpha), modifier = Modifier.requiredSize(24.dp))
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                option.label, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, color = content.copy(alpha = alpha)
+            )
+            val line = if (!option.enabled && option.disabledReason != null) option.disabledReason else option.example
+            if (!line.isNullOrBlank()) {
+                Text(line, style = MaterialTheme.typography.bodySmall, color = choiceHintColour(selected), maxLines = 5, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Box(Modifier.requiredSize(20.dp)) { if (selected) Icon(Icons.Rounded.Check, contentDescription = null, tint = content, modifier = Modifier.requiredSize(20.dp)) }
+    }
+}
+
+/**
+ * A pick-one list in a bottom sheet: a close X at the start, the title and the question in the middle, the options in one group with a
+ * one-line example each. Tapping an option selects it and closes the sheet (no Cancel, no OK).
  */
 @Composable
 internal fun <T> ChoiceSheet(
@@ -225,21 +274,30 @@ internal fun <T> ChoiceSheet(
     onDismiss: () -> Unit,
     question: String? = null
 ) {
-    AppBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
+    // Opened whole: half open, a small phone showed the chosen option cut in two.
+    AppBottomSheet(onDismissRequest = onDismiss, fullHeightOnly = true) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                IconButton(onClick = onDismiss, modifier = Modifier.requiredSize(48.dp)) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
                 Text(
-                    title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).padding(top = 8.dp).semantics { heading() }
+                    title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f).padding(top = 10.dp).semantics { heading() }
                 )
-                IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, contentDescription = stringResource(R.string.common_close)) }
+                // As wide as the X, so the title stands in the middle of the sheet.
+                Spacer(Modifier.width(48.dp))
             }
             if (!question.isNullOrBlank()) {
-                Text(question, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 12.dp))
+                Text(
+                    question, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 2.dp)
+                )
             }
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).selectableGroup().padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                options.forEach { option ->
-                    ChoiceOptionCard(option, option.value == selected, { onSelect(it); onDismiss() })
+            Column(
+                Modifier.padding(top = 16.dp).weight(1f, fill = false).verticalScroll(rememberScrollState()).selectableGroup().padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                options.forEachIndexed { i, option ->
+                    ChoiceGroupRow(option, option.value == selected, groupShape(i, options.size)) { onSelect(option.value); onDismiss() }
                 }
             }
         }

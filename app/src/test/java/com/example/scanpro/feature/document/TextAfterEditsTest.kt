@@ -112,4 +112,47 @@ class TextAfterEditsTest : RepositoryTestBase() {
         assertEquals("text 0", load(doc.id)!!.page(0).ocrText)
         assertEquals(AnnotationType.SIGNATURE, load(doc.id)!!.page(0).annotations.single().type)
     }
+
+    /** F969: the reading runs by itself in the background; out of memory there ended the app. */
+    @Test fun outOfMemoryWhileReadingLeavesTheTextAndTheAppRunning() = runBlocking {
+        val doc = newDocument(1)
+        repository.applyFilterToAll(doc.id, PageFilter.GRAY, textLater = true)
+        ocr.readFailure = OutOfMemoryError("test")
+        assertTrue(repository.readTextBehind(doc.id))
+        assertEquals("text 0", load(doc.id)!!.page(0).ocrText)
+    }
+
+    /** F971: an undo step from before the scan's text was read took the text of the whole scan away. */
+    @Test fun undoKeepsTheTextReadSinceTheStep() = runBlocking {
+        val doc = newDocument(2)
+        kotlinx.coroutines.withContext(Dispatchers.IO) { db.saveDocument(doc.copy(pages = doc.pages.map { it.copy(ocrText = "", ocrWords = emptyList()) })) }
+        repository.applyFilter(doc.id, doc.page(0).id, PageFilter.GRAY, textLater = true)
+        while (repository.readTextBehind(doc.id)) Unit
+        repository.reOcrDocument(doc.id)
+        assertTrue(repository.undo(doc.id))
+        assertTrue(repository.undo(doc.id))
+        val back = load(doc.id)!!
+        assertEquals(doc.page(0).filter, back.page(0).filter)
+        assertEquals(listOf("fresh text", "fresh text"), back.pages.map { it.ocrText })
+    }
+
+    /** F967: the saved Undo steps belonged to the page before its text was read again, and were thrown away at the next start. */
+    @Test fun undoStillWorksAfterARestartWhenTheTextWasReadAgain() = runBlocking {
+        val doc = newDocument(1)
+        repository.applyFilter(doc.id, doc.page(0).id, PageFilter.GRAY, textLater = true)
+        while (repository.readTextBehind(doc.id)) Unit
+        assertEquals("fresh text", load(doc.id)!!.page(0).ocrText)
+        val again = com.example.scanpro.data.DocumentRepository(context, db, ocr, SettingsStore(context)).also {
+            it.pageRenderer = repository.pageRenderer; it.pdfWriter = repository.pdfWriter
+        }
+        // The steps are written by a thread of their own.
+        val until = System.currentTimeMillis() + 10_000
+        var undone = false
+        while (!undone && System.currentTimeMillis() < until) {
+            Thread.sleep(50)
+            undone = runCatching { again.undo(doc.id) }.getOrDefault(false)
+        }
+        assertTrue(undone)
+        assertEquals(doc.page(0).filter, load(doc.id)!!.page(0).filter)
+    }
 }

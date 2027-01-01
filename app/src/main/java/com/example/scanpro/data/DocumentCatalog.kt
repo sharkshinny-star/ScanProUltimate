@@ -134,7 +134,10 @@ internal class DocumentCatalog(private val store: DocumentStore) {
     }
 
     /** Stars or unstars [id] straight in the database: no pages are read, and a document that already has that value is untouched. */
-    suspend fun setFavorite(id: String, favorite: Boolean) = withContext(Dispatchers.IO) { db.setFavorite(id, favorite) }
+    suspend fun setFavorite(id: String, favorite: Boolean) = withContext(Dispatchers.IO) {
+        // Under the lock an edit saves the whole row under: a star set in between was written back as it was before (F970).
+        store.metadataLock.withLock { db.setFavorite(id, favorite) }
+    }
 
     /** Starring is not an edit, so the modified time stays as it was (see [DocumentDatabase]'s favourite query). */
     suspend fun toggleFavorite(id: String) = mutateDocument(id) { doc ->

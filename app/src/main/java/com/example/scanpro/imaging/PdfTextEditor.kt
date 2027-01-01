@@ -375,7 +375,7 @@ internal object PdfTextEditor {
     data class Wall(val x: Float, val top: Float, val bottom: Float) {
         /** True when it stands between words that end at [left] and words that start at [right], letters [size] high on [baseline]. */
         fun parts(left: Float, right: Float, baseline: Float, size: Float): Boolean =
-            x > left - 0.15f * size && x < right + 0.15f * size && bottom - top >= 1.25f * size && top <= baseline - 0.6f * size && bottom >= baseline - 0.1f * size
+            x > left - 0.15f * size && x < right + 0.15f * size && bottom - top >= 1.1f * size && top <= baseline - 0.6f * size && bottom >= baseline - 0.1f * size
     }
 
     /** The lines of page [pageIndex] (0-based), top to bottom and left to right on each baseline; none goes through one of [walls]. */
@@ -583,7 +583,9 @@ internal object PdfTextEditor {
                 emit(i, k)
                 start = i
                 pieceLeft = Float.NaN
-            } else if (!previousEnd.isNaN() && (k in holes || p.xDirAdj - previousEnd > gapEm * size || near.any { it.parts(previousEnd + dx, p.xDirAdj + dx, whole[0].baseline, size) })) {
+            } else if (!previousEnd.isNaN() && (k in holes || p.xDirAdj - previousEnd > gapEm * size || 
+                // A wall counts from letter to letter: with one in the middle of a row of spaces two cells were one piece (F899).
+                !p.unicode.isBlank() && start < i && !shownEnd.isNaN() && near.any { it.parts(shownEnd + dx, p.xDirAdj + dx, whole[0].baseline, size) })) {
                 emit(i, k)
                 start = i
                 pieceLeft = Float.NaN
@@ -1212,7 +1214,7 @@ internal object PdfTextEditor {
         val spacing = IdentityHashMap<TextPosition, FloatArray>()
         /** Letters drawn neither filled nor stroked (rendering mode 3 or 7), or wholly see-through (F977): an OCR layer's hidden words. */
         val hidden: MutableSet<TextPosition> = Collections.newSetFromMap(IdentityHashMap())
-        val lines = ArrayList<List<Pair<TextPosition, Boolean>>>()
+        val lines = ArrayList<ArrayList<Pair<TextPosition, Boolean>>>()
         private var line = ArrayList<Pair<TextPosition, Boolean>>()
         private var wordBreak = false
         /** The [SHAPED_TAG] mark each letter was drawn inside (M1), and each mark's property list that says how. */
@@ -1319,6 +1321,21 @@ internal object PdfTextEditor {
             super.processTextPosition(text)
         }
 
+        /**
+         * Hidden words (a scan's text layer) are put in lines of their own (F988): sorted together with the print on their line they cut it
+         * apart, a stamp "DRAFT" over them into "DR", "A" and "FT".
+         */
+        override fun writePage() {
+            if (hidden.isNotEmpty()) {
+                val apart = charactersByArticle.map { article -> article.filter { it in hidden } }
+                if (charactersByArticle.indices.any { apart[it].isNotEmpty() && apart[it].size < charactersByArticle[it].size }) {
+                    charactersByArticle.forEach { article -> article.removeAll { it in hidden } }
+                    charactersByArticle.addAll(apart.filter { it.isNotEmpty() }.map { it.toMutableList() })
+                }
+            }
+            super.writePage()
+        }
+
         override fun replaced(was: TextPosition, now: TextPosition) {
             glyphOf[was]?.let { glyphOf[now] = it }
             colours[was]?.let { colours[now] = it }
@@ -1344,12 +1361,38 @@ internal object PdfTextEditor {
         }
 
         /**
+         * Text extraction knows a letter drawn twice by a third of its width, which for an "i" is less than the step to its shadow: the word
+         * read "openiing". A letter that stands on an equal one, closer than any two letters are written, is a copy too (F988).
+         */
+        private fun dropNarrowCopies(kept: MutableSet<TextPosition>) {
+            val drawn by lazy { IdentityHashMap<TextPosition, Int>().also { m -> order.forEachIndexed { i, p -> m[p] = i } } }
+            for (l in lines) {
+                var k = 1
+                while (k < l.size) {
+                    val p = l[k].first
+                    val size = sizeOf(p)
+                    val under = if (p.unicode.isNullOrBlank() || p.widthDirAdj > 0.4f * size) -1 else (maxOf(0, k - 3) until k).firstOrNull { j ->
+                        val q = l[j].first
+                        q.unicode == p.unicode && q.dir == p.dir && q.widthDirAdj > 0.15f * size && abs(q.xDirAdj - p.xDirAdj) < 0.12f * size && abs(q.yDirAdj - p.yDirAdj) < 0.2f * size
+                    } ?: -1
+                    if (under < 0) { k++; continue }
+                    // The one drawn first stays, as with the other letters: [top] gives it the look of its copy.
+                    val later = if ((drawn[p] ?: 0) > (drawn[l[under].first] ?: 0)) k else under
+                    kept -= l[later].first
+                    if (later == under) l[k] = p to l[under].second
+                    l.removeAt(later)
+                }
+            }
+        }
+
+        /**
          * Words drawn twice in one place (over their own shadow, or over hidden ones) look like the copy on top; text extraction
          * keeps the first and leaves the others out. A changed line came back in the colour of its shadow (F984).
          */
         fun top() {
             val kept = Collections.newSetFromMap(IdentityHashMap<TextPosition, Boolean>())
             for (l in lines) for ((p, _) in l) kept += p
+            dropNarrowCopies(kept)
             if (order.size <= kept.size) return
             fun cell(p: TextPosition, dx: Int, dy: Int) = ((p.xDirAdj / CELL).toInt() + dx).toLong() shl 32 or (((p.yDirAdj / CELL).toInt() + dy).toLong() and 0xFFFFFFFFL)
             val near = HashMap<Long, MutableList<TextPosition>>()

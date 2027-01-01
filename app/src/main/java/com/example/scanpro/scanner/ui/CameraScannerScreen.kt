@@ -1727,21 +1727,20 @@ fun CameraScannerScreen(
                         if (splitsSpread && quad != null && pages.contains(captured)) {
                             val leftFile = File(sessionDir, "raw_${id}_left.jpg")
                             val rightFile = File(sessionDir, "raw_${id}_right.jpg")
-                            val cutAt = withContext(Dispatchers.Default) {
-                                // Photos by name only once whole: cut short here, a scan picked up again would list a half beside the spread.
-                                val parts = listOf(leftFile, rightFile).map { File(sessionDir, "${it.name}.part") }
-                                runCatching { BookGutter.splitAtSpine(raw, quad, parts[0], parts[1]) }.getOrNull()
-                                    ?.takeIf { parts[0].renameTo(leftFile) && parts[1].renameTo(rightFile) }
-                                    .also { parts.forEach(File::delete) }
-                            }
-                            val ok = cutAt != null
+                            // Photos by name only once they take the spread's place: cut short before that, also while it waits
+                            // below, a scan picked up again would list the halves beside the spread (F971).
+                            val parts = listOf(leftFile, rightFile).map { File(sessionDir, "${it.name}.part") }
+                            try {
+                            val cutAt = withContext(Dispatchers.Default) { runCatching { BookGutter.splitAtSpine(raw, quad, parts[0], parts[1]) }.getOrNull() }
                             // While the spread itself is being taken again it stays whole, or the new shot would replace one half of
                             // it; given up, it is cut after all (F886).
                             snapshotFlow { splits.joining || pages.getOrNull(scanState.retakeIndex) != captured }.first { it }
                             val at = pages.indexOf(captured)
                             // Saved meanwhile: the import holds the spread photo itself, which must not be swapped or deleted (F293).
                             // Done and Save wait for this (waitsForSplits), so then the pages may change although they are held.
-                            if (ok && at >= 0 && (!scanState.processing || splits.joining) && !scanState.completed) {
+                            if (cutAt != null && at >= 0 && (!scanState.processing || splits.joining) && !scanState.completed &&
+                                parts[0].renameTo(leftFile) && parts[1].renameTo(rightFile)
+                            ) {
                                 val halves = BookSpread.ordered(Uri.fromFile(leftFile), Uri.fromFile(rightFile), leftFirst = BookSpread.leftFirst(scanState.bookLayout))
                                 pages.removeAt(at)
                                 pages.addAll(at, halves)
@@ -1758,19 +1757,20 @@ fun CameraScannerScreen(
                                 }
                                 scanState.bookHalves = scanState.bookHalves + halves.map { it.toString() }
                                 // The live split line follows the cuts made so far (no gutter search on camera frames).
-                                scanState.bookSplitPreview = BookGutter.previewFraction(scanState.bookSplitPreview, cutAt ?: 0.5f)
+                                scanState.bookSplitPreview = BookGutter.previewFraction(scanState.bookSplitPreview, cutAt)
                                 status = resources.getString(R.string.scan_status_spread_split, at + 1, at + 2)
                                 // The spread photo is kept in the session's spreads folder until the scan is saved or
                                 // discarded (it goes with the session folder), with a record of which half each page is,
                                 // so a bad cut can be made again later. Not moved, it is deleted as before. Runs even if the
                                 // screen closes meanwhile, so the spread never stays beside the pages as a loose photo.
                                 withContext(NonCancellable + Dispatchers.IO) {
-                                    val kept = runCatching { BookSpreadStore.keep(sessionDir, raw, leftFile, rightFile, cutAt ?: 0.5f, quad) }.getOrDefault(false)
+                                    val kept = runCatching { BookSpreadStore.keep(sessionDir, raw, leftFile, rightFile, cutAt, quad) }.getOrDefault(false)
                                     if (!kept) raw.delete()
                                 }
                             } else {
                                 leftFile.delete(); rightFile.delete()
                             }
+                            } finally { parts.forEach(File::delete) }
                         }
                     }
                     if (idMode) idCropJobs[captured.toString()] = cropJob

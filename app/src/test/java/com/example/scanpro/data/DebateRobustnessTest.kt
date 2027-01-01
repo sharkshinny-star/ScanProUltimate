@@ -115,6 +115,27 @@ class DebateRobustnessTest : RepositoryTestBase() {
         assertTrue("the text was saved too", after.pages.all { it.ocrText == "some text" })
     }
 
+    /** F970: the same with a star set from the library. */
+    @Test fun aStarSetWhileTheTextIsBeingSavedStays() = runBlocking {
+        ocr.text = "some text"
+        val doc = repository.importImages(photos("a.jpg"), PdfQuality.BALANCED, autoTitle = true, title = "Original name", deferText = true)
+        var starring: kotlinx.coroutines.Deferred<Any?>? = null
+        val fired = AtomicBoolean(false)
+        repository.onBeforeSave = {
+            if (fired.compareAndSet(false, true)) {
+                starring = GlobalScope.async(Dispatchers.IO) { repository.setFavorite(doc.id, true) }
+                Thread.sleep(400)
+            }
+        }
+        try {
+            repository.finishScanText(doc.id)
+        } finally {
+            repository.onBeforeSave = null
+        }
+        starring!!.await()
+        assertTrue(load(doc.id)!!.isFavorite)
+    }
+
     // ---- #23: a permanently deleted scan must not come back
 
     @Test fun aFolderMarkedDeletedWithNoRecordIsFinishedOffNotRecovered() = runBlocking {

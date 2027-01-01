@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -163,9 +164,13 @@ internal class ViewerMarkup {
         sync()
     }
 
+    /** Names this set of marks, so marks written into the PDF are known when an older saved state brings them back (F968). */
+    var id: String = UUID.randomUUID().toString()
+        internal set
+
     /** Forgets every mark and its history and leaves markup mode (after a save, or Discard). */
     fun reset() {
-        strokes = emptyList(); undoStack.clear(); redoStack.clear(); eraseStart = null
+        strokes = emptyList(); undoStack.clear(); redoStack.clear(); eraseStart = null; id = UUID.randomUUID().toString()
         sync(); active = false; visible = true
     }
 
@@ -310,22 +315,33 @@ internal class ViewerMarkup {
  * size and a restart of the activity take away, and were gone without a word (F885). After Android closed the app in the
  * background they come back from the saved state.
  */
-internal class ViewerMarkupHolder(state: SavedStateHandle) : ViewModel() {
-    val markup = ViewerMarkup().apply { state.get<Bundle>(KEY)?.getByteArray(KEY)?.let { restore(it) } }
+internal class ViewerMarkupHolder(state: SavedStateHandle, isWritten: (id: String) -> Boolean = { false }) : ViewModel() {
+    val markup = ViewerMarkup().apply {
+        val saved = state.get<Bundle>(KEY) ?: return@apply
+        val was = saved.getString(ID)
+        // The state was saved while the marks were being written into the PDF: back again, they would be written twice (F968).
+        if (was != null && isWritten(was)) return@apply
+        saved.getByteArray(KEY)?.let { restore(it) }
+        if (was != null) id = was
+    }
 
     init {
         state.setSavedStateProvider(KEY) {
-            Bundle().apply { if (markup.active || markup.hasChanges) putByteArray(KEY, markup.toBytes()) }
+            Bundle().apply { if (markup.active || markup.hasChanges) { putByteArray(KEY, markup.toBytes()); putString(ID, markup.id) } }
         }
     }
 
-    private companion object { const val KEY = "viewer_marks" }
+    private companion object { const val KEY = "viewer_marks"; const val ID = "viewer_marks_id" }
 }
 
 /** The marks on [pdf], the same ones each time its viewer comes back (see [ViewerMarkupHolder]). */
 @Composable
-internal fun rememberViewerMarkup(pdf: Uri): ViewerMarkup =
-    viewModel<ViewerMarkupHolder>(key = "viewer-marks:$pdf") { ViewerMarkupHolder(createSavedStateHandle()) }.markup
+internal fun rememberViewerMarkup(pdf: Uri): ViewerMarkup {
+    val context = LocalContext.current.applicationContext
+    return viewModel<ViewerMarkupHolder>(key = "viewer-marks:$pdf") {
+        ViewerMarkupHolder(createSavedStateHandle()) { ViewerPrefs.writtenMarks(context, pdf) == it }
+    }.markup
+}
 
 /** Remembered between visits: the last page read in each PDF, and keeping the screen on. */
 internal object ViewerPrefs {
@@ -337,6 +353,13 @@ internal object ViewerPrefs {
 
     fun setLastPage(context: Context, uri: Uri, page: Int) {
         prefs(context).edit().putInt(pageKey(uri), page).apply()
+    }
+
+    /** The marks last written into [uri] itself (see [ViewerMarkup.id]). */
+    fun writtenMarks(context: Context, uri: Uri): String? = prefs(context).getString("marks_" + uri.toString().hashCode(), null)
+
+    fun setWrittenMarks(context: Context, uri: Uri, id: String) {
+        prefs(context).edit().putString("marks_" + uri.toString().hashCode(), id).commit()
     }
 
     fun keepScreenOn(context: Context): Boolean = prefs(context).getBoolean("keep_screen_on", false)

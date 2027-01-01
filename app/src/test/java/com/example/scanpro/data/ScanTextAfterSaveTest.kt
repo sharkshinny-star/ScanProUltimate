@@ -67,6 +67,22 @@ class ScanTextAfterSaveTest : RepositoryTestBase() {
         assertTrue("found by its text", repository.search("Acme").any { it.id == doc.id })
     }
 
+    /** F965: the page signed while the scan's text was read was saved without text, and nothing ever read it again. */
+    @Test fun aPageSignedWhileTheTextIsReadGetsItsTextOnTheNextTry() = runBlocking {
+        ocr.text = invoice
+        val doc = saveDeferred()
+        val first = doc.pages.minByOrNull { it.position }!!
+        ocr.beforeRead = { call -> if (call == 2) runBlocking { repository.stampSignature(doc.id, first.id, android.graphics.Bitmap.createBitmap(20, 10, android.graphics.Bitmap.Config.ARGB_8888)) } }
+        assertEquals("the signed page counts as not read", 1, repository.finishScanText(doc.id))
+        assertTrue("and is waited for", repository.hasPendingText(doc.id))
+        ocr.beforeRead = {}
+        assertEquals(0, repository.finishScanText(doc.id))
+        val done = repository.loadDocument(doc.id)!!
+        assertTrue(done.pages.all { it.ocrText == invoice })
+        assertEquals("the signature stays", 1, done.pages.first { it.id == first.id }.annotations.size)
+        assertFalse(repository.hasPendingText(doc.id))
+    }
+
     @Test fun aNameTheUserTypedBeforeSavingIsKept() = runBlocking {
         ocr.text = invoice
         val doc = saveDeferred(title = "Flat lease")

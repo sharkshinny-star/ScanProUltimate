@@ -132,6 +132,24 @@ class ChoiceCardsLayoutTest(private val fontScale: Float, private val language: 
         rule.onNodeWithText(str(R.string.settings_example_quality_balanced), useUnmergedTree = true).assertExists()
         // The X, not Cancel.
         rule.onNodeWithContentDescription(str(R.string.common_close)).assertExists()
+        assertGroup()
+    }
+
+    /** F987: the options of a sheet stand under each other as one group, all of one width, the X before the title and the title in the middle. */
+    private fun assertGroup() {
+        val d = rule.density.density
+        val rows = rule.onAllNodes(isChoice).fetchSemanticsNodes().filter { it.config.getOrNull(SemanticsProperties.Text) != null }.sortedBy { it.positionInRoot.y }
+        rows.zipWithNext().forEach { (a, b) ->
+            val gap = (b.positionInRoot.y - a.positionInRoot.y - a.size.height) / d
+            assertTrue("gap $gap dp", gap in 1.5f..2.5f)
+            assertTrue("one width", a.size.width == b.size.width && a.positionInRoot.x == b.positionInRoot.x)
+        }
+        rows.filter { it.config.getOrNull(SemanticsProperties.Selected) == true }.forEach { assertTrue("the chosen one is in full view", it.boundsInRoot.height >= it.size.height - 1) }
+        val x = rule.onNodeWithContentDescription(str(R.string.common_close)).fetchSemanticsNode()
+        assertTrue("the X is 48 dp: ${x.size.width / d}", x.size.width / d >= 47.5f && x.positionInRoot.x / d <= 24f)
+        val title = rule.onAllNodesWithText(str(R.string.settings_pdf_quality_title)).fetchSemanticsNodes().last()
+        assertTrue("the title is in the middle", kotlin.math.abs((title.positionInRoot.x + title.size.width / 2f) / d - 180f) <= 1f)
+        assertTrue("and clear of the X", title.positionInRoot.x >= x.positionInRoot.x + x.size.width - 1)
     }
 
     @Test fun compressWithTargetSizeChips() {

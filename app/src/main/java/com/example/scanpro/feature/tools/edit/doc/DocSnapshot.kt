@@ -96,6 +96,8 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
          * Steps kept by an [old] version take the measured indents and line pitch too, so what they change is drawn right.
          */
         private fun onPage(block: TextBlock, extracted: TextBlock?, old: Boolean): TextBlock = if (extracted == null) block else block.copy(
+            // How much room it has beside it, and which way it reads, are the page's and not the user's.
+            spareLeft = extracted.spareLeft, spareRight = extracted.spareRight, turn = extracted.turn,
             paragraphs = block.paragraphs.map { p ->
                 val was = extracted.paragraphs.firstOrNull { p.samePlace(it) } ?: return@map p
                 val placed = p.copy(places = was.places)

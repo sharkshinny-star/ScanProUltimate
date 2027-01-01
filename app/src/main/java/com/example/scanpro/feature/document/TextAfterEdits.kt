@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * Reads the text of pages again that an edit drew anew without moving a word of them (a filter, the sliders). The page is on
  * screen as soon as it is drawn and keeps the text it had; a clearer picture can give better text, so it is read once more
  * when nothing else is being done (F887). What is still to be read is kept in memory only: should the app be closed first,
- * the pages keep the text they had, which says the same words.
+ * the pages keep the text they had, which says the same words; pages of a scan whose text was never read are read by its own work (F965).
  */
 internal class TextAfterEdits(
     private val scope: CoroutineScope,
@@ -46,8 +46,8 @@ internal class TextAfterEdits(
                     operations.inGap { readNext(documentId) }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (_: Exception) {
-                    false // The disk is full, the library is closed: the pages keep the text they had.
+                } catch (_: Throwable) {
+                    false // The disk is full, the library is closed, memory is short: the pages keep the text they had (F969).
                 }
                 // Null: an edit came in between. The rest is read after it.
                 if (more == null) break

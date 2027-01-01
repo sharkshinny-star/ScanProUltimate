@@ -46,6 +46,8 @@ import dagger.hilt.components.SingletonComponent
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -186,7 +188,14 @@ internal fun MarkupSaveFlow(
         scope.launch {
             try {
                 if (request.target == SaveTarget.REPLACE_ORIGINAL) {
-                    saver.saveOver(pdfUri, known.baseName, annotations, flatten, author)
+                    // Written and forgotten as one step, also when the viewer leaves the screen or Android closes the app meanwhile:
+                    // marks still there afterwards would be written a second time (F968).
+                    withContext(NonCancellable) {
+                        saver.saveOver(pdfUri, known.baseName, annotations, flatten, author)
+                        withContext(Dispatchers.IO) { ViewerPrefs.setWrittenMarks(context, pdfUri, markup.id) }
+                        markup.reset()
+                    }
+                    ensureActive() // Nobody is left to tell when the viewer has left the screen.
                     saving = false
                     // Marks and Save end at once (the snackbar waits until it is gone): a second Save cannot write them again (M1).
                     onFinished(true)

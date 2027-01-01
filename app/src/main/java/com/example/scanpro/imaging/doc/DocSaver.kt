@@ -900,8 +900,9 @@ internal object DocSaver {
                 rowLast != null && rowLast[c.row].isFinite() -> t.rowEdges[c.row + 1] - t.rowEdges[c.row] + (laid.lines.maxOf { it.baseline } - rowLast[c.row])
                 else -> {
                     // Not more room under the last line than the page itself leaves there: a tight row grew for a letter put right (F958).
+                    // Words that hang over the row's lower edge may go on doing so (F989).
                     val last = laid.lines.maxOf { it.baseline }
-                    val own = extractedBlock(b, original)?.lastBaseline?.takeIf { it.isFinite() }?.let { (t.rowEdges[c.row + c.rowSpan] - it).coerceAtLeast(0f) }
+                    val own = extractedBlock(b, original)?.lastBaseline?.takeIf { it.isFinite() }?.let { t.rowEdges[c.row + c.rowSpan] - it }
                     last + minOf(laid.bottom + pad - last, own ?: Float.MAX_VALUE) - t.rowEdges[c.row]
                 }
             }

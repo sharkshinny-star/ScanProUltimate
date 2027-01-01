@@ -807,11 +807,14 @@ internal class DocumentImporter(private val store: DocumentStore) {
             fun save(rename: Boolean): Boolean {
                 val byId = changes.associateBy { it.snapshot.id }
                 try {
-                    store.commitPages(documentId, changes) { current ->
+                    val commit = store.commitPages(documentId, changes) { current ->
                         if (!rename || !pending.rename || current.title != pending.title) return@commitPages current
                         val allText = current.pages.sortedBy { it.position }.joinToString("\n") { byId[it.id]?.updated?.ocrText ?: it.ocrText }
                         current.copy(title = newScanTitle(pattern, pending.autoTitle, allText, current.scanMode, current.createdAt))
                     }
+                    // A page drawn anew while it was read (signed, filtered) keeps none of this text. Still without any, it is read
+                    // again by the next try; the scan counted as done, and the page had no text for good (F965).
+                    failed += commit.saved.pages.count { it.id in commit.dropped && it.ocrText.isBlank() && !it.ocrEdited }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {

@@ -314,6 +314,8 @@ internal fun <T> SettingsChoiceDialogRow(
     disabledReason: String? = null,
     /** A one-line example of what each option means ("About 1.2 MB per page"); null for none. */
     example: (@Composable (T) -> String?)? = null,
+    /** A picture for each option in the sheet; null for none. */
+    optionIcon: ((T) -> ImageVector)? = null,
     label: @Composable (T) -> String
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -324,7 +326,7 @@ internal fun <T> SettingsChoiceDialogRow(
             question = explanation,
             options = options.map { option ->
                 val disabled = option in disabledOptions
-                ChoiceOption(option, label(option), example = example?.invoke(option), enabled = !disabled, disabledReason = disabledReason.takeIf { disabled })
+                ChoiceOption(option, label(option), example = example?.invoke(option), enabled = !disabled, disabledReason = disabledReason.takeIf { disabled }, icon = optionIcon?.invoke(option))
             },
             selected = selected,
             onSelect = onSelect,

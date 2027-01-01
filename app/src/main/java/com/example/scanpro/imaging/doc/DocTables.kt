@@ -41,6 +41,26 @@ internal object DocTables {
     private class Grid(val xs: List<Float>, val ys: List<Float>, val rights: Array<BooleanArray>, val belows: Array<BooleanArray>) {
         val region = DocRect(xs.first(), ys.first(), xs.last(), ys.last())
 
+        /**
+         * The grid cells [cells], which no rule parts but which are no rectangle together, as few rectangles (row, column, rows,
+         * columns): what is open from side to side in each row, and rows alike under each other as one. Each grid cell by itself cut a
+         * form's line of words into as many pieces as the rows above it have columns (F989).
+         */
+        private fun rectangles(cells: List<Int>, cols: Int): List<IntArray> {
+            val out = ArrayList<IntArray>()
+            for ((r, own) in cells.groupBy { it / cols }.toSortedMap()) {
+                val sorted = own.map { it % cols }.sorted()
+                var from = sorted.first()
+                for ((i, c) in sorted.withIndex()) {
+                    if (i < sorted.lastIndex && sorted[i + 1] == c + 1 && !rights[r][c]) continue
+                    val above = out.lastOrNull { it[1] == from && it[3] == c - from + 1 && it[0] + it[2] == r }
+                    if (above != null && (from..c).all { !belows[r - 1][it] }) above[2]++ else out += intArrayOf(r, from, 1, c - from + 1)
+                    if (i < sorted.lastIndex) from = sorted[i + 1]
+                }
+            }
+            return out
+        }
+
         /** The table with [inside]'s runs in its cells, or null when fewer than two cells hold text. */
         fun fill(inside: List<TextLine>, style: (LineRun) -> RunStyle, link: (LineRun) -> String?, inCell: InCell): DocTable? {
             val rows = ys.size - 1
@@ -59,16 +79,18 @@ internal object DocTables {
                 val rs = g.map { it / cols }; val cs = g.map { it % cols }
                 val r0 = rs.min(); val r1 = rs.max(); val c0 = cs.min(); val c1 = cs.max()
                 if ((r1 - r0 + 1) * (c1 - c0 + 1) == g.size) spans += intArrayOf(r0, c0, r1 - r0 + 1, c1 - c0 + 1)
-                else g.forEach { spans += intArrayOf(it / cols, it % cols, 1, 1) }
+                else spans += rectangles(g, cols)
             }
             val texts = HashMap<Int, MutableList<Pair<TextLine, LineRun>>>()
-            for (line in inside) for (run in line.runs) {
-                val cx = (run.left + run.right) / 2f
-                val cy = (run.top + run.bottom) / 2f
+            // Words the page draws in one piece are cut out in one piece, so they are all one cell's (F989): with a line of a form
+            // shared out among its cells, a change in one of them took the others' words away.
+            for (line in inside) for (pieces in line.runs.groupBy { it.part }.values) {
+                val cx = (pieces.minOf { it.left } + pieces.maxOf { it.right }) / 2f
+                val cy = (pieces.minOf { it.top } + pieces.maxOf { it.bottom }) / 2f
                 // (Words that stand a little outside every cell are the nearest one's, by its box: a year as large as the cell under
                 // it was read into one at the other end of the table, whose middle was nearer, F972.)
                 val k = spans.indices.minByOrNull { k -> spans[k].let { s -> away(cx, xs[s[1]], xs[s[1] + s[3]]) + away(cy, ys[s[0]], ys[s[0] + s[2]]) } } ?: continue
-                texts.getOrPut(k) { ArrayList() } += line to run
+                pieces.forEach { texts.getOrPut(k) { ArrayList() } += line to it }
             }
             if (texts.count { (_, v) -> v.any { it.second.text.isNotBlank() } } < 2) return null
             /** Words that run up or down the cell (a narrow column's heading): the editor cannot lay those out, so it leaves the cell alone (F976). */

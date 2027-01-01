@@ -114,6 +114,47 @@ class ViewerReviewFixesTest {
         assertTrue(rule.onAllNodes(hasText(ctx.getString(R.string.viewer_mk_save_device))).fetchSemanticsNodes().isNotEmpty())
     }
 
+    /** F968: the viewer leaves the screen while the PDF is replaced; the marks came back and were written a second time. */
+    @Test
+    fun marksWrittenIntoThePdfAreForgottenEvenIfTheViewerIsGone() {
+        // In the app's own folder: only there may a file be written over.
+        val source = pdf("lease.pdf", pages = 1).copyTo(java.io.File(ctx.filesDir, "lease.pdf"), overwrite = true)
+        val uri = Uri.fromFile(source)
+        val markup = ViewerMarkup()
+        markup.active = true
+        markup.add(markup.newStroke(0, listOf(0.1f, 0.1f, 0.3f, 0.2f, 0.5f, 0.1f)))
+        val id = markup.id
+        val state = android.os.Bundle().apply { putByteArray("viewer_marks", markup.toBytes()); putString("viewer_marks_id", id) }
+        fun restored() = ViewerMarkupHolder(androidx.lifecycle.SavedStateHandle(mapOf("viewer_marks" to state))) { ViewerPrefs.writtenMarks(ctx, uri) == it }.markup
+        assertEquals("not written yet: they come back", 1, restored().strokes.size)
+        var onScreen by mutableStateOf(true)
+        var finished = false
+        val reached = java.util.concurrent.CountDownLatch(1)
+        val gone = java.util.concurrent.CountDownLatch(1)
+        rule.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                var requested by remember { mutableStateOf(true) }
+                if (onScreen) MarkupSaveFlow(
+                    markup = markup, pdfUri = uri, openedFile = null, password = null, title = "lease.pdf",
+                    pageSizePt = { 612f to 792f }, sheetRequested = requested, onSheetDismiss = { requested = false },
+                    snackbar = remember { SnackbarHostState() }, onFinished = { finished = true },
+                    saverFor = { context -> ViewerMarkupSaver(context, { kept -> reached.countDown(); gone.await(); java.io.File(ctx.filesDir, kept.name).also { kept.copyTo(it, true) } }) }
+                )
+            }
+        }
+        rule.waitUntil(10_000) { rule.onAllNodes(hasTestTag(com.example.scanpro.feature.tools.SAVE_SHEET_REPLACE_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag(com.example.scanpro.feature.tools.SAVE_SHEET_REPLACE_TAG).performClick()
+        rule.onNodeWithTag(SAVE_SHEET_SAVE_TAG).performClick()
+        rule.waitUntil(20_000) { reached.count == 0L }
+        rule.runOnIdle { onScreen = false }
+        rule.waitForIdle()
+        gone.countDown()
+        rule.waitUntil(20_000) { markup.strokes.isEmpty() }
+        assertFalse("the screen was gone", finished)
+        PDDocument.load(source).use { assertEquals(1, it.getPage(0).annotations.size) }
+        assertTrue("an older saved state does not bring them back", restored().strokes.isEmpty())
+    }
+
     /** M6: pages or a smaller copy made from a protected PDF's unlocked copy leave locked with the same password. */
     @Test
     fun sharedCopiesOfAProtectedPdfAreLockedAgain() = runBlocking {

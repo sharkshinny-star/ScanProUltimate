@@ -251,6 +251,8 @@ object DocumentEdgeDetector {
     /** Canny limits for the faint-edge source, on a widely blurred copy where a 12-level step peaks near 5. */
     private const val FAINT_CANNY_LOW = 2.5
     private const val FAINT_CANNY_HIGH = 7.0
+    /** F986: the least weight of a [SheetFinder] sheet's page score; its fit makes up the rest. */
+    private const val SHEET_WEIGHT = 0.5
     /** Weight of an outline rebuilt from straight edges ([LineQuadFinder]), before its edge support. */
     private const val LINE_WEIGHT = 0.95
     /** T72: how much more of their length the recovered corner's sides must follow edges than the old sides did, and at least. */
@@ -1063,6 +1065,18 @@ object DocumentEdgeDetector {
                         val rank = (spec.score * (SUPPORT_FLOOR + (1 - SUPPORT_FLOOR) * sideSupports(spec.ordered).average())).toFloat()
                         if (rank > chosen.rank) best = chosen.copy(points = spec.ordered, score = spec.score, rank = rank, heuristicScore = spec.score,
                             precise = false, areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
+                            edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
+                    }
+                }
+            }
+
+            // F986: the winner is only the coloured half of a page, or the whole pile the page lies on ([SheetFinder]): asked where the
+            // winner's own sides are hardly edged or run on past its corners, and taken only when the other sheet is much better.
+            if (mode == com.example.scanpro.model.ScanMode.DOCUMENT) best?.let { chosen ->
+                runCatching { SheetFinder.better(working, chosen.points) }.getOrNull()?.let { sheet ->
+                    scoreOf(sheet.points.toTypedArray(), SHEET_WEIGHT + (1 - SHEET_WEIGHT) * sheet.fit)?.let { spec ->
+                        best = chosen.copy(points = spec.ordered, score = spec.score, heuristicScore = spec.score, precise = false,
+                            areaRatio = spec.areaRatio, rectangularity = spec.rectangularity, angleScore = spec.angleScore,
                             edgeBalance = spec.edgeBalance, onBorderCount = spec.onBorderCount)
                     }
                 }

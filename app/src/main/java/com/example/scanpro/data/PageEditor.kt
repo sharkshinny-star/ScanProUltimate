@@ -87,11 +87,13 @@ internal class PageEditor(private val store: DocumentStore) {
                 ocr.recognizeDetailed(File(page.imagePath), doc.ocrScript)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                null
+            } catch (_: Throwable) {
+                null // Out of memory too: this runs in the background and must not end the app (F969).
             }
             if (read != null && (read.text != page.ocrText || read.words != page.ocrWords)) {
                 store.commitPages(documentId, listOf(DocumentStore.PageChange(page, page.copy(ocrText = read.text, ocrWords = read.words), imageEdit = false)))
+                // The saved steps belong to the pages as they are: with the new text they were thrown away at the next start (F967).
+                history.persist(documentId)
             }
         }
         synchronized(textBehind) {
@@ -447,6 +449,13 @@ internal class PageEditor(private val store: DocumentStore) {
         val target = (if (back) history.undo(documentId, doc.pages) else history.redo(documentId, doc.pages))
             ?: return@withContext false
         val current = doc.pages.associateBy { it.id }
+        // A step from before a scan's text was read holds pages without any: the text read since stays (F971).
+        fun withText(page: ScanPage): ScanPage {
+            val now = current.getValue(page.id)
+            if (page.ocrText.isNotBlank() || page.ocrEdited || now.ocrEdited || now.ocrText.isBlank() || page.annotations.any { it.hidesContent }) return page
+            val moved = page.rotationDegrees != now.rotationDegrees || page.crop != now.crop
+            return page.copy(ocrText = now.ocrText, ocrWords = if (moved) emptyList() else now.ocrWords)
+        }
         if (target.size != doc.pages.size || target.any { it.id !in current }) {
             // Pages were added or removed outside the history; its steps no longer fit this document.
             history.clear(documentId)
@@ -464,7 +473,7 @@ internal class PageEditor(private val store: DocumentStore) {
                             page.crop, page.adjustments, page.annotations
                         )
                     }
-                    page
+                    withText(page)
                 }
                 try {
                     store.commitStructure(doc, restored)

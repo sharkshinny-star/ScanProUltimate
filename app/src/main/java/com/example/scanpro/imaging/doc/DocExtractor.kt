@@ -695,6 +695,7 @@ internal object DocExtractor {
             out += withHeading(p, bodySize)
             previous = g
         }
+        if (align == null) besidePicture(out, band)
         // List levels by where the markers sit.
         val markerLefts = groups.zip(out).filter { it.second.list != ListStyle.NONE }.map { it.first.first().left }.distinctBy { (it / 6f).roundToInt() }.sorted()
         return groups.zip(out).map { (g, p) ->
@@ -794,6 +795,25 @@ internal object DocExtractor {
             markerStyle = markStyle?.takeIf { it != runs.firstOrNull()?.style },
             tabs = tabs
         )
+    }
+
+    /**
+     * Lines under each other that all begin at one place and end at one place are text run round a picture, not centred text, also when
+     * their narrow column stands in the middle of the wide one (F989): a changed line was set across the whole width, over both pictures.
+     */
+    private fun besidePicture(paragraphs: MutableList<DocParagraph>, band: DocRect) {
+        fun same(a: LinePlace, b: LinePlace) = abs(a.left - b.left) <= 1f && abs(a.right - b.right) <= 1f
+        var i = 0
+        while (i < paragraphs.size) {
+            val first = paragraphs[i].takeIf { it.align == DocAlign.CENTRE }?.places?.firstOrNull()
+            var end = i
+            if (first != null) while (end < paragraphs.size && paragraphs[end].let { p -> p.align == DocAlign.CENTRE && p.places.all { same(it, first) } }) end++
+            if (first != null && (i until end).sumOf { paragraphs[it].lineCount } >= 3) for (k in i until end) paragraphs[k] = paragraphs[k].copy(
+                align = if (paragraphs[k].lineCount >= 2) DocAlign.JUSTIFY else DocAlign.LEFT,
+                indentLeft = (first.left - band.left).coerceAtLeast(0f), indentRight = (band.right - first.right).coerceAtLeast(0f)
+            )
+            i = maxOf(end, i + 1)
+        }
     }
 
     /** [style], that of [run], with how much higher or lower than [line]'s baseline it stands: a form's answer is often a little off the line of its label (F975). */
