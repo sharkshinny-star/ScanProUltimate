@@ -1,5 +1,8 @@
 package com.example.scanpro.scanner.ui
 
+import com.example.scanpro.scanner.OutlineGlide
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberUpdatedState
 import com.example.scanpro.core.designsystem.MotionTokens
 import com.example.scanpro.scanner.DocumentDetection
 import com.example.scanpro.scanner.OverlayMapping
@@ -518,9 +521,33 @@ internal fun DocumentBoundaryOverlay(detection: () -> DocumentDetection?, quad: 
     val fillAlpha by androidx.compose.animation.core.animateFloatAsState(if (stable) 0.42f else 0.28f, tween(MotionTokens.MEDIUM_MS), label = "fill")
     // Stroke widths in dp (2026-11-18): they were raw pixels, under 1dp on a 3x phone, beside 4-5dp QR and ID marks.
     val weight by androidx.compose.animation.core.animateFloatAsState(if (stable) 2f else 1.5f, tween(MotionTokens.MEDIUM_MS), label = "weight")
+    // F1043: between two analysed frames the outline glides, and it fades in and out. Frames are only asked for while it moves.
+    val glide = remember { OutlineGlide() }
+    var drawn by remember { mutableStateOf<Pair<CropQuad, Float>?>(null) }
+    val still = !rememberMotionEnabled()
+    // The effect outlives a recomposition (another mode): always the newest lambdas.
+    val newestDetection by rememberUpdatedState(detection)
+    val newestQuad by rememberUpdatedState(quad)
+    LaunchedEffect(still) {
+        snapshotFlow { if (newestDetection() == null) null else newestQuad() }.collectLatest { target ->
+            if (still) {
+                glide.jumpTo(target)
+                drawn = glide.outline?.let { it to glide.alpha }
+                return@collectLatest
+            }
+            var last = 0L
+            do {
+                val more = withFrameNanos { now ->
+                    val elapsed = if (last == 0L) FIRST_FRAME_MS else (now - last) / 1_000_000f
+                    last = now
+                    glide.step(target, elapsed.coerceIn(0f, 100f)).also { drawn = glide.outline?.let { it to glide.alpha } }
+                }
+            } while (more)
+        }
+    }
     Canvas(Modifier.fillMaxSize()) {
         val result = detection() ?: return@Canvas
-        val outline = quad() ?: return@Canvas
+        val (outline, shown) = drawn ?: return@Canvas
         // Fitted and centred like the preview, and mirrored with it on a front camera (R176).
         val fit = OverlayMapping.fit(size.width, size.height, result.frameWidth.toFloat(), result.frameHeight.toFloat())
         fun point(x: Float, y: Float): Offset = OverlayMapping.toView(x, y, fit, mirrored).let { (vx, vy) -> Offset(vx, vy) }
@@ -532,12 +559,15 @@ internal fun DocumentBoundaryOverlay(detection: () -> DocumentDetection?, quad: 
             lineTo(points[3].x, points[3].y)
             close()
         }
-        drawPath(path, color = lineColor.copy(alpha = fillAlpha))
-        drawPath(path, color = lineColor.copy(alpha = 0.9f), style = Stroke(width = weight.dp.toPx(), join = StrokeJoin.Round))
+        drawPath(path, color = lineColor.copy(alpha = fillAlpha * shown))
+        drawPath(path, color = lineColor.copy(alpha = 0.9f * shown), style = Stroke(width = weight.dp.toPx(), join = StrokeJoin.Round))
     }
 }
 
 private fun CropQuad.asList() = listOf(topLeft, topRight, bottomRight, bottomLeft)
+
+/** What the first frame of a glide counts for, as there is no frame before it to measure from. */
+private const val FIRST_FRAME_MS = 16f
 
 /** The ID card guide takes at most this share of the camera area's height, leaving room for its label. */
 private const val ID_GUIDE_MAX_HEIGHT = 0.72f

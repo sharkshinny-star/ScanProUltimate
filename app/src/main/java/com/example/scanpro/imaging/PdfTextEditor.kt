@@ -349,13 +349,14 @@ internal object PdfTextEditor {
             val size = runs.maxOfOrNull { it.span.fontSize } ?: 0f
             if (runs.all { it.span.fontSize > SCRIPT_SIZE * size }) runs else runs.filter { abs(it.baseline - baseline) <= 0.1f * size }.ifEmpty { runs }
         }
-        val left: Float get() = runs.minOf { it.left }
-        val top: Float get() = words.minOf { it.top }
-        val right: Float get() = runs.maxOf { it.right }
-        val bottom: Float get() = words.maxOf { it.bottom }
-        val text: String get() = buildString { runs.forEachIndexed { i, r -> if (i > 0 && r.spaceBefore) append(' '); append(r.text) } }
+        // Worked out once (F1040): the passes that look for columns and tables ask for these thousands of times on a crowded page.
+        val left: Float = runs.minOf { it.left }
+        val top: Float = words.minOf { it.top }
+        val right: Float = runs.maxOf { it.right }
+        val bottom: Float = words.maxOf { it.bottom }
+        val text: String = runs.singleOrNull()?.text ?: buildString { runs.forEachIndexed { i, r -> if (i > 0 && r.spaceBefore) append(' '); append(r.text) } }
         /** The size most of the line's letters are drawn at. */
-        val size: Float get() = runs.groupBy { it.span.fontSize }.maxByOrNull { (_, rs) -> rs.sumOf { it.text.length } }?.key ?: 12f
+        val size: Float = runs.singleOrNull()?.span?.fontSize ?: runs.groupBy { it.span.fontSize }.maxByOrNull { (_, rs) -> rs.sumOf { it.text.length } }?.key ?: 12f
         val invisible: Boolean get() = runs.all { it.span.invisible }
         val shaped: Boolean get() = runs.any { it.span.shaped }
         /** True for words that do not read across the page as it is shown (F976). */
@@ -641,8 +642,9 @@ internal object PdfTextEditor {
         val fontsForRuns: RichFonts by lazy { rich ?: RichFonts(doc, unicodeFont, shaper, fonts) }
         for (page in edits.filter { it.isNew && it.runs.isNotEmpty() }.map { it.fontPage }.toSet()) fontsForRuns.inks(page)
         val shiftsByPage = shifts.groupBy { it.page }
-        for (pageIndex in (edits.map { it.page } + shiftsByPage.keys).toSortedSet()) {
-            val pageEdits = edits.filter { it.page == pageIndex }
+        val editsByPage = edits.groupBy { it.page }
+        for (pageIndex in (editsByPage.keys + shiftsByPage.keys).toSortedSet()) {
+            val pageEdits = editsByPage[pageIndex].orEmpty()
             val pageShifts = shiftsByPage[pageIndex].orEmpty()
             if (pageIndex !in 0 until doc.numberOfPages) continue
             val report = PdfFormInliner.Report()
@@ -664,7 +666,7 @@ internal object PdfTextEditor {
                 val data = analysis.spans.getOrNull(edit.index)
                 // The font is chosen before anything is cut: a line whose new text no font can draw is left as it was,
                 // rather than cut out and not written back.
-                val choice = if (data == null || edit.text.isEmpty()) null else chooseFont(page, data, edit, from)
+                val choice = if (data == null || edit.text.isEmpty()) null else chooseFont({ page }, data, edit, from)
                 // Hidden OCR text: cutting it would change nothing seen, and drawing new words would put them over the
                 // photo of the old ones. Left as it was.
                 if (data == null || (data.span.invisible && !edit.cutHidden) || (edit.text.isNotEmpty() && choice == null)) { skipped++; continue }
@@ -776,7 +778,7 @@ internal object PdfTextEditor {
                     }
                     // The nearest line's font stands for "the PDF's font" here, and its colour when none was chosen.
                     val near = analysis.spans.minByOrNull { distance(it.span, addition.x, addition.y) }
-                    val choice = near?.let { chooseFont(page, it, addition, from) } ?: chooseStandard(null, addition, from)
+                    val choice = near?.let { chooseFont({ page }, it, addition, from) } ?: chooseStandard(null, addition, from)
                     if (choice == null) { skipped++; continue }
                     val (ux, uy, vx, vy) = analysis.shape.upright()
                     val (ox, oy) = analysis.shape.toPage(addition.x + addition.dx, addition.y + addition.dy)
@@ -1006,14 +1008,17 @@ internal object PdfTextEditor {
     private class Cut(val data: SpanData, val positions: List<TextPosition>, val text: String)
 
     /** What [edit] takes out of [lines]: all of each, or of some only a few letters ([Edit.parts]). */
-    private fun cutsOf(edit: Edit, lines: List<SpanData>): List<Cut> = lines.flatMap { line ->
-        val parts = edit.parts.filter { it.span == line.span.index }
-        val starts = line.starts
-        if (parts.isEmpty() || starts == null || parts.any { it.letters == null }) listOf(Cut(line, line.positions, line.span.text))
-        else parts.map { part ->
-            val letters = part.letters!!
-            val from = starts.getOrElse(letters.first) { 0 }
-            Cut(line, lettersOf(line, letters), line.span.text.substring(from, starts.getOrElse(letters.last + 1) { line.span.text.length }.coerceAtLeast(from)).trim())
+    private fun cutsOf(edit: Edit, lines: List<SpanData>): List<Cut> {
+        val partsOf = edit.parts.groupBy { it.span }
+        return lines.flatMap { line ->
+            val parts = partsOf[line.span.index].orEmpty()
+            val starts = line.starts
+            if (parts.isEmpty() || starts == null || parts.any { it.letters == null }) listOf(Cut(line, line.positions, line.span.text))
+            else parts.map { part ->
+                val letters = part.letters!!
+                val from = starts.getOrElse(letters.first) { 0 }
+                Cut(line, lettersOf(line, letters), line.span.text.substring(from, starts.getOrElse(letters.last + 1) { line.span.text.length }.coerceAtLeast(from)).trim())
+            }
         }
     }
 
@@ -2026,7 +2031,7 @@ internal object PdfTextEditor {
             if (!family.carried) null else loaded.getOrPut(Triple(family, bold, italic)) { runCatching { fonts?.load(doc, family, bold, italic) }.getOrNull() }
     }
 
-    private fun chooseFont(page: PDPage, data: SpanData, edit: Edit, from: Sources): FontChoice? {
+    private fun chooseFont(page: () -> PDPage, data: SpanData, edit: Edit, from: Sources): FontChoice? {
         val text = edit.text
         // Words drawn as shapes earlier have no font of their own: their invisible text's is a blank one (M1).
         val original = if (data.shaped != null) null else data.positions.first().font?.let(PdfOwnLetters::writable)
@@ -2035,7 +2040,7 @@ internal object PdfTextEditor {
             val asIs = edit.bold == data.span.bold && edit.italic == data.span.italic
             if (asIs && canShow(original, text)) return FontChoice(original, same = true, synthBold = false, synthItalic = false)
             val family = familyKey(nameOf(original))
-            val resources = page.resources
+            val resources = page().resources
             val siblings = if (family.isEmpty()) emptyList() else resources?.fontNames?.asSequence().orEmpty()
                 .mapNotNull { name -> runCatching { resources.getFont(name) }.getOrNull() }
                 .filter { font -> familyKey(nameOf(font)) == family && isBold(font) == edit.bold && isItalic(font) == edit.italic }
@@ -2852,7 +2857,7 @@ internal object PdfTextEditor {
             val alike = candidates.filter { it.span.bold == style.bold && it.span.italic == style.italic }.distinctBy { System.identityHashCode(it.positions.first().font?.cosObject) }
             val able = if (alike.size < 2) alike else alike.filter { d -> d.positions.first().font?.let { canShow(PdfOwnLetters.writable(it), plain) } == true }
             val data = able.firstOrNull { able.size < 2 || PdfOwnLetters.reads(PdfOwnLetters.writable(it.positions.first().font), plain) } ?: able.firstOrNull() ?: alike.firstOrNull() ?: candidates.firstOrNull()
-            return if (data != null) chooseFont(doc.getPage(page), data, edit.copy(family = Family.ORIGINAL), from) else chooseStandard(null, edit, from)
+            return if (data != null) chooseFont({ doc.getPage(page) }, data, edit.copy(family = Family.ORIGINAL), from) else chooseStandard(null, edit, from)
         }
     }
 

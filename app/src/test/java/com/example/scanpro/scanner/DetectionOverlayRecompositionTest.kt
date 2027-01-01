@@ -1,5 +1,13 @@
 package com.example.scanpro.scanner
 
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import com.example.scanpro.model.NormalizedPoint
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.foundation.background
 import android.app.Application
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,5 +69,28 @@ class DetectionOverlayRecompositionTest {
             compose.waitForIdle()
         }
         assertEquals(before, hostCompositions)
+    }
+
+    /** F1043: the outline glides to a new place and fades away when the page is gone, and the screen comes to rest after both. */
+    @Test
+    fun theOutlineFollowsThePageAndGoesWithIt() {
+        fun page(left: Float) = CropQuad(NormalizedPoint(left, 0.3f), NormalizedPoint(left + 0.4f, 0.3f), NormalizedPoint(left + 0.4f, 0.7f), NormalizedPoint(left, 0.7f))
+        var shown by mutableStateOf<CropQuad?>(page(0.1f))
+        compose.setContent {
+            Box(Modifier.fillMaxSize().background(Color.Black).testTag("camera")) {
+                DocumentBoundaryOverlay(detection = { result(720, false) }, quad = { shown }, stable = false)
+            }
+        }
+        /** Whether the middle line is tinted this share of the way across (the frame is as wide as the screen). */
+        fun tinted(x: Float): Boolean {
+            compose.waitForIdle()
+            val picture = compose.onNodeWithTag("camera").captureToImage()
+            return picture.toPixelMap()[(picture.width * x).toInt(), picture.height / 2].blue > 0.1f
+        }
+        assertTrue(tinted(0.2f) && !tinted(0.52f))
+        shown = page(0.15f)
+        assertTrue(tinted(0.52f) && !tinted(0.12f))
+        shown = null
+        assertFalse(tinted(0.3f))
     }
 }

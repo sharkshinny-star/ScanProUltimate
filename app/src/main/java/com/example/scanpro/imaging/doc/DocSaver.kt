@@ -79,7 +79,7 @@ internal object DocSaver {
     }
 
     /** [b], a text block or a table's cell, as it was extracted from the page; null for a new block. */
-    fun extractedBlock(b: TextBlock, original: DocPage?): TextBlock? = original?.editBlocks?.firstOrNull { it.id == b.id }
+    fun extractedBlock(b: TextBlock, original: DocPage?): TextBlock? = original?.editBlock(b.id)
 
     /** Why text below an edit did not move with it. */
     enum class StopReason {
@@ -1080,9 +1080,11 @@ internal object DocSaver {
         // The cell a run's words were read into, whatever its box says (F972): in a table with merged cells or large words that stand
         // over a rule, the two could differ, and the words of a changed cell stayed on the page under the new ones.
         val wordsOf = t.cells.mapNotNull { c -> blockOf[c.blockId]?.let { b -> c to (extractedBlock(b, original) ?: b) } }
+        val ownersOf = HashMap<Int, MutableList<Pair<DocCell, TextBlock>>>()
+        for (w in wordsOf) for (span in w.second.sourceSpans.toSet()) ownersOf.getOrPut(span) { ArrayList() } += w
         fun cellOfRun(run: LineRun): DocCell? {
             val cx = (run.left + run.right) / 2f; val cy = (run.top + run.bottom) / 2f
-            val own = wordsOf.filter { (_, b) -> run.span.index in b.sourceSpans }
+            val own = ownersOf[run.span.index].orEmpty()
             return (if (own.size < 2) null else own.firstOrNull { (_, b) -> holds(b, cx, run.baseline) })?.first
                 ?: own.firstOrNull { (_, b) -> b.region.contains(cx, cy, 2f) }?.first
                 ?: own.singleOrNull()?.first

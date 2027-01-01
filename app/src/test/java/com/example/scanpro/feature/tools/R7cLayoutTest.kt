@@ -43,6 +43,7 @@ import com.example.scanpro.R
 import com.example.scanpro.model.OcrWord
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -85,18 +86,25 @@ open class R7cLayoutTest {
         withScale(scale) { OcrScriptDialogContent(uri, onDismiss = {}, onConfirm = { _, _ -> }, reader = { _, _ -> invoice }, pageBitmap = page()) }
         // The reader runs on a background thread; under a full suite it can take longer than 10 s to get its turn.
         rule.waitUntil(30_000) { rule.onAllNodes(hasTestTag(OCR_PREVIEW_TAG)).fetchSemanticsNodes().isNotEmpty() }
-        val preview = rule.onNodeWithTag(OCR_PREVIEW_TAG).performScrollTo()
+        // The check of the file (there is none here) ends in the background too, and its words change the page's height.
+        val checked = ApplicationProvider.getApplicationContext<Application>().getString(R.string.cvt_pdf_unreadable)
+        rule.waitUntil(30_000) { rule.onAllNodes(hasText(checked)).fetchSemanticsNodes().isNotEmpty() }
+        val preview = rule.onNodeWithTag(OCR_PREVIEW_TAG)
+        // What loads a moment later moves the page, and a picture half out of sight measures less: scrolled to again until it is whole.
+        rule.waitUntil(30_000) { preview.performScrollTo(); rule.waitForIdle(); abs(preview.fetchSemanticsNode().boundsInRoot.height / rule.density.density - 300f) <= 0.6f }
         preview.insideWidth()
-        assertEquals(300f, preview.fetchSemanticsNode().boundsInRoot.height / rule.density.density, 0.6f)
         rule.waitForIdle()
         // A tap on the third word box copies "4521"; a long press on it copies the whole line.
         val size = preview.fetchSemanticsNode().size
         val fit = FitRect(size.width.toFloat(), size.height.toFloat(), 600f, 800f)
         val (x, y) = fit.toPixels(0.57f, 0.12f)
         val clipboard = ApplicationProvider.getApplicationContext<Application>().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        preview.performTouchInput { click(Offset(x, y)) }
-        // What the PDF forbids is read on a background thread, so the first copy may come a moment later.
-        rule.waitUntil(30_000) { clipboard.primaryClip?.getItemAt(0)?.text?.toString() == "4521" }
+        // The words, and what the PDF forbids, are read on a background thread: a tap before they are there copies nothing, so again.
+        rule.waitUntil(30_000) {
+            preview.performTouchInput { click(Offset(x, y)) }
+            rule.waitForIdle()
+            clipboard.primaryClip?.getItemAt(0)?.text?.toString() == "4521"
+        }
         preview.performTouchInput { longClick(Offset(x, y)) }
         rule.waitForIdle()
         assertEquals("Invoice number 4521", clipboard.primaryClip?.getItemAt(0)?.text?.toString())

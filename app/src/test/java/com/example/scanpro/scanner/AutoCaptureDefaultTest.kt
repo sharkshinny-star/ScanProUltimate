@@ -64,4 +64,12 @@ class AutoCaptureDefaultTest {
         assertNull("Manual: the live guidance", autoGuidanceRes(found = true, autoCaptureActive = false, firstTimeHint = true))
         assertNull("no page yet", autoGuidanceRes(found = false, autoCaptureActive = true, firstTimeHint = true))
     }
+
+    @Test
+    fun aPageThatIsFineButStillMovingAsksToBeHeld() {
+        fun hint(auto: Boolean, live: Int) = autoGuidanceRes(found = false, autoCaptureActive = auto, firstTimeHint = false, liveHint = live)
+        assertEquals(R.string.scan_guidance_page_found, hint(auto = true, live = R.string.scan_guidance_ready))
+        assertNull("Manual: the page is ready for a tap", hint(auto = false, live = R.string.scan_guidance_ready))
+        assertNull("what is wrong comes first", hint(auto = true, live = R.string.scan_guidance_more_light))
+    }
 }

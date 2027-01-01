@@ -78,6 +78,13 @@ the storage check (B&W at 2,200 and 3,400 px as JPEG 96 and PNG; Colour JPEG 4:2
 
 `gradle -q run --args="look photos=<folder> dir=<out>"` writes ScanPro's default look of every labelled photo (detector outline, perspective cut, the scene's default filter, Enhance on) as `<out>/<name>.jpg` plus `look.json`; `scripts/ab-kit/ab_kit.py` uses it for the blind A/B sheet (T88). `look selftest` checks it.
 
+## How the live camera feels (`livevideo`)
+
+`gradle -q run --args="livevideo record"` sends SmartDoc's dev films (`fetch-smartdoc.py` first) through the live finder, about 4
+minutes, and keeps its answers in `datasets/smartdoc2015/live/` (git-ignored). `livevideo` alone replays them in a second through
+the app's outline and steadiness rules: how often the right outline is shown, blinks, and whether the 3-2-1 completes. The `hand`
+lines carry the finder's real misses and errors onto a page held with a made-up sway. Run `record` again after changing the finder.
+
 ## Photographed pages (`quality`)
 
 `gradle run --args="quality"` draws A4 pages at 2,480 x 3,508 px, photographs them (light, noise, blur) and filters them as the

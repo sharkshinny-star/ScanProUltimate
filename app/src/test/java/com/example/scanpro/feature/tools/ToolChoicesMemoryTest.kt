@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -17,7 +19,6 @@ import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import com.example.scanpro.R
@@ -79,7 +80,8 @@ class ToolChoicesMemoryTest {
 
     private fun tap(node: SemanticsNodeInteraction) {
         runCatching { node.performScrollTo() }
-        node.performClick()
+        // By its action, not by a touch: what loads a moment later can move the choices from under the finger (R442).
+        node.performSemanticsAction(SemanticsActions.OnClick)
         rule.waitForIdle()
     }
 

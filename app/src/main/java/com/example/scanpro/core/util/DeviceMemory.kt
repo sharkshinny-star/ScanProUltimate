@@ -51,6 +51,25 @@ object DeviceMemory {
      */
     fun hdCaptureDefault(low: Boolean = isLow): Boolean = !low
 
+    /** Memory that must be free, beyond what Android keeps back, before two pages are drawn at once: about 400 MB a page, with room to spare. */
+    internal const val TWO_PAGES_BYTES = 1_500_000_000L
+    /** The same when one of them is an HD photo, drawn with nearly twice the pixels. */
+    internal const val TWO_HD_PAGES_BYTES = 2_800_000_000L
+
+    /**
+     * Whether two pages of a scan can be drawn at the same time now (F1040). Never on a low-memory phone, on Android 7 (pictures
+     * count against the app's small heap there), or with fewer than four cores; otherwise it depends on the memory free at this moment.
+     */
+    fun roomForTwoPages(context: Context, hd: Boolean): Boolean {
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return false
+        val info = ActivityManager.MemoryInfo()
+        if (runCatching { manager.getMemoryInfo(info) }.isFailure) return false
+        return roomForTwoPages(if (hd) TWO_HD_PAGES_BYTES else TWO_PAGES_BYTES, info.availMem, info.threshold, info.lowMemory, isLow, Build.VERSION.SDK_INT, Runtime.getRuntime().availableProcessors())
+    }
+
+    internal fun roomForTwoPages(neededBytes: Long, availableBytes: Long, keptBackBytes: Long, shortNow: Boolean, lowPhone: Boolean, sdk: Int, cores: Int): Boolean =
+        !shortNow && !lowPhone && sdk >= Build.VERSION_CODES.O && cores >= 4 && availableBytes - keptBackBytes >= neededBytes
+
     internal fun classify(totalRamBytes: Long, lowRamDevice: Boolean, sdk: Int, heapClassMb: Int): Boolean =
         lowRamDevice ||
             totalRamBytes in 1..LOW_RAM_BYTES ||

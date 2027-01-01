@@ -130,6 +130,9 @@ class DocumentRepository @Inject constructor(
     internal var importPdfWriter: ((pages: List<ScanPage>, destination: File, quality: PdfQuality) -> Unit)?
         get() = importer.pdfWriter
         set(value) { importer.pdfWriter = value }
+    internal var twoPagesAtOnce: (hd: Boolean) -> Boolean
+        get() = importer.twoPagesAtOnce
+        set(value) { importer.twoPagesAtOnce = value }
     suspend fun importScan(
         pdfUri: Uri?,
         imageUris: List<Uri>,

@@ -15,6 +15,8 @@ Read this first when you pick up the project in a new session or with a differen
 | `PHONE_PASS.md` | The ordered phone-pass runbook for the Mac agent with the OnePlus |
 | `docs/planning/ROADMAP.md` | Plan to make ScanPro the best scanning and PDF app: practices, phases, benchmarks, enhancements |
 
+Last updated: 2027-01-01 (page finding in the camera, F1041-F1045: whole suite in one clean pass on `8a32149e`: 7,326 tests, 0 failed, 213 skipped; `lintDebug` 0 errors, 236 warnings; source audit PASS. Scan floors not run again: the page finder and the image code have not changed since `ea7a2923`. Measured with the new `livevideo` bench on a computer. Not run: a release build, a phone, CI. Phone checks R445 and R447 open. Next: more camera work, then the release build once the other session has pushed its Edit PDF work (owner). Waiting for the owner: build the new look, switched off and kept out of the release?)
+
 Last updated: 2027-01-01 (Edit PDF "option 3", first run, F1031-F1034; suite, lint and release build on `98e200bd`, which is the commit for the closed test. Next: Insert button on the typing bar and table rows/columns; then text flowing from page to page for plain text pages. Nothing on screen may speak of Word or converting in Edit PDF: owner's rule)
 
 Last updated: 2027-01-01 (F993 Passport photos and F1030 borders, suite, lint and release build on `2de36781`, which is the commit for the closed test; Edit PDF "option 3" in work: text over several blocks, find and replace, larger text while typing, F1031-F1034)
@@ -182,6 +184,9 @@ Older handoff history is archived in `docs/archive/handoff-history-2026-12-05-to
 
 ## 2. Recent completed & in-progress work
 
+- **2027-01-01, camera, two more (F1044, F1045):** with Auto on a good page that still moves says "Page found · hold still", and the 3-2-1 takes 1.5 s, not 2 s. Measured on a computer only (R447).
+- **2027-01-01, owner's request for better page finding in the camera (F1041-F1043):** the 3-2-1 no longer starts again for one lost frame or a swaying hand, the outline follows a moving phone without blinking, and glides. Measured on filmed pages on a computer (`livevideo`), not on a phone: R447. Cluttered desks still fail: R448.
+- **2027-01-01, owner's request for more speed (F1040):** opening, translating and saving PDFs with big tables or many pages, and saving a scan. Measured on a computer only. Device check R445.
 - **2027-01-01, owner's request: Edit PDF with Word's behaviour, first run (F1031-F1034):** selecting over blocks and pages, find and replace, typing past a block's edges, larger text while typing. Device check R441.
 - **2027-01-01, owner's requests: Passport photos (F993) and borders (F1030):** a new tool under Images, and "Page border" in Edit PDF's Image or stamp. Device check R440.
 - 2027-01-01 (F881-F899, F958-F989, F992; code `7e84b178`, `7c814345`, `9c94fd9f`): see `AUDIT_FINDINGS.md` for each. Then F990, F991 and tests for F962 and F964 (`0cd99c65`).

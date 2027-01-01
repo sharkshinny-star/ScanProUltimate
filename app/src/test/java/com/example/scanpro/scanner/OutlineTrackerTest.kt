@@ -160,6 +160,34 @@ class OutlineTrackerTest {
     }
 
     @Test
+    fun `a page carried along quickly is followed without waiting`() {
+        // F1042: every corner moves farther than the jump gate allows, together: the phone moved.
+        val tracker = OutlineTracker()
+        tracker.lockOn(page)
+        val shown = tracker.update(box(0.3f, 0.05f, 0.9f, 0.85f), 33)!!
+        assertTrue("moved to ${shown.topLeft.x}", shown.topLeft.x > 0.27f)
+    }
+
+    @Test
+    fun `a doubtful outline keeps the page shown for a while, but never brings one up`() {
+        val tracker = OutlineTracker()
+        repeat(10) { assertNull(tracker.update(page, 33L * it, sure = false)) }
+        tracker.lockOn(page)
+        var now = 0L
+        while (now + 33 <= OutlineTracker.DOUBT_MS) { now += 33; assertNotNull("after $now ms", tracker.update(page, now, sure = false)) }
+        assertNull("doubted for too long", tracker.update(page, OutlineTracker.DOUBT_MS + OutlineTracker.HOLD_MS + 33, sure = false))
+    }
+
+    @Test
+    fun `a doubtful outline elsewhere counts for nothing`() {
+        val tracker = OutlineTracker()
+        tracker.lockOn(page)
+        var shown: CropQuad? = page
+        for (i in 1..20) shown = tracker.update(desk, i * 33L, sure = false)
+        assertNull(shown)
+    }
+
+    @Test
     fun `after a reset the next outline is shown once it is found again`() {
         val tracker = OutlineTracker()
         tracker.lockOn(page)

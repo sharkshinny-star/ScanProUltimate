@@ -325,10 +325,12 @@ internal fun initialHdCapture(saved: Boolean?): Boolean = saved ?: true
 
 /**
  * The guidance line while Auto holds a page: the one-time explanation until the first automatic capture, then the
- * short "Hold… capturing"; null (the live framing guidance) otherwise, including in Manual.
+ * short "Hold… capturing"; null (the live framing guidance) otherwise, including in Manual. F1044: a page that is fine but
+ * still moving asks to be held ([liveHint] would say "Ready", and nothing happened while the person waited for the photo).
  */
-internal fun autoGuidanceRes(found: Boolean, autoCaptureActive: Boolean, firstTimeHint: Boolean): Int? = when {
-    !found || !autoCaptureActive -> null
+internal fun autoGuidanceRes(found: Boolean, autoCaptureActive: Boolean, firstTimeHint: Boolean, liveHint: Int = 0): Int? = when {
+    !autoCaptureActive -> null
+    !found -> if (liveHint == R.string.scan_guidance_ready) R.string.scan_guidance_page_found else null
     firstTimeHint -> R.string.scan_guidance_auto_first
     else -> R.string.scan_guidance_hold_capturing
 }
@@ -1072,14 +1074,14 @@ fun CameraScannerScreen(
                 stable = heldStable
                 // A page of crisp strokes but little ink counts as sharp enough, as it does for the captured photo.
                 shutterWait.record(SystemClock.uptimeMillis(), if (result.strokesCrisp) maxOf(result.blurScore, PageQuality.BLUR_LIMIT) else result.blurScore, result.quad != null)
-                steadiness = if (result.quad == null) 0f else progress
+                steadiness = progress
                 // T71: a dark room raises the exposure a step at a time (never past the user's own choice or the torch).
                 darkRoom?.update(result.brightness, SystemClock.uptimeMillis(), scanState.exposureIndex, scanState.exposureByUser, torchEnabled)
                     ?.let { scanState.exposureIndex = it }
                 // F510: only an outline that looks like a page is drawn; clutter, a dark frame or a weak guess draws nothing.
                 val pageMinArea = if (scanState.scanMode == ScanMode.ID_CARD) 0f else DocumentDetection.MIN_PAGE_AREA
                 shownQuad = outlineTracker.update(
-                    result.quad?.takeIf { result.showsLiveOutline(pageMinArea) }, SystemClock.uptimeMillis()
+                    result.quad, SystemClock.uptimeMillis(), sure = result.showsLiveOutline(pageMinArea)
                 )
                 if (talkBackOn) {
                     // Not on the front camera: its preview is mirrored, and left and right would be said the wrong way round.
@@ -2985,14 +2987,15 @@ fun CameraScannerScreen(
             // In low light the hint is the button: one tap turns the torch on (only on a camera with a flash unit).
             val dark = detection?.isDark == true && FlashSupport.darkHint(torchEnabled, scanState.hasFlash)
             // A tilted page remains capturable: the geometric hint is advice, not an auto-capture veto.
-            val found = stable && detection?.isReady == true
+            // `stable` alone (F1044): the page is ready while it is steady, and one blurred frame must not change the hint for a blink.
+            val found = stable
             CameraHintPill(tapTurnsOnTorch = dark, found = found, onTurnOnTorch = { scanState.setFlash(FlashMode.TORCH) }) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)) {
                     val state = detection
                     // In manual mode, do not announce auto-capture; a tilted page gets an advisory rather than "ready".
                     // flash-3: with the torch already on (or no flash unit) "tap for flash" would offer a tap that does nothing.
                     val guidance = edgeGuidanceRes(talkBackOn, state?.isDark == true, liveEdgeDirection)?.let { stringResource(it) }
-                        ?: autoGuidanceRes(found, autoCaptureActive, scanState.autoHintDue)?.let { stringResource(it) }
+                        ?: autoGuidanceRes(found, autoCaptureActive, scanState.autoHintDue, liveHintShown)?.let { stringResource(it) }
                         ?: FlashSupport.shownGuidance(
                             liveGuidance, stringResource(R.string.scan_guidance_more_light),
                             stringResource(R.string.scan_guidance_more_light_no_flash), torchEnabled, scanState.hasFlash
