@@ -1,6 +1,6 @@
 # The camera-first new look (switched off)
 
-Owner's yes, 2027-01-01, after tappable pictures: "build it as the switched-off new look". Step 1 is built (F1052).
+Owner's yes, 2027-01-01, after tappable pictures: "build it as the switched-off new look". Step 1 is built (F1060).
 Nothing of it is in a release build, and no file of the shipped app was changed for it.
 
 ## What it is
@@ -56,6 +56,6 @@ app itself. A finished scan is saved through `AppViewModel.importCameraSession`,
 
 ## Switching it on later
 
-Not a five-minute job until step 2 is done and checked on a phone (R453). After that: move the three `src/newlook`
+Not a five-minute job until step 2 is done and checked on a phone (R455). After that: move the three `src/newlook`
 lines in `app/build.gradle.kts` from `debug` to `main` (the preview screen's manifest entry stays debug-only), turn the
 Settings switch on by default, run the whole suite, lint and the release build.
