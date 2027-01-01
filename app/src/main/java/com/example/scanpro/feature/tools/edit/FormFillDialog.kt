@@ -426,7 +426,7 @@ internal fun OcrScriptDialogContent(
         demoToolId = "ocr"
     ) {
         PickedFileRow(uri)
-        facts?.let { before -> PdfOutcomeRow(before, if (result == null) null else PdfOutcome(pages = before.pageCount, bytes = null)) }
+        facts?.let { before -> PdfOutcomeRow(before, if (result == null) null else PdfOutcome(pages = before.pageCount, bytes = null), sized = false) }
         if (survey != null) {
             FactsCard {
                 FactRow(stringResource(R.string.cvt_text_fact_ocr), survey.ocrPages.toString())

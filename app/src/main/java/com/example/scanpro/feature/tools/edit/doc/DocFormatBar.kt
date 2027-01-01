@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.FormatIndentDecrease
+import androidx.compose.material.icons.automirrored.filled.FormatIndentIncrease
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.ui.draw.clip
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.filled.FormatAlignLeft
 import androidx.compose.material.icons.filled.FormatAlignRight
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
+import androidx.compose.material.icons.filled.FormatLineSpacing
 import androidx.compose.material.icons.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.FormatUnderlined
@@ -70,6 +73,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -94,7 +98,7 @@ internal val DOC_PALETTE = listOf(
 )
 
 /** Which button's choices the bar shows in place of its everyday buttons. */
-private enum class Choices { FONT, COLOUR, ALIGN, LIST, PARAGRAPH }
+private enum class Choices { FONT, COLOUR, ALIGN, LIST, PARAGRAPH, SPACING }
 
 private val TARGET = 48.dp
 private val SIZE_VALUE = 48.dp
@@ -104,7 +108,8 @@ private val SIZE_VALUE = 48.dp
  * it there; the bar adds no padding of its own). One row 48 dp high, never taller at large text sizes, whose buttons are
  * all on screen at 360 dp without scrolling: Bold, Italic, Underline, font and size, colour, alignment, list and Done. Every
  * target is 48 dp square, so where they do not all fit some are grouped rather than made smaller: font and size are one button
- * that opens minus, value, plus and the fonts, and on a narrow phone alignment and lists share one. A group's choices take the bar's place
+ * that opens minus, value, plus and the fonts, and on a narrow phone alignment and lists share one. Line spacing and indent are a button
+ * among the choices of alignment (F1052). A group's choices take the bar's place
  * (not a menu in a window of its own, which would close the keyboard).
  */
 @Composable
@@ -219,11 +224,21 @@ internal fun DocFormatBar(
                             FontChoices(state.family) { commitSizeEdit(returnFocus = true); onOp(FormatOp.Font(it, ownStyles)) }
                         }
                         Choices.COLOUR -> ColourChoices(state.colour, ownColour) { pick(FormatOp.Colour(it)) }
-                        Choices.ALIGN -> AlignChoices(state.align) { pick(FormatOp.Align(it)) }
+                        Choices.ALIGN -> {
+                            AlignChoices(state.align) { pick(FormatOp.Align(it)) }
+                            SpacingButton(state) { commitSizeEdit(returnFocus = true); choices = Choices.SPACING }
+                        }
                         Choices.LIST -> ListChoices(state.list) { pick(FormatOp.ListOf(it)) }
                         Choices.PARAGRAPH -> {
                             AlignChoices(state.align) { pick(FormatOp.Align(it)) }
                             ListChoices(state.list) { pick(FormatOp.ListOf(it)) }
+                            SpacingButton(state) { commitSizeEdit(returnFocus = true); choices = Choices.SPACING }
+                        }
+                        // Stays open, as the size steps do: an indent is often several steps, and spacings are compared on the page.
+                        Choices.SPACING -> {
+                            Press(Icons.AutoMirrored.Filled.FormatIndentDecrease, R.string.doc_fmt_indent_less, state.indentLess) { runOp(FormatOp.Indent(false)) }
+                            Press(Icons.AutoMirrored.Filled.FormatIndentIncrease, R.string.doc_fmt_indent_more, state.indentMore) { runOp(FormatOp.Indent(true)) }
+                            SpacingChoices(state.spacing, state.spaced) { runOp(FormatOp.Spacing(it)) }
                         }
                     }
                 }
@@ -253,6 +268,35 @@ private fun AlignChoices(now: DocAlign?, onPick: (DocAlign) -> Unit) {
 private fun ListChoices(now: ListStyle?, onPick: (ListStyle) -> Unit) {
     Toggle(Icons.Default.FormatListBulleted, R.string.doc_fmt_bullets, now == ListStyle.BULLET) { onPick(ListStyle.BULLET) }
     Toggle(Icons.Default.FormatListNumbered, R.string.doc_fmt_numbers, now == ListStyle.NUMBER) { onPick(ListStyle.NUMBER) }
+}
+
+@Composable
+private fun SpacingButton(state: FormatState, onClick: () -> Unit) = Press(Icons.Default.FormatLineSpacing, R.string.doc_fmt_spacing, state.spaced, onClick = onClick)
+
+/** The line spacings by their numbers, as a word processor names them: 1, 1.15, 1.5, 2. */
+@Composable
+private fun SpacingChoices(now: Float?, enabled: Boolean, onPick: (Float) -> Unit) {
+    for (times in RichFormat.SPACINGS) {
+        val on = times == now
+        val number = if (times % 1f == 0f) times.toInt().toString() else times.toString()
+        val spoken = stringResource(R.string.doc_fmt_spacing_value, number)
+        Box(
+            Modifier.size(TARGET).clip(RoundedCornerShape(12.dp)).selectable(on, enabled, role = Role.RadioButton) { onPick(times) }
+                .semantics { contentDescription = spoken },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier.size(40.dp).background(if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                // Capped, so the longest stays on one line inside its 48 dp at large text sizes. (Said with its name above.)
+                Text(
+                    number, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLarge.cappedFontScale(1.15f), maxLines = 1, softWrap = false,
+                    color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
 }
 
 private fun sizeWords(size: Float) = if (size % 1f == 0f) size.toInt().toString() else "%.1f".format(size)

@@ -16,6 +16,7 @@ import com.example.scanpro.imaging.PdfToolsEngine
 import com.example.scanpro.imaging.doc.DocEditTool
 import com.example.scanpro.imaging.doc.DocExtractor
 import com.example.scanpro.imaging.doc.DocModel
+import com.example.scanpro.imaging.doc.DocReading
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
@@ -154,11 +155,11 @@ internal class PdfDocPageSource(private val context: Context, private val uri: U
             }
         }
 
-        /** Extracts the model of the PDF at [uri] (off the main thread). */
-        suspend fun extract(context: Context, uri: Uri): DocModel = withContext(Dispatchers.Default) {
+        /** Extracts the model of the PDF at [uri] (off the main thread); [how] it was read before, when it was. */
+        suspend fun extract(context: Context, uri: Uri, how: DocReading? = null): DocModel = withContext(Dispatchers.Default) {
             val temp = FileLimits.stoppable { PdfToolsEngine.copyUriToTemp(context, uri, "pdfedit_docx_${UUID.randomUUID()}.pdf") }
             try {
-                PdfToolsEngine.openPdf(temp).use { DocExtractor.extract(it, DocEditTool.READ) }
+                PdfToolsEngine.openPdf(temp).use { DocExtractor.extract(it, DocEditTool.READ, how) }
             } finally {
                 temp.delete()
             }

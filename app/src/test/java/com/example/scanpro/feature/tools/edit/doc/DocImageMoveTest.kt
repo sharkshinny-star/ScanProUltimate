@@ -182,9 +182,30 @@ class DocImageMoveTest {
         // Steps kept by this version go by number, as before.
         val same = DocSnapshot.decode(current, then)!!
         assertEquals("Second block, changed", same.current.textBlock(0, 2)!!.text); assertEquals("Added words", same.current.textBlock(0, 3)!!.text)
+        // But not when the PDF was read in another way since (F1054): nothing is written over, and nothing typed is lost.
+        val other = DocSnapshot.decode(current, now)!!.current
+        assertEquals(DocEditTestKit.FIRST, other.textBlock(0, 3)!!.text); assertEquals("Second block, changed", other.textBlock(0, 7)!!.text)
+        assertTrue(other.pages[0].editBlocks.single { it.text == "Added words" }.id > 7)
     }
 
     private fun kept(s: DocSnapshot) = s.models.map { m -> m.pages.map { p -> p.editBlocks.map { it.id to it.text } } }
+
+    /** F1058: text that ran past its page is put on the next one while the chooser is open; the copy read then takes the steps' place. */
+    @Test fun aPictureChosenWhileAWorkingCopyIsWrittenWaitsForThatToo() = runBlocking {
+        val vm = DocEditViewModel().also { it.begin("file:///a.pdf"); it.loaded(modelWithPictures()) }
+        val chosen = File.createTempFile("chosen", ".jpg").also { it.writeBytes(byteArrayOf(1, 2, 3)) }
+        val writing = java.util.concurrent.atomic.AtomicBoolean(true)
+        val put = async(Dispatchers.Default) { DocImagePick.put(vm, 0, 0, chosen to 2f) { writing.get() } }
+        delay(250)
+        assertFalse("it waits for the copy", put.isCompleted)
+        vm.rebuilt("file:///step_1.pdf", modelWithPictures(), null)
+        writing.set(false)
+        assertTrue(put.await())
+        assertEquals("in the document that is there now", chosen.path, vm.model!!.image(0, 0)!!.replacement)
+        assertTrue(vm.hasChanges)
+        chosen.delete()
+        kotlin.Unit
+    }
 
     @Test fun aPictureChosenWhileTheDocumentIsStillBeingReadWaitsForIt() = runBlocking {
         // The app was ended while the phone's picture chooser was open: the choice arrives before the PDF is read again.

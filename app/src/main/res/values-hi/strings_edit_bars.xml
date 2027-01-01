@@ -5,10 +5,14 @@
     <string name="edit_mode_short_mark_up">निशान</string>
     <string name="edit_mode_short_image">चित्र</string>
     <string name="edit_mode_short_sign">साइन</string>
-    <string name="doc_fmt_align">संरेखण</string>
+    <string name="doc_fmt_align">संरेखण और स्पेसिंग</string>
     <string name="doc_fmt_list">सूचियाँ</string>
-    <string name="doc_fmt_paragraph">संरेखण और सूचियाँ</string>
+    <string name="doc_fmt_paragraph">संरेखण, सूचियाँ और स्पेसिंग</string>
     <string name="doc_fmt_other_buttons">बाकी बटनों पर वापस</string>
+    <string name="doc_fmt_spacing">लाइन स्पेसिंग और इंडेंट</string>
+    <string name="doc_fmt_spacing_value">लाइन स्पेसिंग %1$s</string>
+    <string name="doc_fmt_indent_less">इंडेंट घटाएँ</string>
+    <string name="doc_fmt_indent_more">इंडेंट बढ़ाएँ</string>
     <string name="annotate_colour_now">रंग, अभी %1$s</string>
     <string name="annotate_width_now">रेखा की मोटाई, अभी %1$s</string>
     <string name="annotate_size_now">अक्षर का आकार, अभी %1$s</string>

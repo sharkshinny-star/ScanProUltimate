@@ -5,10 +5,14 @@
     <string name="edit_mode_short_mark_up">ಗುರುತು</string>
     <string name="edit_mode_short_image">ಚಿತ್ರ</string>
     <string name="edit_mode_short_sign">ಸಹಿ</string>
-    <string name="doc_fmt_align">ಜೋಡಣೆ</string>
+    <string name="doc_fmt_align">ಜೋಡಣೆ ಮತ್ತು ಅಂತರ</string>
     <string name="doc_fmt_list">ಪಟ್ಟಿಗಳು</string>
-    <string name="doc_fmt_paragraph">ಜೋಡಣೆ ಮತ್ತು ಪಟ್ಟಿಗಳು</string>
+    <string name="doc_fmt_paragraph">ಜೋಡಣೆ, ಪಟ್ಟಿಗಳು ಮತ್ತು ಅಂತರ</string>
     <string name="doc_fmt_other_buttons">ಉಳಿದ ಬಟನ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ</string>
+    <string name="doc_fmt_spacing">ಸಾಲುಗಳ ಅಂತರ ಮತ್ತು ಇಂಡೆಂಟ್</string>
+    <string name="doc_fmt_spacing_value">ಸಾಲುಗಳ ಅಂತರ %1$s</string>
+    <string name="doc_fmt_indent_less">ಇಂಡೆಂಟ್ ಕಡಿಮೆ ಮಾಡಿ</string>
+    <string name="doc_fmt_indent_more">ಇಂಡೆಂಟ್ ಹೆಚ್ಚಿಸಿ</string>
     <string name="annotate_colour_now">ಬಣ್ಣ, ಈಗ %1$s</string>
     <string name="annotate_width_now">ಗೆರೆಯ ದಪ್ಪ, ಈಗ %1$s</string>
     <string name="annotate_size_now">ಅಕ್ಷರದ ಗಾತ್ರ, ಈಗ %1$s</string>

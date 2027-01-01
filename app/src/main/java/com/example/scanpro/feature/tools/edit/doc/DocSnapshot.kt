@@ -11,6 +11,7 @@ import com.example.scanpro.imaging.doc.TableOp
 import com.example.scanpro.imaging.doc.rebuiltPages
 import com.example.scanpro.imaging.doc.withNewImage
 import com.example.scanpro.imaging.doc.DocParagraph
+import com.example.scanpro.imaging.doc.DocReading
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.RunStyle
@@ -46,6 +47,11 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
                 models.forEach { m -> steps.put(blocksOf(m) { page, b -> numbers.getOrPut(b) { blocks.put(encodeBlock(page, b)); blocks.length() - 1 } }) }
             })
             put("blocks", blocks)
+            // How the PDF was read, for reading it so again (F1054).
+            val reading = original.reading
+            putF("body", reading.bodySize)
+            put("pages", original.pages.size)
+            put("running", JSONObject().also { o -> for ((page, spans) in reading.running) if (spans.isNotEmpty()) o.put(page.toString(), JSONArray(spans)) })
         }
         .toString()
 
@@ -76,18 +82,31 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
         private const val CELLS = 5
         private const val MEASURED = 2
 
+        /** How the PDF of the steps [json] was read; null when they do not say (kept by an earlier version). */
+        fun reading(json: String): DocReading? = runCatching {
+            val o = JSONObject(json)
+            val running = o.optJSONObject("running") ?: return null
+            DocReading(o.getF("body"), (0 until o.getInt("pages")).associateWith { page ->
+                running.optJSONArray(page.toString())?.let { a -> (0 until a.length()).map(a::getInt).toSet() }.orEmpty()
+            })
+        }.getOrNull()
+
         /** The snapshots of [json] over [original]; null when it cannot be read. */
         fun decode(json: String, original: DocModel): DocSnapshot? = runCatching {
             val o = JSONObject(json)
             val steps = o.getJSONArray("steps")
             val old = o.optInt("v", 1) < MEASURED
             val renumbered = o.optInt("v", 1) < CELLS
-            // Blocks the person added, in steps kept before the numbers changed: each gets a number nothing has now.
+            // Blocks the person added whose number another block has now: each gets one nothing has.
             val added = HashMap<Pair<Int, Int>, Int>()
-            var free = (original.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
             val blocks = o.optJSONArray("blocks")
-            /** [was] with the number it has on [page] now; null when the page no longer has it. */
-            fun numbered(page: Int, was: TextBlock): TextBlock? = if (!renumbered) was else {
+            val named = (0 until (blocks?.length() ?: 0)).maxOfOrNull { blocks!!.getJSONObject(it).getInt("id") } ?: 0
+            var free = maxOf(named, original.pages.flatMap { p -> p.blocks.map { it.id } + p.editBlocks.map { it.id } }.maxOrNull() ?: 0) + 1
+            /**
+             * [was] with the number it has on [page] now; null when the page no longer has it. A number alone is not enough: where
+             * the PDF was read in another way, the block of that number has other words, and the change went over those (F1054).
+             */
+            fun numbered(page: Int, was: TextBlock): TextBlock? = if (!renumbered && sameBlock(was, original.textBlock(page, was.id))) was else {
                 val id = blockNow(original, page, was) ?: if (was.sourceSpans.isEmpty() && was.kind != BlockKind.CELL) added.getOrPut(page to was.id) { free++ } else null
                 id?.let { was.copy(id = it) }
             }
@@ -160,6 +179,11 @@ internal data class DocSnapshot(val models: List<DocModel>, val index: Int, val 
 
         private fun sameBox(a: DocRect, b: DocRect) =
             kotlin.math.abs(a.left - b.left) <= 1f && kotlin.math.abs(a.top - b.top) <= 1f && kotlin.math.abs(a.right - b.right) <= 1f && kotlin.math.abs(a.bottom - b.bottom) <= 1f
+
+        /** True when [own], the page's block of the same number, is the one [kept] was made from, or there is none and it was added. */
+        private fun sameBlock(kept: TextBlock, own: TextBlock?): Boolean =
+            if (own == null) kept.sourceSpans.isEmpty() && kept.kind != BlockKind.CELL
+            else own.sourceSpans == kept.sourceSpans && (kept.sourceSpans.isNotEmpty() || kept.kind == BlockKind.CELL && own.kind == BlockKind.CELL && own.band == kept.band)
 
         /**
          * The number the block [kept] (from a step kept before the numbers changed) has on [page] of [original] now:

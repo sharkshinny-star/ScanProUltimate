@@ -183,7 +183,9 @@ internal object DocSaver {
         /** Where it is drawn: [dy] below where it was (for a re-laid line: below where it was laid). */
         var dy: Float = 0f,
         /** -1: on its page; else the continuation page it goes to. */
-        var cont: Int = -1
+        var cont: Int = -1,
+        /** How far to the right [obj] goes: a bullet drawn as a shape, with its item's indent (F1052). */
+        val dx: Float = 0f
     )
 
     private class PagePlan(val page: DocPage) {
@@ -210,6 +212,8 @@ internal object DocSaver {
         val contOf = HashMap<Any, Pair<Int, Float>>()
         /** Tables with a changed cell (R7). */
         val dirtyTables = HashSet<Int>()
+        /** Where a row, column or table was that is taken out. */
+        val removed = ArrayList<DocRect>()
         /** Lines and shading drawn for a new table, row or column: the box, its colour, and the page inserted after it that it is on (-1: the page itself). */
         val drawn = ArrayList<Triple<DocRect, Int, Int>>()
         /** Where what was put in is, and on which of those pages. */
@@ -372,7 +376,7 @@ internal object DocSaver {
                 PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { stream ->
                     for (u in objects) {
                         val tokens = copies[u.obj!!] ?: continue
-                        DocObjects.drawCopy(source, page, u.obj, tokens, u.dy)?.let { @Suppress("DEPRECATION") stream.appendRawCommands(it) }
+                        DocObjects.drawCopy(source, page, u.obj, tokens, u.dy, u.dx)?.let { @Suppress("DEPRECATION") stream.appendRawCommands(it) }
                     }
                 }
             }
@@ -618,7 +622,12 @@ internal object DocSaver {
             }
             class Entry(val top: Float, val block: DocBlock? = null, val obj: DocObjects.PageObject? = null, val stop: StopReason? = null)
             val entries = ArrayList<Entry>()
-            sorted.filter { it.region.top >= zoneTop - 0.5f }.forEach { entries += Entry(it.region.top, block = it) }
+            // Words of Indian scripts are read as shapes, each a block of its own over the cell it is in. In a table whose rows change
+            // they belong to their row: they move, go and make it taller with it (F1055).
+            val inTable = HashMap<DocTable, List<TextBlock>>()
+            for (t in sorted) if (t is DocTable && t.id in plan.dirtyTables) inTable[t] = sorted.filterIsInstance<TextBlock>().filter { it.kind == BlockKind.SHAPED && t.region.contains(it.region.centreX, it.region.centreY) }
+            val withRow = inTable.values.flatten().map { it.id }.toSet()
+            sorted.filter { it.region.top >= zoneTop - 0.5f && it.id !in withRow }.forEach { entries += Entry(it.region.top, block = it) }
             for (o in inBand) {
                 val inside = o.rect.left >= band.left - 2f && o.rect.right <= band.right + 2f || across(o, blocks)
                 val reason = when {
@@ -652,14 +661,17 @@ internal object DocSaver {
                     e.obj != null -> {
                         if (dy != 0f) flow += Unit(e.obj, e.obj.rect.top, e.obj.rect.bottom, obj = e.obj, dy = dy)
                     }
+                    // Its form fields would be left behind: they are the form's, not the page's.
+                    b is DocTable && b.change?.op == TableOp.DELETE_TABLE && widgets.any { b.region.contains(it.rect.centreX, it.rect.centreY) } -> plan.refused = StopReason.TABLE_SHAPE
                     b is DocTable && b.change?.op == TableOp.DELETE_TABLE -> {
-                        for ((r, _) in byBlock[b.id].orEmpty()) plan.cut[r.part] = r
-                        plan.objectRemoves += objects.filter { plan.objectOwner[it] === b }
+                        for (gone in inTable[b].orEmpty() + b) for ((r, _) in byBlock[gone.id].orEmpty()) plan.cut[r.part] = r
+                        plan.objectRemoves += objects.filter { o -> plan.objectOwner[o].let { it === b || it is TextBlock && it in inTable[b].orEmpty() } }
+                        plan.removed += b.region
                         plan.landing = Triple(b.region.left, b.region.top, -1)
                         if (!stopped) d -= (entries.drop(k + 1).firstOrNull { it.block != null }?.top ?: b.region.bottom) - b.region.top
                     }
                     b is DocTable && b.id in plan.dirtyTables -> {
-                        val growth = planTable(plan, page, original, b, if (stopped) 0f else dy, byBlock[b.id].orEmpty(), objects, measure, floor, stops, flow, stopped)
+                        val growth = planTable(plan, page, original, b, if (stopped) 0f else dy, byBlock[b.id].orEmpty(), objects, measure, floor, stops, flow, stopped, inTable[b].orEmpty().associateWith { byBlock[it.id].orEmpty() })
                         if (growth == null) stopped = true else if (!stopped) d += growth
                     }
                     b is TextBlock && (b.id in plan.dirty || (b.kind == BlockKind.SHAPED && dy != 0f)) -> {
@@ -671,7 +683,8 @@ internal object DocSaver {
                         for (o in objects.filter { plan.objectOwner[it] === b }) {
                             if (again.drops(o)) { plan.objectRemoves += o; continue }
                             val shift = again.shiftOf(o.rect) ?: (dy + laid.delta)
-                            if (shift != 0f) flow += Unit(o, o.rect.top, o.rect.bottom, obj = o, dy = shift)
+                            val across = again.acrossOf(o)
+                            if (shift != 0f || across != 0f) flow += Unit(o, o.rect.top, o.rect.bottom, obj = o, dy = shift, dx = across)
                         }
                         if (!stopped && b.dirty) {
                             d += if (laid.paragraphs.isEmpty() || b.paragraphs.all { it.text.isBlank() }) {
@@ -714,7 +727,9 @@ internal object DocSaver {
             for (u in flow) {
                 val obj = u.obj
                 if (obj != null) {
-                    if (u.cont >= 0) plan.objectRemoves += obj else plan.objectMoves[obj] = u.dy
+                    if (u.cont >= 0) plan.objectRemoves += obj
+                    else if (u.dx != 0f) plan.stretches[obj] = DocObjects.Stretch(x = { x, _ -> x + u.dx }) { y, _ -> y + u.dy }
+                    else plan.objectMoves[obj] = u.dy
                     continue
                 }
                 if (u.laid != null) continue
@@ -768,6 +783,14 @@ internal object DocSaver {
         /** How far down something at [rect] among the paragraphs goes with them; null when none of them is left. */
         fun shiftOf(rect: DocRect): Float? = objectShift(rect, paragraphs, laidOf, ::lineOf)
 
+        /** How far to the right the bullet [o] goes with its item; 0 for anything else. */
+        fun acrossOf(o: DocObjects.PageObject): Float {
+            if (o.kind != DocObjects.Kind.PATH) return 0f
+            val p = dotOf(o.rect, paragraphs) ?: return 0f
+            val now = laidOf[p]?.takeIf { !it.kept }?.paragraph ?: return 0f
+            return if (now.align == p.align) now.indentLeft + now.firstIndent - p.indentLeft - p.firstIndent else 0f
+        }
+
         /** What line [k] of [p] on the page has become, when a line still starts where it did. */
         fun lineOf(p: DocParagraph, k: Int): DocLayout.Line? = laidOf[p]?.takeIf { !it.kept }?.lines?.firstOrNull { it.place == k }
     }
@@ -793,7 +816,7 @@ internal object DocSaver {
         val ownMarker = java.util.IdentityHashMap<DocLayout.Para, List<Pair<LineRun, Float>>>()
         for ((o, para) in laidOf) {
             val mark = if (para.kept || para.marker == null) emptyList() else markerRuns(o, runs.filter { (r, _) -> paraOf[r] === o })
-            if (mark.isNotEmpty() && para.paragraph.list == o.list && para.paragraph.listMarker == o.listMarker) ownMarker[para] = mark
+            if (mark.isNotEmpty() && para.paragraph.list == o.list && para.paragraph.listMarker == o.listMarker && para.paragraph.setIn(o)) ownMarker[para] = mark
         }
         val markers = ownMarker.values.flatten().map { it.first.part }.toSet()
         val staying = java.util.IdentityHashMap<DocLayout.Line, MutableList<Pair<LineRun, Float>>>()
@@ -801,7 +824,8 @@ internal object DocSaver {
             val o = paraOf[r]
             val para = o?.let { laidOf[it] }
             if (para?.kept == true || r.part in markers) continue
-            val line = para?.lines?.firstOrNull { it.stays && it.place == placeAt(o, y) }
+            // Words drawn as shapes can only be drawn again: letters are raised or lowered as they are, shapes are not (F1055).
+            val line = if (r.span.shaped) null else para?.lines?.firstOrNull { it.stays && it.place == placeAt(o, y) }
             if (line != null) staying.getOrPut(line) { ArrayList() } += r to y else plan.cut[r.part] = r
         }
         for (para in laid.paragraphs) {
@@ -995,10 +1019,12 @@ internal object DocSaver {
      * their height, the table does not move and the flow below stops ([StopReason.TABLE_OVERFLOW]). A table with a curved
      * or slanted drawing across its cells keeps its rows' heights too ([StopReason.TABLE_SHAPE]) and moves as a whole.
      * Either way the changed cells are cut and written again, so words taken out of a cell never stay in the file.
+     * [shaped]: words of Indian scripts over its cells, which go with their row (F1055).
      */
     private fun planTable(
         plan: PagePlan, page: DocPage, original: DocPage?, t: DocTable, dyIn: Float, runs: List<Pair<LineRun, Float>>, objects: List<DocObjects.PageObject>,
-        measure: DocLayout.TextShaper, floor: Float, stops: MutableList<FlowStop>, flow: MutableList<Unit>, frozen: Boolean
+        measure: DocLayout.TextShaper, floor: Float, stops: MutableList<FlowStop>, flow: MutableList<Unit>, frozen: Boolean,
+        shaped: Map<TextBlock, List<Pair<LineRun, Float>>> = emptyMap()
     ): Float? {
         val rows = t.rows
         // A table without rules has no line under a row to keep clear of: a row is as tall as its lowest line of words.
@@ -1016,8 +1042,9 @@ internal object DocSaver {
         // or cut. Not where a merged cell, or something that is no line, box or word, is in the way.
         val change = t.change?.let { ch ->
             val columns = ch.op == TableOp.ADD_COLUMN || ch.op == TableOp.DELETE_COLUMN
-            val blocked = rigid || t.mergedAcross(ch) || t.cells.any { it.blockId < 0 && it.text.isNotBlank() } ||
-                columns && (mineAll.any { it.kind != DocObjects.Kind.PATH || !it.simple } || TableColumns(t, ch).narrowest < MIN_COLUMN)
+            val fields = page.fixed.any { it is FixedItem.Widget && t.region.contains(it.rect.centreX, it.rect.centreY) }
+            val blocked = rigid || fields || t.mergedAcross(ch) || t.cells.any { it.blockId < 0 && it.text.isNotBlank() } ||
+                columns && (shaped.isNotEmpty() || mineAll.any { it.kind != DocObjects.Kind.PATH || !it.simple } || TableColumns(t, ch).narrowest < MIN_COLUMN)
             if (blocked) { plan.refused = StopReason.TABLE_SHAPE; null } else ch
         }
         val columns = change?.takeIf { it.op == TableOp.ADD_COLUMN || it.op == TableOp.DELETE_COLUMN }?.let { TableColumns(t, it) }
@@ -1025,6 +1052,7 @@ internal object DocSaver {
         val blockOf = t.cellBlocks.associateBy { it.id }.let { own ->
             if (columns == null) own else own + t.cells.mapNotNull { c -> own[c.blockId]?.takeIf { !goes(c) && (it.dirty || it.text.isNotBlank()) }?.let { it.id to columns.inPlace(it, c) } }
         }
+        fun cellOver(b: TextBlock) = t.cells.firstOrNull { cellRect(it).contains(b.region.centreX, b.region.centreY) }
         val grow = FloatArray(rows)
         // Without rules: the last baseline each row has now (its cells' as they were found), which a changed cell may reach.
         val rowLast = if (t.ruled) null else FloatArray(rows) { r ->
@@ -1045,7 +1073,11 @@ internal object DocSaver {
                 }
             }
             c to need
-        }.sortedBy { it.first.row + it.first.rowSpan }
+        }.plus(shaped.keys.filter { it.dirty }.mapNotNull { b ->
+            val c = cellOver(b)?.takeIf { !goes(it) } ?: return@mapNotNull null
+            val laid = DocLayout.block(b, measure, 0f, extractedBlock(b, original), keeps(b, original))
+            if (laid.lines.isEmpty()) null else c to laid.bottom + minOf(pad, maxOf(0f, t.rowEdges[c.row + c.rowSpan] - b.region.bottom)) - t.rowEdges[c.row]
+        }).sortedBy { it.first.row + it.first.rowSpan }
         for ((c, need) in needs) {
             val last = c.row + c.rowSpan - 1
             val have = (c.row..last).sumOf { (t.rowEdges[it + 1] - t.rowEdges[it] + grow[it]).toDouble() }.toFloat()
@@ -1108,6 +1140,17 @@ internal object DocSaver {
                     flow += Unit(t, rs.minOf { it.first.top }, rs.maxOf { it.first.bottom }, runs = rs, dy = shift)
                 }
             }
+        }
+        for ((b, own) in shaped) {
+            val c = cellOver(b)
+            if (c != null && goes(c)) { for ((r, _) in own) plan.cut[r.part] = r; continue }
+            val shift = rowDy(c?.row ?: 0)
+            if (b.dirty || shift != 0f) relay(plan, b, original, own, measure, shift, flow) else plan.shiftOf[b] = 0f
+        }
+        when (change?.op) {
+            TableOp.DELETE_ROW -> plan.removed += DocRect(t.region.left, t.rowEdges[change.at], t.region.right, t.rowEdges[change.at + 1])
+            TableOp.DELETE_COLUMN -> plan.removed += DocRect(t.colEdges[change.at], t.region.top, t.colEdges[change.at + 1], t.region.bottom)
+            else -> Unit
         }
         // The drawn things: lines and shading as tall as the rows now are; pictures move with their row.
         val mine = mineAll
@@ -1375,6 +1418,12 @@ internal object DocSaver {
             val r = a.rectangle
             if (r == null || a is PDAnnotationWidget || a is PDAnnotationPopup) { keep += a; continue }
             val rect = displayRect(page, r)
+            // In a row, column or table that was taken out: gone with its words, or it lay over those that came in its place (F1056).
+            if ((a is PDAnnotationLink || a.subtype in ON_WORDS) && plan.removed.any { it.contains(rect.centreX, rect.centreY) }) {
+                if (a is PDAnnotationLink) dropped++ else notes++
+                gone += a
+                continue
+            }
             val changed = if (a is PDAnnotationLink || a.subtype in ON_WORDS) went.changedUnder(rect) else null
             if (changed != null) {
                 if (a !is PDAnnotationLink) { notes++; gone += a; continue }

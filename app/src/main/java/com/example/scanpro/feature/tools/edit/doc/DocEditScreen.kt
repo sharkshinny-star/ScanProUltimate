@@ -178,6 +178,8 @@ internal fun DocEditScreen(
     /** Small print is shown larger while it is typed in (F1034), and the switch for it; off where the screen is not told. */
     larger: Boolean = false,
     onLarger: ((Boolean) -> Unit)? = null,
+    /** True while the changes so far are written into a working copy, which then takes their place. */
+    writing: Boolean = false,
     /** Reads the document's model; replaceable in tests. */
     extract: suspend () -> DocModel = { throw IllegalStateException() }
 ) {
@@ -187,7 +189,7 @@ internal fun DocEditScreen(
     DisposableEffect(pages) { onDispose { pages.close() } }
     LaunchedEffect(uri) {
         if (vm.model == null && !vm.failed) {
-            runCatching { vm.known(uri.toString()) ?: if (source != null) extract() else PdfDocPageSource.extract(context, uri) }
+            runCatching { vm.known(uri.toString()) ?: if (source != null) extract() else PdfDocPageSource.extract(context, uri, vm.reading()) }
                 .onSuccess { vm.load(it) }.onFailure { vm.loadFailed() }
         }
     }
@@ -322,10 +324,10 @@ internal fun DocEditScreen(
         inserting = insertAt != null
     }
     fun lookAt(at: InsertPlace): RunStyle = vm.model?.pages?.firstOrNull { it.index == at.page }?.let { styleNear(it, at.left, at.y) } ?: RunStyle.PLAIN
+    val isWriting by rememberUpdatedState(writing)
     val putPicture: suspend (InsertPlace, Pair<File, Float>?, Float) -> Unit = { at, made, part ->
         // The app may have been ended while the phone's pictures were open: the document is then still being read.
-        var waited = 0
-        while (vm.model == null && !vm.failed && waited < DocImagePick.MODEL_WAIT_MS) { kotlinx.coroutines.delay(50); waited += 50 }
+        DocImagePick.ready(vm) { isWriting }
         val wide = (vm.model?.pages?.firstOrNull { it.index == at.page }?.width ?: 0f) * part
         if (made == null || !vm.insertPicture(at, made.first.path, made.second, wide)) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
     }
@@ -344,7 +346,7 @@ internal fun DocEditScreen(
         if (picked != null && target != null) scope.launch {
             val made = DocImagePick.copyIn(context, picked, pictureDir ?: File(context.cacheDir, DOC_PICTURES_PATH))
             // The app may have been ended while the chooser was open: the document is then still being read again.
-            if (!DocImagePick.put(vm, target[0], target[1], made)) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
+            if (!DocImagePick.put(vm, target[0], target[1], made) { isWriting }) { snackbar.currentSnackbarData?.dismiss(); snackbar.showSnackbar(pickFailed) }
         }
     }
 
@@ -542,7 +544,7 @@ internal fun DocEditScreen(
                 val own = original?.textBlock(focused.page, focused.blockId)?.paragraphs?.firstOrNull()?.runs?.firstOrNull { it.text.isNotEmpty() }?.style?.colour
                 val ownStyles = remember(original, focused.page, focused.blockId) { vm.ownStyles(focused.page, focused.blockId) }
                 DocFormatBar(
-                    state = RichFormat.stateOf(focusedBlock.paragraphs, focused.borrowedSelection ?: focused.field.selection, focused.pendingAtCursor(), ownStyles),
+                    state = vm.formatState(focused, focusedBlock, ownStyles),
                     ownColour = own, ownStyles = ownStyles, onOp = vm::format, onDone = { keyboard?.hide(); vm.blur() },
                     blockKey = focused.page to focused.blockId, onInsert = openInsert,
                     onBorrowFocus = { focused.borrowSelection() },

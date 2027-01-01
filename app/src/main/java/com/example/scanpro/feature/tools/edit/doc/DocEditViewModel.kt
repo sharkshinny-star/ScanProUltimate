@@ -15,6 +15,7 @@ import com.example.scanpro.imaging.doc.DocFlow
 import com.example.scanpro.imaging.doc.DocLayout
 import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocParagraph
+import com.example.scanpro.imaging.doc.DocReading
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.DocSaver
@@ -137,11 +138,23 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     }
 
     /** The steps kept in [text] (else in [file], when they are for the PDF [uri]) over [model]; null when there are none. */
-    private fun keptSteps(text: String?, file: File?, uri: String?, model: DocModel): DocSnapshot? {
+    private fun keptSteps(text: String?, file: File?, uri: String?, model: DocModel): DocSnapshot? =
+        stepsKept(text, file, uri)?.let { runCatching { DocSnapshot.decode(it, model) }.getOrNull() }
+
+    private fun stepsKept(text: String?, file: File?, uri: String?): String? {
         val json = text ?: runCatching { file?.takeIf { it.isFile }?.readText() }.getOrNull()?.takeIf { t ->
             runCatching { org.json.JSONObject(t).getString("source") == uri }.getOrDefault(false)
         }
-        return json?.let { runCatching { DocSnapshot.decode(org.json.JSONObject(it).getString("snapshot"), model) }.getOrNull() }
+        return json?.let { runCatching { org.json.JSONObject(it).getString("snapshot") }.getOrNull() }
+    }
+
+    /** How the PDF was read when the steps that wait for it were made: read so again, its blocks are the ones they name (F1054). */
+    suspend fun reading(): DocReading? {
+        val uri = source
+        val text = restore
+        val file = restoreFile
+        if (text == null && file == null) return null
+        return kotlinx.coroutines.withContext(Dispatchers.IO) { stepsKept(text, file, uri)?.let(DocSnapshot::reading) }
     }
 
     private fun finishLoad(model: DocModel, kept: DocSnapshot?) {
@@ -273,6 +286,8 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
      */
     fun rebuilt(uri: String, model: DocModel, landing: DocSaver.Landing?) {
         source = uri
+        // What was to be cleaned (bookmark titles, details) was, with this write: the save step has nothing to ask about it.
+        mentions = 0
         restore = null; restoreFile = null; restoring = false; undoAfterLoad = false
         original = model
         stack = UndoStack(model, STEPS)
@@ -527,7 +542,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
 
     /**
      * The formatting bar's [op] on the focused block: character formats on the selection (with nothing selected, they
-     * become the typing style at the cursor, not an Undo step); align and lists on the paragraphs touched. One Undo step.
+     * become the typing style at the cursor, not an Undo step); align, lists, spacing and indent on the paragraphs touched. One Undo step.
      */
     fun format(op: FormatOp) {
         val f = focus ?: return
@@ -537,7 +552,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         // A font chosen with nothing selected is for the paragraph the cursor is in: as a typing style it would show nothing.
         val whole = if (op is FormatOp.Font && sel.collapsed) RichFormat.paragraphRange(block.paragraphs, sel.min)?.takeIf { !it.isEmpty() } else null
         val from = whole?.first ?: sel.min; val to = whole?.let { it.last + 1 } ?: sel.max
-        val characters = op !is FormatOp.Align && op !is FormatOp.ListOf
+        val characters = !op.ofParagraphs
         val state = RichFormat.stateOf(block.paragraphs, sel, f.pendingAtCursor())
         if (characters && from == to) {
             val base = f.pendingAtCursor() ?: RichFormat.styleAt(block.paragraphs, from)
@@ -546,7 +561,9 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         }
         val paragraphs = when (op) {
             is FormatOp.Align -> RichFormat.align(block.paragraphs, from, to, op.align)
-            is FormatOp.ListOf -> RichFormat.list(block.paragraphs, from, to, op.style)
+            is FormatOp.ListOf -> RichFormat.list(block.paragraphs, from, to, op.style, onPage(f.page, block))
+            is FormatOp.Spacing -> RichFormat.spacing(block.paragraphs, from, to, op.times, roomsOf(block), onPage(f.page, block))
+            is FormatOp.Indent -> RichFormat.indent(block.paragraphs, from, to, op.more, roomsOf(block))
             else -> { val on = RichFormat.toggleTarget(op, state); RichFormat.restyle(block.paragraphs, from, to) { RichFormat.apply(op, it, on) } }
         }
         if (whole != null) f.setPending(f.pendingAtCursor()?.let { RichFormat.apply(op, it, true) }, sel.min)
@@ -561,6 +578,18 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         typingBlock = -1 to -1
         persist()
     }
+
+    /** Each paragraph of [block] as it is on [page] itself; null for one that is not there. */
+    private fun onPage(page: Int, block: TextBlock): List<DocParagraph?> {
+        val own = original?.textBlock(page, block.id)?.paragraphs.orEmpty()
+        return block.paragraphs.map { p -> own.firstOrNull { p.samePlace(it) } }
+    }
+
+    private fun roomsOf(block: TextBlock): List<Float> = RichFormat.roomOf(block).let { room -> block.paragraphs.map { room } }
+
+    /** What the format bar shows for the block in hand. */
+    fun formatState(f: RichBlockState, block: TextBlock, own: List<RunStyle>): FormatState =
+        RichFormat.stateOf(block.paragraphs, f.borrowedSelection ?: f.field.selection, f.pendingAtCursor(), own, roomsOf(block))
 
     /** The last step, when it changed a size: the model it made, on which letters and when. */
     private class Sized(val model: DocModel, val selection: TextRange, val at: Long, val range: DocSelection? = null)
@@ -756,7 +785,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     /** What the format bar shows for the selected text: a button is on when all of it is so. */
     fun rangeState(parts: List<DocPart> = parts()): FormatState? {
         val (paragraphs, from, to) = asOne(parts) ?: return null
-        return RichFormat.stateOf(paragraphs, TextRange(from, to), null, ownStyles(parts.first().page, parts.first().block.id))
+        return RichFormat.stateOf(paragraphs, TextRange(from, to), null, ownStyles(parts.first().page, parts.first().block.id), parts.flatMap { roomsOf(it.block) })
     }
 
     /** The blocks of [parts] as one list of paragraphs, and where in its text the selection starts and ends. */
@@ -775,7 +804,9 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
         val state = RichFormat.stateOf(all, TextRange(from, to), null)
         val now: List<DocParagraph> = when (op) {
             is FormatOp.Align -> RichFormat.align(all, from, to, op.align)
-            is FormatOp.ListOf -> RichFormat.list(all, from, to, op.style)
+            is FormatOp.ListOf -> RichFormat.list(all, from, to, op.style, parts.flatMap { onPage(it.page, it.block) })
+            is FormatOp.Spacing -> RichFormat.spacing(all, from, to, op.times, parts.flatMap { roomsOf(it.block) }, parts.flatMap { onPage(it.page, it.block) })
+            is FormatOp.Indent -> RichFormat.indent(all, from, to, op.more, parts.flatMap { roomsOf(it.block) })
             // "Same as PDF" is another font for each block.
             is FormatOp.Font -> parts.flatMap { p -> op.copy(own = ownStyles(p.page, p.block.id)).let { o -> RichFormat.restyle(p.block.paragraphs, p.from, p.to) { RichFormat.apply(o, it, true) } } }
             else -> { val on = RichFormat.toggleTarget(op, state); RichFormat.restyle(all, from, to) { RichFormat.apply(op, it, on) } }

@@ -17,6 +17,9 @@ internal object DocFlow {
     private const val FULL_LINES = 3.5f
     /** Letters this much smaller than the page's, at its foot: a footnote, which belongs to its page. */
     private const val NOTE_SIZE = 0.9f
+    /** A line by itself this near the top of a page (part of its height), and this many letter heights clear of the next, is the page's own head. */
+    private const val HEAD_BAND = 0.08f
+    private const val HEAD_CLEAR = 2f
 
     /** [model] with the words moved, and for each page that got some the page whose fonts they are written in. */
     class Result(val model: DocModel, val fontsFrom: Map<Int, Int>)
@@ -72,7 +75,26 @@ internal object DocFlow {
         // The next page's text lies where this one's does, and is not a chapter that begins on a page of its own.
         val a = bandOf(body(p).first()); val b = bandOf(body(next).first())
         if (abs(a.left - b.left) > a.width * 0.1f || b.width < a.width * 0.6f) return false
-        return (body(next).first() as TextBlock).paragraphs.firstOrNull { it.text.isNotBlank() }?.headingLevel != 1
+        val (top, head) = start(next) ?: return false
+        return top.paragraphs.drop(head).firstOrNull { it.text.isNotBlank() }?.headingLevel != 1
+    }
+
+    /**
+     * Where the text of [p] starts: the block, and how many of its paragraphs are above it. A head that only some pages have ("Mr
+     * Smith, 12 May 2026", the left and the right ones of a book) is not known for one by the others: it is a line by itself at the
+     * page's very top, well clear of what is below it. Words that go on from the page before come under it (F1057). Null when that
+     * line is set as a heading: it may be the page's head or begin a part of the text, where they would come over it.
+     */
+    private fun start(p: DocPage): Pair<TextBlock, Int>? {
+        val blocks = body(p).map { it as TextBlock }
+        val lines = blocks.flatMap { b -> b.paragraphs.mapIndexed { i, q -> Triple(b, i, q) } }.filter { it.third.text.isNotBlank() }
+        val first = lines.firstOrNull() ?: return null
+        val second = lines.getOrNull(1) ?: return first.first to 0
+        val (_, _, head) = first
+        val size = DocLayout.firstSize(head)
+        val alone = head.baseline.isFinite() && head.places.size <= 1 && head.baseline + 0.25f * size <= p.height * HEAD_BAND &&
+            second.third.baseline.let { it.isFinite() && it - head.baseline >= HEAD_CLEAR * maxOf(size, DocLayout.firstSize(second.third)) }
+        return if (!alone) first.first to 0 else if (head.headingLevel > 0) null else second.first to second.second
     }
 
     /** [measure] gives the widths of a page's words, in the fonts of that page and, for the second number, of that one. */
@@ -177,10 +199,11 @@ internal object DocFlow {
 
     /** [next] with what was cut off the page before at its top. */
     private fun put(cut: Cut, was: DocPage, next: DocPage): DocPage {
-        val b = body(next).first() as TextBlock
-        val old = b.paragraphs
+        val (b, above) = start(next) ?: (body(next).first() as TextBlock to 0)
+        val old = b.paragraphs.drop(above)
         val moved = ArrayList(cut.moved)
-        moved[0] = moved[0].copy(firstSize = old.firstOrNull()?.firstSize ?: Float.NaN)
+        // As far under the page's own head as the text was.
+        moved[0] = moved[0].copy(firstSize = old.firstOrNull()?.firstSize ?: Float.NaN, gapBefore = if (above > 0) old.first().gapBefore else Float.NaN)
         val head = old.firstOrNull()
         if (head == null) return next.copy(blocks = next.blocks.map { if (it.id == b.id) b.edited(moved) else it })
         val last = (body(was).last() as TextBlock).paragraphs.last()
@@ -194,7 +217,7 @@ internal object DocFlow {
                 indentLeft = tail.indentLeft, firstSize = head.firstSize
             )
         } else head.copy(gapBefore = usualGap(was, moved.last(), head))
-        return next.copy(blocks = next.blocks.map { if (it.id == b.id) b.edited(moved + joined + old.drop(1)) else it })
+        return next.copy(blocks = next.blocks.map { if (it.id == b.id) b.edited(b.paragraphs.take(above) + moved + joined + old.drop(1)) else it })
     }
 
     /** How far apart two such paragraphs are on [page]; NaN when it has none. */

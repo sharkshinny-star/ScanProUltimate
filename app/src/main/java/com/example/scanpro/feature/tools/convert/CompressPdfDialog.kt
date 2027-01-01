@@ -1,8 +1,5 @@
 package com.example.scanpro.feature.tools.convert
 
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.runtime.mutableIntStateOf
 import com.example.scanpro.feature.tools.ChoiceCard
 import com.example.scanpro.data.prefs.ToolUiPrefs
 import com.example.scanpro.feature.tools.ChoiceGroup
@@ -187,11 +184,7 @@ internal fun CompressPdfDialog(
         if (est?.firstPage?.isNotEmpty() == true && (facts?.pageCount ?: 0) > 1) ToolHint(stringResource(R.string.tools_compress_page1_sample))
         val loaded = facts
         if (loaded != null) {
-// As tall as it has been, so what is below stays put when a choice has less to say (F1003).
-            var tallest by remember { mutableIntStateOf(0) }
-            Box(Modifier.heightIn(min = with(LocalDensity.current) { tallest.toDp() }).onSizeChanged { if (it.height > tallest) tallest = it.height }, propagateMinConstraints = true) {
-                PdfOutcomeRow(loaded, if (est == null || expected == null) null else PdfOutcome(pages = loaded.pageCount ?: est.pageCount, bytes = expected))
-            }
+            PdfOutcomeRow(loaded, if (est == null || expected == null) null else PdfOutcome(pages = loaded.pageCount ?: est.pageCount, bytes = expected))
         }
         ToolTour("compress", ready = est != null && !isCustomTarget)
         ToolSection(stringResource(R.string.pages_compress_level)) {

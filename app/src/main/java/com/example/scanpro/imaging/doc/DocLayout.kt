@@ -100,7 +100,8 @@ internal object DocLayout {
         // The words start where they are on the page; in a new item, past the marker when it is wider than the indent.
         val firstLeft = when {
             !list -> inner + p.firstIndent
-            p.places.isNotEmpty() && right.isFinite() -> maxOf(inner, p.places.first().left)
+            // (Moved in or out with the item's indent, F1052.)
+            p.places.isNotEmpty() && right.isFinite() -> maxOf(inner, p.places.first().left + if (onPage == null) 0f else p.indentLeft - onPage.indentLeft)
             else -> maxOf(inner, marker?.let { it.right + measure.width(" ", fallback) } ?: inner)
         }
         // A line as long as the paragraph has on the page fits, also when it reaches past the column's other lines.
@@ -119,7 +120,7 @@ internal object DocLayout {
             val last = n == ranges.lastIndex
             val place = page?.placeOf(a) ?: -1
             // As far below the line above as it is on the page, when that is the line above there too.
-            val pitch = if (n > 0 && place > 0 && lines[n - 1].place == place - 1) page!!.pitch(place) else null
+            val pitch = if (n > 0 && place > 0 && lines[n - 1].place == place - 1) page!!.pitch(place) * (p.lineSpacing / onPage!!.lineSpacing) else null
             val same = if (place >= 0) page!!.unchanged(place, a, b) else null
             if (same != null) {
                 if (n > 0) baseline += pitch ?: step(p, same.size)
@@ -408,9 +409,9 @@ internal object DocLayout {
         }
 
         companion object {
-            /** Null when the lines of [was] are not known, or [p] is not set as it was: then all of it is laid out anew. [right] is where its lines end. */
+            /** Null when the lines of [was] are not known, or [p] is not set as it was: then all of it is laid out anew. Lines only further apart break as they did. [right] is where its lines end. */
             fun of(was: DocParagraph, p: DocParagraph, new: Letters, measure: TextShaper, right: Float, spareLeft: Float, spareRight: Float): PageLines? {
-                if (!placesKnown(was) || p.align != was.align || p.indentLeft != was.indentLeft || p.indentRight != was.indentRight || p.firstIndent != was.firstIndent || p.lineSpacing != was.lineSpacing) return null
+                if (!placesKnown(was) || p.align != was.align || !p.setIn(was)) return null
                 val old = Letters(was, measure)
                 old.fitTabs(was)
                 return PageLines(was, old, p, new, spareLeft, spareRight).apply {
@@ -496,10 +497,16 @@ internal object DocLayout {
             val b = indexOf(p)
             return if (a >= 0 && b > a + 1) extracted[a + 1].gapBefore.takeIf { it.isFinite() } ?: p.gapBefore else p.gapBefore
         }
+        /** How much more room the line spacing chosen here asks for above the first line of [p], as in a word processor: one line by itself moves too (F1052). */
+        fun lead(p: DocParagraph): Float {
+            val was = if (running) null else extracted.firstOrNull { p.samePlace(it) }
+            return if (was == null || was.lineSpacing == p.lineSpacing) 0f else step(p, firstSize(p)) - step(was, firstSize(p))
+        }
         block.paragraphs.forEachIndexed { k, p ->
             val first = when {
-                k == 0 -> (block.baseline.takeIf { it.isFinite() } ?: p.baseline.takeIf { it.isFinite() } ?: (block.region.top + firstSize(p) * 0.8f)) + dy
-                p.gapBefore.isFinite() -> previousLast + gapOf(paras.lastOrNull()?.paragraph, p)
+                k == 0 -> (block.baseline.takeIf { it.isFinite() } ?: p.baseline.takeIf { it.isFinite() } ?: (block.region.top + firstSize(p) * 0.8f)) + dy + lead(p).coerceAtLeast(0f)
+                // Closer together, but never closer than its own lines are.
+                p.gapBefore.isFinite() -> previousLast + gapOf(paras.lastOrNull()?.paragraph, p).let { gap -> lead(p).let { if (it < 0f) maxOf(gap + it, minOf(gap, step(p, firstSize(p)))) else gap + it } }
                 else -> previousLast + p.spaceBefore + (paras.lastOrNull()?.paragraph?.spaceAfter ?: 0f) + step(p, firstSize(p))
             }.let { at -> p.grid?.let { g -> (if (k == 0) at - 0.8f * firstSize(p) else previousLast + NewGrid.ABOVE * firstSize(p)) + g.height(firstSize(p)) + NewGrid.UNDER * firstSize(p) } ?: at }
             // Left as it is on the page: its lines are known, there is nothing to lay out.

@@ -308,13 +308,12 @@ internal object DocImagePick {
     /**
      * Puts the chosen picture [made] (from [copyIn]) in place of picture [id] of [page]. The app may have been ended
      * while the phone's chooser was open; the choice then arrives while the document is being read again, and this
-     * waits for it (up to [waitMs]). False when there is nothing to put or no such picture to replace: the copy is
+     * waits for it ([ready]). False when there is nothing to put or no such picture to replace: the copy is
      * then deleted, so it does not stay in the session's folder.
      */
-    suspend fun put(vm: DocEditViewModel, page: Int, id: Int, made: Pair<File, Float>?, waitMs: Long = MODEL_WAIT_MS): Boolean {
+    suspend fun put(vm: DocEditViewModel, page: Int, id: Int, made: Pair<File, Float>?, waitMs: Long = MODEL_WAIT_MS, writing: () -> Boolean = { false }): Boolean {
         if (made == null) return false
-        var waited = 0L
-        while (vm.model == null && !vm.failed && waited < waitMs) { delay(50); waited += 50 }
+        ready(vm, waitMs, writing)
         val now = vm.model?.image(page, id)?.takeIf { it.lock == null && !it.deleted }
         if (now == null) {
             withContext(Dispatchers.IO) { made.first.delete() }
@@ -322,6 +321,15 @@ internal object DocImagePick {
         }
         vm.replaceImage(page, id, made.first.path, DocImageMove.fitted(now.rect, made.second))
         return true
+    }
+
+    /**
+     * Waits (up to [waitMs]) until the document is read and no working copy is being [writing]: that copy then takes the place
+     * of the changes so far, and a picture put in meanwhile went with them without a word (F1058).
+     */
+    suspend fun ready(vm: DocEditViewModel, waitMs: Long = MODEL_WAIT_MS, writing: () -> Boolean) {
+        var waited = 0L
+        while ((vm.model == null && !vm.failed || writing()) && waited < waitMs) { delay(50); waited += 50 }
     }
 
     /** A new PNG in [dir] as [write] makes it, and its width over its height; null when it cannot be made. */

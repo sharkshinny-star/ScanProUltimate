@@ -3,12 +3,15 @@ package com.example.scanpro.feature.tools.edit.doc
 import androidx.compose.ui.text.TextRange
 import com.example.scanpro.imaging.PdfTextEditor
 import com.example.scanpro.imaging.PdfTextEditor.ListStyle
+import com.example.scanpro.imaging.doc.BlockKind
 import com.example.scanpro.imaging.doc.DocAlign
 import com.example.scanpro.imaging.doc.DocParagraph
 import com.example.scanpro.imaging.doc.DocRun
 import com.example.scanpro.imaging.doc.RunStyle
+import com.example.scanpro.imaging.doc.TextBlock
+import kotlin.math.abs
 
-/** What the formatting bar can do (R4). Character formats go to the selection (or the typing style at the cursor); align and lists to paragraphs. */
+/** What the formatting bar can do (R4). Character formats go to the selection (or the typing style at the cursor); align, lists, spacing and indent to paragraphs. */
 internal sealed interface FormatOp {
     data object Bold : FormatOp
     data object Italic : FormatOp
@@ -20,6 +23,13 @@ internal sealed interface FormatOp {
     data class Font(val family: PdfTextEditor.Family, val own: List<RunStyle> = emptyList()) : FormatOp
     data class Align(val align: DocAlign) : FormatOp
     data class ListOf(val style: ListStyle) : FormatOp
+    /** The lines [times] single spacing apart (F1052). */
+    data class Spacing(val times: Float) : FormatOp
+    /** One step further in from the left, or back out. */
+    data class Indent(val more: Boolean) : FormatOp
+
+    /** True for what is done to whole paragraphs, not to letters. */
+    val ofParagraphs: Boolean get() = this is Align || this is ListOf || this is Spacing || this is Indent
 }
 
 /** The bar's buttons as they should look: which toggles are on, the size and colour at the cursor, the paragraph's align and list. */
@@ -27,7 +37,13 @@ internal data class FormatState(
     val bold: Boolean, val italic: Boolean, val underline: Boolean, val size: Float, val colour: Int,
     val align: DocAlign, val list: ListStyle,
     /** The font at the cursor: the PDF's own ([PdfTextEditor.Family.ORIGINAL]) or the family chosen here. */
-    val family: PdfTextEditor.Family = PdfTextEditor.Family.ORIGINAL
+    val family: PdfTextEditor.Family = PdfTextEditor.Family.ORIGINAL,
+    /** Which of [RichFormat.SPACINGS] the paragraphs have; null for another one, or several. */
+    val spacing: Float? = null,
+    /** Whether the paragraphs can go a step further in, and back out. */
+    val indentMore: Boolean = false, val indentLess: Boolean = false,
+    /** False for text whose spacing and indent are the page's own: a running head, words on a scan. */
+    val spaced: Boolean = false
 )
 
 /**
@@ -39,6 +55,13 @@ internal object RichFormat {
     const val MAX_SIZE = 72f
     private const val LIST_INDENT = 18f
     private const val MARKER_HANG = -14f
+
+    /** The line spacings offered, as in a word processor: times single spacing. */
+    val SPACINGS = listOf(1f, 1.15f, 1.5f, 2f)
+    /** [DocParagraph.lineSpacing] of single spacing. */
+    private const val SINGLE = 1.2f
+    /** How far one step in or out goes (points): as far as a list is set in. */
+    private const val INDENT_STEP = 18f
 
     private fun bounds(paragraphs: List<DocParagraph>): List<IntRange> {
         var at = 0
@@ -86,18 +109,62 @@ internal object RichFormat {
         }
     }
 
-    fun stateOf(paragraphs: List<DocParagraph>, selection: TextRange, pending: RunStyle?, own: List<RunStyle> = emptyList()): FormatState {
+    /** [rooms]: for each paragraph how wide its column is, 0 where its spacing and indent are the page's own. */
+    fun stateOf(
+        paragraphs: List<DocParagraph>, selection: TextRange, pending: RunStyle?, own: List<RunStyle> = emptyList(), rooms: List<Float> = emptyList()
+    ): FormatState {
         val from = selection.min; val to = selection.max
         val styles = if (from < to) stylesIn(paragraphs, from, to).ifEmpty { listOf(styleAt(paragraphs, to)) } else listOf(pending ?: styleAt(paragraphs, from))
         val first = styles.first()
-        val hit = touched(paragraphs, from, to).map { paragraphs[it] }
+        val touched = touched(paragraphs, from, to)
+        val hit = touched.map { paragraphs[it] }
+        val set = touched.map { paragraphs[it] to rooms.getOrElse(it) { 0f } }.filter { (_, room) -> room > 0f }
         return FormatState(
             bold = styles.all { it.bold }, italic = styles.all { it.italic }, underline = styles.all { it.underline },
             size = first.size, colour = first.colour,
             align = hit.firstOrNull()?.align ?: DocAlign.LEFT,
             list = hit.map { it.list }.distinct().singleOrNull() ?: ListStyle.NONE,
-            family = familyShown(first, own)
+            family = familyShown(first, own),
+            spacing = set.map { (p, _) -> spacingShown(p) }.distinct().singleOrNull(),
+            indentMore = set.any { (p, room) -> indented(p, true, room) != p }, indentLess = set.any { (p, room) -> indented(p, false, room) != p },
+            spaced = set.isNotEmpty()
         )
+    }
+
+    /** The one of [SPACINGS] [p]'s lines are apart, near enough; null for none of them. */
+    private fun spacingShown(p: DocParagraph): Float? = SPACINGS.firstOrNull { abs(p.lineSpacing / SINGLE - it) < 0.07f }
+
+    /** [p] a step further in, or back out: never out of its column [room] wide, a list's marker included, nor over half way into it. */
+    private fun indented(p: DocParagraph, more: Boolean, room: Float): DocParagraph {
+        if (room <= 0f) return p
+        val least = maxOf(0f, -p.firstIndent)
+        val to = if (more) p.indentLeft + INDENT_STEP else maxOf(p.indentLeft - INDENT_STEP, least)
+        return if (more && to > room / 2f || !more && to >= p.indentLeft) p else p.copy(indentLeft = to)
+    }
+
+    /**
+     * The paragraphs the selection touches with their lines [times] single spacing apart; [rooms] as in [stateOf]. One that had
+     * that spacing on the page ([was], for each paragraph as it was there) gets exactly that again.
+     */
+    fun spacing(paragraphs: List<DocParagraph>, from: Int, to: Int, times: Float, rooms: List<Float>, was: List<DocParagraph?> = emptyList()): List<DocParagraph> {
+        val hit = touched(paragraphs, from, to).filter { rooms.getOrElse(it) { 0f } > 0f }.toSet()
+        return paragraphs.mapIndexed { i, p ->
+            if (i !in hit || spacingShown(p) == times) p
+            else p.copy(lineSpacing = was.getOrNull(i)?.takeIf { spacingShown(it) == times }?.lineSpacing ?: (times * SINGLE))
+        }
+    }
+
+    /** The paragraphs the selection touches one step further in, or back out; [rooms] as in [stateOf]. */
+    fun indent(paragraphs: List<DocParagraph>, from: Int, to: Int, more: Boolean, rooms: List<Float>): List<DocParagraph> {
+        val hit = touched(paragraphs, from, to).toSet()
+        return paragraphs.mapIndexed { i, p -> if (i in hit) indented(p, more, rooms.getOrElse(i) { 0f }) else p }
+    }
+
+    /** How wide the column of [block] is for its paragraphs' indent; 0 when spacing and indent are not for this kind of text. */
+    fun roomOf(block: TextBlock): Float {
+        if (block.kind == BlockKind.HEADER_FOOTER || block.kind == BlockKind.OCR || block.kind == BlockKind.TURNED) return 0f
+        val band = block.band ?: block.region
+        return maxOf(band.right, block.roomRight.takeIf { it.isFinite() } ?: band.right) - band.left
     }
 
     /** Which font choice [style] stands for: "Same as PDF" for any of the PDF's own fonts, and for what the block had ([own]). */
@@ -185,13 +252,13 @@ internal object RichFormat {
         return paragraphs.mapIndexed { i, p -> if (i in hit && p.align != align) p.copy(align = align) else p }
     }
 
-    /** A bulleted or numbered list on the paragraphs the selection touches; off again when they all are one already. */
-    fun list(paragraphs: List<DocParagraph>, from: Int, to: Int, style: ListStyle): List<DocParagraph> {
+    /** A bulleted or numbered list on the paragraphs the selection touches; off again when they all are one already. [was]: each as it was on the page. */
+    fun list(paragraphs: List<DocParagraph>, from: Int, to: Int, style: ListStyle, was: List<DocParagraph?> = emptyList()): List<DocParagraph> {
         val hit = touched(paragraphs, from, to).toSet()
         val off = hit.isNotEmpty() && hit.all { paragraphs[it].list == style }
         val out = paragraphs.mapIndexed { i, p ->
             if (i !in hit) p
-            else if (off) unlisted(p)
+            else if (off) unlisted(p, was.getOrNull(i))
             else p.copy(
                 list = style, listMarker = if (style == ListStyle.BULLET) "•" else "",
                 indentLeft = maxOf(p.indentLeft, LIST_INDENT), firstIndent = if (p.list == ListStyle.NONE) MARKER_HANG else p.firstIndent
@@ -200,8 +267,15 @@ internal object RichFormat {
         return ListNumbers.after(paragraphs, out)
     }
 
-    /** [p] as plain text: no marker, and no indent for one. */
-    fun unlisted(p: DocParagraph): DocParagraph = p.copy(list = ListStyle.NONE, listMarker = "", markerStyle = null, indentLeft = 0f, firstIndent = 0f)
+    /**
+     * [p] as plain text: no marker, and no indent for one. One that was plain text on the page ([was]) is set in as it was
+     * there, and one set in further than a list is stays so.
+     */
+    private fun unlisted(p: DocParagraph, was: DocParagraph?): DocParagraph {
+        val plain = was?.takeIf { it.list == ListStyle.NONE && it.listMarker.isEmpty() }
+        val left = if (p.firstIndent == MARKER_HANG && p.indentLeft > LIST_INDENT) p.indentLeft else plain?.indentLeft ?: 0f
+        return p.copy(list = ListStyle.NONE, listMarker = "", markerStyle = null, indentLeft = left, firstIndent = plain?.firstIndent ?: 0f)
+    }
 
     /**
      * The empty list item Enter was pressed in, when [text] is [paragraphs]' text with only that new line more: the list
@@ -218,7 +292,7 @@ internal object RichFormat {
 
     /** [paragraphs] with item [i] made plain text, the items after it counted again. */
     fun endList(paragraphs: List<DocParagraph>, i: Int): List<DocParagraph> =
-        ListNumbers.after(paragraphs, paragraphs.mapIndexed { k, p -> if (k == i) unlisted(p) else p })
+        ListNumbers.after(paragraphs, paragraphs.mapIndexed { k, p -> if (k == i) unlisted(p, null) else p })
 
     /** Where paragraph [i] starts in the block's text. */
     fun startOf(paragraphs: List<DocParagraph>, i: Int): Int = start(bounds(paragraphs)[i])
