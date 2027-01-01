@@ -475,7 +475,7 @@ fun ScanProApp(
                             // tab draws the same banner from its own progress, so it is left out there.
                             val backgroundTool by viewModel.backgroundTool.collectAsStateWithLifecycle()
                             val toolBanner = backgroundTool?.takeIf { currentRoute != ScanProDestinations.TOOLS }
-                                ?.let { com.example.scanpro.core.designsystem.BackgroundToolBanner(it.status, it.stop) }
+                                ?.let { com.example.scanpro.core.designsystem.BackgroundToolBanner(it.status, it.stop, it.progress) }
                             androidx.compose.runtime.CompositionLocalProvider(
                                 com.example.scanpro.core.designsystem.LocalBackgroundToolBanner provides toolBanner
                             ) {

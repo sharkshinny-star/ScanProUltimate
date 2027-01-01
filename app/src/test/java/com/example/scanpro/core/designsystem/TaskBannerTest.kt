@@ -1,5 +1,17 @@
 package com.example.scanpro.core.designsystem
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
@@ -84,6 +96,24 @@ class TaskBannerTest {
         show(busy = false, status = "Reading text…")
         compose.mainClock.advanceTimeBy(1_400)
         compose.onNodeWithText("Stop").assertDoesNotExist()
+    }
+
+    /** F991: the ring says how far the task is, keeps its size, and circles when the task cannot say. */
+    @Test
+    fun `the ring fills with the task's own progress and stays in the banner`() {
+        var progress by mutableStateOf<Float?>(null)
+        compose.setContent {
+            ScanProTheme(themeMode = ThemeMode.LIGHT) {
+                Box(Modifier.width(360.dp)) { TaskBanner(status = "Reading text on 12 pages…", onStop = {}, progress = progress) }
+            }
+        }
+        val ring = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo))
+        ring.assertDoesNotExist()
+        progress = 0.25f
+        ring.assertRangeInfoEquals(ProgressBarRangeInfo(0.25f, 0f..1f)).assertWidthIsEqualTo(26.dp).assertHeightIsEqualTo(26.dp)
+        progress = 1.5f
+        ring.assertRangeInfoEquals(ProgressBarRangeInfo(1f, 0f..1f))
+        compose.onNodeWithText("Stop").assertExists()
     }
 
     @Test

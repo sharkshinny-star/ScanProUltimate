@@ -6,6 +6,10 @@ import com.example.scanpro.core.designsystem.DarkChrome
 import com.example.scanpro.core.designsystem.ScanProTheme
 import com.example.scanpro.core.designsystem.rememberMotionEnabled
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
@@ -693,9 +697,11 @@ private const val BEAM_SWEEP_MS = 1_400L
 /**
  * A small ring in the brand colours, circling with a mint head: the busy mark beside a line of text, where the
  * page of [ProcessingAnimation] would be too small to read. Stays still, part filled, with animations off.
+ * With [progress] (0 to 1) it is filled that far from the top instead, and says so to a screen reader (F991).
  */
 @Composable
-fun TaskRing(modifier: Modifier = Modifier, size: Dp = 24.dp) {
+fun TaskRing(modifier: Modifier = Modifier, size: Dp = 24.dp, progress: Float? = null) {
+    if (progress != null) { FilledTaskRing(modifier, size, progress); return }
     val motion = rememberMotionEnabled()
     val clock = rememberLoopClock(motion)
     val brand = ScanProTheme.colors
@@ -730,6 +736,31 @@ fun TaskRing(modifier: Modifier = Modifier, size: Dp = 24.dp) {
                 style = Stroke(width = stroke, cap = StrokeCap.Round)
             )
         }
+    }
+}
+
+/** [TaskRing] for a task that knows how far it is: no loop runs, it is drawn again only when the figure moves. */
+@Composable
+private fun FilledTaskRing(modifier: Modifier, size: Dp, progress: Float) {
+    val target = progress.coerceIn(0f, 1f)
+    val shown = animateFloatAsState(target, if (rememberMotionEnabled()) tween(300) else snap(), label = "task-ring")
+    val brand = ScanProTheme.colors
+    val track = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+    Canvas(modifier.semantics { progressBarRangeInfo = ProgressBarRangeInfo(target, 0f..1f) }.size(size)) {
+        val stroke = this.size.minDimension * 0.13f
+        val radius = this.size.minDimension / 2f - stroke
+        val centre = Offset(this.size.width / 2f, this.size.height / 2f)
+        drawCircle(track, radius = radius, center = centre, style = Stroke(width = stroke))
+        drawArc(
+            color = brand.gradientStart,
+            startAngle = -90f,
+            // A first sliver, so a task that has just begun does not look empty.
+            sweepAngle = 360f * shown.value.coerceAtLeast(0.03f),
+            useCenter = false,
+            topLeft = Offset(centre.x - radius, centre.y - radius),
+            size = Size(radius * 2f, radius * 2f),
+            style = Stroke(width = stroke, cap = StrokeCap.Round)
+        )
     }
 }
 

@@ -155,6 +155,19 @@ class DocRealPageTest {
         assertTrue("left ${now.minOf { it.left }}, right ${now.maxOf { it.right }}", now.minOf { it.left } > 213f && now.maxOf { it.right } < 348f)
     }
 
+    /** F990: a journal's two columns with little more than one em between them. */
+    @Test fun columnsSetCloseToEachOtherAreReadApart() {
+        val left = (0..9).joinToString("") { line(60, 700 - it * 14, "Left line $it runs over the whole width of it") }
+        val edge = spans(page(left)).maxOf { it.right }.toInt() + 1
+        val file = page(left + (0..9).joinToString("") { line(edge + 12, 700 - it * 14, "Right line $it runs over the whole width") })
+        val blocks = model(file).pages[0].editBlocks
+        assertTrue(blocks.joinToString { it.text }, blocks.none { "Left" in it.text && "Right" in it.text })
+        // As drawn, not by [spans]: that reads two words this close as one line.
+        fun right(pdf: File) = Regex("BT[^B]*\\(Right line[^)]*\\) Tj").findAll(content(pdf)).map { it.value.replace(Regex("\\s+"), " ") }.toList()
+        assertEquals(10, right(file).size)
+        assertEquals("the other column is drawn as it was", right(file), right(changed(file, "line 4 runs", "line 4 turns")))
+    }
+
     /** F960: the hidden layer's small print under a large stamp word is not that word. */
     @Test fun hiddenWordsUnderLargePrintStay() {
         val hidden = (0 until 8).joinToString("") { "BT 3 Tr /F1 11 Tf 1 0 0 1 60 ${560 - it * 16} Tm (${it + 1}. The tenant and the landlord agree clause $it) Tj 0 Tr ET\n" }

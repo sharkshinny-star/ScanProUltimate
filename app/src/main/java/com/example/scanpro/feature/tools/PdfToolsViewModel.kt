@@ -363,7 +363,7 @@ class PdfToolsViewModel @Inject constructor(
         val waits = _waiting.value
         operations.setBackgroundTool(
             when {
-                running != null -> BackgroundTool(running.subtitle?.takeIf { it.isNotBlank() } ?: running.title, ::cancel)
+                running != null -> BackgroundTool(running.subtitle?.takeIf { it.isNotBlank() } ?: running.title, ::cancel, running.fraction)
                 waits != null -> BackgroundTool(waits.status, waits.job::cancel)
                 else -> null
             }

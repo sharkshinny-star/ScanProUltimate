@@ -194,4 +194,15 @@ class BatchToolsTest {
         assertTrue(store.save(BatchChain("Send out", listOf(BatchStep.Flatten))))
         assertEquals(BatchChainStore.MAX_CHAINS, store.load().size)
     }
+
+    /** F964: one of several files being too big is a line in the list at the end, not a pop-up over the others. */
+    @Test fun aFileThatIsTooBigIsListedWithoutAPopUp() = runBlocking {
+        val big = File(inputs, "big.pdf")
+        java.io.RandomAccessFile(big, "rw").use { it.setLength(PdfToolsEngine.MAX_TOOL_INPUT_BYTES + 1) }
+        com.example.scanpro.core.util.FileLimits.clear()
+        val outcome = BatchTools.run(context, listOf(pdf("one"), Uri.fromFile(big), pdf("two")), listOf(BatchStep.PageNumbers()), null, out, ::nameOf) { _, _, _, _ -> }
+        assertEquals(2, outcome.outputs.size)
+        assertEquals(listOf("big"), outcome.skipped.map { it.fileName })
+        assertEquals(null, com.example.scanpro.core.util.FileLimits.tooBig.value)
+    }
 }

@@ -1,5 +1,8 @@
 package com.example.scanpro.feature.tools.edit.doc
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
@@ -111,5 +114,22 @@ class PageAloneTest {
         source.close()
         val until = System.currentTimeMillis() + 10_000
         while (names().isNotEmpty()) { check(System.currentTimeMillis() < until) { "copies left: ${names()}" }; Thread.sleep(20) }
+    }
+
+    /** F962: the page is written by a step that does not notice the stop; left at any moment, no copy of it may stay. */
+    @Test fun leavingWhileAPageIsTakenOutLeavesNoCopyOfIt() = runBlocking {
+        val file = pdf()
+        val model = PdfDocPageSource.extract(context, Uri.fromFile(file))
+        for (wait in listOf(0L, 5L, 20L, 60L, 150L)) {
+            val source = PdfDocPageSource(context, Uri.fromFile(file))
+            val asked = launch(Dispatchers.Default) { source.editedPage(1, model, model, 200) }
+            delay(wait)
+            asked.cancel()
+            source.close()
+            asked.join()
+            fun left() = listOf(kept, context.cacheDir).flatMap { dir -> dir.listFiles().orEmpty().toList() }.map { it.name }.filter { it.startsWith("page_") || it.startsWith("pdfedit_docsrc") }
+            val until = System.currentTimeMillis() + 10_000
+            while (left().isNotEmpty()) { check(System.currentTimeMillis() < until) { "left after $wait ms: ${left()}" }; Thread.sleep(20) }
+        }
     }
 }

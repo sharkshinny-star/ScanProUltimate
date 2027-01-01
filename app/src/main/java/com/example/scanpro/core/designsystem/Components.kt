@@ -464,23 +464,24 @@ fun TopBarWithProgress(busy: Boolean, onStop: (() -> Unit)? = null, status: Stri
  * by the shell around every screen except Tools, which draws the same banner from its own progress; null when none runs.
  * Read by [TopBarWithProgress] (Home, Files, a document) and [BackgroundToolBannerSlot] (Settings).
  */
-data class BackgroundToolBanner(val status: String, val onStop: () -> Unit)
+data class BackgroundToolBanner(val status: String, val onStop: () -> Unit, val progress: Float? = null)
 
 val LocalBackgroundToolBanner = androidx.compose.runtime.staticCompositionLocalOf<BackgroundToolBanner?> { null }
 
 /** The banner of a tool kept running in the background, in a tab's top-bar slot: bounded like the task banner itself, nothing when none runs. */
 @Composable
 fun BackgroundToolBannerSlot() {
-    LocalBackgroundToolBanner.current?.let { TaskBanner(status = it.status, onStop = it.onStop) }
+    LocalBackgroundToolBanner.current?.let { TaskBanner(status = it.status, onStop = it.onStop, progress = it.progress) }
 }
 
 /**
  * What is running, and the way to stop it, in one place: a small circling ring, the task's own words ([status];
  * "Working on your document…" when the screen has none to give) and a Stop button. It replaces a bare "Stop" at the
  * right edge under the bar (2026-11-19): on Home, whose title is the greeting, nothing said what was being stopped.
+ * With [progress] the ring fills as the work gets done (F991) instead of only circling.
  */
 @Composable
-internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier, showStop: Boolean = true) {
+internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier = Modifier, showStop: Boolean = true, progress: Float? = null) {
     androidx.compose.material3.Surface(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
         shape = RoundedCornerShape(18.dp),
@@ -490,7 +491,7 @@ internal fun TaskBanner(status: String?, onStop: () -> Unit, modifier: Modifier 
             Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TaskRing(size = 26.dp)
+            TaskRing(size = 26.dp, progress = progress)
             Spacer(Modifier.width(12.dp))
             Text(
                 text = status?.takeIf { it.isNotBlank() } ?: stringResource(R.string.operation_notification_working),

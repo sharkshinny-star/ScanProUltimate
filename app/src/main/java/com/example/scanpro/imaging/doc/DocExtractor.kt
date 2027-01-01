@@ -490,12 +490,19 @@ internal object DocExtractor {
      * gutter at least 1.5 em wide with text on both sides; such a group (three bands or more, two with text on both
      * sides) is cut into columns, read left to right, each cut again. So are columns whose lines are at different heights,
      * with no clear gap across both: three lines on each side beside each other (F896). Everything else reads as one flow, top
-     * to bottom.
+     * to bottom, unless it shows a [narrow] gutter on a second look: journals set their columns as close as one em, which is taken
+     * for a gutter only with five full lines of text at least on either side of it (F990).
      */
-    private fun cut(items: List<Item>, extent: DocRect, column: Int, out: MutableList<Leaf>, bodySize: Float, fitRight: Float = extent.right) {
+    private fun cut(
+        items: List<Item>, extent: DocRect, column: Int, out: MutableList<Leaf>, bodySize: Float, fitRight: Float = extent.right, narrow: Boolean = false
+    ) {
         if (items.isEmpty()) return
         val em = items.filterIsInstance<Item.Line>().map { it.line.size }.sorted().let { if (it.isEmpty()) bodySize else it[it.size / 2] }
-        val gutterMin = 1.5f * em
+        val gutterMin = (if (narrow) 0.9f else 1.5f) * em
+        fun fullLines(g: FloatArray, all: List<Item>): Boolean {
+            val long = all.filter { it is Item.Line && it.rect.width >= 12f * em }
+            return long.count { it.rect.right in g[0] - 3f * em..g[0] + 0.5f } >= 5 && long.count { it.rect.left in g[1] - 0.5f..g[1] + 2f * em } >= 5
+        }
         val sorted = items.sortedBy { it.rect.top }
         val bands = ArrayList<MutableList<Item>>()
         var bandBottom = Float.NEGATIVE_INFINITY
@@ -531,7 +538,7 @@ internal object DocExtractor {
                 val joined = widest(gutters(merged, all))
                 // A band joins the columns above only if the gutter keeps most of its width on both sides: a title
                 // centred over two columns narrows it and stays out.
-                if (joined > 0f && joined >= 0.7f * widest(gutters(gaps, band)) && joined >= 0.7f * widest(gutters(last.gaps, groupItems))) {
+                if (joined > 0f && (narrow || joined >= 0.7f * widest(gutters(gaps, band)) && joined >= 0.7f * widest(gutters(last.gaps, groupItems)))) {
                     last.bands += band; last.gaps = merged; continue
                 }
             }
@@ -542,7 +549,9 @@ internal object DocExtractor {
         var nextColumn = column
         fun flushFlow() {
             if (flow.isEmpty()) return
-            out += Leaf(flow.toList(), extent.copy(top = flow.minOf { it.rect.top }, bottom = flow.maxOf { it.rect.bottom }), column, maxOf(fitRight, extent.right))
+            val band = extent.copy(top = flow.minOf { it.rect.top }, bottom = flow.maxOf { it.rect.bottom })
+            if (narrow || flow.size < 10) out += Leaf(flow.toList(), band, column, maxOf(fitRight, extent.right))
+            else cut(flow.toList(), band, column, out, bodySize, fitRight, narrow = true)
             flow.clear()
         }
         fun beside(g: FloatArray, all: List<Item>): Boolean {
@@ -556,7 +565,7 @@ internal object DocExtractor {
             val all = group.bands.flatten()
             val gs = gutters(group.gaps, all)
             val twoSided = gs.firstOrNull()?.let { g -> group.bands.count { b -> b.any { it.rect.right <= g[0] + 0.5f } && b.any { it.rect.left >= g[1] - 0.5f } } } ?: 0
-            if (gs.isEmpty() || (group.bands.size < 3 || twoSided < 2) && !beside(gs.first(), all)) { flow += all; continue }
+            if (gs.isEmpty() || (group.bands.size < 3 || twoSided < 2) && !beside(gs.first(), all) || narrow && gs.any { !fullLines(it, all) }) { flow += all; continue }
             flushFlow()
             val edges = listOf(extent.left) + gs.flatMap { listOf(it[0], it[1]) } + listOf(extent.right)
             for (c in 0..gs.size) {
@@ -577,6 +586,12 @@ internal object DocExtractor {
     private const val SENTENCE_END = ".!?:;"
     private val BULLET = Regex("^([•◦▪▫‣⁃∙·●○■□➢➤►▶✓✔✗\\-–—*\uF0B7\uF0A7\uF076\uF0D8\uF0FC])\\s+")
     private val NUMBER = Regex("^((\\d{1,3}(\\.\\d{1,3})*|[a-z]|[ivxlcdm]{1,5}|[IVXLCDM]{1,5}|[A-H])[.)]|\\((\\d{1,3}|[a-z]|[ivxlcdm]{1,5})\\))\\s+")
+
+    /** What of [text] goes to the next line in one piece: a word, or one letter where a line may end after any (Chinese, Japanese; F990). */
+    private fun firstWord(text: String): String {
+        val first = if (text.isEmpty()) return text else text.codePointAt(0)
+        return if (Character.isIdeographic(first) || first in 0x3040..0x30FF) text.substring(0, Character.charCount(first)) else text.substringBefore(' ')
+    }
 
     /** A marker with nothing after it: a line of its own only because its words are a wide gap away, or drawn separately. */
     internal val MARK_ALONE = Regex("^([•◦▪▫‣⁃∙·●○■□➢➤►▶✓✔✗\\-–—*\uF0B7\uF0A7\uF076\uF0D8\uF0FC]|(\\d{1,3}|[a-z])[.)]|\\((\\d{1,3}|[a-z])\\))$")
@@ -673,7 +688,7 @@ internal object DocExtractor {
                 // (In a narrow cell a short line is only one before a long word.)
                 val short = !hyphen && align == null && prev.right < band.right - band.width * 0.5f
                 // The line broke early on purpose when the next line's first word would have fitted after it.
-                val firstWord = line.runs.first().let { r -> val w = r.text.substringBefore(' '); (r.right - r.left) * w.length / r.text.length.coerceAtLeast(1) }
+                val firstWord = line.runs.first().let { r -> val w = firstWord(r.text); (r.right - r.left) * w.length / r.text.length.coerceAtLeast(1) }
                 val end = if (byWidth) band.left + prev.right - prev.left else prev.right
                 val roomLeft = !hyphen && end + 0.3f * size + firstWord * 1.25f < maxOf(fitRight, band.right) - 1f
                 sameSize && stepOk && !marker && !dotted(line) && !boldChange && leftOk && !short && !roomLeft && !prev.text.endsWith('\t')

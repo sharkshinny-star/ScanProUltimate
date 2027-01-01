@@ -48,7 +48,7 @@ data class UiMessage(
  * A PDF tool the person sent to the background ("Keep using the app", U30): what it is doing, in the words of the task
  * banner, and the way to stop it. Every tab that has a banner slot shows it while it runs.
  */
-data class BackgroundTool(val status: String, val stop: () -> Unit)
+data class BackgroundTool(val status: String, val stop: () -> Unit, val progress: Float? = null)
 
 /** A scan that has just been saved as document [id]; [session] is the scanner session it came from, or null when not known. */
 data class SavedScanAnnouncement(val id: String, val session: String? = null) {
