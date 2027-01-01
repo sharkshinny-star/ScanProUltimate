@@ -286,10 +286,10 @@ class ViewerFirstPageOrderTest {
 
     private fun shows(matcher: SemanticsMatcher) = rule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
 
-    /** Every page's size has been read, and the strip (which a single page has not) has at least one small picture. */
+    /** Every page's size has been read (a page asked for twice counts once), and the strip (which a single page has not) has at least one small picture. */
     private fun restIsDone(): Boolean {
         val uses = RecordingPdfRenderer.uses.toList()
-        return uses.count { it.width == 0 } >= RecordingPdfRenderer.pages &&
+        return uses.filter { it.width == 0 }.distinctBy { it.page }.size >= RecordingPdfRenderer.pages &&
             (RecordingPdfRenderer.pages == 1 || uses.any { it.width in 1..THUMB_WIDTH })
     }
 
