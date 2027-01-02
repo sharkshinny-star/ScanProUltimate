@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-285 open items: 1 P0, 88 P1, 127 P2, 69 P3.
+286 open items: 1 P0, 88 P1, 127 P2, 70 P3.
 
 ### P0
 
@@ -518,6 +518,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Release build, Auto on, hold the phone over a page: during 3, 2, 1 the ring fills in small waves, evenly, without a stutter and without touching the white button; with the phone's animations off it fills in three steps. Before the count the ring is smooth as before.
 - **R458** (Device check: paper colours on the cards (F1062); F1062). Seen only in pictures drawn without a phone; wallpaper colours and a real library were not tried.
   - Next: Release build, Files (grid and list), Home and search, light and dark, each of the five colour themes and wallpaper colours: every card has a pale colour in light and a calm grey with a hint of colour in dark; names and the small line read easily; a selected card still stands out; the soft shadow is as before. Say if any colour looks out of place.
+- **R471** (Build tools to bring up to date after the closed-test build (F1087); `gradle/libs.versions.toml`, `build.gradle.kts`, `scripts/scan-bench/build.gradle.kts`). Kotlin 2.5.0 needs one fix first (`DocEditViewModel.kt:961`: give the function a return type or a block body); Robolectric 4.19 is a day old; the Android Gradle plugin is an alpha.
+  - Next: After the release: fix line 961, raise Kotlin and its Compose plugin to 2.5.0 in all three files, run the whole suite, lint and a release build. Two weeks on, take Robolectric 4.19 and run the picture and layout tests. Ask the owner whether to stay on the alpha Android Gradle plugin (it follows Android Studio Preview) or go to the stable one, as its own task with the wrapper checksum kept.
 - **R426** (Known limits left by F881-F899, F958-F988; F887, F889, F890). Batch's Cancel waits for the file being copied; the password check and Sign's picture read by themselves, so Stop waits for them; opening a document still loads the list of all documents for Merge in the background; Edit text shows a moved picture's frame up to about half a second late.
   - Next: Only if a tester meets one of them.
 - **R427** (Edit PDF: a rare side effect seen in the trial edits on real PDFs; F989, F990). Left as it is: a word split at a line's end that is changed so that it can no longer be split needs one more line. (The moved root line and the tick boxes noted here before are fixed by F990.)
