@@ -3424,6 +3424,7 @@ fun CameraScannerScreen(
                 } else {
                 val countdownMotion = rememberMotionEnabled()
                 val countdownFill = remember { Animatable(0f) }
+                val countdownWave = remember { androidx.compose.ui.graphics.Path() }
                 LaunchedEffect(countdownNumber > 0, countdownMotion) {
                     if (countdownNumber > 0 && countdownMotion) {
                         countdownFill.snapTo(0f)
@@ -3443,15 +3444,8 @@ fun CameraScannerScreen(
                             if (counting > 0) {
                                 // The countdown's own fill replaces the steadiness ring: full over 3, 2, 1.
                                 val filled = if (countdownMotion) countdownFill.value else (AutoCountdown.STEPS + 1 - counting) / AutoCountdown.STEPS.toFloat()
-                                drawArc(
-                                    color = scanLine,
-                                    startAngle = -90f,
-                                    sweepAngle = 360f * filled.coerceIn(0f, 1f),
-                                    useCenter = false,
-                                    topLeft = Offset(inset, inset),
-                                    size = Size(size.width - strokeWidth, size.height - strokeWidth),
-                                    style = Stroke(strokeWidth, cap = StrokeCap.Round)
-                                )
+                                // In waves (owner's choice, F1061); the steadiness ring before the count stays smooth.
+                                drawWavyArc(scanLine, filled, strokeWidth, countdownWave)
                             } else if (ringProgress.value > 0f) {
                                 drawArc(
                                     color = scanLine,

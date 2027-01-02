@@ -10,10 +10,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
@@ -32,19 +33,41 @@ import com.example.scanpro.R
  */
 internal fun Modifier.countdownRing(progress: () -> Float, color: Color): Modifier = drawBehind {
     val value = progress()
-    if (value > 0f) {
-        val strokeWidth = 4.dp.toPx()
-        val inset = strokeWidth / 2
-        drawArc(
-            color = color,
-            startAngle = -90f,
-            sweepAngle = 360f * value.coerceIn(0f, 1f),
-            useCenter = false,
-            topLeft = Offset(inset, inset),
-            size = Size(size.width - strokeWidth, size.height - strokeWidth),
-            style = Stroke(strokeWidth, cap = StrokeCap.Round)
-        )
+    if (value > 0f) drawWavyArc(color, value, 4.dp.toPx(), Path())
+}
+
+/** How many times the countdown ring waves in and out on its way round. */
+internal const val RING_WAVES = 12
+
+/**
+ * The part [fraction] (0..1) of a ring whose radius waves between [radius] - [amplitude] and [radius] + [amplitude],
+ * from the top and clockwise: x and y by turns, measured from the ring's centre. Plain numbers, so it can be tested
+ * without a screen. Owner's choice, 2027-01-02: the 3-2-1 fills the shutter ring in waves (F1061).
+ */
+internal fun wavyRingPoints(radius: Float, amplitude: Float, fraction: Float, waves: Int = RING_WAVES): FloatArray {
+    val part = fraction.coerceIn(0f, 1f)
+    val steps = maxOf(2, (180 * part).toInt())
+    val out = FloatArray((steps + 1) * 2)
+    for (i in 0..steps) {
+        val turn = part * i / steps * 2f * Math.PI.toFloat()
+        val r = radius + amplitude * kotlin.math.sin(waves * turn)
+        out[2 * i] = r * kotlin.math.sin(turn)
+        out[2 * i + 1] = -r * kotlin.math.cos(turn)
     }
+    return out
+}
+
+/**
+ * Draws [fraction] of the wavy ring inside this box, in [path] (handed in so a frame of the count makes no new one).
+ * The waves stay inside the smooth ring's outer edge, so nothing is drawn outside the shutter's box.
+ */
+internal fun DrawScope.drawWavyArc(color: Color, fraction: Float, strokeWidth: Float, path: Path) {
+    val amplitude = 1.2.dp.toPx()
+    val points = wavyRingPoints(size.minDimension / 2 - strokeWidth / 2 - amplitude, amplitude, fraction)
+    path.rewind()
+    path.moveTo(center.x + points[0], center.y + points[1])
+    for (i in 2 until points.size step 2) path.lineTo(center.x + points[i], center.y + points[i + 1])
+    drawPath(path, color, style = Stroke(strokeWidth, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
 /**

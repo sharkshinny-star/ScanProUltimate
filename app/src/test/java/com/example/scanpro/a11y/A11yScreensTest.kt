@@ -287,6 +287,11 @@ class A11yScreensTest(private val dark: Boolean, private val big: Boolean) {
             Thread.sleep(100)
         }
         val tag = "$name-${if (dark) "dark" else "light"}-${if (big) "200" else "100"}"
+        // A picture too when SCANPRO_RENDER_DIR names a folder, as the Files and Home layout tests do.
+        System.getenv("SCANPRO_RENDER_DIR")?.let { dir ->
+            File(dir).mkdirs()
+            File(dir, "$tag.png").outputStream().use { compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
         val found = A11yChecks.findings(compose, checkText = big)
         // Focus order (R277): on Home, Files and Scan review the tree order must match the drawn order.
         val order = A11yChecks.focusOrderDiffers(compose)

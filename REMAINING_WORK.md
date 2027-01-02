@@ -41,7 +41,7 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
 
 <!-- BEGIN open-items: written by scripts/remaining-work.py from AUDIT_FINDINGS.md; do not edit by hand -->
 
-283 open items: 1 P0, 88 P1, 127 P2, 67 P3.
+284 open items: 1 P0, 88 P1, 127 P2, 68 P3.
 
 ### P0
 
@@ -514,6 +514,8 @@ Judge smoothness on a release build (`AGENTS.md`). Where a check fails, name the
   - Next: Write working copies without cleaning, carry the removed words along (also over a restart, never for a locked PDF) and clean at the save.
 - **R456** (One-off: `ToolPagesLayoutSweepTest` failed once for Images to PDF (360 x 640, Tamil, text 2x); `feature/tools` (test)). In one whole run on `83bc955d` the page still had more below after the test scrolled to its end; the class alone passed at once (84 tests).
   - Next: If it comes back: see whether the page's length changes after the scroll (a box that gets its height late), and wait for it in the test rather than raise any limit.
+- **R457** (Device check: the shutter ring in waves (F1061); F1061). Drawn and tested without a phone; whether the count still runs smoothly was not measured.
+  - Next: Release build, Auto on, hold the phone over a page: during 3, 2, 1 the ring fills in small waves, evenly, without a stutter and without touching the white button; with the phone's animations off it fills in three steps. Before the count the ring is smooth as before.
 - **R426** (Known limits left by F881-F899, F958-F988; F887, F889, F890). Batch's Cancel waits for the file being copied; the password check and Sign's picture read by themselves, so Stop waits for them; opening a document still loads the list of all documents for Merge in the background; Edit text shows a moved picture's frame up to about half a second late.
   - Next: Only if a tester meets one of them.
 - **R427** (Edit PDF: a rare side effect seen in the trial edits on real PDFs; F989, F990). Left as it is: a word split at a line's end that is changed so that it can no longer be split needs one more line. (The moved root line and the tick boxes noted here before are fixed by F990.)

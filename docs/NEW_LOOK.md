@@ -42,7 +42,14 @@ app itself. A finished scan is saved through `AppViewModel.importCameraSession`,
 - Papers in hidden folders are left out by `LibraryViewModel.overview`; papers in locked folders are left out by the
   preview (`lockedFolders`). Keep both when this moves into the app.
 
-## What is not built yet (step 2, ask the owner first)
+## Owner's rule for step 2 (2027-01-02)
+
+Finish everything in this archive and do not touch the release build for it. So: no hook, slot or switch is added to the shipped
+code now. The three connection points the new look needs (Home shows `CameraFirstHome`, the camera screen takes the new
+buttons, a switch in Settings) are to be prepared as **one ready change kept here**, applied and tested on a copy of the
+project, so switching on later is applying that change, then the suite, lint and the release build.
+
+## What is not built yet (step 2)
 
 1. The camera's own buttons in the new look: `CameraScannerScreen` has to hand over its count, its hint, its mode and its
    pages (or take slots), so `ShutterRing`, `HintPill` and `DoneTray` can replace its shutter, hint and Done.
