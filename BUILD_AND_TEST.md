@@ -1,6 +1,8 @@
 # Build and test
 
-Last updated: 2027-01-02 (F1086, F1087: shipped code unchanged since `bb1a3705` (whole suite there: 7,425 tests, 0 failed). On `84d556e6`: the 13 new-look tests pass, `lintDebug` 0 errors, 242 warnings; with `switch-on.patch` applied 62 new-look, navigation and security tests pass and the release variant compiles; the patch was taken out again and `newlook-switch-on.sh --check` passes. Library versions checked: 44 of 46 are the newest; nothing was changed (F1087, R471). Not run: the whole suite again (no shipped file changed), a release build, a phone, CI.)
+Last updated: 2027-01-02 (F1064 to F1085: whole unit suite 7,471 tests, 0 failed, 213 skipped; lint 0 errors; `bundleRelease` 72,939,296 bytes, unsigned; R8 keep check and 16 KB check passed)
+
+Earlier: 2027-01-02 (F1086, F1087: shipped code unchanged since `bb1a3705` (whole suite there: 7,425 tests, 0 failed). On `84d556e6`: the 13 new-look tests pass, `lintDebug` 0 errors, 242 warnings; with `switch-on.patch` applied 62 new-look, navigation and security tests pass and the release variant compiles; the patch was taken out again and `newlook-switch-on.sh --check` passes. Library versions checked: 44 of 46 are the newest; nothing was changed (F1087, R471). Not run: the whole suite again (no shipped file changed), a release build, a phone, CI.)
 
 Earlier: 2027-01-02 (F1063: the shipped code is as in `bb1a3705`, whose whole suite passed (7,425 tests, 0 failed, 213 skipped). With `switch-on.patch` applied on `1f592260` the whole suite ran again: 7,426 tests, 0 failed, 213 skipped, and the release variant compiled with the new look in it. After the patch was taken out again and two lint errors in the archive were fixed: the 12 new-look tests pass, `lintDebug` 0 errors, 241 warnings, source audit PASS, and `newlook-switch-on.sh --check` says the patch applies. Not run: a release build, a phone, CI, scan floors (no image or page-finder change).)
 
@@ -115,6 +117,11 @@ Gradle properties:
 | `-Pscanpro.privacyPolicyUrl=…`, `-Pscanpro.termsUrl=…` | Settings links (hidden when empty) |
 
 CI: `.github/workflows/android.yml` runs the full build (Room schema check, unit tests, lint, `bundleRelease`, sideload build, size report) on pushes to `main` and manual runs; pull requests to `main` (not from the working branch) run the checks, tests and lint only. A push to the working branch starts nothing (set for a private repository, 2026-12-22; `docs/GITHUB_ACTIONS_BUDGET.md`). Docs-only changes are skipped. 45-minute timeout; artifacts only on manual runs or test reports on failure, kept 1 day; the repository variable `CI_PAUSED=true` stops all runs. Not run with these settings; every run since 2026-12-04 ended `startup_failure` (R145).
+
+## Latest results (2027-01-02, F1064-F1085)
+
+- Whole unit suite 7,471 tests, 0 failed, 213 skipped; lint 0 errors; `bundleRelease` 72,939,296 bytes, unsigned; R8 keep check and 16 KB check passed.
+- Scan floors with the finder off: every number as before; the filters' as well (run in a copy of the bench against the same sources, because Maven Central refused the OpenCV download in the checkout: HTTP 429). SmartDoc's floor was not judged: the copy holds 417 of its 639 frames. Edit PDF sweep: 950 edits on 105 public PDFs, 0 errors, 167 with something to look at. The scan floors were run before the last change to the finder's own class (F1085), which is not called while it is off. A first whole run had 2 failures: `PdfTranslateFormTest` (a real fault of this run, fixed: F1084) and `CompressCustomTargetTest` (a tap while the page was still loading, as on 2026-12-26: the test waits for it now); a second had 1, `PickedFilePreviewTest` (it took the symbol that stands there while the file is read for the picture: the test waits for the picture now, and passed four times on a busy computer). Nothing was run on a phone.
 
 ## Latest results (2027-01-01, F1052-F1059)
 
