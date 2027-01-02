@@ -1,6 +1,8 @@
 # Build and test
 
-Last updated: 2027-01-01 (F1060 with F1052 to F1059 merged: whole suite on `83bc955d` (both sessions merged): 7,417 tests, 1 failed, 213 skipped; the one, `ToolPagesLayoutSweepTest` for Images to PDF in Tamil with text at 2x ("still more below after scrolling to the end"), passed when its class ran alone (84 tests, 0 failed), so not one clean pass (R456); `lintDebug` 0 errors, 240 warnings; source audit PASS. The release variant was compiled on `999b2f53` and searched: no new-look class, word or manifest entry. Scan floors not run (no image or page-finder change). Not run: a release bundle, a phone, CI.)
+Last updated: 2027-01-02 (F1061, F1062: whole suite in one clean pass on `bb1a3705`: 7,425 tests, 0 failed, 213 skipped; `lintDebug` 0 errors, 240 warnings; source audit PASS. Scan floors not run (the camera change only draws the ring; no image or page-finder change). Not run: a release build, a phone, CI.)
+
+Earlier: 2027-01-01 (F1060 with F1052 to F1059 merged: whole suite on `83bc955d` (both sessions merged): 7,417 tests, 1 failed, 213 skipped; the one, `ToolPagesLayoutSweepTest` for Images to PDF in Tamil with text at 2x ("still more below after scrolling to the end"), passed when its class ran alone (84 tests, 0 failed), so not one clean pass (R456); `lintDebug` 0 errors, 240 warnings; source audit PASS. The release variant was compiled on `999b2f53` and searched: no new-look class, word or manifest entry. Scan floors not run (no image or page-finder change). Not run: a release bundle, a phone, CI.)
 
 Earlier: 2027-01-01 (F1052 to F1059: on `1076c05e`: whole suite 7,406 tests, 0 failed, 213 skipped, 1,045 classes, in one pass; `lintDebug` 0 errors, 242 warnings; `bundleRelease` OK, 72.5 MB, unsigned, R8 keep check PASS, 16 KB alignment 20 libraries, 0 misaligned. Not run: a phone, CI)
 
