@@ -51,7 +51,7 @@ Still lost after two `grep`s? Read the feature's row again, then ask; do not sta
 | **Home tour, first run, hints** | `ui/HomeTour`, `ui/ScanProApp` | `data/FirstRunHints` | `strings_hints.xml`, `strings_intros_new.xml` | Camera (opens once after the tour) |
 | **Navigation and app shell** | `navigation/*`, `ui/ScanProApp`, `MainActivity` | | | **Everything.** Change only when the task is navigation |
 | **Look and feel** | `core/designsystem/*`, `core/ui/*` | | `themes.xml` | **Every screen.** A change here needs a wide look |
-| **New look, switched off** | `app/src/newlook/**` (`CameraFirstHome`, `PaperFan`, `PullDrawer`, `NewLookParts`) | `PaperTone`; preview: `NewLookPreviewActivity` | `app/src/newlook/res/values*/strings_newlook.xml` | Nothing shipped: debug source set only. Read `docs/NEW_LOOK.md` first |
+| **New look, switched off** | `app/src/newlook/**` (`CameraFirstHome`, `PaperFan`, `PullDrawer`, `NewLookParts`, `NewLookHomeRoute`) | `PaperTone`; preview: `NewLookPreviewActivity`; switch-on: `switch-on.patch`, `scripts/newlook-switch-on.sh` | `app/src/newlook/res/values*/strings_newlook.xml` | Nothing shipped: debug source set only. Read `docs/NEW_LOOK.md` first |
 | **Database and files** | none | `data/DocumentDatabase`, `DocumentStore`, `DocumentImporter`, `LibraryRecovery` | | **Everything that saves.** Schema 6: no change without a tested migration |
 
 ## Changing one feature without breaking another

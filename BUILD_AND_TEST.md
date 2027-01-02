@@ -1,6 +1,8 @@
 # Build and test
 
-Last updated: 2027-01-02 (F1061, F1062: whole suite in one clean pass on `bb1a3705`: 7,425 tests, 0 failed, 213 skipped; `lintDebug` 0 errors, 240 warnings; source audit PASS. Scan floors not run (the camera change only draws the ring; no image or page-finder change). Not run: a release build, a phone, CI.)
+Last updated: 2027-01-02 (F1063: the shipped code is as in `bb1a3705`, whose whole suite passed (7,425 tests, 0 failed, 213 skipped). With `switch-on.patch` applied on `1f592260` the whole suite ran again: 7,426 tests, 0 failed, 213 skipped, and the release variant compiled with the new look in it. After the patch was taken out again and two lint errors in the archive were fixed: the 12 new-look tests pass, `lintDebug` 0 errors, 241 warnings, source audit PASS, and `newlook-switch-on.sh --check` says the patch applies. Not run: a release build, a phone, CI, scan floors (no image or page-finder change).)
+
+Earlier: 2027-01-02 (F1061, F1062: whole suite in one clean pass on `bb1a3705`: 7,425 tests, 0 failed, 213 skipped; `lintDebug` 0 errors, 240 warnings; source audit PASS. Scan floors not run (the camera change only draws the ring; no image or page-finder change). Not run: a release build, a phone, CI.)
 
 Earlier: 2027-01-01 (F1060 with F1052 to F1059 merged: whole suite on `83bc955d` (both sessions merged): 7,417 tests, 1 failed, 213 skipped; the one, `ToolPagesLayoutSweepTest` for Images to PDF in Tamil with text at 2x ("still more below after scrolling to the end"), passed when its class ran alone (84 tests, 0 failed), so not one clean pass (R456); `lintDebug` 0 errors, 240 warnings; source audit PASS. The release variant was compiled on `999b2f53` and searched: no new-look class, word or manifest entry. Scan floors not run (no image or page-finder change). Not run: a release bundle, a phone, CI.)
 

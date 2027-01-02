@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -49,13 +50,15 @@ fun NewLookHomeRoute(host: NewLookHost, library: LibraryViewModel = hiltViewMode
     val locked by library.lockedFolders.collectAsStateWithLifecycle()
     val unfinished by library.keptScanCount.collectAsStateWithLifecycle()
     val resources = LocalContext.current.resources
+    // The language and text size in use: a change of either makes the words again.
+    val configuration = LocalConfiguration.current
     val date = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
-    val papers = remember(overview.recent, locked, resources.configuration) {
+    val papers = remember(overview.recent, locked, configuration) {
         newLookPapers(overview.recent, locked) {
             resources.getQuantityString(R.plurals.newlook_pages, it.pageCount, it.pageCount) + ", " + date.format(Date(it.updatedAt))
         }
     }
-    val tools = remember(resources.configuration) {
+    val tools = remember(configuration) {
         TOOL_SECTIONS.flatMap { section ->
             val heading = resources.getString(section.title)
             section.tools.map { NewLookTool(it.id, resources.getString(it.title), heading, featured = it.id in FEATURED_TOOLS) }

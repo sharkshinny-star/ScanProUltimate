@@ -1,0 +1,101 @@
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index d9d588b5..2918543b 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -38,6 +38,8 @@ android {
+ 
+         vectorDrawables { useSupportLibrary = true }
+         // True when the ML Kit models ship inside the APK (-Pscanpro.bundledMl=true): no Play-services download checks.
++        // The camera-first new look takes Home's place (docs/NEW_LOOK.md): -Pscanpro.newLook=true, or the line in gradle.properties.
++        buildConfigField("boolean", "NEW_LOOK", (providers.gradleProperty("scanpro.newLook").orNull == "true").toString())
+         buildConfigField("boolean", "BUNDLED_ML", (providers.gradleProperty("scanpro.bundledMl").orNull == "true").toString())
+         // Links shown in Settings. Empty (the default) hides the rows: -Pscanpro.privacyPolicyUrl=... -Pscanpro.termsUrl=...
+         buildConfigField("String", "PRIVACY_POLICY_URL", "\"${providers.gradleProperty("scanpro.privacyPolicyUrl").orNull.orEmpty()}\"")
+@@ -369,11 +371,11 @@ if (providers.gradleProperty("scanpro.allFilesAccess").orNull == "false") {
+     android.sourceSets.getByName("release").manifest.srcFile("src/noAllFilesAccess/AndroidManifest.xml")
+ }
+ 
+-// The switched-off new look (docs/NEW_LOOK.md): its code, words and second icon are part of debug builds and their unit
+-// tests only. A release build has none of it.
+-android.sourceSets.getByName("debug").apply {
++// The new look (docs/NEW_LOOK.md), switched on by switch-on.patch: its code and words are part of every build, and Home
++// shows it when scanpro.newLook=true (gradle.properties). Its preview screen stays in debug builds only.
++android.sourceSets.getByName("main").apply {
+     kotlin.directories.add("src/newlook/java")
+     res.directories.add("src/newlook/res")
+-    manifest.srcFile("src/newlook/AndroidManifest.xml")
+ }
++android.sourceSets.getByName("debug").manifest.srcFile("src/newlook/AndroidManifest.xml")
+ 
+diff --git a/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt b/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt
+index 61c68b24..788e6fcb 100644
+--- a/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt
++++ b/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt
+@@ -13,7 +13,13 @@ import androidx.compose.animation.fadeOut
+ import androidx.compose.foundation.background
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.SnackbarHostState
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.saveable.rememberSaveable
++import com.example.scanpro.BuildConfig
++import com.example.scanpro.newlook.NewLookHomeRoute
++import com.example.scanpro.newlook.NewLookHost
+ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalContext
+@@ -233,6 +239,43 @@ fun ScanProNavHost(
+                             )
+                         }
+                     )
++                } else if (route == ScanProDestinations.HOME && BuildConfig.NEW_LOOK) {
++                    // The new look, switched on (docs/NEW_LOOK.md): the camera-first home takes Home's place. The camera is
++                    // the app's own, set up as for a plain new scan; a saved scan starts it afresh for the next paper.
++                    var session by rememberSaveable { mutableIntStateOf(0) }
++                    NewLookHomeRoute(
++                        NewLookHost(
++                            camera = { slot ->
++                                Box(slot) {
++                                    key(session) {
++                                        CameraScannerScreen(
++                                            initialMode = ScanProDestinations.cameraStartMode(null, defaultScanMode, forPages = false),
++                                            defaultFilter = defaultFilter, reviewMode = reviewMode, folders = saveFolders, suggestName = suggestScanName,
++                                            onDiscardForUndo = onDiscardScanWithUndo,
++                                            // Home has nowhere to go back to: the drawer is the way on.
++                                            onClose = {},
++                                            onComplete = { uris, mode, crops, filters, adjustments, name, folder, imagesFolder ->
++                                                if (entry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
++                                                    onCameraScanComplete(uris, mode, crops, filters, adjustments, name, folder, imagesFolder)
++                                                    if (uris.isNotEmpty()) navController.showSavingScan(uris.size, scanSessionKey(uris))
++                                                    session++
++                                                }
++                                            },
++                                            // Google's scanner stays a choice in Settings; this camera is the app's own.
++                                            offerGoogleScanner = false, onFallbackScanner = {}
++                                        )
++                                    }
++                                }
++                            },
++                            openDocument = { id -> navController.navigate(ScanProDestinations.document(id)) },
++                            shareDocument = { id -> navController.navigate(ScanProDestinations.document(id)) },
++                            openTools = { onTab(ScanProDestinations.TOOLS) },
++                            openFiles = { onTab(ScanProDestinations.FILES) },
++                            openSearch = { navController.navigate(ScanProDestinations.SEARCH) { launchSingleTop = true } },
++                            openSettings = { onTab(ScanProDestinations.SETTINGS) },
++                            openUnfinished = { navController.navigate(ScanProDestinations.KEPT_SCANS) { launchSingleTop = true } }
++                        )
++                    )
+                 } else {
+                     library()
+                 }
+diff --git a/gradle.properties b/gradle.properties
+index fba0150e..2273e5d5 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -13,3 +13,5 @@ org.gradle.configuration-cache=true
+ org.gradle.tooling.parallel=true
+ scanpro.privacyPolicyUrl=https://sharkshinny-star.github.io/scanpro-privacy/
+ scanpro.allFilesAccess=false
++# The camera-first new look takes Home's place (docs/NEW_LOOK.md). Set to false to build with today's Home.
++scanpro.newLook=true
