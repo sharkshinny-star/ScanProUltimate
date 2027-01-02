@@ -24,10 +24,10 @@ import kotlin.math.abs
 
 /**
  * The drawn things of a page's own content that are not text (document mode reflow, R2): pictures, paths, drawings
- * (form XObjects), shadings and clips, each with the instructions that draw it and its box in display points. Pictures
- * and paths can be moved down or up with the text they sit among (wrapped in `q … cm … Q`), taken out, or drawn again
+ * (form XObjects), shadings and clips, each with the instructions that draw it and its box in display points. Pictures,
+ * paths and drawings can be moved down or up with the text they sit among (wrapped in `q … cm … Q`), taken out, or drawn again
  * on a continuation page; paths and clips can be made taller or shorter where they are ([Stretch]), and clips moved with
- * what is drawn under them. Drawings and shadings only stop the flow.
+ * what is drawn under them. Shadings only stop the flow.
  */
 internal object DocObjects {
     enum class Kind { IMAGE, PATH, FORM, SHADING, CLIP }
@@ -58,9 +58,13 @@ internal object DocObjects {
         /** For a clip: the last instruction it is in force for (the `Q` of its group; none for one set outside any). */
         var until: Int = Int.MAX_VALUE
             internal set
+        /** The part of it that is seen: a picture's box as far as its clip lets it show, else [rect]. */
+        val seen: DocRect = clip?.let { c ->
+            DocRect(maxOf(rect.left, c.left), maxOf(rect.top, c.top), minOf(rect.right, c.right), minOf(rect.bottom, c.bottom)).takeIf { it.width > 0f && it.height > 0f }
+        } ?: rect
         /** A line or a thin box: a rule, as [FixedItem.Rule] counts one. */
         val thin: Boolean get() = kind == Kind.PATH && minOf(rect.width, rect.height) <= THIN
-        val movable: Boolean get() = kind == Kind.IMAGE || kind == Kind.PATH
+        val movable: Boolean get() = kind == Kind.IMAGE || kind == Kind.PATH || kind == Kind.FORM
         override fun toString() = "$kind $rect ops $firstOp..$lastOp"
     }
 
@@ -165,8 +169,8 @@ internal object DocObjects {
 
     /**
      * Draws [obj] (whose instructions [tokens] came from page [from]) on page [to], [dy] display points lower and [dx] to the right: a picture
-     * with its transformation (the picture put in [to]'s resources), a path with its transformation, colours and line
-     * width. The other kinds are not drawn.
+     * or a drawing with its transformation (itself put in [to]'s resources), a path with its transformation, colours and line
+     * width; a drawing with those too, as it may use what the page had set (F1083). The other kinds are not drawn.
      */
     fun drawCopy(from: PDPage, to: PDPage, obj: PageObject, tokens: List<Any>, dy: Float, dx: Float = 0f): ByteArray? {
         if (!obj.movable) return null
@@ -176,10 +180,18 @@ internal object DocObjects {
         val moved = Matrix.concatenate(Matrix.getTranslateInstance(tx - sx, ty - sy), obj.ctm)
         val body = ArrayList<Any>()
         body += Operator.getOperator("q")
+        // A picture of which only a part is seen keeps that part (F1065): all of it came up on the new page.
+        val (ax, ay) = shape.page(obj.seen.left + dx, obj.seen.top + dy)
+        val (bx, by) = shape.page(obj.seen.right + dx, obj.seen.bottom + dy)
+        if (obj.seen != obj.rect) {
+            body.addAll(numbers(minOf(ax, bx), minOf(ay, by), abs(ax - bx), abs(ay - by)))
+            for (op in listOf("re", "W", "n")) body += Operator.getOperator(op)
+        }
         body.addAll(numbers(moved.scaleX, moved.shearY, moved.shearX, moved.scaleY, moved.translateX, moved.translateY))
         body += Operator.getOperator("cm")
-        if (obj.kind == Kind.IMAGE) {
+        if (obj.kind == Kind.IMAGE || obj.kind == Kind.FORM) {
             val name = obj.name
+            if (obj.kind == Kind.FORM) body.addAll(inks(obj))
             if (name != null) {
                 val xobject = runCatching { from.resources?.getXObject(name) }.getOrNull() ?: return null
                 val resources = to.resources ?: com.tom_roush.pdfbox.pdmodel.PDResources().also { to.resources = it }
@@ -187,15 +199,20 @@ internal object DocObjects {
             }
             body.addAll(tokens)
         } else {
-            body.addAll(numbers(obj.lineWidth)); body += Operator.getOperator("w")
-            obj.stroke?.let { body.addAll(rgb(it)); body += Operator.getOperator("RG") }
-            obj.fill?.let { body.addAll(rgb(it)); body += Operator.getOperator("rg") }
+            body.addAll(inks(obj))
             body.addAll(tokens)
         }
         body += Operator.getOperator("Q")
         val bytes = ByteArrayOutputStream()
         ContentStreamWriter(bytes).writeTokens(body)
         return bytes.toByteArray()
+    }
+
+    /** What sets the line width and the colours [obj] was drawn with. */
+    private fun inks(obj: PageObject): List<Any> = ArrayList<Any>().apply {
+        addAll(numbers(obj.lineWidth)); add(Operator.getOperator("w"))
+        obj.stroke?.let { addAll(rgb(it)); add(Operator.getOperator("RG")) }
+        obj.fill?.let { addAll(rgb(it)); add(Operator.getOperator("rg")) }
     }
 
     /** The instructions [tokens] that draw [o], with the heights [stretch] gives; null when the path can't be written again. */
@@ -217,8 +234,17 @@ internal object DocObjects {
             val points = line.flatMap { (_, v) -> (0 until v.size / 2).map { shown(v[2 * it], v[2 * it + 1]) } }
             val box = if (points.isEmpty()) null else DocRect(points.minOf { it.first }, points.minOf { it.second }, points.maxOf { it.first }, points.maxOf { it.second })
             if (box != null && stretch.keeps(box)) {
+                // (Four lines round a thin box are a line as well: it keeps its thickness, F1083.)
+                val thin = box.height <= THIN && box.width >= box.height
+                val upright = box.width <= THIN && box.height > box.width
+                val down = if (thin) stretch.y(box.centreY, box) - box.centreY else 0f
+                val aside = if (upright) stretch.across(box.centreX, box) - box.centreX else 0f
                 for ((operator, v) in line) {
-                    for (k in 0 until v.size / 2) { val (x, y) = shown(v[2 * k], v[2 * k + 1]); val (u, w) = user(stretch.across(x, box), stretch.y(y, box)); out.addAll(numbers(u, w)) }
+                    for (k in 0 until v.size / 2) {
+                        val (x, y) = shown(v[2 * k], v[2 * k + 1])
+                        val (u, w) = user(if (upright) x + aside else stretch.across(x, box), if (thin) y + down else stretch.y(y, box))
+                        out.addAll(numbers(u, w))
+                    }
                     out += operator
                 }
                 drawn = true
@@ -326,6 +352,7 @@ internal object DocObjects {
         /** The path being built: how many `re` it has and how many other pieces. */
         private var boxes = 0
         private var pieces = 0
+        private var moves = 0
 
         /** A `q … Q` group that is open: what was in force when it began, the clips set in it and what has been drawn in it so far. */
         private class Level(val qOp: Int, val ctm: Matrix, val clip: DocRect?, val narrow: Boolean) {
@@ -400,6 +427,11 @@ internal object DocObjects {
             return rectOf(px, py)
         }
 
+        private fun drawing(rect: DocRect, m: Matrix) = PageObject(
+            Kind.FORM, rect, op, op, m, stroke = runCatching { PageInk.of(graphicsState, lines = true).rgb }.getOrNull(), fill = runCatching { PageInk.of(graphicsState).rgb }.getOrNull(),
+            lineWidth = graphicsState.lineWidth, name = drawingName
+        )
+
         override fun showForm(form: PDFormXObject) {
             if (depth == 0) {
                 val m = graphicsState.currentTransformationMatrix.clone()
@@ -408,7 +440,7 @@ internal object DocObjects {
                     val fm = Matrix.concatenate(m, form.matrix)
                     corners(fm, bbox.lowerLeftX, bbox.lowerLeftY, bbox.upperRightX, bbox.upperRightY)
                 }
-                out += PageObject(Kind.FORM, rect, op, op, m)
+                out += drawing(rect, m)
                 painted()
             }
             depth++
@@ -420,7 +452,7 @@ internal object DocObjects {
                 val m = graphicsState.currentTransformationMatrix.clone()
                 val bbox = form.bBox
                 val rect = if (bbox == null) DocRect(0f, 0f, 0f, 0f) else corners(Matrix.concatenate(m, form.matrix), bbox.lowerLeftX, bbox.lowerLeftY, bbox.upperRightX, bbox.upperRightY)
-                out += PageObject(Kind.FORM, rect, op, op, m)
+                out += drawing(rect, m)
                 painted()
             }
             depth++
@@ -462,7 +494,7 @@ internal object DocObjects {
             if (abs(p1.x - p0.x) > 0.01f && abs(p1.y - p0.y) > 0.01f) complex = true
             current = PointF(p0.x, p0.y); start = current
         }
-        override fun moveTo(x: Float, y: Float) { point(x, y); if (depth == 0) pieces++; current = PointF(x, y); start = current }
+        override fun moveTo(x: Float, y: Float) { point(x, y); if (depth == 0) { pieces++; moves++ }; current = PointF(x, y); start = current }
         override fun lineTo(x: Float, y: Float) {
             if (abs(x - current.x) > 0.01f && abs(y - current.y) > 0.01f) complex = true
             point(x, y); if (depth == 0) pieces++; current = PointF(x, y)
@@ -481,12 +513,19 @@ internal object DocObjects {
             painted()
         }
 
+        /** True when the path, of level and upright lines only, goes once round four corners: a box as good as one drawn as a rectangle (F1080). */
+        private fun fourSides(): Boolean {
+            fun same(a: Int, b: Int) = abs(xs[a] - xs[b]) < 0.05f && abs(ys[a] - ys[b]) < 0.05f
+            if (moves != 1 || xs.size != 4 && !(xs.size == 5 && same(0, 4))) return false
+            return xs[0] != xs[2] && ys[0] != ys[2] && (abs(xs[3] - xs[0]) < 0.05f) != (abs(ys[3] - ys[0]) < 0.05f) && (abs(xs[0] - xs[1]) < 0.05f) == (abs(xs[2] - xs[3]) < 0.05f)
+        }
+
         private fun paint(stroke: Boolean, fill: Boolean) {
             if (depth == 0 && pathStart >= 0 && xs.isNotEmpty()) {
                 val m = graphicsState.currentTransformationMatrix.clone()
                 val rect = rectOf(xs, ys)
                 val kind = if (clipping) Kind.CLIP else Kind.PATH
-                val single = !complex && boxes == 1 && pieces == 0
+                val single = !complex && (boxes == 1 && pieces == 0 || boxes == 0 && fourSides())
                 var leavesOut = false
                 if (clipping) {
                     val c = clip
@@ -494,7 +533,7 @@ internal object DocObjects {
                     // Anything but one rectangle that covers the page leaves part of it out.
                     leavesOut = !single || !wholePage(rect)
                     if (leavesOut) narrow = true
-                    levels.lastOrNull()?.let { it.clips++; it.plain = it.clips == 1 && boxes == 1 && pieces == 0 && !complex }
+                    levels.lastOrNull()?.let { it.clips++; it.plain = it.clips == 1 && single }
                 }
                 if (stroke || fill) painted()
                 // A stroke reaches half its width past the path.
@@ -511,7 +550,7 @@ internal object DocObjects {
                     out += made
                 }
             }
-            if (depth == 0) { pathStart = -1; clipping = false; complex = false; boxes = 0; pieces = 0; xs.clear(); ys.clear() }
+            if (depth == 0) { pathStart = -1; clipping = false; complex = false; boxes = 0; pieces = 0; moves = 0; xs.clear(); ys.clear() }
         }
     }
 }

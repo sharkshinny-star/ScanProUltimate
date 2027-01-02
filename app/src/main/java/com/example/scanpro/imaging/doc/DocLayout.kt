@@ -143,6 +143,8 @@ internal object DocLayout {
                 DocAlign.RIGHT -> room - natural - ws * spaces
             }
             val size = (a until b).map { styleAt(it) }.filter { it.script == PdfTextEditor.Script.NONE }.maxOfOrNull { it.size }
+                // A line of raised letters alone stands as far below the others as they do from each other (F1076).
+                ?: p.runs.filter { it.style.script == PdfTextEditor.Script.NONE && it.text.isNotBlank() }.maxOfOrNull { it.style.size }
                 ?: (if (b > a) styleAt(a).size else styleAt(minOf(a, text.length - 1).coerceAtLeast(0)).size)
             if (n > 0) baseline += pitch ?: step(p, size)
             val pieces = segments(a, b).map { r ->
@@ -477,6 +479,9 @@ internal object DocLayout {
         }
     }
 
+    /** The least room a running head or foot that got longer leaves to the page's edge. */
+    private const val EDGE = 14f
+
     /**
      * [block] laid out where it is (moved down by [dy]): its first paragraph on the block's first baseline, each next
      * one as far below the one before as it was ([DocParagraph.gapBefore]; a new one a line and its space before), so a
@@ -518,6 +523,9 @@ internal object DocLayout {
                 return@forEachIndexed
             }
             val laid = if (running) {
+                // One that grew past the page's side goes on to another line (F1070): upwards at the foot, where the room is.
+                val side = minOf(p.region.left, band.width - p.region.right, 50f).coerceAtLeast(20f)
+                fun wrapped(y: Float) = paragraph(p.copy(indentLeft = 0f, indentRight = 0f, firstIndent = 0f), side, band.width - side, y, measure)
                 val one = paragraph(p.copy(indentLeft = 0f, indentRight = 0f, firstIndent = 0f), p.region.left, Float.POSITIVE_INFINITY, first, measure)
                 val line = one.lines.first()
                 val move = when (p.align) {
@@ -525,7 +533,15 @@ internal object DocLayout {
                     DocAlign.CENTRE -> p.region.centreX - (line.left + line.right) / 2f
                     else -> 0f
                 }
-                if (move == 0f) one else one.copy(lines = one.lines.map { l -> l.copy(left = l.left + move, right = l.right + move, pieces = l.pieces.map { it.copy(x = it.x + move) }) })
+                if (band.width > 2f * side && line.right - line.left > band.width - 2f * side + 1f && line.right - line.left > p.region.width + 1f) {
+                    val down = wrapped(first)
+                    val more = down.lastBaseline - first
+                    if (more > 0f && first + more > band.bottom - EDGE && first - more - firstSize(p) > EDGE) {
+                        // The lines of the foot over it make way: the new one was printed on the last of them (F1084).
+                        paras.replaceAll { q -> q.copy(lines = q.lines.map { it.copy(baseline = it.baseline - more) }, shift = q.shift - more) }
+                        wrapped(first - more)
+                    } else down
+                } else if (move == 0f) one else one.copy(lines = one.lines.map { l -> l.copy(left = l.left + move, right = l.right + move, pieces = l.pieces.map { it.copy(x = it.x + move) }) })
             } else {
                 fun at(y: Float) = paragraph(
                     p, band.left, if (p.align == DocAlign.LEFT && block.roomRight > band.right) block.roomRight else band.right, y, measure,

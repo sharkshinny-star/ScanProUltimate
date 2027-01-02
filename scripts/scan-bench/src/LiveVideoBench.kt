@@ -69,7 +69,7 @@ object LiveVideoBench {
                 val rgba = Mat(); Imgproc.cvtColor(frame, rgba, Imgproc.COLOR_BGR2RGBA)
                 val small = Mat(); Imgproc.resize(rgba, small, Size(frame.cols() / 4.0, frame.rows() / 4.0), 0.0, 0.0, Imgproc.INTER_AREA)
                 val chroma = DocumentEdgeDetector.chromaMap(small); val planes = DocumentEdgeDetector.colourPlanes(small)
-                val d = DocumentEdgeDetector.detectLive(gray, chroma, planes, null, ScanMode.DOCUMENT, blocks)
+                val d = DocumentEdgeDetector.detectLive(gray, chroma, planes, null, ScanMode.DOCUMENT, blocks, learnedFor(gray, planes))
                 listOf(frame, gray, rgba, small, chroma, planes).forEach { it.release() }
                 val shows = d.showsLiveOutline()
                 val why = when {

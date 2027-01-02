@@ -11,13 +11,16 @@ import kotlin.math.min
  */
 object TfliteFormat {
     const val TENSOR_FLOAT32: Byte = 0
+    const val TENSOR_FLOAT16: Byte = 1
     const val TENSOR_INT32: Byte = 2
 
     const val OP_ADD = 0
     const val OP_CONV_2D = 3
     const val OP_DEPTHWISE_CONV_2D = 4
+    const val OP_DEQUANTIZE = 6
     const val OP_LOGISTIC = 14
     const val OP_RESIZE_BILINEAR = 23
+    const val OP_PAD = 34
 
     const val OPT_NONE: Byte = 0
     const val OPT_CONV_2D: Byte = 1
@@ -497,6 +500,9 @@ object TfliteFormat {
                     FloatArray(raw.size / 4).also {
                         ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it)
                     }
+                } else if (raw.isNotEmpty() && type == TENSOR_FLOAT16) {
+                    val half = ByteBuffer.wrap(raw).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+                    FloatArray(raw.size / 2) { java.lang.Float.float16ToFloat(half.get(it)) }
                 } else null
                 val iArr = if (raw.isNotEmpty() && type == TENSOR_INT32) {
                     IntArray(raw.size / 4).also {
@@ -674,6 +680,16 @@ object TfliteFormat {
                                 }
                             }
                         }
+                        data[op.outputs[0]] = y
+                    }
+                    OP_DEQUANTIZE -> data[op.outputs[0]] = data[op.inputs[0]]
+                    OP_PAD -> {
+                        val x = data[op.inputs[0]]!!
+                        val by = tensors[op.inputs[1]].bufferInt!!
+                        val inS = tensors[op.inputs[0]].shape
+                        val hOut = inS[1] + by[2] + by[3]; val wOut = inS[2] + by[4] + by[5]
+                        val y = FloatArray(hOut * wOut * inS[3])
+                        for (h in 0 until inS[1]) System.arraycopy(x, h * inS[2] * inS[3], y, ((h + by[2]) * wOut + by[4]) * inS[3], inS[2] * inS[3])
                         data[op.outputs[0]] = y
                     }
                     OP_ADD -> {

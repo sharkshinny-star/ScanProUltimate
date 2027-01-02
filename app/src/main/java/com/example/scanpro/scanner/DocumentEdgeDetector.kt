@@ -412,15 +412,18 @@ object DocumentEdgeDetector {
         colourPlanes: Mat? = null,
         segmentation: MlSegmentation? = null,
         /** The scan mode: ID-card mode uses its own finder tuning; every other mode (the default) is unchanged. */
-        mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT
+        mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT,
+        /** What the learned page finder ([PageNet]) says about the same frame, or null when it did not run. */
+        learned: PageNet.Found? = null
     ): DocumentDetection {
-        return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode).first!!
+        return detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode, learned = learned).first!!
     }
 
     /** [detect] for the live camera: the page round a printed block is looked for once in a few frames, and kept in [blocks] between. */
     internal fun detectLive(
-        grayInput: Mat, chroma: Mat?, colourPlanes: Mat?, segmentation: MlSegmentation?, mode: com.example.scanpro.model.ScanMode, blocks: PrintedBlockPage.Memory
-    ): DocumentDetection = detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode, blocks = blocks).first!!
+        grayInput: Mat, chroma: Mat?, colourPlanes: Mat?, segmentation: MlSegmentation?, mode: com.example.scanpro.model.ScanMode, blocks: PrintedBlockPage.Memory,
+        learned: PageNet.Found? = null
+    ): DocumentDetection = detectInternal(grayInput, chroma, colourPlanes, segmentation, collectOnly = false, mode = mode, blocks = blocks, learned = learned).first!!
 
     internal data class TrainingCandidate(
         val points: List<Point>,
@@ -446,7 +449,8 @@ object DocumentEdgeDetector {
         segmentation: MlSegmentation?,
         collectOnly: Boolean,
         mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT,
-        blocks: PrintedBlockPage.Memory? = null
+        blocks: PrintedBlockPage.Memory? = null,
+        learned: PageNet.Found? = null
     ): Pair<DocumentDetection?, List<TrainingCandidate>> {
         val tuning = tuningFor(mode)
         require(grayInput.channels() == 1) { "DocumentEdgeDetector expects a grayscale Mat" }
@@ -1118,6 +1122,24 @@ object DocumentEdgeDetector {
                 }
             }
 
+            // The learned finder (R106) knows what a page looks like, the steps above know where its edges are: where both mean the same
+            // page the outline from the edges stays; else the learned one is taken, its sides slid onto the edges beside them.
+            // Not in Book mode: it learned single pages and would leave half of an open book out.
+            if (learned != null && mode != com.example.scanpro.model.ScanMode.BOOK) {
+                val outline = learned.points?.map { Point(it.x * frameWidth, it.y * frameHeight) }
+                val same = outline != null && best?.let { PageNet.samePage(PageNet.overlap(it.points, outline), learned.sure) } == true
+                if (same) best = best!!.let { b -> b.copy(score = max(b.score, PageNet.confidence(learned.sure)), mlPageScore = max(PageNet.pageScore(learned.sure), PageNet.BOTH_AGREE)) }
+                else if (outline != null && learned.sure >= PageNet.LEAST_SURE) {
+                    val snapped = snapToGradient(outline, processed, SNAP_RANGE, null) ?: outline
+                    val spec = scoreOf(snapped.toTypedArray(), learned.sure.toDouble())
+                    val score = PageNet.confidence(learned.sure)
+                    best = Candidate(points = spec?.ordered ?: order(snapped.toTypedArray()), score = score, rank = score, precise = false, heuristicScore = score,
+                        areaRatio = spec?.areaRatio ?: (quadArea(snapped) / (frameWidth.toDouble() * frameHeight)), rectangularity = spec?.rectangularity ?: 0.0,
+                        angleScore = spec?.angleScore ?: 0.0, edgeBalance = spec?.edgeBalance ?: 0.0, onBorderCount = spec?.onBorderCount ?: 0,
+                        mlPageScore = PageNet.pageScore(learned.sure))
+                } else if (best != null && learned.most < PageNet.NOTHING_THERE) best = best!!.copy(mlPageScore = 0f)
+            }
+
             // Document mode (2026-12-24): an outline that takes in a strip of an open book's facing page is cut at the fold
             // ([BookFoldCut]). It asks far more than F415's cut below, because here a wrong cut loses part of a normal page: the
             // dark line over the whole height, the facing page's paper brightening away from it in a ramp, a darker strip and no
@@ -1208,7 +1230,9 @@ object DocumentEdgeDetector {
                 runCatching { PageLikeness.dullWithDarkBlocks(candidate.points.toList(), working) }.getOrDefault(false)
             // Once per frame, on the final outline. Without a clear answer the outline may be drawn but Auto waits.
             val pageVerdict = when {
-                candidate == null || mode == com.example.scanpro.model.ScanMode.ID_CARD || mlPageScore >= DocumentDetection.CONFIDENT_ML_PAGE -> PageVerdict.NOT_MEASURED
+                candidate == null || mode == com.example.scanpro.model.ScanMode.ID_CARD -> PageVerdict.NOT_MEASURED
+                // The learned page finder takes a door or a window for a page too easily, so Auto asks for the same evidence with it as without it.
+                learned == null && mlPageScore >= DocumentDetection.CONFIDENT_ML_PAGE -> PageVerdict.NOT_MEASURED
                 looksLikeObject -> PageVerdict.NOT_A_PAGE
                 else -> runCatching { PageEvidence.judge(candidate.points.toList(), working, chroma) }.getOrDefault(PageVerdict.UNSURE)
             }
@@ -1334,7 +1358,11 @@ object DocumentEdgeDetector {
         return out
     }
 
-    fun detect(bitmap: Bitmap, segmentation: MlSegmentation? = null, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT): DocumentDetection {
+    fun detect(
+        bitmap: Bitmap, segmentation: MlSegmentation? = null, mode: com.example.scanpro.model.ScanMode = com.example.scanpro.model.ScanMode.DOCUMENT,
+        /** Asks the learned page finder about the frame's brightness and colour planes; null without it. */
+        learned: (Mat, Mat?) -> PageNet.Found? = { _, _ -> null }
+    ): DocumentDetection {
         val rgba = Mat()
         val gray = Mat()
         var chroma: Mat? = null
@@ -1354,7 +1382,7 @@ object DocumentEdgeDetector {
             } finally {
                 mapSource?.release()
             }
-            return detect(gray, chroma, planes, segmentation, mode)
+            return detect(gray, chroma, planes, segmentation, mode, learned(gray, planes))
         } finally {
             rgba.release()
             gray.release()

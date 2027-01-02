@@ -352,6 +352,13 @@ internal object PdfOwnLetters {
         return shows
     }
 
+    /**
+     * False for a letter of a font that is only named in the PDF (Arial, say) when the PDF gives it no width: Word keeps such an
+     * entry for the spaces and hyphens of a line, and letters written with it all land on one spot (F1064).
+     */
+    fun hasRoom(font: PDFont, code: Int): Boolean =
+        font is PDType3Font || runCatching { font.getWidth(code) > 0f || font.getWidthFromFont(code) <= 0f }.getOrDefault(true)
+
     private fun there(font: PDFont, code: Int): Boolean = runCatching {
         when (font) {
             is PDVectorFont -> font.hasGlyph(code)
@@ -507,7 +514,6 @@ internal object PdfOwnLetters {
     }
     private class OwnType1C(dict: COSDictionary, override val table: Table) : PDType1CFont(dict), Writer {
         override fun encode(unicode: Int): ByteArray = table.write(unicode) { super.encode(it) }
-        // PDFBox measures by its own idea of each letter's name; the codes written are what counts.
         override fun getStringWidth(string: String): Float = widthOf(this, string)
     }
     private class OwnType1(dict: COSDictionary, override val table: Table) : PDType1Font(dict), Writer {
@@ -519,6 +525,14 @@ internal object PdfOwnLetters {
         override fun encode(unicode: Int): ByteArray = table.write(unicode) { throw IllegalArgumentException("Not a letter of this font") }
         override fun getStringWidth(string: String): Float = widthOf(this, string) * abs(fontMatrix.scaleX) * 1000f
     }
+
+    /**
+     * How wide [text] is in [font], in thousandths of its size. PDFBox measures a Type 1 font kept in the short form (CFF) by its own
+     * idea of each letter's name and in the font file's own units: in a PDF whose fonts are drawn on a grid of 3,333 and not
+     * 1,000, a changed title came out over three times too wide and broke after every word (F1077). The codes written and the
+     * widths the PDF gives them are what counts.
+     */
+    fun stringWidth(font: PDFont, text: String): Float = if (font is PDType1CFont) widthOf(font, text) else font.getStringWidth(text)
 
     private fun widthOf(font: PDFont, text: String): Float {
         val input = font.encode(text).inputStream()

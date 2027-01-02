@@ -189,8 +189,8 @@ class MlScannerModelTest {
         NativeOpenCv.require()
         val gray = Mat(240, 320, CvType.CV_8UC1, Scalar(120.0))
         try {
-            assertNull(DocumentMlRuntime.segmentIfReady(gray, null))
-            assertNull(DocumentMlRuntime.segment(gray, null))
+            assertNull(DocumentMlRuntime.findIfReady(gray, null))
+            assertNull(DocumentMlRuntime.find(gray, null))
         } finally {
             gray.release()
         }

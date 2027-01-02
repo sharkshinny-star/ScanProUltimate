@@ -11,7 +11,7 @@ This file is an engineering record, not legal advice. The first table is the han
 | Kotlin / kotlinx.coroutines                                      | Language/runtime/concurrency                                                | Apache-2.0                                                            |
 | Dagger / Hilt                                                    | Dependency injection                                                        | Apache-2.0                                                            |
 | OpenCV 4.14.0                                                    | Document detection, perspective and enhancement                             | Apache-2.0 for current OpenCV releases; retain required notices       |
-| Google LiteRT 2.5.0 (`com.google.ai.edge.litert:*`) | On-device neural document & boundary segmentation (`scanpro_doc_seg_v1`)    | Apache-2.0; retain notices from AAR (`THIRD_PARTY_NOTICE.txt`)        |
+| Google LiteRT 2.5.0 (`com.google.ai.edge.litert:*`) | Runs the on-device page finder (`scanpro_page_net_v3`, switched off)        | Apache-2.0; retain notices from AAR (`THIRD_PARTY_NOTICE.txt`)        |
 | Google ML Kit                                                    | OCR, translation and language identification                                | Google SDK terms apply; review current terms before release           |
 | Google Play Feature Delivery 2.1.0 (`play:feature-delivery`)     | On-demand delivery of the `:translate` dynamic feature module               | Play Core Software Development Kit Terms of Service                   |
 | PDFBox Android 2.0.27.0                                          | PDF merge/split/security operations                                         | Apache-2.0                                                            |
@@ -39,7 +39,7 @@ Before publishing:
 
 ## Resolved release dependencies and bundled components
 
-262 entries: the resolved `releaseRuntimeClasspath` of the base app and the `:translate` dynamic feature, plus
+263 entries: the resolved `releaseRuntimeClasspath` of the base app and the `:translate` dynamic feature, plus
 bundled native libraries, fonts and the NDK runtime (`tools/licences/extras.json`). The same data is shown, with the full
 licence texts, in the app under Settings > About > Open-source licences (works offline). Regenerate with
 `python3 -I tools/licence-catalog.py resolve` then `build`; full texts are in `tools/licences/texts/`.
@@ -303,6 +303,7 @@ licence texts, in the app under Settings > About > Open-source licences (works o
 | org.jetbrains.kotlinx:kotlinx-serialization-core-jvm | 1.7.3 | Apache-2.0 | app, translate |
 | org.jetbrains:annotations | 23.0.0 | Apache-2.0 | app, translate |
 | org.jspecify:jspecify | 1.0.0 | Apache-2.0 | app, translate |
+| Page finder network (scanpro_page_net_v3.tflite) | v3, 2027-01 | Own work on Apache-2.0 starting weights | app |
 | Poppins (document font) | bundled TTFs | SIL Open Font License 1.1 | app, translate |
 | Roboto (document font) | bundled TTFs | Apache-2.0 | app, translate |
 | Sacramento (signature font) | bundled TTF | SIL Open Font License 1.1 | app, translate |

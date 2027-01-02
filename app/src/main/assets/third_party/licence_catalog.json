@@ -3618,6 +3618,19 @@
    ]
   },
   {
+   "id": "model:page-net",
+   "name": "Page finder network (scanpro_page_net_v3.tflite)",
+   "version": "v3, 2027-01",
+   "licence": "Own work on Apache-2.0 starting weights",
+   "notice": "Starting weights: MobileNetV2 from Keras Applications, Copyright the Keras team, Apache License 2.0; changed by further training. Trained on photos under CC BY 4.0 (document_segmentation_v2 by Lung, doc-scanner by doc-scan, page_segmentation by Pagethought, receipt_detection by Ali, document_segmentation by Maulvi ZM, all on Roboflow Universe; SmartDoc 2015 challenge 1 on Zenodo), under the MIT licence (receipt photos by Occam), under CC BY 2.0 (3,800 photos from Open Images V7; every author is listed in the project's scripts/ml-detector/pagenet folder) and under CC0 (Poly Haven). The photos are not in the app.",
+   "texts": [
+    "apache-2.0"
+   ],
+   "modules": [
+    "app"
+   ]
+  },
+  {
    "id": "font:poppins",
    "name": "Poppins (document font)",
    "version": "bundled TTFs",

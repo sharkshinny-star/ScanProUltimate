@@ -16,6 +16,7 @@ import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocRect
 import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.doc.DocTable
+import com.example.scanpro.imaging.doc.FixedItem
 import com.example.scanpro.imaging.doc.TextBlock
 import com.example.scanpro.imaging.doc.placedByHand
 import kotlin.math.abs
@@ -65,7 +66,7 @@ internal class DocPageLayout(
     /** Where each block's column goes on to the next sheet now. */
     private val jumps: Map<Int, List<DocSaver.PageJump>>
     /** How many sheets there are: the page, and the pages inserted after it. */
-    val sheets: Int get() = 1 + (jumps.values.maxOfOrNull { it.size } ?: 0)
+    val sheets: Int get() = 1 + (jumps.values.maxOfOrNull { js -> js.maxOf { it.sheet } + 1 } ?: 0)
     /** How far down the last sheet ends. */
     val height: Float get() = sheetStep * sheets - SHEET_GAP
 
@@ -82,7 +83,8 @@ internal class DocPageLayout(
         moved = out
         jumps = if (changed.isEmpty() && picture.jumps.isEmpty()) emptyMap() else HashMap<Int, List<DocSaver.PageJump>>().apply {
             for ((band, column) in columns) {
-                val found = jumpsOf(band, column).ifEmpty { continue }
+                // (One that only went down with what grew above it goes on where the save found it does.)
+                val found = jumpsOf(band, column).ifEmpty { column.firstNotNullOfOrNull { picture.jumps[it.id] }.orEmpty() }.ifEmpty { continue }
                 for (b in column) for (id in idsOf(b)) put(id, found)
             }
         }
@@ -92,19 +94,27 @@ internal class DocPageLayout(
     private fun jumpsOf(band: DocRect, column: List<DocBlock>): List<DocSaver.PageJump> {
         val edited = column.filter { b -> idsOf(b).any { blocks[it]?.dirty == true } }.ifEmpty { return emptyList() }
         val apart = column.all { it is TextBlock && original != null && it.id !in extracted }
-        val below = if (apart) null else page.blocks.filter { it !in column && it.region.top >= band.bottom - 1f && it.region.left < band.right && it.region.right > band.left }.minOfOrNull { it.region.top }
-        val floor = if (apart) page.height else minOf(limits.first, (below ?: Float.MAX_VALUE) - 2f)
+        val below = if (apart) emptyList() else page.blocks.filter { it !in column && it.region.top >= band.bottom - 1f && it.region.left < band.right && it.region.right > band.left }
+        val floor = if (apart) page.height else minOf(limits.first, (below.minOfOrNull { it.region.top } ?: Float.MAX_VALUE) - 2f)
+        val floors = if (apart) DocSaver.Floors(floor, floor) else DocSaver.floorsOf(page, band, floor, page.fixed.map { it.rect } + page.images.filter { !it.deleted }.map { it.rect }, below, limits.first)
         val from = edited.minOf { it.region.top }
         val parts = column.filter { it.region.top >= from - 0.5f }.flatMap { b ->
             val dy = moved[b.id] ?: 0f
             when {
-                b is TextBlock && b.dirty -> layOut(b, dy).lines.map { DocSaver.FlowPart(it.top, it.bottom, true) }
+                b is TextBlock && b.dirty -> layOut(b, dy).paragraphs.flatMap { p ->
+                    val down = p.paragraph.baseline.let { if (it.isFinite()) p.firstBaseline - it else Float.MAX_VALUE }
+                    p.lines.map { DocSaver.FlowPart(it.top, it.bottom, true, down) }
+                }
                 b is TextBlock && b.paragraphs.all { it.places.isNotEmpty() } ->
-                    b.paragraphs.flatMap { p -> val size = DocLayout.firstSize(p); p.places.map { DocSaver.FlowPart(it.baseline + dy - 0.9f * size, it.baseline + dy + 0.25f * size, dy > 0f) } }
-                else -> listOf(DocSaver.FlowPart(b.region.top + dy, b.region.bottom + dy, dy > 0f))
+                    b.paragraphs.flatMap { p -> val size = DocLayout.firstSize(p); p.places.map { DocSaver.FlowPart(it.baseline + dy - 0.9f * size, it.baseline + dy + 0.25f * size, dy > 0f, maxOf(dy, 0f)) } }
+                b is DocTable -> DocSaver.rowParts(b, page.fixed.filter { (it is FixedItem.Rule || it is FixedItem.Fill) && b.region.contains(it.rect.centreX, it.rect.centreY) }.map { it.rect })
+                    .map { (top, bottom) -> DocSaver.FlowPart(top + dy, bottom + dy, dy > 0f, maxOf(dy, 0f), row = true) }
+                else -> listOf(DocSaver.FlowPart(b.region.top + dy, b.region.bottom + dy, dy > 0f, maxOf(dy, 0f)))
             }
         }.sortedBy { it.top }
-        val own = DocSaver.pageJumps(parts, floor, limits.second)
+        // The columns under it go down when it gets longer, as far as the page has room (F1074).
+        val room = if (below.isEmpty() || below.any { it is TextBlock && it.kind != BlockKind.BODY }) null else limits.first
+        val own = DocSaver.fit(parts, floors, limits.second, room = room).jumps
         // The save moves rules and pictures as well, so its own places are right while nothing much moved since.
         val saved = column.firstNotNullOfOrNull { picture.jumps[it.id] } ?: return own
         return if (saved.size == own.size && saved.zip(own).all { (a, b) -> abs(a.from - b.from) < SAME_JUMP }) saved else own
@@ -145,6 +155,20 @@ internal class DocPageLayout(
 
     /** Block [id] as it is now, where it is on the screen; null for none. */
     fun laid(id: Int): DocLayout.Laid? = blocks[id]?.let { b -> laid.getOrPut(id) { onSheets(layOut(b, moved[id] ?: 0f), jumps[id]) } }
+
+    /** How far down sheet [sheet] the text of the column [band] goes: now, or in the picture ([shown]). */
+    private fun reach(band: DocRect, sheet: Int, shown: Boolean): Float = reached.getOrPut(Triple(band, sheet, shown)) {
+        page.blocks.filter { bandOf(it) == band && (it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER) }.maxOfOrNull { b ->
+            if (b is TextBlock) {
+                val l = if (shown) shown(b.id)?.let { v -> onSheets(layOut(v, picture.moved[b.id] ?: 0f), picture.jumps[b.id]) } else laid(b.id)
+                l?.lines?.map { it.baseline + 0.28f * it.size - sheet * sheetStep }?.filter { it <= page.height }?.maxOrNull() ?: 0f
+            } else {
+                val foot = b.region.bottom + ((if (shown) picture.moved else moved)[b.id] ?: 0f)
+                (foot + past((if (shown) picture.jumps else jumps)[b.id], foot - 1f) - sheet * sheetStep).takeIf { it <= page.height } ?: 0f
+            }
+        } ?: 0f
+    }
+    private val reached = HashMap<Triple<DocRect, Int, Boolean>, Float>()
 
     /** The box block [b] fills on the screen now. */
     fun region(b: TextBlock): DocRect {
@@ -192,7 +216,8 @@ internal class DocPageLayout(
         val now = if (blocks[id] != null) laid(id)?.paragraphs.orEmpty() else emptyList()
         val then = thenBlock?.let { b -> before.getOrPut(id) { onSheets(layOut(b, picture.moved[id] ?: 0f), picture.jumps[id]) } }?.paragraphs.orEmpty()
         val any = nowBlock ?: thenBlock ?: return
-        val area = strip(any, any.band ?: any.region)
+        val band = any.band ?: any.region
+        val area = strip(any, band)
         // Which paragraph of the picture each paragraph now is.
         val from = IntArray(now.size) { -1 }
         var next = 0
@@ -222,7 +247,7 @@ internal class DocPageLayout(
             val end = top(j + 1)
             if (!paged) return end
             val sheet = (wordsFoot(then[j]) / sheetStep).toInt()
-            return if ((end / sheetStep).toInt() == sheet && j < then.lastIndex) end else minOf(end, sheet * sheetStep + limits.first + 2f).coerceAtLeast(wordsFoot(then[j]))
+            return if ((end / sheetStep).toInt() == sheet && j < then.lastIndex) end else minOf(end, sheet * sheetStep + maxOf(limits.first, reach(band, sheet, shown = true)) + 2f).coerceAtLeast(wordsFoot(then[j]))
         }
         val still = now.size == then.size && now.indices.all { rests(it) && (same(it) || abs(now[it].lastBaseline - then[it].lastBaseline - along) < 0.01f) }
         if (still) {
@@ -267,7 +292,8 @@ internal class DocPageLayout(
         if (paged) for (sheet in picture.sheets.indices) {
             val at = sheet * sheetStep
             if (sheet > 0) copy(c, area.left, at, area.right, at + limits.second - 4f, 0f)
-            copy(c, area.left, at + limits.first + 2f, area.right, at + page.height, 0f)
+            // (Text may reach into the margin above them, F1066: the picture's margin was drawn over its last line.)
+            copy(c, area.left, at + maxOf(limits.first, reach(band, sheet, shown = false), reach(band, sheet, shown = true)) + 2f, area.right, at + page.height, 0f)
         }
         c.restore()
     }

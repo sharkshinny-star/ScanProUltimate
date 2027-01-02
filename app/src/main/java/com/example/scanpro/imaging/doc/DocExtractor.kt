@@ -291,6 +291,13 @@ internal object DocExtractor {
         val textExtent = if (items.isEmpty()) DocRect(0f, 0f, raw.width, raw.height) else DocRect.around(items.map { it.rect })
         val leaves = ArrayList<Leaf>()
         cut(items, textExtent, 0, leaves, bodySize)
+        // Words that go on past the paper's edge, where nobody sees them (rows of dots cut off by a box), do not make the column wider
+        // than the paper: a changed title ran off the page with them (F1078).
+        for ((k, l) in leaves.withIndex()) if (l.band.right > raw.width - 2f) {
+            val drawn = raw.fixed.filter { it !is FixedItem.Link && it.rect.right <= raw.width - 9f }.maxOfOrNull { it.rect.right } ?: 0f
+            val right = maxOf(raw.width - textExtent.left.coerceIn(12f, 36f), drawn, l.band.left + 1f)
+            leaves[k] = Leaf(l.items, l.band.copy(right = right), l.column, minOf(l.fitRight, right))
+        }
 
         val blocks = ArrayList<DocBlock>()
         var id = 0
@@ -304,6 +311,8 @@ internal object DocExtractor {
                 val para = paragraphOf(listOf(joined), DocRect(0f, 0f, raw.width, raw.height), ::styleOf, ::linkOf).copy(baseline = joined.baseline, lastBaseline = joined.baseline)
                 val centre = (joined.left + joined.right) / 2f
                 para.copy(align = when {
+                    // Words at both ends of the line (a title, and the page's number): each keeps its place (F1070).
+                    joined.runs.withIndex().any { (k, r) -> k > 0 && r.text.startsWith('\t') } -> DocAlign.LEFT
                     abs(centre - raw.width / 2f) < raw.width * 0.06f -> DocAlign.CENTRE
                     joined.left > raw.width * 0.5f -> DocAlign.RIGHT
                     else -> DocAlign.LEFT
@@ -614,8 +623,64 @@ internal object DocExtractor {
         fun gutters(gaps: List<FloatArray>, g: List<Item>): List<FloatArray> = gaps.filter { gap ->
             gap[1] - gap[0] >= gutterMin && g.any { it.rect.right <= gap[0] + 0.5f } && g.any { it.rect.left >= gap[1] - 0.5f }
         }
-        data class Group(val bands: MutableList<List<Item>>, var gaps: List<FloatArray>)
+        class Group(val bands: MutableList<List<Item>>, var gaps: List<FloatArray>)
         val groups = ArrayList<Group>()
+        /** The gutter of [g] when it is two columns of running text: most lines on its left nearly reach it. */
+        fun running(g: Group): FloatArray? {
+            val all = g.bands.flatten()
+            val gap = gutters(g.gaps, all).singleOrNull() ?: return null
+            val left = all.filter { it is Item.Line && it.rect.right <= gap[0] + 0.5f }
+            return gap.takeIf { left.size >= 3 && left.count { it.rect.right >= gap[0] - 3f * em } >= 0.6f * left.size && all.count { it.rect.left >= gap[1] - 0.5f && it.rect.left <= gap[1] + em } >= 3 }
+        }
+        /**
+         * A short line that ends a paragraph leaves much more room before the other column than the lines round it do, and was read as
+         * a row of its own across both columns (F1072): it belongs to the columns above or below it when its words start where theirs do.
+         */
+        fun joinShortRows() {
+            var k = 0
+            while (k + 1 < groups.size) {
+                val a = groups[k]; val b = groups[k + 1]
+                val (big, small) = if (a.bands.size >= b.bands.size) a to b else b to a
+                val gap = running(big)
+                val rows = small.bands.flatten()
+                val own = gutters(small.gaps, rows).singleOrNull()
+                val merged = if (gap == null || own == null || small.bands.size > 2 && running(small) == null || abs(own[1] - gap[1]) > 0.6f * em) null else intersect(a.gaps, b.gaps)
+                val both = a.bands.flatten() + b.bands.flatten()
+                if (merged != null && gap != null && (gutters(merged, both).maxOfOrNull { it[1] - it[0] } ?: 0f) >= 0.8f * (gap[1] - gap[0])) {
+                    a.bands += b.bands; a.gaps = merged; groups.removeAt(k + 1); k = maxOf(0, k - 1)
+                } else k++
+            }
+        }
+        /**
+         * The lines at the head of one column with nothing but a picture beside them: no text on the other side, so each was a row of its
+         * own, and the title over both columns took them for its text (F1084). Three or more that lead into that column as its own lines do.
+         */
+        fun joinHeads() {
+            var k = 1
+            while (k < groups.size) {
+                val g = groups[k]
+                val gap = running(g)
+                if (gap != null) for (right in listOf(true, false)) {
+                    fun mine(r: DocRect) = if (right) r.left >= gap[1] - 0.5f else r.right <= gap[0] + 0.5f
+                    val first = g.bands.flatten().filter { mine(it.rect) }.minByOrNull { it.rect.top } as? Item.Line ?: continue
+                    var next = first
+                    var from = k
+                    while (from > 0) {
+                        val line = groups[from - 1].bands.singleOrNull()?.singleOrNull() as? Item.Line ?: break
+                        val same = mine(line.rect) && abs(line.line.size - first.line.size) < 0.3f && line.rect.left - first.rect.left in -3f * em..3f * em
+                        if (!same || next.rect.top - line.rect.bottom > 0.8f * em) break
+                        next = line; from--
+                    }
+                    if (k - from < 3) continue
+                    val head = groups.subList(from, k)
+                    val gaps = head.fold(g.gaps) { now, h -> intersect(now, h.gaps) }
+                    if (gutters(gaps, head.flatMap { it.bands.flatten() } + g.bands.flatten()).isEmpty()) continue
+                    g.bands.addAll(0, head.flatMap { it.bands }); g.gaps = gaps
+                    head.clear(); k = from
+                }
+                k++
+            }
+        }
         for (band in bands) {
             val gaps = clear(band)
             val last = groups.lastOrNull()
@@ -633,12 +698,30 @@ internal object DocExtractor {
             }
             groups += Group(mutableListOf(band), gaps)
         }
+        joinShortRows()
+        joinHeads()
         // Flow groups next to each other read as one.
         val flow = ArrayList<Item>()
         var nextColumn = column
         fun flushFlow() {
             if (flow.isEmpty()) return
             val band = extent.copy(top = flow.minOf { it.rect.top }, bottom = flow.maxOf { it.rect.bottom })
+            // Lines beside a picture, and a line under that picture with nothing of them above it: two texts, not one (F1073).
+            val rows = flow.sortedBy { it.rect.top }
+            val at = (4..rows.lastIndex).firstOrNull { k ->
+                val over = rows.take(k); val under = rows.drop(k)
+                under.first().rect.top - over.maxOf { it.rect.bottom } > 0.8f * em &&
+                    (over.minOf { it.rect.left } - under.maxOf { it.rect.right } > em || under.minOf { it.rect.left } - over.maxOf { it.rect.right } > em)
+            }
+            if (at != null) {
+                val over = rows.take(at); val under = rows.drop(at)
+                val right = over.minOf { it.rect.left } > under.maxOf { it.rect.right }
+                val side = if (right) band.copy(left = over.minOf { it.rect.left }) else band.copy(right = under.minOf { it.rect.left } - em)
+                out += Leaf(over, side.copy(bottom = over.maxOf { it.rect.bottom }), nextColumn++, if (right) maxOf(fitRight, extent.right) else side.right)
+                out += Leaf(under, band.copy(top = under.minOf { it.rect.top }), nextColumn++, maxOf(fitRight, extent.right))
+                flow.clear()
+                return
+            }
             if (narrow || flow.size < 10) out += Leaf(flow.toList(), band, column, maxOf(fitRight, extent.right))
             else cut(flow.toList(), band, column, out, bodySize, fitRight, narrow = true)
             flow.clear()
@@ -728,6 +811,25 @@ internal object DocExtractor {
     }
 
     /**
+     * The lines of [lines] (top first) that stand round a middle of their own, well in from the column's left, among text set to the
+     * left: the day, the place and the hour on a notice (F1079). Three in a row at least, of different widths.
+     */
+    private fun middleOfTheirOwn(lines: List<TextLine>, band: DocRect): Set<TextLine> {
+        val out = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<TextLine, Boolean>())
+        fun middle(l: TextLine) = (l.left + l.right) / 2f
+        fun fits(l: TextLine) = l.left - band.left > 3f * l.size && !l.invisible && listMarker(l.text) == null
+        var k = 0
+        while (k < lines.size) {
+            var end = k + 1
+            while (end < lines.size && abs(middle(lines[end]) - middle(lines[k])) <= 2f && lines[end].baseline - lines[end - 1].baseline < 3f * maxOf(lines[end].size, lines[end - 1].size)) end++
+            val run = lines.subList(k, end)
+            if (run.size >= 3 && run.all(::fits) && run.maxOf { it.right - it.left } - run.minOf { it.right - it.left } >= run.maxOf { it.size }) out += run
+            k = end
+        }
+        return out
+    }
+
+    /**
      * [input], the lines of one block in the column [band], as paragraphs. [align]: how they are all set, for a table's cell,
      * where the other cells of its column say so; null to tell it from each paragraph's own lines.
      */
@@ -751,10 +853,12 @@ internal object DocExtractor {
         fun dotted(l: TextLine) = dots.any { d -> d.right <= l.left + 1f && l.left - d.right <= 3f * l.size && d.centreY <= l.baseline && d.centreY >= l.baseline - l.size }
         // Lists whose wrapped lines start under the words: there, a line under the marker is not the item's.
         val hangs = lines.zipWithNext().any { (a, b) -> listMarker(a.text) != null && listMarker(b.text) == null && b.left - a.left > 0.6f * a.size && b.left - a.left <= 4f * a.size }
+        val aside = if (align == null) middleOfTheirOwn(lines, band) else emptySet()
         for (line in lines) {
             val para = groups.lastOrNull()
             val prev = para?.last()
-            val joins = prev != null && run {
+            val joins = prev != null && (prev in aside) == (line in aside) && run {
+                val byWidth = byWidth || line in aside
                 val size = maxOf(prev.size, line.size)
                 val step = line.baseline - prev.baseline
                 val sameSize = abs(prev.size - line.size) <= 0.12f * size
@@ -790,7 +894,12 @@ internal object DocExtractor {
         val full = groups.filter { it.size >= 2 }.flatMap { it.dropLast(1) }
         val justified = full.size >= 3 && full.count { band.right - it.right <= 1.5f } >= full.size * 0.9f
         for (g in groups) {
-            var p = paragraphOf(g, band, style, link, hyphens, align).copy(baseline = g.first().baseline, lastBaseline = g.last().baseline)
+            // A line that happens to stand in the middle of its column, but starts where the lines round it do, is set to the left like them (F1071).
+            val withOthers = align ?: if (g.first() in aside) DocAlign.CENTRE else DocAlign.LEFT.takeIf {
+                val others = lines.filter { it !in g && g.all { l -> abs(l.left - it.left) <= 1.5f } }
+                others.size >= 2 && (others + g).let { all -> all.maxOf { it.right } - all.minOf { it.right } > 2f * g.first().size }
+            }
+            var p = paragraphOf(g, band, style, link, hyphens, withOthers).copy(baseline = g.first().baseline, lastBaseline = g.last().baseline)
             if (justified && p.align == DocAlign.LEFT && g.size >= 2 && g.dropLast(1).all { band.right - it.right <= 1.5f }) p = p.copy(align = DocAlign.JUSTIFY)
             previous?.let { prev ->
                 val step = g.first().baseline - prev.last().baseline
@@ -884,12 +993,16 @@ internal object DocExtractor {
             (if (lines.size >= 2 && abs(rest - textLeft) > 1f) rest - first.left else textLeft - first.left).coerceAtLeast(0f)
         } else 0f
         val indentLeft = if (marker != null) (first.left - band.left + markerWidth).coerceAtLeast(0f) else (rest - band.left).coerceAtLeast(0f)
+        // Lines set to a middle of their own, off the one of their wide column (the words beside a poster's picture): the room either
+        // side of that middle is theirs, or a changed line went to the middle of the page (F1079).
+        val off = if (align == DocAlign.CENTRE) (lines.minOf { it.left } + lines.maxOf { it.right }) / 2f - band.centreX else 0f
+        val aside = abs(off) > maxOf(2f, band.width * 0.02f)
         return DocParagraph(
             runs = runs,
             region = DocRect(lines.minOf { it.left }, lines.minOf { it.top }, lines.maxOf { it.right }, lines.maxOf { it.bottom }),
             align = when { centred -> DocAlign.CENTRE; right -> DocAlign.RIGHT; justified -> DocAlign.JUSTIFY; else -> DocAlign.LEFT },
-            indentLeft = if (centred || right) 0f else indentLeft,
-            indentRight = 0f,
+            indentLeft = if (aside) (2f * off).coerceAtLeast(0f) else if (centred || right) 0f else indentLeft,
+            indentRight = if (aside) (-2f * off).coerceAtLeast(0f) else 0f,
             firstIndent = if (centred || right) 0f else if (marker != null) -markerWidth else first.left - rest,
             lineSpacing = if (steps.isEmpty()) 1.2f else (steps[steps.size / 2] / size).coerceIn(0.8f, 3f),
             list = marker?.first ?: ListStyle.NONE,

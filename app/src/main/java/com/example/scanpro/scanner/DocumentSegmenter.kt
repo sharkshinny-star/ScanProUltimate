@@ -8,9 +8,7 @@ import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.CompiledModel
 import com.google.ai.edge.litert.Environment
 import com.google.ai.edge.litert.TensorBuffer
-import org.opencv.android.Utils
 import org.opencv.core.Mat
-import org.opencv.imgproc.Imgproc
 import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -18,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import com.example.scanpro.model.ScanMode
 
 /**
- * LiteRT helper encapsulating `scanpro_doc_seg_v1.tflite` (`[96, 128, 4]` -> `[96, 128, 2]` page & boundary masks).
+ * Runs the learned page finder's network, `scanpro_page_net_v3.tflite` (`[256, 256, 3]` -> `[64, 64, 3]`, see [PageNet]), with LiteRT.
  *
  * All construction, warm-up, inference, and [close] calls are thread-confined through [DocumentMlRuntime] on a single
  * dedicated executor thread and reuse allocated [TensorBuffer] handles cleanly.
@@ -32,6 +30,9 @@ class DocumentSegmenter(context: Context) : AutoCloseable {
     private val inputs = mutableListOf<TensorBuffer>()
     private val outputs = mutableListOf<TensorBuffer>()
 
+    /** How many milliseconds one run takes on this phone. */
+    val runMillis: Long
+
     init {
         val stagedFile = stageModelAsset(context)
         model = CompiledModel.create(stagedFile.path, cpuOptions(context), environment)
@@ -39,15 +40,18 @@ class DocumentSegmenter(context: Context) : AutoCloseable {
             inputs += model.createInputBuffers()
             outputs += model.createOutputBuffers()
             // Warm up once in init so XNNPACK weight packing doesn't stall first frame.
-            segmentRaw(FloatArray(MlPreprocess.INPUT_FLOATS))
+            val blank = FloatArray(PageNet.INPUT_FLOATS)
+            run(blank)
+            // How long this phone takes, for [DocumentMlRuntime.findIfReady]: the quicker of two, the first may share the processor.
+            runMillis = (1..2).minOf { val t = System.nanoTime(); run(blank); (System.nanoTime() - t) / 1_000_000 }
         } catch (t: Throwable) {
             close()
             throw t
         }
     }
 
-    fun segmentRaw(input: FloatArray): FloatArray {
-        require(input.size >= MlPreprocess.INPUT_FLOATS) { "Input array smaller than ${MlPreprocess.INPUT_FLOATS}" }
+    fun run(input: FloatArray): FloatArray {
+        require(input.size >= PageNet.INPUT_FLOATS) { "Input array smaller than ${PageNet.INPUT_FLOATS}" }
         inputs[0].writeFloat(input)
         model.run(inputs, outputs)
         return outputs[0].readFloat()
@@ -61,8 +65,11 @@ class DocumentSegmenter(context: Context) : AutoCloseable {
     }
 
     companion object {
-        const val MODEL_ASSET = "scanpro_doc_seg_v1.tflite"
-        const val MODEL_VERSION = "v1"
+        const val MODEL_ASSET = "scanpro_page_net_v3.tflite"
+        const val MODEL_VERSION = "v3"
+
+        /** The first finder's network, which an earlier version may have left in the app's storage. */
+        private const val OLD_ASSET = "-scanpro_doc_seg_v1.tflite"
 
         private val environment by lazy { Environment.create() }
 
@@ -72,7 +79,7 @@ class DocumentSegmenter(context: Context) : AutoCloseable {
             val target = File(dir, "$MODEL_VERSION-$MODEL_ASSET")
             if (!target.isFile) {
                 dir.listFiles()?.forEach { existing ->
-                    if (existing.name.endsWith("-$MODEL_ASSET") && existing != target) existing.delete()
+                    if ((existing.name.endsWith("-$MODEL_ASSET") || existing.name.endsWith(OLD_ASSET)) && existing != target) existing.delete()
                 }
                 val tmp = File("${target.path}.tmp")
                 try {
@@ -118,6 +125,8 @@ class DocumentSegmenter(context: Context) : AutoCloseable {
  */
 object DocumentMlRuntime {
     private const val TAG = "ScanProMlRuntime"
+    /** A live frame is looked at only on phones that run the network within this time. */
+    private const val LIVE_LIMIT_MS = 70L
 
     private val executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "scanpro-litert-seg").apply { isDaemon = true }
@@ -138,12 +147,14 @@ object DocumentMlRuntime {
     private var loadedAccelerator: Accelerator? = null
     @Volatile
     private var unavailable = false
-    private val inputBuffer = FloatArray(MlPreprocess.INPUT_FLOATS)
+    @Volatile
+    private var runMillis = 0L
+    private val inputBuffer by lazy { FloatArray(PageNet.INPUT_FLOATS) }
 
     /** Stores application [Context] and triggers non-blocking background warm-up off the UI thread. */
     fun warmUp(context: Context) {
-        // Off for 1.0 (R106): no model load, no background thread work, nothing for low-memory phones to pay for.
-        if (!DocumentMlScorer.IS_TRAINED) return
+        // Switched off (R106): no model load, no background thread work, nothing for low-memory phones to pay for.
+        if (!PageNet.IS_ON) return
         val ctx = context.applicationContext
         appContext = ctx
         if (warmupQueued.compareAndSet(false, true)) {
@@ -159,66 +170,38 @@ object DocumentMlRuntime {
         if (!readyOrUnavailable || unavailable) null else loadedAccelerator
 
     /**
-     * Runs neural segmentation on live camera frames only once background initialisation has finished, so the
-     * first frame never blocks waiting for shader compilation.
+     * The page in a live camera frame, once the network is loaded: the first frame never waits for it. Null on a phone that takes
+     * longer than [LIVE_LIMIT_MS] for one run: there only photos are shown to it, so the live outline keeps its pace.
      */
-    fun segmentIfReady(gray: Mat, colourPlanes: Mat? = null): MlSegmentation? =
-        if (readyOrUnavailable && !unavailable) segment(gray, colourPlanes) else null
+    fun findIfReady(gray: Mat, colourPlanes: Mat? = null): PageNet.Found? =
+        if (readyOrUnavailable && !unavailable && runMillis <= LIVE_LIMIT_MS) find(gray, colourPlanes) else null
 
     /**
-     * Runs neural document & boundary segmentation for [gray] and optional 2-channel `[Cb, Cr]` [colourPlanes].
-     * Never executes on the Android main thread; returns null if called on UI thread or if runtime is unavailable.
+     * Where the learned finder sees the page in a frame of brightness [gray] and 2-channel `[Cb, Cr]` [colourPlanes].
+     * Never on the Android main thread; null there, and when the network can't be used: the outline from the edges stands then.
      */
-    fun segment(gray: Mat, colourPlanes: Mat? = null): MlSegmentation? {
-        if (!DocumentMlScorer.IS_TRAINED) return null
+    fun find(gray: Mat, colourPlanes: Mat? = null): PageNet.Found? {
+        if (!PageNet.IS_ON) return null
         val ctx = appContext ?: return null
         if (isMainThread()) return null
+        if (unavailable) return null
+        val width = gray.cols()
+        val height = gray.rows()
         return runCatching {
-            executor.submit(Callable {
-                val model = ensureInitializedOnExecutor(ctx) ?: return@Callable null
-                MlPreprocess.buildInput(gray, colourPlanes, inputBuffer)
-                val raw = model.segmentRaw(inputBuffer)
-                val nPix = MlPreprocess.MODEL_W * MlPreprocess.MODEL_H
-                if (raw.size < nPix * MlPreprocess.OUTPUT_CHANNELS) return@Callable null
-                val pageProb = FloatArray(nPix)
-                val boundaryProb = FloatArray(nPix)
-                for (k in 0 until nPix) {
-                    pageProb[k] = raw[k * 2]
-                    boundaryProb[k] = raw[k * 2 + 1]
-                }
-                MlSegmentation(pageProb, boundaryProb, MlPreprocess.MODEL_W, MlPreprocess.MODEL_H)
-            }).get()
+            synchronized(inputBuffer) {
+                // Read here, not by the network's thread: when the camera closes, this wait ends at once and the frame is let go of,
+                // which that thread might still have been reading (F1085).
+                PageNet.write(gray, colourPlanes, inputBuffer)
+                executor.submit(Callable { ensureInitializedOnExecutor(ctx)?.let { PageNet.read(it.run(inputBuffer), width, height) } }).get()
+            }
         }.onFailure { err ->
-            Log.w(TAG, "Segmentation inference skipped, falling back to OpenCV", err)
+            Log.w(TAG, "Page finder skipped, the edges decide", err)
         }.getOrNull()
     }
 
-    /** Convenience wrapper for full-colour [Bitmap] inputs, converting luma & chroma planes cleanly. */
-    fun segmentBitmap(bitmap: Bitmap): MlSegmentation? {
-        if (appContext == null || bitmap.isRecycled || isMainThread()) return null
-        val rgba = Mat()
-        val gray = Mat()
-        var planes: Mat? = null
-        return try {
-            Utils.bitmapToMat(bitmap, rgba)
-            Imgproc.cvtColor(rgba, gray, Imgproc.COLOR_RGBA2GRAY)
-            planes = runCatching { DocumentEdgeDetector.colourPlanes(rgba) }.getOrNull()
-            segment(gray, planes)
-        } catch (t: Throwable) {
-            Log.w(TAG, "Bitmap preprocessing for segmentation failed", t)
-            null
-        } finally {
-            rgba.release()
-            gray.release()
-            planes?.release()
-        }
-    }
-
-    /** Convenience helper running neural segmentation + OpenCV hybrid detection on [bitmap]. */
-    fun detect(bitmap: Bitmap, mode: ScanMode = ScanMode.DOCUMENT): DocumentDetection {
-        val seg = runCatching { segmentBitmap(bitmap) }.getOrNull()
-        return DocumentEdgeDetector.detect(bitmap, seg, mode)
-    }
+    /** The page on [bitmap], from its edges and the learned finder together. */
+    fun detect(bitmap: Bitmap, mode: ScanMode = ScanMode.DOCUMENT): DocumentDetection =
+        DocumentEdgeDetector.detect(bitmap, null, mode) { gray, planes -> if (mode == ScanMode.BOOK) null else find(gray, planes) }
 
     /** Releases the native LiteRT model & buffers strictly on the owning executor thread. */
     fun release() {
@@ -239,8 +222,9 @@ object DocumentMlRuntime {
             DocumentSegmenter(context).also {
                 segmenter = it
                 loadedAccelerator = it.accelerator
+                runMillis = it.runMillis
                 readyOrUnavailable = true
-                Log.d(TAG, "Initialized neural document segmenter on CPU (XNNPACK)")
+                Log.d(TAG, "Page finder loaded on CPU (XNNPACK), ${it.runMillis} ms a run")
             }
         } catch (cpuError: Throwable) {
             // Host JVM unit tests or unsupported environments fall back cleanly to calibrated OpenCV.

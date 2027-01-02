@@ -27,8 +27,15 @@ import com.example.scanpro.imaging.doc.DocModel
 import com.example.scanpro.imaging.doc.DocSaver
 import com.example.scanpro.imaging.doc.OwnFontPdfs
 import com.example.scanpro.imaging.doc.TextBlock
+import com.example.scanpro.imaging.doc.edited
+import com.example.scanpro.imaging.doc.withBlock
+import com.example.scanpro.imaging.doc.withText
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -115,7 +122,7 @@ class DocMorePagesScreenTest {
         show(fontScale, recut)
         val one = height()
         assertTrue(rule.onAllNodes(hasText(" / 1", substring = true)).fetchSemanticsNodes().isNotEmpty())
-        push("Tea is served", 9)
+        push("Tea is served", 12)
         rule.runOnIdle { vm.blur() }
         settle()
         val (out, report) = saved()
@@ -137,6 +144,21 @@ class DocMorePagesScreenTest {
         settle()
         assertEquals(one, height())
         assertTrue(rule.onAllNodes(hasText(" / 1", substring = true)).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    /** The blank room between the lines under it takes up what was put in: one page, and the screen has it as the file does (F1066). */
+    @Test fun blankRoomUnderTheWordsIsUsedBeforeANewPage() {
+        show(recut = false)
+        val one = height()
+        push("Tea is served", 9)
+        rule.runOnIdle { vm.blur() }
+        settle()
+        val (out, report) = saved()
+        assertEquals(emptyList<Int>(), report.newPages)
+        assertEquals(one, height())
+        val seen = picture(); val file = DocRenderedPages.render(out, 0, seen.width)
+        assertTrue("${stray(seen, file)} on the screen only", stray(seen, file) < 0.02f)
+        assertTrue("${stray(file, seen)} in the file only", stray(file, seen) < 0.02f)
     }
 
     @Test fun textPushedOffThePageIsOnTheNextOne() = assertSecondPageShown(1f, recut = true)
@@ -180,7 +202,7 @@ class DocMorePagesScreenTest {
 
     @Test fun theSelectionLiesOnTheWordsOfTheNextPageToo() {
         show()
-        push("Tea is served", 9)
+        push("Tea is served", 12)
         assertEquals(2, live().sheets)
         assertFieldLiesOnTheWords()
     }
@@ -205,7 +227,7 @@ class DocMorePagesScreenTest {
     /** On a phone's screen: the counter follows the pages made while typing, and going to one scrolls there. */
     @Test @Config(qualifiers = "w360dp-h640dp-xxhdpi") fun theCounterFollowsTheNewPage() {
         show()
-        push("Tea is served", 9)
+        push("Tea is served", 12)
         rule.runOnIdle { vm.blur() }
         settle()
         rule.onNodeWithTag(DOC_LIST_TAG).performTouchInput { repeat(4) { swipeDown() } }
@@ -214,5 +236,33 @@ class DocMorePagesScreenTest {
         rule.onNodeWithTag(DOC_LIST_TAG).performTouchInput { repeat(4) { swipeUp() } }
         settle()
         rule.onNodeWithText("2 / 2").assertExists()
+    }
+
+    @Test fun columnsPushedOnToANewPageByTheTitleAreShownThere() {
+        // Only the title over them is changed: the editor drew the first page alone, and the columns' last lines were not to be seen (F1084).
+        val two = File(context.cacheDir, "morepages/two.pdf")
+        PDDocument().use { doc ->
+            val page = PDPage(PDRectangle(595f, 842f)).also { doc.addPage(it) }
+            PDPageContentStream(doc, page).use { cs ->
+                fun text(x: Float, base: Float, s: String, font: PDType1Font = PDType1Font.HELVETICA, size: Float = 11f) { cs.beginText(); cs.setFont(font, size); cs.newLineAtOffset(x, 842f - base); cs.showText(s); cs.endText() }
+                text(60f, 80f, "Village news from the north bank and the south bank", PDType1Font.HELVETICA_BOLD, 18f)
+                for ((x, word) in listOf(60f to "West", 320f to "East")) for (n in 0 until 47) text(x, 112f + 14f * n, "$word line $n of the long report")
+            }
+            doc.save(two)
+        }
+        val before = PDDocument.load(two).use { DocExtractor.extract(it) }
+        val title = before.pages[0].textBlocks.first { "Village" in it.text }
+        val now = before.withBlock(0, title.edited(title.paragraphs.map { it.withText(it.text + " and all that was said at the meeting on the first floor of the town hall".repeat(4)) }))
+        val report = DocSaver.saveTo(two, now, File(context.cacheDir, "morepages/two_out.pdf"), original = before)
+        assertEquals("the save puts a page in", listOf(1), report.newPages)
+        val fonts = DocScreenFonts(PDDocument.load(two), DocSaver.Options(), File(context.cacheDir, "twofonts").apply { mkdirs() }).let { f -> runBlocking { f.ready(before.pages[0])!! } }
+        val picture = DocPicture(null, now.pages[0].textBlocks.filter { it.dirty }.associateBy { it.id }, report.moved[0].orEmpty(), jumps = report.jumps[0].orEmpty())
+        val live = DocPageLayout(now.pages[0], before.pages[0], picture, fonts)
+        assertEquals("sheets on the screen", 2, live.sheets)
+        for (word in listOf("West", "East")) {
+            val last = now.pages[0].textBlocks.filter { word in it.text }.maxBy { it.region.bottom }
+            val lines = live.laid(last.id)!!.lines
+            assertTrue("$word's last line is at ${lines.last().baseline}, on the second sheet", lines.last().baseline > live.sheetStep && lines.last().baseline < live.height)
+        }
     }
 }

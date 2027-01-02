@@ -176,7 +176,7 @@ class DocSaverTest {
         val m = model(input)
         val first = m.pages[0].textBlocks.first { it.kind == BlockKind.BODY }
         val p0 = first.paragraphs.first()
-        val added = (1..3).map { DocParagraph(listOf(DocRun("Added paragraph number $it", p0.runs.first().style)), p0.region, spaceBefore = 16f, lineSpacing = 1.2f) }
+        val added = (1..9).map { DocParagraph(listOf(DocRun("Added paragraph number $it", p0.runs.first().style)), p0.region, spaceBefore = 16f, lineSpacing = 1.2f) }
         val edited = m.withBlock(0, first.edited(listOf(p0) + added + first.paragraphs.drop(1)))
         val (out, report) = save(input, edited, "overflow.pdf")
         assertEquals(listOf(1), report.newPages)

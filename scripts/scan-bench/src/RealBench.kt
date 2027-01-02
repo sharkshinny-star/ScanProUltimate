@@ -229,9 +229,10 @@ object RealBench {
                 val t0 = System.nanoTime()
                 inferBenchSeg(model, gray, planes).also { finderMs?.add((System.nanoTime() - t0) / 1e6) }
             }
-            DocumentEdgeDetector.detect(gray, chroma, planes, seg, mode)
+            val learned = learnedFor(gray, planes)
+            DocumentEdgeDetector.detect(gray, chroma, planes, seg, mode, learned)
             val t = System.nanoTime()
-            val det = DocumentEdgeDetector.detect(gray, chroma, planes, seg, mode)
+            val det = DocumentEdgeDetector.detect(gray, chroma, planes, seg, mode, learned)
             val ms = (System.nanoTime() - t) / 1e6
             val q = det.quad
             // The app's own post-capture gate: cards are exempt from the area floor, pages are not.

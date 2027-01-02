@@ -46,7 +46,7 @@ object LiveGateBench {
         val chroma = DocumentEdgeDetector.chromaMap(small); val planes = DocumentEdgeDetector.colourPlanes(small)
         val work = Mat()
         try {
-            val d = DocumentEdgeDetector.detect(gray, chroma, planes, null, mode)
+            val d = DocumentEdgeDetector.detect(gray, chroma, planes, null, mode, learnedFor(gray, planes))
             d.quad?.let { q ->
                 Imgproc.resize(gray, work, Size(d.frameWidth.toDouble(), d.frameHeight.toDouble()), 0.0, 0.0, Imgproc.INTER_AREA)
                 val points = listOf(q.topLeft, q.topRight, q.bottomRight, q.bottomLeft).map { Point(it.x.toDouble() * work.cols(), it.y.toDouble() * work.rows()) }

@@ -129,7 +129,12 @@ internal object PdfTextEditor {
          * Which way the words read on the page as it is shown: 0 across it, 90 up it, 180 upside down, 270 down it; -1 at
          * another angle (F976).
          */
-        val turn: Int = 0
+        val turn: Int = 0,
+        /**
+         * For words in a nested drawing (a form XObject, as most charts are): the page's own instruction that draws it, as
+         * [com.example.scanpro.imaging.doc.DocObjects] counts them (F1083). -1 for the page's own words, and for a line with some of both.
+         */
+        val form: Int = -1
     )
 
     /**
@@ -1196,7 +1201,7 @@ internal object PdfTextEditor {
         val page = doc.getPage(pageIndex)
         val shape = PageShape(page.cropBox.lowerLeftX, page.cropBox.lowerLeftY, page.cropBox.width, page.cropBox.height, ((page.rotation % 360) + 360) % 360)
         val marks = Marks(reader.marks, reader.markProperties)
-        val spans = mergeShaped(buildSpans(pageIndex, reader.lines, reader.colours, reader.hidden, reader.spacing, shape, marks, reader.rims))
+        val spans = mergeShaped(buildSpans(pageIndex, reader.lines, reader.colours, reader.hidden, reader.spacing, shape, marks, reader.rims, reader.glyphOf))
         return PageAnalysis(shape, spans, reader.glyphs, reader.glyphOf, reader.ops, PageInk.Inks(reader.inks))
     }
 
@@ -1476,7 +1481,7 @@ internal object PdfTextEditor {
 
     private fun buildSpans(
         page: Int, lines: List<List<Pair<TextPosition, Boolean>>>, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>,
-        spacing: Map<TextPosition, FloatArray>, shape: PageShape, marks: Marks = Marks(emptyMap(), emptyMap()), rims: Map<TextPosition, Rim> = emptyMap()
+        spacing: Map<TextPosition, FloatArray>, shape: PageShape, marks: Marks = Marks(emptyMap(), emptyMap()), rims: Map<TextPosition, Rim> = emptyMap(), glyphOf: Map<TextPosition, Glyph>
     ): List<SpanData> {
         val spans = ArrayList<SpanData>()
         // Two fonts are one when they go by one name and are as heavy and as slanted. Chrome's own have no name but in their
@@ -1515,7 +1520,8 @@ internal object PdfTextEditor {
                     if (unicode.length == 1) chars += run[k] else repeat(unicode.length) { chars += null }
                 }
                 val known = logical == trimmed && rebuilt.toString() == trimmed
-                spans += makeSpan(page, spans.size, glyphs, logical, colours, hidden, spacing, shape, if (known) chars else null, marks, if (known) starts else null, rims[glyphs.first()])
+                spans += makeSpan(page, spans.size, glyphs, logical, colours, hidden, spacing, shape, if (known) chars else null, marks, if (known) starts else null, rims[glyphs.first()],
+                    glyphs.map { glyphOf[it]?.form ?: -1 }.distinct().singleOrNull() ?: -1)
                 run = ArrayList()
                 spaced.clear()
                 text.clear()
@@ -1561,7 +1567,7 @@ internal object PdfTextEditor {
     private fun makeSpan(
         page: Int, index: Int, run: List<TextPosition>, text: String, colours: Map<TextPosition, Int>, hidden: Set<TextPosition>,
         spacing: Map<TextPosition, FloatArray>, shape: PageShape, chars: List<TextPosition?>? = null, marks: Marks = Marks(emptyMap(), emptyMap()),
-        starts: IntArray? = null, rim: Rim? = null
+        starts: IntArray? = null, rim: Rim? = null, form: Int = -1
     ): SpanData {
         val first = run.first()
         val size = sizeOf(first)
@@ -1608,7 +1614,8 @@ internal object PdfTextEditor {
             wordSpacing = if (mark != null || tw == 0f || !widensSpaces(font?.let(PdfOwnLetters::writable))) 0f else tw * perUnit,
             horizontalScaling = if (mark != null) 100f else tz,
             shaped = mark != null,
-            turn = if (mark != null) 0 else shape.turnOf(first.textMatrix)
+            turn = if (mark != null) 0 else shape.turnOf(first.textMatrix),
+            form = form
         )
         return SpanData(span, run, shape.x, shape.y, if (mark != null) null else chars, mark, if (mark != null) null else starts, if (mark != null) null else rim)
     }
@@ -1984,7 +1991,7 @@ internal object PdfTextEditor {
 
         fun width(text: String, size: Float): Float = runCatching {
             if (shaper != null) shaper.width(text, family, bold, italic) * size
-            else runs(text).sumOf { r -> (if (r.font == null) drawnWidth(r.text) * size else r.font.getStringWidth(PdfOwnLetters.join(r.font, r.text)) / 1000f * size).toDouble() }.toFloat()
+            else runs(text).sumOf { r -> (if (r.font == null) drawnWidth(r.text) * size else PdfOwnLetters.stringWidth(r.font, PdfOwnLetters.join(r.font, r.text)) / 1000f * size).toDouble() }.toFloat()
         }.getOrDefault(0f)
 
         /** How wide letters the phone draws are, for each point of their size. */
@@ -2442,7 +2449,7 @@ internal object PdfTextEditor {
             if (font == null) total += choice.drawnWidth(run) * size + spacing.char * DrawnLetters.clusters(run).size
             else for (written in parts(run, font, kern, index)) {
                 if (written !is String) continue
-                total += runCatching { font.getStringWidth(written) / 1000f * size }.getOrDefault(0f) + spacing.char * written.codePointCount(0, written.length)
+                total += runCatching { PdfOwnLetters.stringWidth(font, written) / 1000f * size }.getOrDefault(0f) + spacing.char * written.codePointCount(0, written.length)
             }
             if (spacing.word != 0f && widensSpaces(font) && widensSpaces(choice.font)) total += spacing.word * run.count { it == ' ' }
             index += run.length
@@ -2475,7 +2482,7 @@ internal object PdfTextEditor {
             val along = hypot(m.scaleX, m.shearY)
             val up = hypot(m.shearX, m.scaleY)
             if (up < 1e-6f) return
-            val glyph = runCatching { font.getStringWidth(old[o].toString()) / 1000f }.getOrNull() ?: return
+            val glyph = runCatching { PdfOwnLetters.stringWidth(font, old[o].toString()) / 1000f }.getOrNull() ?: return
             val word = if (old[o] == ' ' && data.span.wordSpacing != 0f && widensSpaces(font)) data.span.wordSpacing else 0f
             val natural = glyph * along + (data.span.charSpacing + word) * scale
             val extra = (b.xDirAdj - a.xDirAdj) - natural
@@ -3010,13 +3017,18 @@ internal object PdfTextEditor {
         return if (length < 1e-6f) null else (x / length) to (y / length)
     }
 
-    /** True when [font] can draw every character of [text]: it encodes them, and an embedded font has their glyphs. */
+    /**
+     * True when [font] can draw every character of [text]: it encodes them, an embedded font has their glyphs, and one that is
+     * only named in the PDF has room for them ([PdfOwnLetters.hasRoom]).
+     */
     internal fun canShow(font: PDFont, text: String): Boolean = runCatching {
         // Line breaks are places to start a new line, not letters to draw.
         val bytes = font.encode(PdfOwnLetters.join(font, text.replace("\n", "")))
-        if (font.isEmbedded) {
-            val input = ByteArrayInputStream(bytes)
-            while (input.available() > 0) if (!PdfOwnLetters.drawn(font, font.readCode(input))) return@runCatching false
+        val inFile = font.isEmbedded
+        val input = ByteArrayInputStream(bytes)
+        while (input.available() > 0) {
+            val code = font.readCode(input)
+            if (!(if (inFile) PdfOwnLetters.drawn(font, code) else PdfOwnLetters.hasRoom(font, code))) return@runCatching false
         }
         true
     }.getOrDefault(false)

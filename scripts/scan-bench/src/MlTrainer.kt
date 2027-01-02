@@ -18,7 +18,7 @@ object MlTrainer {
     fun run(args: Array<String>) {
         val reportPath = args.firstOrNull { it.startsWith("out=") }?.removePrefix("out=") ?: "build/ml_training_report.txt"
         val modelOutPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
-            ?: "../../app/src/main/assets/scanpro_doc_seg_v1.tflite"
+            ?: "../ml-detector/models/scanpro_doc_seg_v1.tflite"
         val totalEpochs = args.firstOrNull { it.startsWith("epochs=") }?.removePrefix("epochs=")?.toIntOrNull() ?: 16
         val startEpoch = args.firstOrNull { it.startsWith("startEpoch=") }?.removePrefix("startEpoch=")?.toIntOrNull() ?: 1
         val endEpoch = args.firstOrNull { it.startsWith("endEpoch=") }?.removePrefix("endEpoch=")?.toIntOrNull() ?: totalEpochs

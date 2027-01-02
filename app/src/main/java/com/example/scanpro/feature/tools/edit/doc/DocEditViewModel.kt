@@ -956,7 +956,7 @@ internal class DocEditViewModel(@Suppress("unused") private val saved: SavedStat
     }
 
     /** Writes whatever is newest when this runs, so an older one is never the last. */
-    private fun writeLatest() = synchronized(writeLock) {
+    private fun writeLatest(): Unit = synchronized(writeLock) {
         // Read under the lock: once clear() has run there is nothing to write.
         val (f, u, snap) = latest ?: return
         runCatching {

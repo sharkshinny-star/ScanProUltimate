@@ -80,6 +80,8 @@ internal object FixedItemScanner {
         private var start = PointF(0f, 0f)
         /** The ends and control points of the path's curves: a filled one as small as a bullet is a [FixedItem.Dot]. */
         private val curves = ArrayList<PointF>()
+        /** The corners of each piece of the path that is made of straight lines only, in the order drawn; null for one with a curve. */
+        private val pieces = ArrayList<MutableList<PointF>?>()
 
         fun run() = processPage(page)
 
@@ -115,12 +117,14 @@ internal object FixedItemScanner {
         }
 
         override fun clip(windingRule: Path.FillType) = Unit
-        override fun moveTo(x: Float, y: Float) { current = PointF(x, y); start = current }
+        override fun moveTo(x: Float, y: Float) { current = PointF(x, y); start = current; pieces += mutableListOf(current) }
         override fun lineTo(x: Float, y: Float) {
+            pieces.lastOrNull()?.add(PointF(x, y))
             segments += floatArrayOf(current.x, current.y, x, y)
             current = PointF(x, y)
         }
         override fun curveTo(x1: Float, y1: Float, x2: Float, y2: Float, x3: Float, y3: Float) {
+            if (pieces.isNotEmpty()) pieces[pieces.lastIndex] = null
             curves += current; curves += PointF(x1, y1); curves += PointF(x2, y2); curves += PointF(x3, y3)
             current = PointF(x3, y3)
         }
@@ -155,7 +159,7 @@ internal object FixedItemScanner {
                 val rect = shape.rect(curves.minOf { it.x }, curves.minOf { it.y }, curves.maxOf { it.x }, curves.maxOf { it.y })
                 if (isDot(rect)) out += FixedItem.Dot(rect)
             }
-            for (r in rects) {
+            for (r in rects + pieces.mapNotNull { it?.let(::boxOf) }) {
                 val rect = shape.rect(r[0], r[1], r[2], r[3])
                 if (colour != 0xFFFFFF && isDot(rect)) out += FixedItem.Dot(rect)
                 when {
@@ -171,12 +175,26 @@ internal object FixedItemScanner {
             val keepSegments = ArrayList(segments)
             val keepRects = ArrayList(rects)
             fillPath(windingRule)
+            // (The pieces are not needed again: their lines are.)
             segments += keepSegments
             rects += keepRects
             strokePath()
         }
 
-        private fun reset() { segments.clear(); rects.clear(); curves.clear() }
+        private fun reset() { segments.clear(); rects.clear(); curves.clear(); pieces.clear() }
+
+        /**
+         * The box [corners] go round, when they are those of a level one: Windows' own "Print to PDF" draws every line of a table as four
+         * lines round a thin box, not as a rectangle, and its tables had no lines for the editor (F1080).
+         */
+        private fun boxOf(corners: List<PointF>): FloatArray? {
+            val c = if (corners.size == 5 && corners[0].let { abs(it.x - corners[4].x) < 0.01f && abs(it.y - corners[4].y) < 0.01f }) corners.dropLast(1) else corners
+            if (c.size != 4) return null
+            fun level(a: PointF, b: PointF) = abs(a.y - b.y) < 0.05f
+            fun upright(a: PointF, b: PointF) = abs(a.x - b.x) < 0.05f
+            val box = level(c[0], c[1]) && upright(c[1], c[2]) && level(c[2], c[3]) && upright(c[3], c[0]) || upright(c[0], c[1]) && level(c[1], c[2]) && upright(c[2], c[3]) && level(c[3], c[0])
+            return if (box) floatArrayOf(c.minOf { it.x }, c.minOf { it.y }, c.maxOf { it.x }, c.maxOf { it.y }) else null
+        }
 
         /** As wide as high, and between a pixel and the largest bullet. */
         private fun isDot(r: DocRect) = r.width in 1f..9f && r.height in 1f..9f && maxOf(r.width, r.height) <= 1.5f * minOf(r.width, r.height)

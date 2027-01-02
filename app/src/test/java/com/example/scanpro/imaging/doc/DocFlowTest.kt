@@ -133,8 +133,10 @@ class DocFlowTest {
 
     @Test fun elsewhereAPageIsPutInAsBefore() {
         fun pagesIn(name: String, file: File): Int {
-            val (report, now) = save(file, name) { it.typed(0, 1, more) }
-            assertTrue(name, all(now).containsAll(more.trim().split(" ")))
+            // More than the margin and a little closing up take (F1066).
+            val long = " " + (1..240).joinToString(" ") { "added$it" }
+            val (report, now) = save(file, name) { it.typed(0, 1, long) }
+            assertTrue(name, all(now).containsAll(long.trim().split(" ")))
             return report.newPages.size
         }
         assertEquals("after the last page", 1, pagesIn("last", fixture("last", listOf(fullPage(1)))))

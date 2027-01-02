@@ -176,9 +176,13 @@ class DocRebuildTest {
     }
 
     @Test fun aRowWithNoRoomLeftOnThePageIsRefused() {
-        val (report, now) = save(fixture(low = 600f), "low") { it.changing(TableOp.ADD_ROW, 1) }.let { it.first to it.second }
+        // There is room for two more rows above the page's edge, and not for a third (F1066).
+        val (first, _) = save(fixture(low = 600f), "low1") { it.changing(TableOp.ADD_ROW, 1) }.let { it.first to it.second }
+        val (second, one) = save(File(dir, "low1.pdf"), "low2") { it.changing(TableOp.ADD_ROW, 1) }.let { it.first to it.second }
+        assertEquals(null, first.refused); assertEquals(null, second.refused); assertEquals(5, one.pages[0].tables.single().rows)
+        val (report, now) = save(File(dir, "low2.pdf"), "low") { it.changing(TableOp.ADD_ROW, 1) }.let { it.first to it.second }
         assertEquals(DocSaver.StopReason.TABLE_OVERFLOW, report.refused)
-        assertEquals(grid, now.pages[0].tables.single().grid())
+        assertEquals(one.pages[0].tables.single().grid(), now.pages[0].tables.single().grid())
     }
 
     /** A page of lines of text [n] long, a new table after line [at]. */

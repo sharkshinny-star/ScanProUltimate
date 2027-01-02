@@ -1,5 +1,9 @@
 # ML page detector: pending work (paused 2026-12-02)
 
+**2027-01-02 (F1082):** a page finder trained on public photos with a licence that allows it is in the app, switched off
+(`scripts/ml-detector/pagenet/README.md`, R106). The plan below, with the owner's own photos, is still the way to make it
+better where it fails on this app's users' pages.
+
 > **Note (T56 sweep, 2026-12-04):** folded into R97 and R141 on 2026-12-04 (T56); keep this file for the detail, but track the work in those rows.
 
 Status: the training kit is in `scripts/ml-detector/` (F307, commits `f5f3b22`, `86f9c58`). No usable model yet (R97).
@@ -24,5 +28,5 @@ How to collect and label photos: see `scripts/ml-detector/README.md` and the hea
 - Known gaps: no label for pages cut by the frame edge; int8 corner drift median 0.57 % of the side on the CPU check
   model (fp16 scored the same; re-check on the trained model).
 - Phase 2 (after a trained model): `NeuralPageFinder` behind a setting (the LiteRT runtime is already in the app since
-  F292, for `scanpro_doc_seg_v1.tflite`, which is switched off for 1.0: R106), using the `combine.py`
+  F292), using the `combine.py`
   rule (model for presence, classical corners where both outlines agree); measure on a release build on two phones.

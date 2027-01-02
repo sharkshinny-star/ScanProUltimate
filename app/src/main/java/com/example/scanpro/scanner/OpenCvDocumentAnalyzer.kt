@@ -185,8 +185,8 @@ class OpenCvDocumentAnalyzer(
             // against a surface of the same brightness has no brightness edge at all.
             val (chroma, colourPlanes) = runCatching { colourMatsOf(image) }.getOrDefault(null to null)
             try {
-                val segmentation = runCatching { DocumentMlRuntime.segmentIfReady(gray, colourPlanes) }.getOrNull()
-                val raw = DocumentEdgeDetector.detectLive(gray, chroma, colourPlanes, segmentation, mode, printedBlocks)
+                val learned = if (mode == ScanMode.BOOK) null else runCatching { DocumentMlRuntime.findIfReady(gray, colourPlanes) }.getOrNull()
+                val raw = DocumentEdgeDetector.detectLive(gray, chroma, colourPlanes, null, mode, printedBlocks, learned)
                 var result = raw.copy(guidance = steadyGuidance(raw.guidance))
                 // Monotonic clock: unaffected by the user or the network changing the wall-clock time.
                 val now = SystemClock.elapsedRealtime()

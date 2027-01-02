@@ -376,11 +376,19 @@ fun iou(a: List<P>, b: List<P>): Double {
 /** T82: `model=<file>` picks the segmentation model; by default v2 from scripts/ml-detector/models (not shipped, R106), or the app's v1 asset. */
 var benchModelPath: String? = null
 
+/** `net=<file>`: the learned page finder ([com.example.scanpro.scanner.PageNet]) the photos are also shown to; none by default. */
+var benchNet: TfliteFormat.ParsedModel? = null
+
+fun learnedFor(gray: Mat, planes: Mat?): com.example.scanpro.scanner.PageNet.Found? = benchNet?.let { net ->
+    val p = com.example.scanpro.scanner.PageNet
+    p.read(net.run(p.write(gray, planes, FloatArray(p.INPUT_FLOATS))), gray.cols(), gray.rows())
+}
+
 fun loadBenchTflite(noml: Boolean): TfliteFormat.ParsedModel? {
     if (noml) return null
     val f = benchModelPath?.let { java.io.File(it) }
         ?: java.io.File("../ml-detector/models/scanpro_doc_seg_v2.tflite").takeIf { it.exists() }
-        ?: java.io.File("../../app/src/main/assets/scanpro_doc_seg_v1.tflite")
+        ?: java.io.File("../ml-detector/models/scanpro_doc_seg_v1.tflite")
     return if (f.exists()) TfliteFormat.ParsedModel(f.readBytes()).also { System.err.println("segmentation model: ${f.name}") } else null
 }
 
@@ -416,6 +424,8 @@ fun inferBenchSeg(model: TfliteFormat.ParsedModel?, gray: Mat, planes: Mat? = nu
 fun main(args: Array<String>) {
     OpenCvRuntime.ensureLoaded()
     benchModelPath = args.firstOrNull { it.startsWith("model=") }?.removePrefix("model=")
+    benchNet = args.firstOrNull { it.startsWith("net=") }?.let { TfliteFormat.ParsedModel(java.io.File(it.removePrefix("net=")).readBytes()) }
+    if ("folder" in args) { FolderBench.run(args); return }
     if ("modelcheck" in args) { modelCheck(args); return }
     if ("look" in args) { AbLook.run(args); return }
     if ("natural" in args) { NaturalBench.run(args); return }
@@ -526,7 +536,7 @@ fun main(args: Array<String>) {
             val rgba = Mat(); Imgproc.cvtColor(s.color, rgba, Imgproc.COLOR_BGR2RGBA)
             val planes = planesOf(rgba); val chroma = chromaOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
-            val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
+            val c = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode, learnedFor(s.gray, planes))
             log("    colour: NEG usable ${c.isUsableOutline()} conf ${"%.2f".format(c.confidence)} convincing ${c.isConvincingPage} mlPage ${"%.2f".format(c.mlPageScore)} area ${"%.2f".format(c.areaRatio)} framed ${c.framedSides}")
         }
         if (s.name.startsWith("s_")) { log("${s.name} | SMALL conf ${"%.2f".format(det.confidence)} area ${"%.3f".format(det.areaRatio)} object ${det.looksLikeObject} framed ${det.framedSides} usable ${det.isUsableOutline()}"); return@forEach }
@@ -553,9 +563,10 @@ fun main(args: Array<String>) {
             val chroma = chromaOf(rgba)
             val planes = planesOf(rgba)
             val segCol = inferBenchSeg(benchModel, s.gray, planes)
-            DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
-            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode)
-            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode); (System.nanoTime() - t) / 1e6 }.sorted()
+            val learned = learnedFor(s.gray, planes)
+            DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode, learned)
+            var cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode, learned)
+            val ctimes = List(7) { val t = System.nanoTime(); cdet = DocumentEdgeDetector.detect(s.gray, chroma, planes, segCol, sceneMode, learned); (System.nanoTime() - t) / 1e6 }.sorted()
             val cq = cdet.quad
             if (cq == null) { log("    colour: not found"); colourRows += Triple(s.name, 100.0, 0.0) } else {
                 val cf = listOf(cq.topLeft, cq.topRight, cq.bottomRight, cq.bottomLeft).map { P(it.x * W.toDouble(), it.y * H.toDouble()) }
@@ -637,7 +648,7 @@ fun jitterBench(extra: Boolean, only: String?, benchModel: TfliteFormat.ParsedMo
             val chroma = quarter(DocumentEdgeDetector.chromaMap(rgba)); val planes = quarter(DocumentEdgeDetector.colourPlanes(rgba))
             val seg = inferBenchSeg(benchModel, gray, planes)
             val sceneMode = if ("idall" in args || ("docmode" !in args && s.name.startsWith("k_"))) com.example.scanpro.model.ScanMode.ID_CARD else com.example.scanpro.model.ScanMode.DOCUMENT
-            val raw = DocumentEdgeDetector.detect(gray, chroma, planes, seg, sceneMode).quad
+            val raw = DocumentEdgeDetector.detect(gray, chroma, planes, seg, sceneMode, learnedFor(gray, planes)).quad
             frame.release(); gray.release(); rgba.release(); chroma.release(); planes.release()
             val shown = tracker.update(raw, i * 66L)
             if (raw == null) rm++ else previousRaw?.let { p -> val d = com.example.scanpro.scanner.OutlineTracker.cornerDistance(p, raw).toDouble(); if (com.example.scanpro.scanner.OutlineTracker.farthestCorner(p, raw) > com.example.scanpro.scanner.OutlineTracker.JUMP) rj++ else rt += d * 1000 }

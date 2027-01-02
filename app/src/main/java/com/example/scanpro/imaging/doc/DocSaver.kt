@@ -16,6 +16,7 @@ import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.util.Matrix
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.font.PDFont
@@ -136,23 +137,149 @@ internal object DocSaver {
     /** A place on page [page] of the saved PDF, in display points. */
     data class Landing(val page: Int, val x: Float, val y: Float)
 
-    /** Lines [from] points down (and lower) are [offset] further down, on the page inserted number [sheet] (from 0) after their own. */
+    /**
+     * Lines [from] points down (and lower) are [offset] further down, on the page inserted number [sheet] (from 0) after their own;
+     * sheet -1: on their own page, where blank room above them took up part of what the text above grew by (F1066).
+     */
     data class PageJump(val from: Float, val sheet: Int, val offset: Float)
 
-    /** A line (or anything moved whole) of a column, as if the page had no end; only one that [moves] can start a new page. */
-    class FlowPart(val top: Float, val bottom: Float, val moves: Boolean)
+    /**
+     * A line (or anything moved whole) of a column, as if the page had no end; only one that [moves] can start a new page.
+     * [down] is how much lower it is than it was: no further up than that can it go again. [held]: it is below something that
+     * does not move, and stays with that. [row]: a table's, which stays as far from the next one as it is.
+     */
+    class FlowPart(val top: Float, val bottom: Float, val moves: Boolean, val down: Float = if (moves) Float.MAX_VALUE else 0f, val held: Boolean = false, val row: Boolean = false)
 
-    /** Where a column of [parts] (top first) goes on to new pages: the first part past [floor] starts one at [pageTop], and so on. */
-    fun pageJumps(parts: List<FlowPart>, floor: Float, pageTop: Float): List<PageJump> {
-        val first = parts.indexOfFirst { it.moves && it.bottom > floor + 0.5f }
+    /**
+     * How far down a column may reach: at its usual foot, a little into the margin, and as far as anything may go; and on a page put in
+     * after its own, where nothing is under it (F1084: a title over two columns went on to four pages, a line on each).
+     */
+    class Floors(val usual: Float, val most: Float, val next: Float = usual) {
+        val near: Float get() = usual + 0.4f * (most - usual)
+    }
+
+    /**
+     * Where a column of [parts] (top first) is on the page after its text grew, when it no longer fits as it is (F1066): a line or
+     * two go into the margin; else blank room between the lines further down takes up the growth, the nearest first, so a form, a
+     * certificate or a poster keeps its one page; else it goes on to a new page ([pageJumps]). [stop] is the top of something that
+     * does not move: what is above it comes as near to where it was as the room allows. No jumps when everything is simply as far
+     * down as the text grew. [room]: how far down it may go when what is under it can go down as well (F1074); [Fitted.longer] when it does.
+     * [tops]: where it may begin on each new page, under what other columns have put there.
+     */
+    fun fit(parts: List<FlowPart>, floors: Floors, pageTop: Float, stop: Float? = null, room: Float? = null, tops: (Int) -> Float = { pageTop }): Fitted {
+        if (room != null && room > floors.usual) fit(parts, Floors(room, room), pageTop).let { f -> if (f.sheet.none { it >= 0 }) return f.also { it.longer = true } }
+        val off = FloatArray(parts.size)
+        if (stop != null) parts.indices.filter { !parts[it].held }.let { free -> spare(free.map(parts::get), stop)?.forEachIndexed { k, o -> off[free[k]] = o } }
+        val sheet = IntArray(parts.size) { -1 }
+        fun low(floor: Float) = parts.indices.any { parts[it].moves && parts[it].bottom + off[it] > floor + 0.5f }
+        if (low(floors.usual) && low(floors.near)) {
+            val spared = if (stop != null) null else listOf(floors.near, floors.most).firstNotNullOfOrNull { f -> (spare(parts, f) ?: off).takeIf { s -> parts.indices.none { parts[it].moves && parts[it].bottom + s[it] > f + 0.5f } } }
+            if (spared != null) spared.copyOf().copyInto(off) else {
+                // (A changed table that reaches a little into the margin stays whole: its last words went to the next page without it, F1084.)
+                val foot = maxOf(floors.usual, minOf(floors.most, parts.filter { !it.moves }.maxOfOrNull { it.bottom } ?: 0f))
+                val jumps = pageJumps(parts.mapIndexed { k, p -> FlowPart(p.top + off[k], p.bottom + off[k], p.moves) }, floors.next, pageTop, foot, tops)
+                for (k in parts.indices) jumps.lastOrNull { parts[k].top + off[k] >= it.from }?.let { off[k] += it.offset; sheet[k] = it.sheet }
+            }
+        }
+        val out = ArrayList<PageJump>()
+        for (k in parts.indices) {
+            val last = out.lastOrNull()
+            if (sheet[k] != (last?.sheet ?: -1) || abs(off[k] - (last?.offset ?: 0f)) > 0.01f) out += PageJump(parts[k].top, sheet[k], off[k])
+        }
+        return Fitted(off, sheet, out)
+    }
+
+    /** What [fit] found: how much further down each part is, on which sheet, and the same as the places where that changes ([jumps]). */
+    class Fitted(val offset: FloatArray, val sheet: IntArray, val jumps: List<PageJump>) {
+        /** It reaches down to where the column under it was, or further. */
+        var longer = false
+    }
+
+    /**
+     * How far down text of the column [band] of [page] may go whose usual foot is [floor]: most of all to the page's very edge, to its
+     * running foot, to what is drawn or to be filled in there ([drawn]), or to the blocks [below] it. [next]: where the page's text ends.
+     */
+    fun floorsOf(page: DocPage, band: DocRect, floor: Float, drawn: List<DocRect>, below: List<DocBlock>, next: Float): Floors {
+        val foot = page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER && !it.atTop }.minOfOrNull { it.region.top - 4f } ?: Float.MAX_VALUE
+        // (A table's own lines go with it.)
+        fun ofTable(r: DocRect) = page.tables.any { t -> t.region.let { r.left >= it.left - 6f && r.right <= it.right + 6f && r.top >= it.top - 6f && r.bottom <= it.bottom + 6f } }
+        val things = drawn.filter { it.left < band.right && it.right > band.left && it.bottom > floor + 1f && !ofTable(it) }.minOfOrNull { (if (it.top >= floor - 1f) it.top else it.bottom) - 3f } ?: Float.MAX_VALUE
+        return Floors(floor, maxOf(floor, minOf(page.height - EDGE, minOf((below.minOfOrNull { it.region.top } ?: Float.MAX_VALUE) - 2f, foot, things))), maxOf(floor, next))
+    }
+
+    /**
+     * How much each of [parts] goes up again so that the last of them ends at [floor], or as near to it as the blank room between
+     * them allows; null when they end above it as they are. Room no larger than that between two paragraphs is left alone.
+     */
+    private fun spare(parts: List<FlowPart>, floor: Float): FloatArray? {
+        val need = (parts.filter { it.moves }.maxOfOrNull { it.bottom } ?: return null) - floor
+        if (need <= 0.5f) return null
+        val keep = (0.9f * (parts.map { it.bottom - it.top }.filter { it in 4f..30f }.sorted().let { it.getOrNull(it.size / 2) } ?: 12f)).coerceIn(6f, 14f)
+        val most = FloatArray(parts.size)
+        var least = Float.MAX_VALUE
+        for (k in parts.indices.reversed()) { least = minOf(least, parts[k].down); most[k] = maxOf(least, 0f) }
+        val off = FloatArray(parts.size)
+        // The blank room first; then, for the little that is left, the lines themselves come a shade closer together.
+        for (tight in listOf(0f, TIGHTER)) {
+            var saved = 0f
+            var foot = Float.MAX_VALUE
+            var row = 0f
+            for ((k, p) in parts.withIndex()) {
+                if (p.moves && foot != Float.MAX_VALUE && p.top > foot - 0.3f * keep) {
+                    val room = minOf(maxOf(p.top - foot - keep, if (p.bottom - p.top < 30f && !p.row) tight * (p.top - row) else 0f), need - saved, most[k] - saved)
+                    if (room > if (tight == 0f) 0.5f else 0.05f) saved += room
+                }
+                off[k] = -saved
+                if (foot == Float.MAX_VALUE || p.top > foot - 0.3f * keep) row = p.top
+                foot = if (foot == Float.MAX_VALUE) p.bottom else maxOf(foot, p.bottom)
+            }
+            if (saved >= need - 0.5f) break
+        }
+        return off
+    }
+
+    /** How much closer together lines may come so that a page keeps its text, as a share of the distance between them. */
+    private const val TIGHTER = 0.06f
+
+    /**
+     * Where a column of [parts] (top first) goes on to new pages: the first part past [foot] (on its own page; [floor] on the others)
+     * starts one at [pageTop], and so on; lower down where [tops] says that another column's text is there already, or on the page after.
+     */
+    fun pageJumps(parts: List<FlowPart>, floor: Float, pageTop: Float, foot: Float = floor, tops: (Int) -> Float = { pageTop }): List<PageJump> {
+        val first = parts.indexOfFirst { it.moves && it.bottom > foot + 0.5f }
         if (first < 0) return emptyList()
-        val out = arrayListOf(PageJump(parts[first].top, 0, pageTop - parts[first].top))
+        val out = ArrayList<PageJump>()
+        fun open(p: FlowPart, next: Int) {
+            var sheet = next
+            while (tops(sheet) > pageTop + 0.5f && tops(sheet) + p.bottom - p.top > floor + 0.5f) sheet++
+            out += PageJump(p.top, sheet, tops(sheet) - p.top)
+        }
+        open(parts[first], 0)
         for (p in parts.drop(first)) {
-            val offset = out.last().offset
-            if (p.bottom + offset > floor + 0.5f && p.top + offset > pageTop + 0.5f) out += PageJump(p.top, out.size, pageTop - p.top)
+            val last = out.last()
+            if (p.bottom + last.offset > floor + 0.5f && p.top + last.offset > tops(last.sheet) + 0.5f) open(p, last.sheet + 1)
         }
         return out
     }
+
+    /**
+     * What of the unchanged table [t] goes to a new page together (top and bottom of each): every row by itself, as in a word processor,
+     * rows that share a cell together; the whole table when something [drawn] in it (a line down all of it) can't be taken apart (F1081).
+     */
+    fun rowParts(t: DocTable, drawn: List<DocRect>): List<Pair<Float, Float>> {
+        val edges = t.rowEdges
+        val whole = listOf(t.region.top to t.region.bottom)
+        if (!t.ruled || edges.size != t.rows + 1 || t.rows < 2) return whole
+        val cuts = (1 until t.rows).filter { r -> t.cells.none { it.row < r && it.row + it.rowSpan > r } }
+        if (cuts.isEmpty()) return whole
+        val at = (listOf(0) + cuts + t.rows).map { edges[it] }
+        val parts = at.zipWithNext()
+        return if (drawn.all { partOf(parts, it) >= 0 }) parts else whole
+    }
+
+    /** Which of [parts] (a table's rows, top and bottom) the line or shading [r] is in: one between two rows closes the upper one. -1 when it is in more than one. */
+    fun partOf(parts: List<Pair<Float, Float>>, r: DocRect): Int =
+        parts.indices.firstOrNull { k -> r.top >= parts[k].first - 3f && r.bottom <= parts[k].second + 3f } ?: -1
 
     /** How far down the column text of [page] may reach, and where it starts on a new page. */
     fun flowLimits(page: DocPage, margin: Float): Pair<Float, Float> {
@@ -185,7 +312,11 @@ internal object DocSaver {
         /** -1: on its page; else the continuation page it goes to. */
         var cont: Int = -1,
         /** How far to the right [obj] goes: a bullet drawn as a shape, with its item's indent (F1052). */
-        val dx: Float = 0f
+        val dx: Float = 0f,
+        /** A form field that goes with the text round it (F1067). */
+        val field: FixedItem.Widget? = null,
+        /** The table's row (or the whole table) this line or shading goes with, to a new page too (F1081). */
+        val with: Unit? = null
     )
 
     private class PagePlan(val page: DocPage) {
@@ -210,10 +341,18 @@ internal object DocSaver {
         var byBlock: Map<Int, List<Pair<LineRun, Float>>> = emptyMap()
         val shiftOf = HashMap<Any, Float>()
         val contOf = HashMap<Any, Pair<Int, Float>>()
+        /** The form fields that go with the text: the page inserted after this one that each is on (-1: none) and how far down it goes. */
+        val fields = LinkedHashMap<FixedItem.Widget, Pair<Int, Float>>()
+        /** How far down what is at a height in a changed table goes, by the table's id. */
+        val inTable = HashMap<Int, (Float) -> Float>()
         /** Tables with a changed cell (R7). */
         val dirtyTables = HashSet<Int>()
         /** Where a row, column or table was that is taken out. */
         val removed = ArrayList<DocRect>()
+        /** What the columns done so far have put on the pages inserted after this one: where each piece is, and on which of them (F1084). */
+        val reached = ArrayList<Pair<Int, DocRect>>()
+        /** How far down, at least, the columns done so far take what is drawn under more than one of them. */
+        val least = HashMap<DocObjects.PageObject, Float>()
         /** Lines and shading drawn for a new table, row or column: the box, its colour, and the page inserted after it that it is on (-1: the page itself). */
         val drawn = ArrayList<Triple<DocRect, Int, Int>>()
         /** Where what was put in is, and on which of those pages. */
@@ -315,7 +454,13 @@ internal object DocSaver {
 
         // 1. Pictures and rules: moved, or taken out for a continuation page (before the text, whose rewrite renumbers).
         val copies = HashMap<DocObjects.PageObject, List<Any>>()
-        for (plan in plans) copies += DocObjects.rewrite(doc, plan.page.index, plan.objectMoves, plan.objectRemoves, plan.stretches)
+        for (plan in plans) {
+            val charts = chartsOf(plan)
+            // The words of a chart that goes now go with it.
+            val moved = plan.objectMoves.keys.filter { it.kind == DocObjects.Kind.FORM && it !in charts }.map { it.firstOp }.toSet()
+            if (moved.isNotEmpty()) for (r in plan.lines.flatMap { it.runs }) if (r.span.form in moved) plan.shifts.remove(r.part)
+            copies += DocObjects.rewrite(doc, plan.page.index, plan.objectMoves - charts, plan.objectRemoves, plan.stretches)
+        }
 
         // 2. The text on the edited pages themselves.
         val edits = ArrayList<Edit>()
@@ -324,7 +469,9 @@ internal object DocSaver {
         for (plan in plans) {
             val i = plan.page.index
             val spans = PdfTextEditor.spans(doc, i)
-            val visible = plan.cut.filterKeys { it.span in spans.indices && !spans[it.span].invisible }
+            val number = renumbered(plan, spans)
+            fun now(part: Part): Part? = number(part.span)?.let { part.copy(span = it) }
+            val visible = plan.cut.entries.mapNotNull { (k, r) -> now(k)?.let { it to r } }.toMap().filterKeys { !spans[it.span].invisible }
                 .entries.sortedWith(compareBy({ it.key.span }, { it.key.letters?.first ?: 0 }))
             // The hidden words over a picture taken off or replaced, and those a recognition once read from print that is
             // written anew here (F890), which would still be found and copied: cut with the rest, while they are where
@@ -334,17 +481,26 @@ internal object DocSaver {
                 hiddenCuts[plan] = hidden
                 edits += hidden.edit
                 cutTexts += hidden.runs.map { it.text }
-                for (u in plan.units) if (u.runs.isNotEmpty()) u.runs = u.runs.filter { it.first !in hidden.runs }
+                for (u in plan.units) if (u.runs.isNotEmpty()) u.runs = u.runs.filter { (r, _) -> number(r.span.index)?.let { r.copy(span = spans[it]) } !in hidden.runs }
             }
             if (visible.isNotEmpty()) edits += Edit(
                 i, visible.first().key.span, "", bold = false, italic = false, size = 10f, pushBelow = false,
                 joined = visible.map { it.key.span }.distinct(), parts = visible.map { it.key }
             )
             for (u in plan.units.filter { it.cont < 0 }) edits += drawEdits(u, i, i, u.dy, rich)
-            for ((dy, parts) in plan.shifts.entries.filter { it.value != 0f && it.key !in plan.cut }.groupBy({ it.value }, { it.key })) shifts += BlockShift(i, parts, dy)
+            for ((dy, parts) in plan.shifts.entries.filter { it.value != 0f && it.key !in plan.cut }.groupBy({ it.value }, { it.key })) shifts += BlockShift(i, parts.mapNotNull(::now), dy)
         }
         val outcome = PdfTextEditor.apply(doc, edits, options.unicodeFont, options.shaper, options.fonts, options.background, shifts, rich)
         val placed = ArrayList(outcome.placed)
+        // 2a. The charts that go down, now that the text is where it goes (F1075): their own words would else be read as one line with
+        // the page's words they come to stand beside, and those left where they are.
+        for (plan in plans) {
+            val charts = chartsOf(plan).ifEmpty { continue }
+            val now = DocObjects.scan(doc, plan.page.index).filterTo(ArrayList()) { it.kind == DocObjects.Kind.FORM }
+            val moves = HashMap<DocObjects.PageObject, Float>()
+            for (o in charts) now.firstOrNull { it.name == o.name && sameSpot(it.ctm, o.ctm) && sameBox(it.rect, o.rect) }?.let { now -= it; moves[it] = plan.objectMoves.getValue(o) }
+            DocObjects.rewrite(doc, plan.page.index, moves, emptyList())
+        }
         for ((plan, hidden) in hiddenCuts) {
             if (hidden.edit in outcome.coveredEdits) { hiddenWordsLeft += plan.page.index; continue }
             // The other hidden words cut with them: back, as far down as the text they stand among went.
@@ -394,6 +550,8 @@ internal object DocSaver {
                 val index = doc.pages.indexOf(page)
                 newPages += index
                 for (u in plan.units.filter { it.cont == k && it.obj == null }) more += drawEdits(u, index, plan.page.index, u.dy, rich)
+                // The old words of a chart that went there with changed ones.
+                more += plan.units.filter { it.cont == k && it.obj?.kind == DocObjects.Kind.FORM }.mapNotNull { oldWords(doc, plan, it, index) }
                 // The running heads and feet, as they are on the page continued.
                 for (b in plan.page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }) {
                     // A changed one in its new words (F914).
@@ -476,6 +634,54 @@ internal object DocSaver {
             hiddenWordsLeft,
             jumps = plans.associate { it.page.index to it.jumps }, refused = plans.firstNotNullOfOrNull { it.refused }
         )
+    }
+
+    /**
+     * The drawings of [plan]'s page with a content of their own (charts, often with words in them) that go down after the text, in the
+     * order they are drawn. Not one with changed words: taking those out makes it part of the page's own content, so it goes before (F1083).
+     */
+    private fun chartsOf(plan: PagePlan): Set<DocObjects.PageObject> {
+        val changed = plan.cut.values.map { it.span.form }.toSet()
+        return plan.objectMoves.entries.filter { (o, dy) -> o.kind == DocObjects.Kind.FORM && dy != 0f && o !in plan.objectRemoves && o !in plan.stretches && o.firstOp !in changed }
+            .map { it.key }.sortedBy { it.firstOp }.toCollection(LinkedHashSet())
+    }
+
+    private fun sameBox(a: DocRect, b: DocRect): Boolean = abs(a.left - b.left) < 0.5f && abs(a.top - b.top) < 0.5f && abs(a.right - b.right) < 0.5f && abs(a.bottom - b.bottom) < 0.5f
+
+    /** Takes the words that were cut out of the drawing [u] out of its copy on page [index] as well; null when it had none. */
+    private fun oldWords(doc: PDDocument, plan: PagePlan, u: Unit, index: Int): Edit? {
+        val cut = plan.cut.values.filter { it.span.form == u.obj!!.firstOp }.ifEmpty { return null }
+        val there = PdfTextEditor.spans(doc, index)
+        val parts = cut.mapNotNull { r ->
+            there.firstOrNull { it.text == r.span.text && abs(it.left - r.span.left - u.dx) < 0.6f && abs(it.top - r.span.top - u.dy) < 0.6f }?.let { r.part.copy(span = it.index) }
+        }.sortedWith(compareBy({ it.span }, { it.letters?.first ?: 0 })).ifEmpty { return null }
+        return Edit(index, parts.first().span, "", bold = false, italic = false, size = 10f, pushBelow = false, joined = parts.map { it.span }.distinct(), parts = parts)
+    }
+
+    private fun sameSpot(a: Matrix, b: Matrix): Boolean = abs(a.translateX - b.translateX) < 0.05f && abs(a.translateY - b.translateY) < 0.05f &&
+        abs(a.scaleX - b.scaleX) < 1e-3f && abs(a.scaleY - b.scaleY) < 1e-3f && abs(a.shearX - b.shearX) < 1e-3f && abs(a.shearY - b.shearY) < 1e-3f
+
+    /**
+     * The number each piece of words of [plan]'s page now has ([spans]), from the one it was planned with: they are numbered in the
+     * order they stand on the page, which a drawing with words of its own taken out changes (F1075). Null for one that is not there any more.
+     */
+    private fun renumbered(plan: PagePlan, spans: List<PdfTextEditor.Span>): (Int) -> Int? {
+        if ((plan.objectMoves - chartsOf(plan)).values.all { it == 0f } && plan.objectRemoves.isEmpty() && plan.stretches.isEmpty()) return { k -> k.takeIf { it in spans.indices } }
+        val gone = plan.objectRemoves.filter { it.kind == DocObjects.Kind.FORM }.map { it.firstOp }.toSet()
+        val was = plan.lines.flatMap { l -> l.runs.map { it.span } }.distinctBy { it.index }.filter { it.form !in gone }.sortedBy { it.index }
+        val out = HashMap<Int, Int>()
+        val taken = HashSet<Int>()
+        val byText = spans.indices.groupBy { spans[it].text }
+        // First those that are where they were, then those that went with the chart they are part of.
+        for (still in listOf(true, false)) for (s in was) if (s.index !in out) {
+            val at = byText[s.text].orEmpty().filter { k -> k !in taken && abs(spans[k].left - s.left) < 0.6f && (!still || abs(spans[k].top - s.top) < 0.6f) }
+                .minByOrNull { abs(spans[it].top - s.top) }
+                // (In one piece now with what came to stand beside it.)
+                ?: spans.indices.firstOrNull { k -> !still && abs(spans[k].top - s.top) < 0.6f && spans[k].left < s.left + 0.6f && spans[k].right > s.right - 0.6f && s.text in spans[k].text } ?: continue
+            out[s.index] = at
+            taken += at
+        }
+        return out::get
     }
 
     /** Fills each of [boxes] (display points) of [page] in its colour, over what the page has. */
@@ -587,40 +793,115 @@ internal object DocSaver {
         val body = page.blocks.filter { it !is TextBlock || it.kind != BlockKind.HEADER_FOOTER }
         // A changed running head or foot is outside the column's flow: laid again on its own, where it is (F914).
         val running = page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER && it.id in plan.dirty }
-        val bands = body.groupBy { bandOf(it) }.toList() + running.map { it.region to listOf<DocBlock>(it) }
-        // A line across the column (a heading's rule), or a picture, with no other column's text beside it: it may reach
-        // further than the words do and still belongs to this column.
+        // (With a changed head, what stands under it at the top of the page: it goes down with the page when that gets longer.)
+        val heads = ArrayList(running)
+        if (running.any { it.atTop }) for (b in page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER && it.atTop }.sortedBy { it.region.top })
+            if (b !in heads && heads.any { it.atTop && b.region.top >= it.region.bottom - 3f && b.region.left < it.region.right && b.region.right > it.region.left }) heads += b
+        val columns = (body.groupBy { bandOf(it) }.map { (band, own) -> Column(band, own) } + heads.map { Column(it.region, listOf<DocBlock>(it)) }).sortedBy { it.top }
+        // A line across the column (a heading's rule), a picture, or the shading behind a row of it, with no other column's text beside
+        // it: it may reach further than the words do and still belongs to this column. (Not a shape that runs off the paper: that is the page's.)
         fun across(o: DocObjects.PageObject, mine: Collection<DocBlock>): Boolean =
-            (o.kind == DocObjects.Kind.IMAGE || o.thin && o.rect.width >= o.rect.height) && body.none { other ->
+            (o.kind == DocObjects.Kind.IMAGE || o.kind == DocObjects.Kind.PATH && (if (o.thin) o.rect.width >= o.rect.height else o.seen.left > 4f && o.seen.right < page.width - 4f)) && body.none { other ->
+                // (A picture right under the last lines of two columns has neither beside it.)
                 other !in mine && other.region.left < o.rect.right && other.region.right > o.rect.left &&
-                    other.region.top - 12f < o.rect.bottom && other.region.bottom + 12f > o.rect.top
+                    other.region.top - 12f < o.rect.bottom && other.region.bottom + (if (o.kind == DocObjects.Kind.IMAGE) -3f else 12f) > o.rect.top
             }
         // Objects inside a block belong to it.
         fun ownerOf(o: DocObjects.PageObject): DocBlock? = (body + running).firstOrNull { b ->
-            o.rect.top >= b.region.top - 3f && o.rect.bottom <= b.region.bottom + 3f && (
-                o.rect.left >= b.region.left - 2f && o.rect.right <= b.region.right + 2f ||
-                    b is TextBlock && o.kind == DocObjects.Kind.PATH && o.rect.left < b.region.right && o.rect.right > b.region.left && across(o, listOf(b))
+            // (A table's own edge may lie outside the middle of it by its whole thickness.)
+            val edge = if (b is DocTable && o.thin) minOf(o.seen.width, o.seen.height) else 0f
+            o.seen.top >= b.region.top - 3f - edge && o.seen.bottom <= b.region.bottom + 3f + edge && (
+                o.seen.left >= b.region.left - 2f - edge && o.seen.right <= b.region.right + 2f + edge ||
+                    (b is TextBlock || !o.thin) && o.kind == DocObjects.Kind.PATH && o.rect.left < b.region.right && o.rect.right > b.region.left && across(o, listOf(b))
                 )
         }
         for (o in objects) ownerOf(o)?.let { plan.objectOwner[o] = it }
-        for ((band, blocks) in bands) {
-            val firstDirty = blocks.filter { (it is TextBlock && it.id in plan.dirty) || (it is DocTable && it.id in plan.dirtyTables) }.minByOrNull { it.region.top } ?: continue
-            val zoneTop = firstDirty.region.top
+        val behind = backdrop(page, objects, text.lines)
+        // A box drawn round a column's words, and round no others, is that column's, above its first line too.
+        for (o in objects) if (o.kind == DocObjects.Kind.PATH && !o.thin && o !in behind && plan.objectOwner[o] == null)
+            columns.firstOrNull { c -> c.blocks.any { o.seen.contains(it.region.centreX, it.region.centreY) } && holdsOnly(o, page, c.blocks) }?.let { c -> c.boxes += o; c.head = minOf(c.head, o.seen.top) }
+        fun Column.apart() = blocks.all { it is TextBlock && (it.inPlace || it.kind == BlockKind.HEADER_FOOTER || original != null && extractedBlock(it, original) == null) }
+        fun below(c: Column) = (page.blocks - c.blocks.toSet()).filter { it.region.top >= c.band.bottom - 1f && it.region.left < c.band.right && it.region.right > c.band.left }
+        fun insideOf(o: DocObjects.PageObject, c: Column) = o.seen.left >= c.band.left - 2f && o.seen.right <= c.band.right + 2f || across(o, c.blocks)
+        fun alone(w: FixedItem.Widget, c: Column) =
+            w.rect.left >= c.band.left - 2f && w.rect.right <= c.band.right + 2f || (page.blocks - c.blocks.toSet()).none { it.region.top < w.rect.bottom && it.region.bottom > w.rect.top }
+        // What stands right above its first line beside the beginning of another column: a picture at the head of one of two, goes down with it too (F1084).
+        for (c in columns) {
+            val beside = columns.filter { it !== c && it.head < c.head && (it.band.right <= c.band.left + 2f || it.band.left >= c.band.right - 2f) }.minOfOrNull { it.head } ?: continue
+            val over = page.blocks.filter { it !in c.blocks && it.region.left < c.band.right && it.region.right > c.band.left && it.region.bottom < c.top + 3f }.maxOfOrNull { it.region.bottom } ?: 0f
+            fun here(r: DocRect) = r.left < c.band.right && r.right > c.band.left && r.bottom <= c.top + 3f && r.top >= maxOf(over, beside) - 3f
+            val first = objects.filter { it !in behind && plan.objectOwner[it] == null && columns.none { o -> it in o.boxes } && here(it.seen) && insideOf(it, c) }.map { it.seen.top } +
+                widgets.filter { here(it.rect) && alone(it, c) }.map { it.rect.top }
+            c.head = minOf(c.head, first.minOrNull() ?: c.head)
+        }
+        /** True when the shading [o] is under the change that begins at [from], with nothing on it but words of column [c] that all go down by as much as it does. */
+        fun goesAlong(o: DocObjects.PageObject, c: Column, from: Float): Boolean = o.seen.height <= 0.6f * page.height && page.blocks.all { b ->
+            b.region.left >= o.seen.right || b.region.right <= o.seen.left || b.region.top >= o.seen.bottom - 1f || b.region.bottom <= o.seen.top + 1f ||
+                b in c.blocks && b.region.top >= from - 3f && b.id !in plan.dirty && b.id !in plan.dirtyTables
+        }
+        /** Why [o], in column [c], does not move with its text, or null; [from] is how far down the first change is. */
+        fun reasonOf(o: DocObjects.PageObject, c: Column, from: Float): StopReason? = when {
+            !insideOf(o, c) -> StopReason.DRAWING
+            o.kind == DocObjects.Kind.FORM -> StopReason.NESTED_DRAWING
+            o.kind == DocObjects.Kind.SHADING -> StopReason.DRAWING
+            o.kind == DocObjects.Kind.PATH && !o.thin && o.fill != null && (o.seen.top < from - 3f || !holdsOnly(o, page, c.blocks) && !goesAlong(o, c, from)) -> StopReason.FILLED_BOX
+            else -> null
+        }
+        /** The things drawn in column [c] from [from] down to [to], no block's own. */
+        fun drawnIn(c: Column, from: Float, to: Float) = objects.filter { o ->
+            plan.objectOwner[o] == null && o !in behind && (o in c.boxes && o.seen.top >= minOf(from, c.head) - 1f || o.seen.top >= from - 1f && columns.none { o in it.boxes }) && o.seen.top < to && o.seen.left < c.band.right && o.seen.right > c.band.left
+        }
+        /** True when all of column [c] can go down: nothing in it stays where it is. */
+        fun free(c: Column): Boolean {
+            if (c.blocks.any { it is TextBlock && (it.kind == BlockKind.OCR || it.inPlace) }) return false
+            if (c.blocks.all { it is TextBlock && it.kind == BlockKind.HEADER_FOOTER }) return true
+            val foot = maxOf(c.blocks.maxOf { it.region.bottom }, minOf(pageFloor, (below(c).minOfOrNull { it.region.top } ?: Float.MAX_VALUE) - 2f))
+            return drawnIn(c, c.head, foot).all { reasonOf(it, c, c.head) == null } && widgets.none { it.rect.centreY >= c.head && it.rect.top < foot && it.rect.left < c.band.right && it.rect.right > c.band.left && !alone(it, c) }
+        }
+        /** How far down the last line of [c] above the height [y] is. */
+        fun lastOver(c: Column, y: Float) = c.blocks.maxOfOrNull { b -> byBlock[b.id].orEmpty().filter { it.second <= y + 3f }.maxOfOrNull { it.second } ?: 0f } ?: 0f
+        /** For something drawn under column [c] and one beside it that goes down too and reaches lower: that one. It goes with it, once (F1084). */
+        fun ownerBeside(o: DocObjects.PageObject, c: Column): Column? = lastOver(c, o.seen.top).let { mine ->
+            columns.firstOrNull { other ->
+                if (other === c || o.seen.left >= other.band.right || o.seen.right <= other.band.left || other.band.left < c.band.right && other.band.right > c.band.left) return@firstOrNull false
+                // (Only when what moves that column is over it.)
+                if (other.pushed <= 0f && other.blocks.none { (it is TextBlock && it.id in plan.dirty || it is DocTable && it.id in plan.dirtyTables) && it.region.top < o.seen.top }) return@firstOrNull false
+                val its = lastOver(other, o.seen.top)
+                (its > mine + 0.1f || its > mine - 0.1f && columns.indexOf(other) < columns.indexOf(c)) && reasonOf(o, other, other.head) == null
+            }
+        }
+        for (column in columns) {
+            val band = column.band
+            val blocks = column.blocks
+            val firstDirty = blocks.filter { (it is TextBlock && it.id in plan.dirty) || (it is DocTable && it.id in plan.dirtyTables) }.minByOrNull { it.region.top }
+            if (firstDirty == null && column.pushed == 0f) continue
+            val changedTop = if (column.pushed > 0f) column.head else firstDirty!!.region.top
+            val zoneTop = if (column.pushed > 0f) column.top else changedTop
             val sorted = blocks.sortedBy { it.region.top }
             // Floor: the bottom margin, or the first thing below the band that is not in it.
             // Text added by a tap, and a running head or foot, stays where it was put: only the page's own foot stops it
             // (F916), and nothing round it moves.
-            val apart = blocks.all { it is TextBlock && (it.inPlace || it.kind == BlockKind.HEADER_FOOTER || original != null && extractedBlock(it, original) == null) }
-            val below = (page.blocks - blocks.toSet()).filter { it.region.top >= band.bottom - 1f && it.region.left < band.right && it.region.right > band.left }
+            val below = below(column)
+            // The columns under this one that can go down when it gets longer (F1074).
+            val next = if (blocks.all { it is TextBlock && (it.inPlace || it.kind == BlockKind.HEADER_FOOTER && !it.atTop) }) emptyList()
+                else columns.filter { c -> c !== column && c.head >= band.bottom - 1f && c.band.left < band.right && c.band.right > band.left && free(c) }
+            val head = blocks.all { it is TextBlock && it.kind == BlockKind.HEADER_FOOTER && it.atTop } && next.isNotEmpty() && drawnIn(column, band.bottom - 3f, next.minOf { it.head }).all { reasonOf(it, column, band.bottom) == null }
+            val apart = column.apart() && !head
             // Lines that reach lower than that already have their room: with it left out of account, the last line of a full page
             // went to a page of its own when nothing had grown (F899).
             val own = blocks.maxOf { b -> maxOf(b.region.bottom, (b as? TextBlock)?.takeIf { it.lastBaseline.isFinite() }?.let { t -> t.lastBaseline + 0.25f * (t.paragraphs.lastOrNull()?.let(DocLayout::firstSize) ?: 0f) } ?: 0f) }
-            val floor = if (apart) maxOf(own, height) else maxOf(own, minOf(pageFloor, (below.minOfOrNull { it.region.top } ?: Float.MAX_VALUE) - 2f))
+            val still = minOf(
+                below.filter { b -> next.none { b in it.blocks } }.minOfOrNull { it.region.top } ?: Float.MAX_VALUE,
+                columns.filter { c -> c !in next && c.blocks.any { it in below } }.minOfOrNull { it.head } ?: Float.MAX_VALUE
+            ) - 2f
+            val under = minOf(still, (next.minOfOrNull { it.head } ?: Float.MAX_VALUE) - 2f)
+            // (Inside the frame round the whole page, when there is one.)
+            val frame = behind.filter { o -> o.kind == DocObjects.Kind.PATH && o.seen.bottom > own && blocks.all { o.seen.contains(it.region.centreX, it.region.centreY) } }.minOfOrNull { it.seen.bottom - 6f } ?: Float.MAX_VALUE
+            val floor = if (apart) maxOf(own, height) else maxOf(own, minOf(pageFloor, under, frame))
+            val floors = if (apart) Floors(floor, floor) else floorsOf(page, band, floor, objects.map { it.seen } + widgets.map { it.rect }, below, pageFloor)
             // Free objects in the band (not inside a block) below the first change, and what stops the flow.
-            val inBand = if (apart) emptyList() else objects.filter { o ->
-                plan.objectOwner[o] == null && o.rect.top >= zoneTop - 1f && o.rect.top < floor && o.rect.left < band.right && o.rect.right > band.left
-            }
-            class Entry(val top: Float, val block: DocBlock? = null, val obj: DocObjects.PageObject? = null, val stop: StopReason? = null)
+            val inBand = if (apart) emptyList() else drawnIn(column, if (head) band.bottom - 3f else changedTop, floor)
+            class Entry(val top: Float, val block: DocBlock? = null, val obj: DocObjects.PageObject? = null, val stop: StopReason? = null, val field: FixedItem.Widget? = null)
             val entries = ArrayList<Entry>()
             // Words of Indian scripts are read as shapes, each a block of its own over the cell it is in. In a table whose rows change
             // they belong to their row: they move, go and make it taller with it (F1055).
@@ -628,38 +909,53 @@ internal object DocSaver {
             for (t in sorted) if (t is DocTable && t.id in plan.dirtyTables) inTable[t] = sorted.filterIsInstance<TextBlock>().filter { it.kind == BlockKind.SHAPED && t.region.contains(it.region.centreX, it.region.centreY) }
             val withRow = inTable.values.flatten().map { it.id }.toSet()
             sorted.filter { it.region.top >= zoneTop - 0.5f && it.id !in withRow }.forEach { entries += Entry(it.region.top, block = it) }
+            // What is beside the lines of a changed block goes with the line it is at, not with the block's whole growth.
+            val beside = HashMap<Int, MutableList<DocObjects.PageObject>>()
+            val fieldsBeside = HashMap<Int, MutableList<FixedItem.Widget>>()
+            fun besideOf(r: DocRect) = sorted.firstOrNull { b -> b is TextBlock && b.id in plan.dirty && r.top > b.region.top - 3f && r.top < b.region.bottom - 3f }
             for (o in inBand) {
-                val inside = o.rect.left >= band.left - 2f && o.rect.right <= band.right + 2f || across(o, blocks)
-                val reason = when {
-                    !inside -> StopReason.DRAWING
-                    o.kind == DocObjects.Kind.FORM -> StopReason.NESTED_DRAWING
-                    o.kind == DocObjects.Kind.SHADING -> StopReason.DRAWING
-                    o.kind == DocObjects.Kind.PATH && !o.thin && o.fill != null -> StopReason.FILLED_BOX
-                    else -> null
-                }
-                entries += Entry(o.rect.top, obj = o, stop = reason)
+                val reason = reasonOf(o, column, if (column.pushed > 0f) column.head else firstDirty!!.region.bottom)?.takeIf { it != StopReason.DRAWING || ownerBeside(o, column) == null }
+                val by = if (reason == null) besideOf(o.seen) else null
+                if (by != null) beside.getOrPut(by.id) { ArrayList() } += o else entries += Entry(o.seen.top, obj = o, stop = reason)
             }
-            if (!apart) for (w in widgets) if (w.rect.top >= zoneTop && w.rect.top < floor && w.rect.left < band.right && w.rect.right > band.left) entries += Entry(w.rect.top, stop = StopReason.FORM_FIELD)
+            if (!apart) for (w in widgets) if (w.rect.centreY >= zoneTop && w.rect.top < floor && w.rect.left < band.right && w.rect.right > band.left) {
+                val alone = alone(w, column)
+                val by = if (alone) besideOf(w.rect) else null
+                if (by != null) fieldsBeside.getOrPut(by.id) { ArrayList() } += w else entries += Entry(w.rect.top, stop = if (alone) null else StopReason.FORM_FIELD, field = w)
+            }
             entries.sortWith(compareBy({ it.top }, { if (it.block != null) 0 else 1 }))
 
-            var d = 0f
+            var d = column.pushed
             var stopped = false
+            // The first thing that does not move, how much of the flow is above it, and why the text there stops.
+            var stopAt: Entry? = null
+            var above = 0
             val flow = ArrayList<Unit>()
+            // A changed table is as it is laid: nothing in it or above it comes up again.
+            val firm = ArrayList<FlowPart>()
             for ((k, e) in entries.withIndex()) {
                 val b = e.block
                 if (e.stop != null || (b is TextBlock && b.kind == BlockKind.OCR && b.id !in plan.dirty)) {
                     if (d != 0f && !stopped) {
-                        // What is below it stays where it is. That is only worth a note when the text above now runs into it.
-                        val foot = flow.maxOfOrNull { it.bottom + it.dy } ?: Float.MAX_VALUE
-                        if (d > 0f && foot > e.top - 1f) stops += FlowStop(i, (b ?: firstDirty).id, e.stop ?: StopReason.SCANNED_TEXT)
+                        // What is below it stays where it is.
+                        if (d > 0f) { stopAt = e; above = flow.size }
                         stopped = true
                     }
                     continue
                 }
                 val dy = if (stopped) 0f else d
                 when {
+                    e.obj != null && ownerBeside(e.obj, column) != null -> {
+                        plan.least[e.obj] = maxOf(dy, plan.least[e.obj] ?: dy)
+                        plan.objectMoves[e.obj]?.let { if (dy > it) plan.objectMoves[e.obj] = dy }
+                    }
                     e.obj != null -> {
-                        if (dy != 0f) flow += Unit(e.obj, e.obj.rect.top, e.obj.rect.bottom, obj = e.obj, dy = dy)
+                        val by = maxOf(dy, plan.least[e.obj] ?: dy)
+                        if (by != 0f) flow += Unit(e.obj, e.obj.seen.top, e.obj.seen.bottom, obj = e.obj, dy = by)
+                    }
+                    e.field != null -> {
+                        val shift = page.tables.firstOrNull { it.id in plan.inTable && it.region.contains(e.field.rect.centreX, e.field.rect.centreY) }?.let { plan.inTable.getValue(it.id)(e.field.rect.centreY) } ?: dy
+                        if (shift != 0f) flow += Unit(e.field, e.field.rect.top, e.field.rect.bottom, dy = shift, field = e.field)
                     }
                     // Its form fields would be left behind: they are the form's, not the page's.
                     b is DocTable && b.change?.op == TableOp.DELETE_TABLE && widgets.any { b.region.contains(it.rect.centreX, it.rect.centreY) } -> plan.refused = StopReason.TABLE_SHAPE
@@ -671,7 +967,8 @@ internal object DocSaver {
                         if (!stopped) d -= (entries.drop(k + 1).firstOrNull { it.block != null }?.top ?: b.region.bottom) - b.region.top
                     }
                     b is DocTable && b.id in plan.dirtyTables -> {
-                        val growth = planTable(plan, page, original, b, if (stopped) 0f else dy, byBlock[b.id].orEmpty(), objects, measure, floor, stops, flow, stopped, inTable[b].orEmpty().associateWith { byBlock[it.id].orEmpty() })
+                        val growth = planTable(plan, page, original, b, if (stopped) 0f else dy, byBlock[b.id].orEmpty(), objects, measure, floors.most, stops, flow, stopped, inTable[b].orEmpty().associateWith { byBlock[it.id].orEmpty() })
+                        firm += FlowPart(b.region.top + dy, b.region.bottom + dy + (growth ?: 0f), false)
                         if (growth == null) stopped = true else if (!stopped) d += growth
                     }
                     b is TextBlock && (b.id in plan.dirty || (b.kind == BlockKind.SHAPED && dy != 0f)) -> {
@@ -680,11 +977,15 @@ internal object DocSaver {
                         val laid = again.laid
                         // Things drawn inside the block: underlines of re-laid words go with them; the rest move with the
                         // line they are on, a rule with its heading, anything else with the paragraph nearest to it.
-                        for (o in objects.filter { plan.objectOwner[it] === b }) {
+                        for (o in objects.filter { plan.objectOwner[it] === b } + beside[b.id].orEmpty()) {
                             if (again.drops(o)) { plan.objectRemoves += o; continue }
-                            val shift = again.shiftOf(o.rect) ?: (dy + laid.delta)
+                            val shift = again.shiftOf(o.seen) ?: (dy + laid.delta)
                             val across = again.acrossOf(o)
-                            if (shift != 0f || across != 0f) flow += Unit(o, o.rect.top, o.rect.bottom, obj = o, dy = shift, dx = across)
+                            if (shift != 0f || across != 0f) flow += Unit(o, o.seen.top, o.seen.bottom, obj = o, dy = shift, dx = across)
+                        }
+                        for (w in fieldsBeside[b.id].orEmpty()) {
+                            val shift = again.shiftOf(w.rect) ?: (dy + laid.delta)
+                            if (shift != 0f) flow += Unit(w, w.rect.top, w.rect.bottom, dy = shift, field = w)
                         }
                         if (!stopped && b.dirty) {
                             d += if (laid.paragraphs.isEmpty() || b.paragraphs.all { it.text.isBlank() }) {
@@ -697,35 +998,77 @@ internal object DocSaver {
                         plan.shiftOf[b] = dy
                         if (dy == 0f) continue
                         val runs = byBlock[b.id].orEmpty()
-                        if (b is DocTable) flow += Unit(b, b.region.top, b.region.bottom, runs = runs, dy = dy)
-                        else runs.groupBy { it.second }.toSortedMap().forEach { (_, rs) ->
+                        if (b is DocTable) {
+                            val drawn = objects.filter { plan.objectOwner[it] === b }
+                            val rows = rowParts(b, drawn.map { it.seen })
+                            val units = rows.mapIndexed { r, (top, bottom) ->
+                                Unit(b, top, bottom, runs = runs.filter { (run, _) -> rows.size == 1 || rowAt(rows, (run.top + run.bottom) / 2f) == r }, dy = dy)
+                            }
+                            flow += units
+                            for (o in drawn) flow += Unit(o, o.seen.top, o.seen.bottom, obj = o, dy = dy, with = units[partOf(rows, o.seen).coerceAtLeast(0)])
+                            continue
+                        } else runs.groupBy { it.second }.toSortedMap().forEach { (_, rs) ->
                             flow += Unit(b, rs.minOf { it.first.top }, rs.maxOf { it.first.bottom }, runs = rs, dy = dy)
                         }
-                        objects.filter { plan.objectOwner[it] === b }.forEach { flow += Unit(it, it.rect.top, it.rect.bottom, obj = it, dy = dy) }
+                        objects.filter { plan.objectOwner[it] === b }.forEach { flow += Unit(it, it.seen.top, it.seen.bottom, obj = it, dy = dy) }
                     }
                 }
             }
-            // Overflow: what would pass the floor goes to continuation pages, in order.
+            // What no longer fits: blank room takes it up, or it goes to continuation pages, in order ([fit]).
+            val held = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Unit, Boolean>()).apply { if (stopAt != null) addAll(flow.drop(above)) }
             flow.sortBy { it.top + it.dy }
-            val parts = flow.map { u -> FlowPart(u.top + u.dy, u.bottom + u.dy, u.laid != null || u.dy > 0f) }
-            val jumps = pageJumps(parts, floor, pageTop)
+            val alone = flow.filter { it.with == null }
+            val parts = alone.map { u ->
+                val baseline = u.para?.paragraph?.baseline ?: Float.NaN
+                FlowPart(u.top + u.dy, u.bottom + u.dy, u.laid != null || u.dy > 0f, if (u.laid == null) maxOf(u.dy, 0f) else if (baseline.isFinite()) u.para!!.firstBaseline - baseline else Float.MAX_VALUE, u in held, u.owner is DocTable)
+            }
+            val placed = (alone.zip(parts) + firm.map { null to it }).sortedBy { it.second.top }
+            // Under it a column that can go down: this one then reaches as far as the page does.
+            val room = if (apart || stopAt != null || next.isEmpty()) null else maxOf(own, minOf(pageFloor, still))
+            val fitted = fit(placed.map { it.second }, floors, pageTop, stopAt?.let { it.top - 1f }, room) { sheet ->
+                val wide = flow.mapNotNull { it.obj?.seen }
+                val left = minOf(band.left, wide.minOfOrNull { it.left } ?: band.left); val right = maxOf(band.right, wide.maxOfOrNull { it.right } ?: band.right)
+                maxOf(pageTop, (plan.reached.filter { (s, r) -> s == sheet && r.left < right - 1f && r.right > left + 1f }.maxOfOrNull { it.second.bottom } ?: return@fit pageTop) + NEXT_GAP)
+            }
+            if (fitted.longer) {
+                // A table's line down the page begins in this column and ends far below it: only what is above the next one counts.
+                val foot = placed.indices.filter { placed[it].second.moves || placed[it].first == null }.maxOfOrNull { k ->
+                    val u = placed[k].first
+                    (if (u?.obj != null && u.bottom > floor) (if (u.top < own) own else floor) + u.dy else placed[k].second.bottom) + fitted.offset[k]
+                } ?: 0f
+                val margin = column.boxes.maxOfOrNull { it.seen.bottom - own }?.coerceIn(0f, 12f) ?: 0f
+                fun need(c: Column) = foot + margin + minOf(NEXT_GAP, maxOf(0f, c.head - own - margin)) - c.head
+                val first = next.minOf { it.head }
+                // Those beside each other go down together.
+                val most = next.filter { it.head < first + NEXT_GAP }.maxOf(::need)
+                for (c in next) c.pushed = maxOf(c.pushed, if (c.head < first + NEXT_GAP) most else need(c)).let { if (it < 0.5f) 0f else it }
+            }
+            val jumps = fitted.jumps
             if (jumps.isNotEmpty()) {
-                for ((u, part) in flow.zip(parts)) {
-                    val jump = jumps.lastOrNull { part.top >= it.from } ?: continue
-                    u.cont = jump.sheet
-                    u.dy += jump.offset
-                    plan.contOf[u.owner] = jump.sheet to u.dy
+                for ((k, at) in placed.withIndex()) {
+                    val u = at.first ?: continue
+                    u.cont = fitted.sheet[k]
+                    u.dy += fitted.offset[k]
+                    if (u.cont >= 0) plan.contOf[u.owner] = u.cont to u.dy
                 }
-                plan.continuations = maxOf(plan.continuations, jumps.size)
+                for (u in flow) u.with?.let { w -> u.cont = w.cont; u.dy = w.dy; if (u.cont >= 0) plan.contOf[u.owner] = u.cont to u.dy }
+                openRows(plan, flow)
+                for (u in flow) if (u.cont >= 0) plan.reached += u.cont to (u.obj?.seen ?: band).let { DocRect(it.left, u.top + u.dy, it.right, u.bottom + u.dy) }
+                plan.continuations = maxOf(plan.continuations, jumps.maxOf { it.sheet } + 1)
                 for (b in blocks) { plan.jumps[b.id] = jumps; if (b is DocTable) for (c in b.cellBlocks) plan.jumps[c.id] = jumps }
             }
+            // Only worth a note when the text above still runs into it.
+            stopAt?.let { e -> if (flow.any { it !in held && it.cont < 0 && it.bottom + it.dy > e.top - 0.4f }) stops += FlowStop(i, (e.block ?: firstDirty ?: blocks.first()).id, e.stop ?: StopReason.SCANNED_TEXT) }
             for (u in flow) {
                 val p = u.para?.paragraph?.takeIf { it.grid != null } ?: continue
                 newTable(plan, p, bandOf(u.owner as DocBlock).let { b -> b.copy(right = maxOf(b.right, (u.owner as? TextBlock)?.roomRight?.takeIf { it.isFinite() } ?: b.right)) }, u.top + u.dy, u.cont)
             }
-            // What stays moves in place; what goes is cut and drawn again there.
+            // What stays moves in place; what goes is cut and drawn again there. (The words of a chart that goes are in it: F1083.)
+            val goneCharts = flow.filter { it.cont >= 0 && it.obj?.kind == DocObjects.Kind.FORM }.map { it.obj!!.firstOp }.toSet()
+            if (goneCharts.isNotEmpty()) for (u in flow) if (u.laid == null && u.runs.isNotEmpty()) u.runs = u.runs.filter { (r, _) -> r.span.form !in goneCharts }
             for (u in flow) {
                 val obj = u.obj
+                if (u.field != null) { plan.fields[u.field] = u.cont to u.dy; continue }
                 if (obj != null) {
                     if (u.cont >= 0) plan.objectRemoves += obj
                     else if (u.dx != 0f) plan.stretches[obj] = DocObjects.Stretch(x = { x, _ -> x + u.dx }) { y, _ -> y + u.dy }
@@ -735,7 +1078,8 @@ internal object DocSaver {
                 if (u.laid != null) continue
                 for ((r, _) in u.runs) if (u.cont >= 0) plan.cut[r.part] = r else plan.shifts[r.part] = u.dy
             }
-            plan.units += flow.filter { it.laid != null || it.cont >= 0 }
+            plan.units += flow.filter { it.field == null && (it.laid != null || it.cont >= 0) }
+            if (!apart && firstDirty != null) grow(plan, page, objects, blocks, firstDirty, flow)
         }
         clipsFollow(plan, text, scanned)
         // Every style drawn later is chosen now, while the page still holds its fonts.
@@ -747,6 +1091,99 @@ internal object DocSaver {
         for (b in page.textBlocks.filter { it.kind == BlockKind.HEADER_FOOTER }) for ((r, _) in byBlock[b.id].orEmpty()) rich.measure(i).width(r.text, styleOf(r.span))
         plan.cut.values.forEach { cutTexts += it.text }
         return plan
+    }
+
+    /** The blocks that share one [band] of a page, top first when they move; [pushed]: how far what is above them pushes them down. */
+    private class Column(val band: DocRect, val blocks: List<DocBlock>) {
+        val top = blocks.minOf { it.region.top }
+        /** Where it begins, the box round its first line included. */
+        var head = top
+        var pushed = 0f
+        /** The boxes drawn round its words alone. */
+        val boxes = ArrayList<DocObjects.PageObject>()
+    }
+
+    /** The blank room kept above a column that what is above it pushes down, in points: as much as there was, up to this. */
+    private const val NEXT_GAP = 14f
+
+    /** The narrowest margin text may reach into at a page's foot. */
+    private const val EDGE = 20f
+
+    /**
+     * The pictures of [page] that are its background: one that fills most of it with [lines] of words on it, or the strips some programs cut such a picture into; also
+     * a frame or a coloured sheet drawn round all of it.
+     * Text goes over them, so they neither move with it nor stop it (F1068).
+     */
+    private fun backdrop(page: DocPage, objects: List<DocObjects.PageObject>, lines: List<PdfTextEditor.TextLine>): Set<DocObjects.PageObject> {
+        val pictures = objects.filter { it.kind == DocObjects.Kind.IMAGE && it.seen.width >= 0.5f * page.width }
+        val out = HashSet<DocObjects.PageObject>()
+        // With words on it: a large photo between a heading and its caption is a picture like any other (F1084).
+        fun under(o: DocObjects.PageObject) = o.seen.width * o.seen.height >= 0.5f * page.width * page.height && lines.any { l -> o.seen.contains((l.left + l.right) / 2f, l.baseline) }
+        out += pictures.filter(::under)
+        out += objects.filter { it.kind == DocObjects.Kind.PATH && !it.thin && it.single && under(it) }
+        for (o in pictures) {
+            val strips = pictures.filter { abs(it.seen.left - o.seen.left) < 2f && abs(it.seen.right - o.seen.right) < 2f }.sortedBy { it.seen.top }
+            if (strips.size < 2 || strips.zipWithNext().any { (a, b) -> abs(b.seen.top - a.seen.bottom) > 2f }) continue
+            if (strips.last().seen.bottom - strips.first().seen.top >= 0.7f * page.height) out += strips
+        }
+        return out
+    }
+
+    /** The line that closes a row stays with it: the first row of a table on a new page gets the same one above it (F1081). */
+    private fun openRows(plan: PagePlan, flow: List<Unit>) {
+        for (rows in flow.filter { it.owner is DocTable }.groupBy { it.owner }.values) for ((above, row) in rows.sortedBy { it.top }.zipWithNext()) {
+            if (row.cont == above.cont) continue
+            for (line in flow) if (line.with === above && line.obj != null && line.obj.thin && line.obj.fill != null && line.top > row.top - 3f)
+                plan.drawn += Triple(line.obj.seen.let { DocRect(it.left, it.top + row.dy, it.right, it.bottom + row.dy) }, line.obj.fill, row.cont)
+        }
+    }
+
+    /** The row of [parts] the height [y] is in; the nearest one outside them all. */
+    private fun rowAt(parts: List<Pair<Float, Float>>, y: Float): Int = parts.indexOfFirst { y < it.second }.let { if (it < 0) parts.lastIndex else it }
+
+    /** True when the filled box [o] has only text of this column ([blocks]) in it, all of it: it goes down with that text when it is under the change. */
+    private fun holdsOnly(o: DocObjects.PageObject, page: DocPage, blocks: List<DocBlock>): Boolean {
+        val r = o.seen
+        if (r.height > 0.6f * page.height) return false
+        return page.blocks.all { b ->
+            val apart = b.region.left >= r.right || b.region.right <= r.left || b.region.top >= r.bottom - 1f || b.region.bottom <= r.top + 1f
+            apart || b in blocks && b.region.left >= r.left - 3f && b.region.right <= r.right + 3f && b.region.top >= r.top - 3f && b.region.bottom <= r.bottom + 3f
+        }
+    }
+
+    /** A box drawn round the changed text of a column, and round nothing else, gets as much taller as its text needs (F1069). */
+    private fun grow(plan: PagePlan, page: DocPage, objects: List<DocObjects.PageObject>, blocks: List<DocBlock>, changed: DocBlock, flow: List<Unit>) {
+        for (o in objects) {
+            val r = o.rect
+            if (o.kind != DocObjects.Kind.PATH || !o.single || o.thin || o in plan.objectMoves || o in plan.objectRemoves || r.height > 0.6f * page.height) continue
+            if (r.left > changed.region.left + 3f || r.right < changed.region.right - 3f || plan.dirtyTables.isNotEmpty()) continue
+            val inside = page.blocks.filter { r.contains(it.region.centreX, it.region.centreY) }
+            if (inside.any { it !in blocks && it !== changed }) continue
+            val foot: Float; val was: Float
+            if (r.top <= changed.region.top + 3f && r.bottom >= changed.region.bottom - 3f) {
+                val ids = inside.toSet<Any>()
+                foot = flow.filter { it.cont < 0 && it.owner in ids }.maxOfOrNull { it.bottom + it.dy } ?: continue
+                was = inside.maxOf { it.region.bottom }
+            } else {
+                // Round some of the paragraphs of a text that goes on above or below it: a note on a coloured ground.
+                val paragraphs = (changed as? TextBlock)?.paragraphs?.filter { it.baseline.isFinite() }.orEmpty()
+                val own = paragraphs.filter { it.baseline > r.top && it.lastBaseline < r.bottom }
+                if (own.isEmpty() || paragraphs.any { it !in own && it.baseline < r.bottom && it.lastBaseline > r.top }) continue
+                // (A paragraph typed there has no place of its own yet: it goes with the one before it.)
+                var on = false
+                foot = flow.filter { it.owner === changed && it.cont < 0 && it.obj == null }.sortedBy { it.top + it.dy }.filter { u ->
+                    val at = if (u.laid != null) u.para?.paragraph?.baseline ?: Float.NaN else (u.top + u.bottom) / 2f
+                    if (at.isFinite()) on = at > r.top && at < r.bottom
+                    on
+                }.maxOfOrNull { it.bottom + it.dy } ?: continue
+                was = own.maxOf { it.lastBaseline + 0.25f * DocLayout.firstSize(it) }
+            }
+            // (Only when its text is lower than it was: a tight box stays as tight as it is.)
+            if (foot < was + 1f) continue
+            val room = (r.bottom - was).coerceIn(2f, 10f)
+            val more = foot + room - r.bottom
+            if (more > 0.5f) plan.stretches[o] = DocObjects.Stretch { y, _ -> if (abs(y - r.bottom) < 1f + o.lineWidth) y + more else y }
+        }
     }
 
     /**
@@ -975,7 +1412,9 @@ internal object DocSaver {
     private fun objectShift(rect: DocRect, paragraphs: List<DocParagraph>, laidOf: Map<DocParagraph, DocLayout.Para>, lineOf: (DocParagraph, Int) -> DocLayout.Line?): Float? {
         fun first(p: DocParagraph) = laidOf[p]?.let { it.firstBaseline - p.baseline }
         fun last(p: DocParagraph) = laidOf[p]?.let { it.lastBaseline - (p.lastBaseline.takeIf { b -> b.isFinite() } ?: p.baseline) }
-        val y = rect.centreY
+        // A picture beside several lines goes with the one at its top: text that grows lower down leaves it where it is (F1068).
+        val tall = paragraphs.firstOrNull { it.lastBaseline >= rect.top }?.let { rect.height > 2.5f * DocLayout.firstSize(it) } == true
+        val y = if (tall) rect.top + 4f else rect.centreY
         val on = paragraphs.filter { p -> val s = DocLayout.firstSize(p); linesOf(p).any { y >= it.baseline - s && y <= it.baseline + 0.25f * s } }
             .minByOrNull { p -> linesOf(p).minOf { abs(it.baseline - 0.35f * DocLayout.firstSize(p) - y) } }
         if (on != null) {
@@ -1112,6 +1551,7 @@ internal object DocSaver {
         }
         plan.shiftOf[t] = dy
         fun rowDy(row: Int) = dy + cum[row]
+        plan.inTable[t.id] = { y -> rowDy((0 until rows).lastOrNull { t.rowEdges[it] <= y } ?: 0) }
         // The words: a changed cell is laid again in its (wider or taller) room, the others move with their row.
         class Changed(val rect: DocRect, val words: DocRect, val again: Relaid)
         val changed = ArrayList<Changed>()
@@ -1416,8 +1856,14 @@ internal object DocSaver {
         val went = Went(plan)
         for (a in annots) {
             val r = a.rectangle
-            if (r == null || a is PDAnnotationWidget || a is PDAnnotationPopup) { keep += a; continue }
+            if (r == null || a is PDAnnotationPopup) { keep += a; continue }
             val rect = displayRect(page, r)
+            if (a is PDAnnotationWidget) {
+                val (cont, dy) = plan.fields.entries.firstOrNull { (w, _) -> abs(w.rect.left - rect.left) < 0.6f && abs(w.rect.top - rect.top) < 0.6f && abs(w.rect.right - rect.right) < 0.6f && abs(w.rect.bottom - rect.bottom) < 0.6f }?.value ?: (-1 to 0f)
+                if (dy != 0f) moveDown(page, a, dy)
+                if (cont in made.indices) moved.getOrPut(cont) { ArrayList() } += a else keep += a
+                continue
+            }
             // In a row, column or table that was taken out: gone with its words, or it lay over those that came in its place (F1056).
             if ((a is PDAnnotationLink || a.subtype in ON_WORDS) && plan.removed.any { it.contains(rect.centreX, rect.centreY) }) {
                 if (a is PDAnnotationLink) dropped++ else notes++

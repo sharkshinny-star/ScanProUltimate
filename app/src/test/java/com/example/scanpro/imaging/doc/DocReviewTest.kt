@@ -217,7 +217,7 @@ class DocReviewTest {
     }
 
     /** Two pages, the second with [head] by itself at its top; words typed on the first have no more room there. Each page's lines after that. */
-    private fun flowed(name: String, head: String, size: Float): List<List<String>> {
+    private fun flowed(name: String, head: String, size: Float, words: Int = 60): List<List<String>> {
         fun paragraph(page: Int, k: Int) = (1..55).joinToString(" ") { "p${page}n${k}w$it" } + "."
         val doc = PDDocument()
         for (i in 0..1) {
@@ -231,11 +231,11 @@ class DocReviewTest {
         val f = File(dir, "$name.pdf").also { file -> doc.use { it.save(file) } }
         val m = read(f)
         val b = m.pages[0].textBlocks.first { "p0n2" in it.text }
-        val more = " " + (1..60).joinToString(" ") { "added$it" }
+        val more = " " + (1..words).joinToString(" ") { "added$it" }
         val edited = m.withBlock(0, b.edited(b.paragraphs.map { p -> if ("p0n2" in p.text) p.copy(runs = p.runs.dropLast(1) + p.runs.last().let { it.copy(text = it.text + more) }) else p }))
         val (_, out) = save(f, edited, m)
         val pages = PDDocument.load(out).use { d -> (0 until d.numberOfPages).map { i -> PdfTextEditor.lines(d, i).sortedBy { it.baseline }.map { it.text } } }
-        assertEquals("every word is there", 10 * 55 + 60, pages.flatten().flatMap { it.split(' ') }.count { it.startsWith("p0n") || it.startsWith("p1n") || it.startsWith("added") })
+        assertEquals("every word is there", 10 * 55 + words, pages.flatten().flatMap { it.split(' ') }.count { it.startsWith("p0n") || it.startsWith("p1n") || it.startsWith("added") })
         return pages
     }
 
@@ -248,7 +248,7 @@ class DocReviewTest {
 
     /** A heading there may begin a part of the text: the words do not go under it, they get a page of their own as before. */
     @Test fun butNotUnderAHeading() {
-        val pages = flowed("part", "What it cost", 14f)
+        val pages = flowed("part", "What it cost", 14f, words = 240)
         assertEquals(3, pages.size)
         assertTrue(pages[1].all { it.startsWith("p0n") })
         assertEquals("What it cost", pages[2].first()); assertTrue(pages[2][1].startsWith("p1n1"))

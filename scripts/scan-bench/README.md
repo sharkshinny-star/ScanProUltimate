@@ -18,6 +18,8 @@ cd scripts/scan-bench && gradle -q run --args="extra"
 
 Other arguments: `live` (with `colour`: the colour map at a quarter size, as the live camera makes it), `only=shadow`, `dump=/some/dir` (images with true and found outlines), `time` (median detection time).
 
+`net=<file>` with any mode shows the photos to the learned page finder as well (`PageNet.kt`; the app's own is `app/src/main/assets/scanpro_page_net_v3.tflite`, which is switched off in the app). `gradle -q run --args="folder csv=<corners> dir=<photos> out=<csv> [live]"` scores photos with four known corners each as the app treats a captured photo, or a live frame with `live` (`src/FolderBench.kt`, F1082).
+
 `gradle -q run --args="extra noml hard"` also runs the T72 hard scenes (`r_`, `src/HardScenes.kt`): a finger over a corner or
 an edge, a page cut off by the frame (truth clamped to the frame), a white page on a white desk under uneven light, a glare
 band, a page on newsprint and coloured blocks, and low light with strong noise. They are summarised on their own line
