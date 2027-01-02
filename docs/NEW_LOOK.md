@@ -65,17 +65,41 @@ project, so switching on later is applying that change, then the suite, lint and
 - Proven once with the change applied (on `1f592260`): the whole unit suite, 7,426 tests, 0 failed; the release variant
   compiled with the new look in it; its manifest still has no new-look entry (the preview stays debug-only).
 
-## What is left, on purpose
+## Checked against the design and today's Home (2027-01-02, F1086)
+
+Filled in the archive after the check:
+
+- every tool shows its own icon; the four large tiles too;
+- a short screen (under 560 dp high: a phone on its side, a split window) gets a compact peek without the fan;
+- the drawer's Papers tab ends with Import photos, Import PDF and Recycle bin, which today's Home offers;
+- the Share button in the fan's line is left out until the app has an entry that shares a paper from outside its own
+  screen (`NewLookHost.shareDocument` is null; it used to open the paper, which was not what it said).
+
+## What is still missing
+
+Against the tappable design:
 
 1. **The camera's own buttons stay as they are.** They already do what the design shows (a ring that fills in waves over
    3, 2, 1 with the number, Done with the page count, the page flying to Done). `ShutterRing`, `HintPill` and `DoneTray`
    are ready in `NewLookParts.kt`; putting them in needs slots in `CameraScannerScreen` and a phone to check.
-2. **The review after a scan, "Scan saved" and the viewer keep today's look**, for the same reason.
-3. **A tool opens the Tools screen**, not the tool itself: a tool needs its file first (`ToolOpenRequest`).
-4. **The drawer's own search looks at names**; "Search inside papers" opens the app's search.
-5. **A paper's colour comes from its id**, the same colour family its card has in Files since F1062
+2. **The review after a scan, "Scan saved" and the viewer keep today's look** (no coloured backdrop, no compare
+   handle, no Saved card over the camera), for the same reason.
+3. **The four large tool tiles have no moving pictures.**
+4. **A tool opens the Tools screen**, not the tool itself: a tool needs its file first (`ToolOpenRequest`).
+5. **The drawer's own search looks at names**; "Search inside papers" opens the app's search.
+6. **The drawer lists the eight most recent papers** and their folders; "All files" leads to the rest.
+7. **No Share straight from the fan** (see above).
+8. **A paper's colour comes from its id**, the same colour family its card has in Files since F1062
    (`core/designsystem/PaperTints.kt`), not from the page.
-6. Never run on a phone: device check R455.
+
+Against today's Home (look at each when switching on):
+
+9. Home's tips, the "continue editing" card, recent PDFs from the phone and results made with tools, and anything else
+   `LibraryScreen` shows only in Home mode, are not in the new home. They remain on the Files tab where they exist there.
+10. The first-run tour and the hints that point at Home's parts were written for today's Home.
+11. Tablets: the new home is one column at any width; there is no two-pane layout.
+12. Screen readers: labels are there, but no pass with TalkBack has been made.
+13. Never run on a phone: device check R455.
 
 ## Switching it on later
 

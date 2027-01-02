@@ -94,6 +94,17 @@ class CameraFirstHomeLayoutTest {
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xhdpi") fun tamil() = peekAndPullUp()
     @Test @Config(qualifiers = "ta-w360dp-h640dp-xhdpi", fontScale = 2f) fun tamilLargeText() = peekAndPullUp()
 
+    @Test @Config(qualifiers = "w360dp-h480dp-xhdpi") fun onAShortScreenThePeekDropsTheFan() {
+        show()
+        rule.onNodeWithTag(NewLookTags.DRAWER).assertTopPositionInRootIsEqualTo(356.dp)
+        rule.onNodeWithTag(NewLookTags.CAMERA).assertHeightIsEqualTo(356.dp)
+        assertEquals("no fan on a short screen", 0, rule.onAllNodes(androidx.compose.ui.test.hasTestTag(NewLookTags.FAN)).fetchSemanticsNodes().size)
+        val open = rule.onNodeWithTag(NewLookTags.OPEN).assertHeightIsEqualTo(48.dp).getUnclippedBoundsInRoot()
+        assertTrue("Open is on the screen: $open", open.right <= 360.dp && open.bottom <= 480.dp)
+        rule.onNodeWithTag(NewLookTags.OPEN).performClick()
+        assertEquals(listOf("1"), opened)
+    }
+
     @Test fun withNoPaperTheDrawerSaysWhatItIsFor() {
         show(emptyList())
         rule.onNodeWithTag(NewLookTags.DRAWER).assertTopPositionInRootIsEqualTo(408.dp)

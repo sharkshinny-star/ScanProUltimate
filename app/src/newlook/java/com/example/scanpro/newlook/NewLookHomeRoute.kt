@@ -25,12 +25,17 @@ import java.util.Date
 class NewLookHost(
     val camera: @Composable (Modifier) -> Unit,
     val openDocument: (String) -> Unit,
-    val shareDocument: (String) -> Unit,
+    /** Shares a paper straight from the fan; null (no such entry in the app yet) leaves the button out. */
+    val shareDocument: ((String) -> Unit)? = null,
     val openTools: () -> Unit,
     val openFiles: () -> Unit,
     val openSearch: () -> Unit,
     val openSettings: () -> Unit,
-    val openUnfinished: () -> Unit
+    val openUnfinished: () -> Unit,
+    /** Today's Home can bring in photos and a PDF and leads to the bin; the drawer keeps those ways. */
+    val importPhotos: () -> Unit = {},
+    val importPdf: () -> Unit = {},
+    val openBin: () -> Unit = {}
 )
 
 /** The four tools with a large tile of their own. */
@@ -61,7 +66,7 @@ fun NewLookHomeRoute(host: NewLookHost, library: LibraryViewModel = hiltViewMode
     val tools = remember(configuration) {
         TOOL_SECTIONS.flatMap { section ->
             val heading = resources.getString(section.title)
-            section.tools.map { NewLookTool(it.id, resources.getString(it.title), heading, featured = it.id in FEATURED_TOOLS) }
+            section.tools.map { NewLookTool(it.id, resources.getString(it.title), heading, featured = it.id in FEATURED_TOOLS, icon = it.icon) }
         }
     }
     CameraFirstHome(
@@ -69,7 +74,8 @@ fun NewLookHomeRoute(host: NewLookHost, library: LibraryViewModel = hiltViewMode
         thumbnail = { paper, m -> PageThumbnail(path = paper.coverPath, modifier = m, shape = RoundedCornerShape(0.dp), contentDescription = null) },
         actions = CameraFirstActions(
             openPaper = host.openDocument, sharePaper = host.shareDocument, openTool = { host.openTools() }, openAllTools = host.openTools,
-            openAllFiles = host.openFiles, openSettings = host.openSettings, finishUnfinished = host.openUnfinished, searchInside = host.openSearch
+            openAllFiles = host.openFiles, openSettings = host.openSettings, finishUnfinished = host.openUnfinished, searchInside = host.openSearch,
+            importPhotos = host.importPhotos, importPdf = host.importPdf, openBin = host.openBin
         ),
         unfinishedPages = unfinished
     )

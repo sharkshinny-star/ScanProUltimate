@@ -139,8 +139,9 @@ internal fun PaperCard(paper: NewLookPaper, dark: Boolean, thumbnail: @Composabl
 /** One of the four tools people use most: a large block in a colour of its own. */
 @Composable
 internal fun ToolTile(tool: NewLookTool, tone: PaperTone, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.requiredHeight(112.dp).clip(RoundedCornerShape(30.dp)).background(tone.strong).clickable(role = Role.Button, onClick = onOpen).padding(16.dp), contentAlignment = Alignment.BottomStart) {
-        Text(tool.name, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Box(modifier.requiredHeight(112.dp).clip(RoundedCornerShape(30.dp)).background(tone.strong).clickable(role = Role.Button, onClick = onOpen).padding(16.dp)) {
+        if (tool.icon != null) Icon(tool.icon, null, Modifier.align(Alignment.TopEnd).size(30.dp), tint = Color.White)
+        Text(tool.name, Modifier.align(Alignment.BottomStart), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -151,7 +152,9 @@ internal fun ToolRow(tool: NewLookTool, tone: PaperTone, onOpen: () -> Unit, mod
         modifier.requiredHeight(60.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surface).clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Box(Modifier.requiredSize(14.dp).background(tone.strong, CircleShape))
+        Box(Modifier.requiredSize(38.dp).background(tone.strong, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+            if (tool.icon != null) Icon(tool.icon, null, Modifier.size(21.dp), tint = Color.White)
+        }
         Text(tool.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

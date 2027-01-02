@@ -82,7 +82,6 @@ class NewLookPreviewActivity : ComponentActivity() {
                                     }
                                 },
                                 openDocument = { id -> openApp(MainActivity.ACTION_OPEN_DOCUMENT) { putExtra(MainActivity.EXTRA_DOCUMENT_ID, id) } },
-                                shareDocument = { id -> openApp(MainActivity.ACTION_OPEN_DOCUMENT) { putExtra(MainActivity.EXTRA_DOCUMENT_ID, id) } },
                                 openTools = { openApp(MainActivity.ACTION_OPEN_TOOLS) },
                                 openFiles = { openApp(MainActivity.ACTION_OPEN_FILES) },
                                 openSearch = { openApp(MainActivity.ACTION_OPEN_FILES) },

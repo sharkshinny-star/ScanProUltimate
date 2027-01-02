@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,14 +61,18 @@ import kotlinx.coroutines.launch
 /** What the camera-first home asks of the app. Every one is a plain callback, so the screen knows nothing of navigation. */
 class CameraFirstActions(
     val openPaper: (String) -> Unit = {},
-    val sharePaper: (String) -> Unit = {},
+    /** Null leaves the Share button out of the fan's line. */
+    val sharePaper: ((String) -> Unit)? = null,
     val openTool: (String) -> Unit = {},
     val openAllTools: () -> Unit = {},
     val openAllFiles: () -> Unit = {},
     val openSettings: () -> Unit = {},
     val finishUnfinished: () -> Unit = {},
     /** The app's own search, which also reads inside the papers; the drawer's search looks at names only. */
-    val searchInside: () -> Unit = {}
+    val searchInside: () -> Unit = {},
+    val importPhotos: () -> Unit = {},
+    val importPdf: () -> Unit = {},
+    val openBin: () -> Unit = {}
 )
 
 /**
@@ -99,7 +104,9 @@ fun CameraFirstHome(
     // Room for the phone's own bars: the drawer's peek stands above the bottom one, the open drawer under the top one.
     val bottomBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val topBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val peek = NewLookDimens.PEEK + bottomBar
+    // A short screen keeps the camera usable: the peek drops the fan and shows the name and Open only.
+    val compact = LocalConfiguration.current.screenHeightDp.dp < NewLookDimens.COMPACT_BELOW
+    val peek = (if (compact) NewLookDimens.PEEK_COMPACT else NewLookDimens.PEEK) + bottomBar
     val tone = front?.tone ?: PaperTones.brand
     val colour by animateColorAsState(tone.strong, tween(450), label = "drawer colour")
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -142,14 +149,14 @@ fun CameraFirstHome(
                             Text(stringResource(R.string.newlook_empty), Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyLarge.cappedFontScale(), maxLines = 3, overflow = TextOverflow.Ellipsis)
                         }
                     } else {
-                        PaperFan(fan, pager, thumbnail, onTap = { i -> if (i == pager.currentPage) actions.openPaper(fan[i].id) else scope.launch { pager.animateScrollToPage(i) } })
+                        if (!compact) PaperFan(fan, pager, thumbnail, onTap = { i -> if (i == pager.currentPage) actions.openPaper(fan[i].id) else scope.launch { pager.animateScrollToPage(i) } })
                         Row(Modifier.fillMaxWidth().requiredHeight(52.dp).padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Column(Modifier.weight(1f)) {
                                 Text(front.title, style = MaterialTheme.typography.titleMedium.cappedFontScale(1.15f), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(front.meta, style = MaterialTheme.typography.bodySmall.cappedFontScale(1.15f), color = Color.White.copy(alpha = 0.85f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             PillButton(stringResource(R.string.phone_pdfs_open), { actions.openPaper(front.id) }, Modifier.testTag(NewLookTags.OPEN), filled = true, words = colour)
-                            RoundIconButton(Icons.Filled.Share, stringResource(R.string.common_share), { actions.sharePaper(front.id) })
+                            actions.sharePaper?.let { share -> RoundIconButton(Icons.Filled.Share, stringResource(R.string.common_share), { share(front.id) }) }
                         }
                     }
                 }
@@ -196,7 +203,13 @@ fun CameraFirstHome(
                             }
                             if (showPapers) {
                                 items(shownPapers, key = { "paper" + it.id }) { paper -> PaperCard(paper, dark, thumbnail, { actions.openPaper(paper.id) }, Modifier.fillMaxWidth()) }
-                                if (q.isEmpty()) item(span = { GridItemSpan(2) }, key = "allfiles") { EndButton(stringResource(R.string.phone_files_all_files), actions.openAllFiles) }
+                                if (q.isEmpty()) {
+                                    item(span = { GridItemSpan(2) }, key = "allfiles") { EndButton(stringResource(R.string.phone_files_all_files), actions.openAllFiles) }
+                                    // What today's Home also offers: bringing in photos or a PDF, and the bin.
+                                    item(key = "photos") { EndButton(stringResource(R.string.lib_menu_import_photos), actions.importPhotos) }
+                                    item(key = "pdf") { EndButton(stringResource(R.string.lib_menu_import_pdf), actions.importPdf) }
+                                    item(span = { GridItemSpan(2) }, key = "bin") { EndButton(stringResource(R.string.lib_menu_recycle_bin), actions.openBin) }
+                                }
                             }
                             if (q.isNotEmpty() && shownPapers.isEmpty() && shownTools.isEmpty()) item(span = { GridItemSpan(2) }, key = "none") {
                                 Text(stringResource(R.string.newlook_nothing), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)

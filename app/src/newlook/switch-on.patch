@@ -28,7 +28,7 @@ index d9d588b5..2918543b 100644
 +android.sourceSets.getByName("debug").manifest.srcFile("src/newlook/AndroidManifest.xml")
  
 diff --git a/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt b/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt
-index 61c68b24..788e6fcb 100644
+index 61c68b24..6f3c6852 100644
 --- a/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt
 +++ b/app/src/main/java/com/example/scanpro/navigation/ScanProNavHost.kt
 @@ -13,7 +13,13 @@ import androidx.compose.animation.fadeOut
@@ -45,7 +45,7 @@ index 61c68b24..788e6fcb 100644
  import androidx.compose.runtime.LaunchedEffect
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.platform.LocalContext
-@@ -233,6 +239,43 @@ fun ScanProNavHost(
+@@ -233,6 +239,45 @@ fun ScanProNavHost(
                              )
                          }
                      )
@@ -78,12 +78,14 @@ index 61c68b24..788e6fcb 100644
 +                                }
 +                            },
 +                            openDocument = { id -> navController.navigate(ScanProDestinations.document(id)) },
-+                            shareDocument = { id -> navController.navigate(ScanProDestinations.document(id)) },
 +                            openTools = { onTab(ScanProDestinations.TOOLS) },
 +                            openFiles = { onTab(ScanProDestinations.FILES) },
 +                            openSearch = { navController.navigate(ScanProDestinations.SEARCH) { launchSingleTop = true } },
 +                            openSettings = { onTab(ScanProDestinations.SETTINGS) },
-+                            openUnfinished = { navController.navigate(ScanProDestinations.KEPT_SCANS) { launchSingleTop = true } }
++                            openUnfinished = { navController.navigate(ScanProDestinations.KEPT_SCANS) { launchSingleTop = true } },
++                            importPhotos = onImportImages,
++                            importPdf = onImportPdf,
++                            openBin = { navController.navigate(ScanProDestinations.TRASH) }
 +                        )
 +                    )
                  } else {

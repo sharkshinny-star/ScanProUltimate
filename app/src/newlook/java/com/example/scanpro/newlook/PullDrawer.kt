@@ -114,6 +114,10 @@ fun PullDrawer(
 object NewLookDimens {
     /** How much of the drawer shows under the camera, before the room the phone's own bar at the bottom needs. */
     val PEEK = 232.dp
+    /** The peek on a short screen (a phone on its side, a split window): the name and Open, without the fan. */
+    val PEEK_COMPACT = 124.dp
+    /** Below this height the peek is the compact one. */
+    val COMPACT_BELOW = 560.dp
     /** What stays of the camera above the open drawer. */
     val TOP_GAP = 84.dp
     val FAN_HEIGHT = 112.dp

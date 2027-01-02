@@ -37,4 +37,4 @@ data class NewLookPaper(val id: String, val title: String, val meta: String, val
 }
 
 /** One tool in the drawer's Tools tab; [group] is its heading ("Pages"), [featured] puts it among the four large tiles. */
-data class NewLookTool(val id: String, val name: String, val group: String, val featured: Boolean = false)
+data class NewLookTool(val id: String, val name: String, val group: String, val featured: Boolean = false, val icon: androidx.compose.ui.graphics.vector.ImageVector? = null)
