@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -49,8 +50,10 @@ class CompressCustomTargetTest {
         val file = File(app.cacheDir, "comma.pdf")
         PDDocument().use { it.addPage(PDPage()); it.save(file) }
         rule.setContent { MaterialTheme { CompressPdfDialog(app, Uri.fromFile(file), onDismiss = {}, onConfirm = { _, _ -> }) } }
+        // The PDF is read in the background, which moves the choices: on a busy machine the tap fell beside this one.
+        val reading = app.getString(R.string.pages_compress_estimating)
+        rule.waitUntil(30_000) { rule.onAllNodesWithText(reading).fetchSemanticsNodes().isEmpty() }
         rule.onNodeWithText(app.getString(R.string.tools_compress_preset_custom)).performScrollTo().performClick()
-        // The PDF is read in the background meanwhile, which can redraw the choices: the field may come a moment later.
         rule.waitUntil(10_000) { rule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
         listOf("1", ",", "5").forEach { rule.onNode(hasSetTextAction()).performTextInput(it) }
         rule.onNode(hasSetTextAction()).assertTextContains("1,5")

@@ -870,6 +870,7 @@ internal object DocSaver {
                 (its > mine + 0.1f || its > mine - 0.1f && columns.indexOf(other) < columns.indexOf(c)) && reasonOf(o, other, other.head) == null
             }
         }
+        val written = ArrayList<Pair<Int, List<Unit>>>()
         for (column in columns) {
             val band = column.band
             val blocks = column.blocks
@@ -1078,9 +1079,11 @@ internal object DocSaver {
                 if (u.laid != null) continue
                 for ((r, _) in u.runs) if (u.cont >= 0) plan.cut[r.part] = r else plan.shifts[r.part] = u.dy
             }
-            plan.units += flow.filter { it.field == null && (it.laid != null || it.cont >= 0) }
+            written += page.blocks.indexOfFirst { it in blocks } to flow.filter { it.field == null && (it.laid != null || it.cont >= 0) }
             if (!apart && firstDirty != null) grow(plan, page, objects, blocks, firstDirty, flow)
         }
+        // Written in the page's reading order, not from the top down: copied text runs a label into the value beside it otherwise (F1084).
+        written.sortedBy { it.first }.forEach { plan.units += it.second }
         clipsFollow(plan, text, scanned)
         // Every style drawn later is chosen now, while the page still holds its fonts.
         for (u in plan.units) {
