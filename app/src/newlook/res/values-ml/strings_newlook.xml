@@ -15,6 +15,7 @@
     <string name="newlook_nothing">ആ പേരിൽ രേഖയോ ടൂളോ ഇല്ല</string>
     <string name="newlook_empty">നിങ്ങളുടെ സ്കാനുകൾ ഇവിടെ ഉണ്ടാകും. തുടങ്ങാൻ ക്യാമറ ഒരു രേഖയിലേക്ക് ചൂണ്ടുക.</string>
     <string name="newlook_locked">ആപ്പ് ലോക്ക് ഓണാണ്. ആദ്യം ScanAnyTime തുറന്ന് അൺലോക്ക് ചെയ്യുക.</string>
+    <string name="newlook_search_inside">രേഖകൾക്കുള്ളിൽ തിരയുക</string>
     <plurals name="newlook_pages">
         <item quantity="one">%d പേജ്</item>
         <item quantity="other">%d പേജുകൾ</item>

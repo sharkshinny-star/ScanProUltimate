@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -28,14 +27,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.scanpro.AppViewModel
 import com.example.scanpro.MainActivity
 import com.example.scanpro.R
-import com.example.scanpro.core.designsystem.PageThumbnail
 import com.example.scanpro.core.designsystem.ScanProTheme
-import com.example.scanpro.feature.library.LibraryViewModel
 import com.example.scanpro.model.ThemeMode
 import com.example.scanpro.scanner.ui.CameraScannerScreen
 import dagger.hilt.android.AndroidEntryPoint
-import java.text.DateFormat
-import java.util.Date
 
 /**
  * The camera-first home with the real camera and the real papers, to try it before it replaces anything. Debug builds
@@ -52,7 +47,6 @@ class NewLookPreviewActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             val app: AppViewModel = hiltViewModel()
-            val library: LibraryViewModel = hiltViewModel()
             val theme by app.themeMode.collectAsStateWithLifecycle()
             val lock by app.appLockEnabled.collectAsStateWithLifecycle()
             ScanProTheme(themeMode = theme ?: ThemeMode.LIGHT) {
@@ -65,48 +59,35 @@ class NewLookPreviewActivity : ComponentActivity() {
                         }
                     }
                     false -> {
-                        val overview by library.overview.collectAsStateWithLifecycle()
-                        val locked by library.lockedFolders.collectAsStateWithLifecycle()
                         val defaultFilter by app.defaultFilter.collectAsStateWithLifecycle()
                         val reviewMode by app.reviewMode.collectAsStateWithLifecycle()
                         val folders by app.saveFolders.collectAsStateWithLifecycle()
-                        val date = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
-                        val papers = overview.recent.filter { it.folderName !in locked }.map {
-                            NewLookPaper(it.id, it.title, pluralStringResource(R.plurals.newlook_pages, it.pageCount, it.pageCount) + ", " + date.format(Date(it.updatedAt)), it.coverPath, it.folderName)
-                        }
-                        val tools = listOf(
-                            NewLookTool("merge", stringResource(R.string.tools_card_merge), "", featured = true),
-                            NewLookTool("compress", stringResource(R.string.big_file_compress), "", featured = true),
-                            NewLookTool("edit", stringResource(R.string.tools_ux3_label_edit_pdf), "", featured = true),
-                            NewLookTool("sign", stringResource(R.string.tools_card_sign), "", featured = true)
-                        )
                         // A saved scan leaves the camera in its finished state; a new key starts it afresh for the next paper.
                         var session by remember { mutableIntStateOf(0) }
-                        CameraFirstHome(
-                            papers = papers, tools = tools,
-                            camera = { slot ->
-                                Box(slot) {
-                                    key(session) {
-                                        CameraScannerScreen(
-                                            defaultFilter = defaultFilter, reviewMode = reviewMode, folders = folders, onClose = { finish() },
-                                            // Google's scanner is not offered here: the new look is about the app's own camera.
-                                            offerGoogleScanner = false, onFallbackScanner = {},
-                                            onComplete = { uris, mode, crops, filters, adjustments, name, folder, imagesFolder ->
-                                                app.importCameraSession(uris, mode, crops, filters, adjustments, name, folder, imagesFolder)
-                                                session++
-                                            }
-                                        )
+                        NewLookHomeRoute(
+                            NewLookHost(
+                                camera = { slot ->
+                                    Box(slot) {
+                                        key(session) {
+                                            CameraScannerScreen(
+                                                defaultFilter = defaultFilter, reviewMode = reviewMode, folders = folders, onClose = { finish() },
+                                                // Google's scanner is not offered here: the new look is about the app's own camera.
+                                                offerGoogleScanner = false, onFallbackScanner = {},
+                                                onComplete = { uris, mode, crops, filters, adjustments, name, folder, imagesFolder ->
+                                                    app.importCameraSession(uris, mode, crops, filters, adjustments, name, folder, imagesFolder)
+                                                    session++
+                                                }
+                                            )
+                                        }
                                     }
-                                }
-                            },
-                            thumbnail = { paper, m -> PageThumbnail(path = paper.coverPath, modifier = m, shape = RoundedCornerShape(0.dp), contentDescription = null) },
-                            actions = CameraFirstActions(
-                                openPaper = { id -> openApp(MainActivity.ACTION_OPEN_DOCUMENT) { putExtra(MainActivity.EXTRA_DOCUMENT_ID, id) } },
-                                sharePaper = { id -> openApp(MainActivity.ACTION_OPEN_DOCUMENT) { putExtra(MainActivity.EXTRA_DOCUMENT_ID, id) } },
-                                openTool = { openApp(MainActivity.ACTION_OPEN_TOOLS) },
-                                openAllTools = { openApp(MainActivity.ACTION_OPEN_TOOLS) },
-                                openAllFiles = { openApp(MainActivity.ACTION_OPEN_FILES) },
-                                openSettings = { openApp(MainActivity.ACTION_OPEN_SETTINGS) }
+                                },
+                                openDocument = { id -> openApp(MainActivity.ACTION_OPEN_DOCUMENT) { putExtra(MainActivity.EXTRA_DOCUMENT_ID, id) } },
+                                shareDocument = { id -> openApp(MainActivity.ACTION_OPEN_DOCUMENT) { putExtra(MainActivity.EXTRA_DOCUMENT_ID, id) } },
+                                openTools = { openApp(MainActivity.ACTION_OPEN_TOOLS) },
+                                openFiles = { openApp(MainActivity.ACTION_OPEN_FILES) },
+                                openSearch = { openApp(MainActivity.ACTION_OPEN_FILES) },
+                                openSettings = { openApp(MainActivity.ACTION_OPEN_SETTINGS) },
+                                openUnfinished = { openApp(MainActivity.ACTION_OPEN_KEPT_SCANS) }
                             )
                         )
                     }

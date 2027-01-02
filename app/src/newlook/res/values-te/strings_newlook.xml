@@ -15,6 +15,7 @@
     <string name="newlook_nothing">ఆ పేరుతో పత్రం లేదా టూల్ లేదు</string>
     <string name="newlook_empty">మీ స్కాన్‌లు ఇక్కడ ఉంటాయి. మొదలుపెట్టడానికి కెమెరాను ఒక పత్రం వైపు చూపండి.</string>
     <string name="newlook_locked">యాప్ లాక్ ఆన్‌లో ఉంది. ముందు ScanAnyTime తెరిచి అన్‌లాక్ చేయండి.</string>
+    <string name="newlook_search_inside">పత్రాల లోపల వెతకండి</string>
     <plurals name="newlook_pages">
         <item quantity="one">%d పేజీ</item>
         <item quantity="other">%d పేజీలు</item>

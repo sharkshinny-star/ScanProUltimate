@@ -65,7 +65,9 @@ class CameraFirstActions(
     val openAllTools: () -> Unit = {},
     val openAllFiles: () -> Unit = {},
     val openSettings: () -> Unit = {},
-    val finishUnfinished: () -> Unit = {}
+    val finishUnfinished: () -> Unit = {},
+    /** The app's own search, which also reads inside the papers; the drawer's search looks at names only. */
+    val searchInside: () -> Unit = {}
 )
 
 /**
@@ -183,7 +185,13 @@ fun CameraFirstHome(
                                 val big = if (q.isEmpty()) shownTools.filter { it.featured }.take(4) else emptyList()
                                 items(big.size, key = { "big" + big[it].id }) { i -> ToolTile(big[i], PaperTones.all[TILE_TONES[i % TILE_TONES.size]], { actions.openTool(big[i].id) }, Modifier.fillMaxWidth()) }
                                 val rest = shownTools - big.toSet()
-                                items(rest, key = { "tool" + it.id }) { t -> ToolRow(t, PaperTones.forKey(t.group), { actions.openTool(t.id) }, Modifier.fillMaxWidth()) }
+                                // Under their headings when nothing is searched for; a search shows them in one run.
+                                rest.groupBy { if (q.isEmpty()) it.group else "" }.forEach { (heading, group) ->
+                                    if (heading.isNotEmpty()) item(span = { GridItemSpan(2) }, key = "group$heading") {
+                                        Text(heading, Modifier.padding(start = 6.dp, top = 8.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    items(group, key = { "tool" + it.id }) { t -> ToolRow(t, PaperTones.forKey(t.group), { actions.openTool(t.id) }, Modifier.fillMaxWidth()) }
+                                }
                                 if (q.isEmpty()) item(span = { GridItemSpan(2) }, key = "alltools") { EndButton(stringResource(R.string.newlook_all_tools), actions.openAllTools) }
                             }
                             if (showPapers) {
@@ -193,6 +201,7 @@ fun CameraFirstHome(
                             if (q.isNotEmpty() && shownPapers.isEmpty() && shownTools.isEmpty()) item(span = { GridItemSpan(2) }, key = "none") {
                                 Text(stringResource(R.string.newlook_nothing), Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            if (q.isNotEmpty()) item(span = { GridItemSpan(2) }, key = "inside") { EndButton(stringResource(R.string.newlook_search_inside), actions.searchInside) }
                         }
                     }
                 }

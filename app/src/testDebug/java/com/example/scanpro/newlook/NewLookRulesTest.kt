@@ -48,6 +48,14 @@ class NewLookRulesTest {
         (1..9).forEach { n -> assertEquals("$n papers", 0, fanOrder((0 until n).toList())[n / 2]) }
     }
 
+    @Test fun papersInLockedFoldersNeverReachTheDrawer() {
+        fun doc(id: String, folder: String) = com.example.scanpro.data.DocumentSummary(id = id, title = "Paper $id", createdAt = 0, updatedAt = 0, pdfPath = "", pageCount = 2, coverPath = null, sizeBytes = 0, folderName = folder)
+        val shown = newLookPapers(listOf(doc("a", ""), doc("b", "Private"), doc("c", "Home")), lockedFolders = setOf("Private")) { "2 pages" }
+        assertEquals(listOf("a", "c"), shown.map { it.id })
+        assertEquals("Home", shown.last().folder)
+        assertEquals("2 pages", shown.first().meta)
+    }
+
     @Test fun thePaperInFrontStandsStraightAndItsNeighboursLeanAway() {
         val front = FanPose.at(0f)
         assertEquals(0f, front.degrees, 0f); assertEquals(0f, front.dropDp, 0f); assertEquals(1f, front.scale, 0f)

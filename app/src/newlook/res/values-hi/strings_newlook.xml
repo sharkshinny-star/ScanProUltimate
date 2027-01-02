@@ -15,6 +15,7 @@
     <string name="newlook_nothing">इस नाम का कोई काग़ज़ या टूल नहीं है</string>
     <string name="newlook_empty">आपके स्कैन यहाँ रहेंगे। शुरू करने के लिए कैमरा किसी काग़ज़ की ओर करें।</string>
     <string name="newlook_locked">ऐप लॉक चालू है। पहले ScanAnyTime खोलकर अनलॉक करें।</string>
+    <string name="newlook_search_inside">काग़ज़ों के अंदर खोजें</string>
     <plurals name="newlook_pages">
         <item quantity="one">%d पेज</item>
         <item quantity="other">%d पेज</item>
