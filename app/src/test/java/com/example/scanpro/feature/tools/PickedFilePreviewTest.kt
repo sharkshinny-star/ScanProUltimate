@@ -57,7 +57,8 @@ class PickedFilePreviewTest(private val scale: Float, private val language: Stri
                 }
             }
         }
-        rule.waitUntil(20_000) { rule.mainClock.advanceTimeByFrame(); count("picked-file-picture") + count("picked-file-symbol") > 0 }
+        // The picture and not the symbol: that one stands there while the file is still being read.
+        rule.waitUntil(20_000) { rule.mainClock.advanceTimeByFrame(); count("picked-file-picture") > 0 }
         rule.mainClock.advanceTimeBy(200)
         rule.waitForIdle()
     }
