@@ -1,6 +1,7 @@
 package com.example.scanpro.feature.library
 
 import com.example.scanpro.core.designsystem.pressSink
+import com.example.scanpro.core.designsystem.paperTint
 import com.example.scanpro.core.designsystem.softLift
 import com.example.scanpro.core.designsystem.FileNameText
 import androidx.compose.runtime.mutableStateOf
@@ -257,7 +258,9 @@ internal fun DocumentListCard(
     var previewOpen by remember { mutableStateOf(false) }
     if (sheetOpen && menu != null) DocumentActionsSheet(document, menu, onDismiss = { sheetOpen = false })
     if (previewOpen && menu != null) DocumentPreviewCard(document, menu, onDismiss = { previewOpen = false }, onMore = { previewOpen = false; sheetOpen = true })
-    val (container, border) = cardColors(selected)
+    val (fill, border) = cardColors(selected)
+    // Each paper's card has a little colour of its own (F1062); a selected card keeps the selection colour.
+    val container = if (selected) fill else paperTint(fill, document.id)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
     val interaction = remember { MutableInteractionSource() }
@@ -430,7 +433,9 @@ internal fun DocumentGridCard(
     var previewOpen by remember { mutableStateOf(false) }
     if (sheetOpen && menu != null) DocumentActionsSheet(document, menu, onDismiss = { sheetOpen = false })
     if (previewOpen && menu != null) DocumentPreviewCard(document, menu, onDismiss = { previewOpen = false }, onMore = { previewOpen = false; sheetOpen = true })
-    val (container, border) = cardColors(selected)
+    val (fill, border) = cardColors(selected)
+    // Each paper's card has a little colour of its own (F1062); a selected card keeps the selection colour.
+    val container = if (selected) fill else paperTint(fill, document.id)
     val cardScale = selectedCardScale(selected)
     val shape = MaterialTheme.shapes.medium
     val interaction = remember { MutableInteractionSource() }
